@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {refineComposition} from './graphic-v3/refinement.mjs';
+const doc={version:'1.0.0',width:512,height:512,graphic:{version:'3.0.0'},creative:{conceptDomain:'technology'},layers:[{id:'mark',type:'path',fill:'#123456',commands:[['M',0,100],['L',512,100],['L',512,412],['L',0,412],['Z']]}]};
+test('edge refinement improves clearance without mutating input',()=>{const before=structuredClone(doc),r=refineComposition(doc);assert.deepEqual(doc,before);assert.ok(r.refinement.edgeBefore>0);assert.ok(r.refinement.edgeAfter<r.refinement.edgeBefore);assert.ok(r.refinement.accepted);});
+test('locked composition preserves edge placement',()=>{const r=refineComposition(doc,{locked:true});assert.deepEqual(r.document,doc);assert.equal(r.refinement.attempts,0);});
