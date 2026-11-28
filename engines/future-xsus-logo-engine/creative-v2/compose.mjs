@@ -82,7 +82,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(architectural&&!harmony.acceptable)continue;
    const rngSkew=architectural?0:(rng()-.5)*.22;
    const signature=fit(transform(mark,(x,y)=>[x+y*rngSkew,y]),180,180);
-   const architecture=generatedDirection??(architectural?directions[index%directions.length]:null);
+   const architecture=letterMode?`monogram:${letterMode}`:generatedDirection??(architectural?directions[index%directions.length]:null);
    if(!diversityCheck(signature,signatures,{architecture,attempt}))continue;
    const horizontal=intent.traits.layout.includes('horizontal')||(!intent.traits.layout.length&&strategy.design?.layout==='horizontal'&&index%3===1);
    const icon=intent.traits.layout.includes('icon');

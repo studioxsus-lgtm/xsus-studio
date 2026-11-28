@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {diversityCheck} from './creative-v2/concept-diversity.mjs';import {fit,transform} from './creative-v2/contours.mjs';
+test('rotated copies rejected during strict architectural search',()=>{const p=fit([[[0,0],[100,0],[100,20],[20,20],[20,80],[0,80]]],180,180);const q=fit(transform(p,(x,y)=>[-y,x]),180,180);assert.equal(diversityCheck(q,[{signature:p,architecture:'a'}],{architecture:'b',attempt:0}),false);});
+test('distinct silhouettes remain eligible',()=>{const p=fit([[[0,0],[100,0],[100,20],[20,20],[20,80],[0,80]]],180,180);const q=fit([[[0,0],[100,0],[50,100]]],180,180);assert.equal(diversityCheck(q,[{signature:p,architecture:'a'}],{architecture:'b',attempt:0}),true);});
