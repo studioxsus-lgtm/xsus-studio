@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {refineCandidates,qualityRetryRequested} from './graphic-v3/quality-retry.mjs';
+const variant=(eligible,centerOffset=0)=>({quality:{pixel:{acceptable:true,coverage:.2,centerOffset,edgeInk:0,width:96,height:96},design:{recommended:eligible}}});
+test('quality retry replaces ineligible candidate with eligible one',async()=>{const a=variant(false),b=variant(true);const r=await refineCandidates([a],async()=>b);assert.equal(r.variants[0],b);assert.equal(r.accepted,1);});
+test('quality retry is bounded and preserves original on failed replacement',async()=>{const a=variant(false);const r=await refineCandidates([a,a,a,a],async()=>null,{budget:2});assert.equal(r.attempts,2);assert.equal(r.accepted,0);assert.deepEqual(r.variants,[a,a,a,a]);});
+test('good candidates do not consume retry budget',async()=>{const r=await refineCandidates([variant(true)],async()=>{throw Error('unexpected retry')});assert.equal(r.attempts,0);});
+test('quality retry is requested explicitly',()=>{assert.equal(qualityRetryRequested('Avoid generic icons, unnecessary fragments'),true);assert.equal(qualityRetryRequested('Create a logo'),false);});

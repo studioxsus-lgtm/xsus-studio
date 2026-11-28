@@ -1,3 +1,4 @@
+import {refineCandidates,qualityRetryRequested} from './graphic-v3/quality-retry.mjs';
 import {attachCreativeRanking} from './graphic-v3/creative-ranking.mjs';
 import {enhance,graphicOptions} from './graphic-v3/professional.mjs';
 import {options,interpret as designIntent,inks} from './creative-v2/intent.mjs';
@@ -73,13 +74,15 @@ export function createOrchestrator({interpret,plan}={}){
    try {
     result.kit=enhance(result.kit,graphic,prompt);
     if(creative.slot===undefined){
-    const variants=await diversify(result.kit.variants,async(slot,attempt)=>{
+    const regenerate=async(slot,attempt)=>{
      const revised=await composeCreative({prompt,language,brief:b,strategy,creative:{...creative,slot,revision:(creative.revision??0)+attempt}});
      if(revised.status!=='generated')return null;
      return enhance(revised.kit,graphic,prompt).variants[0];
-    });
+    };
+    const refined=qualityRetryRequested(prompt)?await refineCandidates(result.kit.variants,(slot,attempt)=>regenerate(slot,attempt+6)):{variants:result.kit.variants,attempts:0,accepted:0};
+    const variants=await diversify(refined.variants,regenerate);
     if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
-    result.kit=attachCreativeRanking({...result.kit,variants});
+    result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted}});
    }
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');
