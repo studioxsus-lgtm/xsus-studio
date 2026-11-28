@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {conceptDirection} from './creative-v2/concept-direction.mjs';import {generativeMark} from './creative-v2/generative-mark.mjs';import {area,similarity} from './creative-v2/contours.mjs';
+test('explicit technology sector wins over luxury brand wording',()=>assert.equal(conceptDirection({},'luxury brand in technology').domain,'technology'));
+test('anti generic technology request selects six specialized directions',()=>{const r=conceptDirection({},'technology brand. Avoid generic icons.');assert.equal(r.directions.length,6);assert.ok(r.directions.includes('folded-vector'));assert.ok(!r.directions.includes('axis'));});
+test('new procedural marks are deterministic and distinct',()=>{const a=generativeMark('folded-vector',42),b=generativeMark('offset-weave',42);assert.ok(area(a)>100&&area(b)>100);assert.ok(similarity(a,b)<.95);assert.deepEqual(a,generativeMark('folded-vector',42));});

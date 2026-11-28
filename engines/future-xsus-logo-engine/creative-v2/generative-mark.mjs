@@ -26,6 +26,8 @@ export function generativeMark(direction,seed=0,negative=false){
  case 'vector-core':p=combine([[[0,-r],[r,0],[0,r],[-r,0]]],[[[0,-r*.55],[r*.55,0],[0,r*.55],[-r*.55,0]]],'cut');p=combine(p,line([[-r,-r],[r,r]],w*.85),'cut');break;
  case 'quantum':p=combine(Array.from({length:3},(_,i)=>rotate([[[w*.4,-r],[r*.65,-r*.55],[r*.45,-r*.12],[w*.4,-r*.48]]],i*2*Math.PI/3)).flat());break;
  case 'circuit':p=combine([...line([[-r,r*.7],[-r,-r*.4],[0,-r],[r,-r*.4],[r,r*.7]],w),...line([[-r*.45,r*.7],[-r*.45,0],[0,-r*.25],[r*.45,0],[r*.45,r*.7]],w*.8)]);break;
+ case 'folded-vector':p=combine([[[-r,-r*.55],[-r*.25,-r],[r,r*.1],[r*.3,r*.48],[-r*.25,-r*.18]],[[r,r*.48],[r*.25,r],[-r,-r*.1],[-r*.3,-r*.48],[r*.25,r*.18]]]);break;
+ case 'offset-weave':p=combine([[[ -r,-r*.65],[r*.25,-r*.65],[r,r*.1],[r*.55,r*.55],[-r*.05,-r*.05],[-r,-r*.05]],[[r,r*.65],[-r*.25,r*.65],[-r,-r*.1],[-r*.55,-r*.55],[r*.05,r*.05],[r,r*.05]]]);break;
  case 'botanical':p=combine(Array.from({length:3},(_,i)=>petal(r,w*1.35,i*2*Math.PI/3)));break;
  case 'halo':p=combine([oval(r,r*.8)],[oval(r-w,r*.8-w)],'cut');p=combine(p,line([[-r,-r],[r,r]],w*.7),'cut');break;
  case 'silk':p=combine([petal(r,w*1.8,-.65),petal(r,w*1.8,Math.PI-.65)]);break;

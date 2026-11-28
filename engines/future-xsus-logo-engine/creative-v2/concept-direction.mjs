@@ -8,6 +8,7 @@ const domains=[
  ['hospitality',/hotel|restaurant|hospitality|hôtel|restorant|mikprit/i,['aperture','flow','axis','connection','signal','network']]
 ];
 export function conceptDirection(intent,prompt=''){
- const match=domains.find(([,pattern])=>pattern.test(prompt))??(intent.traits?.style?.includes('futuristic')?domains.find(([name])=>name==='technology'):null);
- return match?{domain:match[0],directions:[...match[2]]}:{domain:'general',directions:[]};
+ const match=domains.find(([name,pattern])=>name!=='fashion'&&pattern.test(prompt))??domains.find(([,pattern])=>pattern.test(prompt))??(intent.traits?.style?.includes('futuristic')?domains.find(([name])=>name==='technology'):null);
+ const original=/avoid generic icons|éviter les icônes génériques|shmang ikonat gjenerike/i.test(prompt);
+ return match?{domain:match[0],directions:original&&match[0]==='technology'?['vector-core','quantum','circuit','folded-vector','offset-weave','prism']:[...match[2]]}:{domain:'general',directions:[]};
 }
