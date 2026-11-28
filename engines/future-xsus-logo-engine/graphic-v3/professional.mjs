@@ -1,3 +1,4 @@
+import {professionalLayout,customTypography} from './professional-layout.mjs';
 import {artisticFamily} from './artistic-family.mjs';
 import {cubicContour} from './cubic-contour.mjs';
 import {designReview} from './design-review.mjs';
@@ -37,7 +38,8 @@ export function enhance(kit,p,prompt=''){
  const choices=p.styles??(matched.length?matched:['modern']),style=direction(choices,p.treatment);
  return attachCreativeRanking({...kit,version:'3.0.0',variants:kit.variants.map(v=>{
   const old=v.document,width=p.width??512,height=p.height??512;
-  const layout=chooseComposition({explicit:p.layout,preferred:style.layout,slot:old.creative?.slot??0,width,height,usage:old.creative?.usage,prompt});
+  const selectedLayout=chooseComposition({explicit:p.layout,preferred:style.layout,slot:old.creative?.slot??0,width,height,usage:old.creative?.usage,prompt});
+  const layout=professionalLayout(selectedLayout,{locked:p.layout!==undefined,domain:old.creative?.conceptDomain,prompt,width,height,slot:old.creative?.slot??0});
   let place=composition(layout,width,height,kit.name);
   if(old.creative?.conceptDomain)place=brandComposition(place,{layout,width,height,locked:p.layout!==undefined});const layers=[];
   const mark=old.layers.filter(l=>l.type==='path'),primary=kit.palette.primary,secondary=style.monochrome?primary:kit.palette.secondary;
@@ -60,7 +62,7 @@ export function enhance(kit,p,prompt=''){
   const directionType=wordmarkDirection({family:!p.font&&/futuristic|futuriste|futurist/i.test(prompt)?'sans-serif':style.font,slot:old.creative?.slot??0,tracking:style.tracking,font:p.font,architecture:old.creative?.architecture});
   const font=directionType.font,addText=(id,text,x,y,size,fontId,tracking,curve=0)=>{
    const base={id,type:'text',text,x,y,fontSize:size,fontId,fill:primary,fontFamily:style.font};
-   const custom=id==='brand-name'&&!p.font&&!curve&&old.creative?.conceptDomain&&((old.creative.slot??0)%3!==2)&&/custom typography|typographie personnalisée|tipografi të personalizuar/i.test(prompt)?geometricWordmark(base,{width:place.room,family:artisticFamily(old.creative.conceptDomain,Math.floor((old.creative.slot??0)/2))}):null;
+   const custom=id==='brand-name'&&old.creative&&customTypography(prompt,{font:p.font,curve})?geometricWordmark(base,{width:place.room,family:artisticFamily(old.creative.conceptDomain,old.creative.slot??0)}):null;
    layers.push(custom??typeset(base,faces(fontId),{tracking,width:place.room,curve,optical:id==='brand-name'&&!p.font,stretch:id==='brand-name'?directionType.stretch:1,letterArchitecture:id==='brand-name'?letterDirection(prompt,old.creative?.slot??0,p.font):'original'}));
   };
   if(layout!=='symbol'){
