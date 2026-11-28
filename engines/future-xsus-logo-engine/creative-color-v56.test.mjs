@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {structuralColor} from './creative-v2/structural-color.mjs';import {combine,area,similarity} from './creative-v2/contours.mjs';
+test('structural color preserves disconnected components',()=>{const p=combine([[[0,0],[60,0],[60,60],[0,60]],[[80,0],[130,0],[130,60],[80,60]]]);const r=structuralColor(p);assert.ok(r);assert.equal(r.main.length,1);assert.equal(r.accent.length,1);assert.ok(similarity(p,combine(r.main,r.accent))>=.995);});
+test('structural color preserves continuous silhouette without overlapping ink',()=>{const p=combine([[[0,0],[120,0],[120,80],[0,80]]]);const r=structuralColor(p);assert.ok(r);assert.ok(similarity(p,combine(r.main,r.accent))>=.995);assert.ok(area(combine(r.main,r.accent,'intersect'))<=area(p)*.001);assert.deepEqual(r,structuralColor(p));});
+test('empty silhouette does not produce a color partition',()=>assert.equal(structuralColor([]),null));
