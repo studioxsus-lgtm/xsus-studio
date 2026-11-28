@@ -2,7 +2,7 @@ import {classify,fold} from './industries.mjs';
 import {subjects} from './fusion.mjs';
 import {catalogRequest,catalogIds} from '../symbol-catalog.mjs';
 export const inks={black:'#14151b',gold:'#b28a3e',blue:'#2563eb',deepBlue:'#142857',white:'#ffffff',violet:'#743cd3',green:'#23704e',red:'#bb3441'};
-const colors={black:['black','noir','noire','zezë'],gold:['gold','golden','doré','or','artë','ari'],deepBlue:['deep blue','navy blue','dark blue','bleu profond','bleu marine','blu e thellë','blu e errët'],blue:['blue','bleu','blu'],white:['white','blanc','blanche','bardhë'],violet:['violet','violette','vjollcë'],green:['green','vert','gjelbër'],red:['red','rouge','kuqe']};
+const colors={black:['black','noir','noire','zezë'],gold:['gold','golden','doré','or','artë','ari'],deepBlue:['deep midnight blue','midnight blue','deep blue','navy blue','dark blue','bleu profond','bleu marine','blu e thellë','blu e errët'],blue:['blue','bleu','blu'],white:['white','blanc','blanche','bardhë'],violet:['violet','violette','vjollcë'],green:['green','vert','gjelbër'],red:['red','rouge','kuqe']};
 function matches(text,vocab){
  const hay=' '+fold(text)+' ';
  return Object.entries(vocab).map(([id,names])=>({id,i:Math.min(...names.map(n=>{const at=hay.indexOf(' '+fold(n)+' ');return at<0?Infinity:at}))})).filter(x=>Number.isFinite(x.i)).sort((a,b)=>a.i-b.i).map(x=>x.id);
@@ -32,7 +32,7 @@ export function interpret(prompt,brief,opts){
  for(const block of excluded){
   const deny=[...matches(block,subjects),...matches(block,colors)];
   const catalog=catalogRequest(block,brief.name);if(catalog)deny.push(catalog);
-  if(!deny.length&&block.trim())unknown.push(block);
+  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols)$/i.test(block.trim()))unknown.push(block);
   for(const item of deny)forbidden.add(item);
  }
  const profile=classify(wanted,brief.industry);

@@ -1,3 +1,4 @@
+import {attachCreativeRanking} from './graphic-v3/creative-ranking.mjs';
 import {enhance,graphicOptions} from './graphic-v3/professional.mjs';
 import {options,interpret as designIntent,inks} from './creative-v2/intent.mjs';
 import {composeCreative} from './creative-v2/compose.mjs';
@@ -78,7 +79,7 @@ export function createOrchestrator({interpret,plan}={}){
      return enhance(revised.kit,graphic,prompt).variants[0];
     });
     if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
-    result.kit.variants=variants;
+    result.kit=attachCreativeRanking({...result.kit,variants});
    }
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');

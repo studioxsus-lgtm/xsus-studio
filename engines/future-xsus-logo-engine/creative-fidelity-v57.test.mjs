@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {interpret} from './creative-v2/intent.mjs';import {composeCreative} from './creative-v2/compose.mjs';
+const prompt='Create 3 distinct professional logos for "AXION", a futuristic technology brand. Use custom typography. Colors: deep midnight blue and electric violet. Avoid crowns, generic icons, unnecessary fragments and repetitive symbols.';
+const brief={name:'AXION',industry:'technology',primary:'#2563eb',secondary:'#743cd3'},creative={version:'2.0.0',seed:42};
+test('midnight blue and quality exclusions interpreted correctly',()=>{const i=interpret(prompt,brief,creative);assert.deepEqual(i.colors,['deepBlue','violet']);assert.deepEqual(i.unknown,[]);});
+test('technology architecture remains active with crown exclusion',async()=>{const r=await composeCreative({prompt,language:'en',brief,strategy:{},creative});assert.equal(r.status,'generated');assert.equal(r.kit.palette.primary,'#142857');assert.ok(r.kit.variants.every(v=>v.document.creative.conceptDomain==='technology'));});
