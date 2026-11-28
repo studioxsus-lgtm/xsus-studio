@@ -1,3 +1,4 @@
+import {finalQualityGate} from './graphic-v3/final-quality-gate.mjs';
 import {quoteBrandName} from './creative-v2/brand-name.mjs';
 import {refineCandidates,qualityRetryRequested} from './graphic-v3/quality-retry.mjs';
 import {attachCreativeRanking} from './graphic-v3/creative-ranking.mjs';
@@ -71,6 +72,11 @@ export function createOrchestrator({interpret,plan}={}){
     const variants=await diversify(refined.variants,regenerate);
     if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
     result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted}});
+   }
+   if(qualityRetryRequested(prompt)){
+    const gate=finalQualityGate(result.kit.variants);
+    if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
+    result.kit.qualityGate=gate;
    }
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');
