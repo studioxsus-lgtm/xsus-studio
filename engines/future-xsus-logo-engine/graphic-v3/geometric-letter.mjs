@@ -1,3 +1,4 @@
+import {joinLigature} from './ligature.mjs';
 import {constructGlyph} from './glyph-construction.mjs';
 import {shapeLetterform} from './letterform-profile.mjs';
 // Original geometric uppercase outlines, in normalized em coordinates.
@@ -21,11 +22,15 @@ export function geometricWordmark(layer,{width=Infinity,tracking=.12,family='ori
  const size=Math.min(layer.fontSize,width/(units+slant));
  if(!Number.isFinite(size)||size<=0)return null;
  let cursor=layer.x-(units+slant)*size/2;
- const outline=[];
+ const outlines=[];
  for(let i=0;i<chars.length;i++){
+ const outline=[];
  const offset=chars[i]==='I'?.26:0;
  for(const [op,...v] of glyphs[i]){if(op==='Z'){outline.push([op]);continue;}const [x,y]=profile&&chars[i]!=='I'?shapeLetterform(v[0],v[1],profile):v;outline.push([op,Math.round((cursor+((x-offset)*ratio-y*slant)*size)*100)/100,Math.round((layer.y+y*size)*100)/100]);}
+ outlines.push(outline);
  cursor+=(advances[i]+tracking)*size;
  }
+ const outline=[];let ligatures=0;
+ for(let i=0;i<outlines.length;i++){const joined=profile&&family==='original'&&i+1<outlines.length?joinLigature(outlines[i],outlines[i+1],chars[i]+chars[i+1],size):null;if(joined){outline.push(...joined);i++;ligatures++;}else outline.push(...outlines[i]);}
  return {...layer,fontSize:size,outline,advance:(units+slant)*size,trackingEm:tracking,curve:0,stretch:1,letterArchitecture:'geometric-'+family};
 }
