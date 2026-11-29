@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sculptedMark} from './creative-v2/sculpted-mark.mjs';import {area,similarity} from './creative-v2/contours.mjs';
+test('same thickness seeds explore different curvature and taper',()=>{for(const d of ['open-wave','fluid-cross','swept-loop']){const a=sculptedMark(d,42,true),b=sculptedMark(d,42+7*128,true);assert.ok(area(a)>100&&area(b)>100);assert.ok(similarity(a,b)<.999);}});

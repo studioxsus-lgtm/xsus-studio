@@ -14,7 +14,10 @@ function ribbon(points,start,end,bend=0){
 export function sculptedMark(direction,seed,negative=false,identity=null){
  const w=(negative?15:19)+seed%7;
  const apex=identity?.apex?12:0,cross=identity?.cross?14:0;
- const r=(p,a,b)=>ribbon(p,a,b,.12);
+ // Vary curvature independently of thickness; preserve endpoints and joins.
+ const sweep=((seed>>>5)%9-4)*.045;
+ const taper=1+((seed>>>10)%7-3)*.035;
+ const r=(p,a,b)=>{const [u,v,z,q]=p;const controls=[u,v.map((x,k)=>x+(x-u[k])*sweep),z.map((x,k)=>x+(x-q[k])*sweep),q];return ribbon(controls,a*taper,b/taper,.12);};
  let paths;
  switch(direction){
  case 'swept-axis':paths=[r([[-75,85],[-40-apex,15],[-12,-65],[0,-85]],w*1.35,w),r([[0,-85],[12,-65],[40+apex,15],[75,85]],w,w*1.35),r([[-43,28],[-12,12-cross],[12,12+cross],[43,28]],w*.7,w*.7)];break;
