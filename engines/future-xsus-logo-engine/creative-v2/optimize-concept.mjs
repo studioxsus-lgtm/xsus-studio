@@ -1,3 +1,5 @@
+import {sculptedMark} from './sculpted-mark.mjs';
+import {sculptedDirections} from './sculpted-direction.mjs';
 import {brandDistinction} from './brand-distinction.mjs';
 import {synthesizeShapes} from './shape-synthesis.mjs';
 import {evolveConcept} from './evolution.mjs';
@@ -15,10 +17,11 @@ function evaluate(raw,distinct=false){
  const score=q.score+.10*distinction-.25*Math.abs(occupancy-.42)-.0002*paths.flat().length-.12*q.tiny;
  return q.acceptable?{paths,score}:null;
 }
-export function optimizeConcept(direction,seed,negative=false){
+export function optimizeConcept(direction,seed,negative=false,identity=null){
+ const generate=s=>identity&&sculptedDirections.includes(direction)?sculptedMark(direction,s,negative,identity):generativeMark(direction,s,negative);
  let best=null;
  for(let i=0;i<6;i++){
- const base=generativeMark(direction,(seed+i*7919)>>>0,negative);
+ const base=generate((seed+i*7919)>>>0);
  const synthesis=!negative&&i<2&&['stepped-ribbon','cellular-lattice'].includes(direction)?synthesizeShapes(base,generativeMark(direction==='stepped-ribbon'?'cellular-lattice':'stepped-ribbon',(seed+i*7919)>>>0),seed+i):[];
  for(const raw of [base,...synthesis,...(direction==='generative-grammar'&&!negative?morphCandidates(base,(seed+i*7919)>>>0):[])]){
  const result=evaluate(raw,!negative&&['stepped-ribbon','cellular-lattice','generative-grammar'].includes(direction));
@@ -26,5 +29,5 @@ export function optimizeConcept(direction,seed,negative=false){
  }
  }
  if(best&&direction==='generative-grammar'&&!negative)return evolveConcept(best,seed,raw=>evaluate(raw,true));
- return best??{paths:generativeMark(direction,seed,negative),score:null,candidate:0};
+ return best??{paths:generate(seed),score:null,candidate:0};
 }

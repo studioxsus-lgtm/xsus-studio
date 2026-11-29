@@ -11,17 +11,18 @@ function ribbon(points,start,end,bend=0){
  }
  return [...left,...right.reverse()];
 }
-export function sculptedMark(direction,seed,negative=false){
+export function sculptedMark(direction,seed,negative=false,identity=null){
  const w=(negative?15:19)+seed%7;
+ const apex=identity?.apex?12:0,cross=identity?.cross?14:0;
  const r=(p,a,b)=>ribbon(p,a,b,.12);
  let paths;
  switch(direction){
- case 'swept-axis':paths=[r([[-75,85],[-40,15],[-12,-65],[0,-85]],w*1.35,w),r([[0,-85],[12,-65],[40,15],[75,85]],w,w*1.35),r([[-43,28],[-12,12],[12,12],[43,28]],w*.7,w*.7)];break;
- case 'fluid-cross':paths=[r([[-78,-75],[-30,-50],[30,50],[78,75]],w*.8,w*1.4),r([[78,-75],[30,-50],[-30,50],[-78,75]],w*1.4,w*.8)];break;
+ case 'swept-axis':paths=[r([[-75,85],[-40-apex,15],[-12,-65],[0,-85]],w*1.35,w),r([[0,-85],[12,-65],[40+apex,15],[75,85]],w,w*1.35),r([[-43,28],[-12,12-cross],[12,12+cross],[43,28]],w*.7,w*.7)];break;
+ case 'fluid-cross':paths=[r([[-78,-75],[-30-cross,-50],[30+cross,50],[78,75]],w*.8,w*1.4),r([[78,-75],[30+cross,-50],[-30-cross,50],[-78,75]],w*1.4,w*.8)];break;
  case 'swept-loop':paths=[r([[-70,30],[-115,-100],[100,-115],[65,25]],w,w*1.2),r([[65,25],[20,110],[-100,95],[-70,30]],w*1.2,w)];break;
  case 'open-wave':paths=[r([[-85,45],[-35,-125],[35,125],[85,-45]],w*1.4,w*.8)];break;
  case 'ascending-arc':paths=[r([[-75,70],[-100,-30],[20,-105],[75,-65]],w*1.35,w*.75),r([[-75,70],[-10,95],[60,25],[75,-65]],w*.8,w*.75)];break;
- case 'ribbon-peak':paths=[r([[-80,65],[-20,65],[-30,-100],[0,-80]],w*1.3,w),r([[0,-80],[30,-100],[20,65],[80,65]],w,w*1.3)];break;
+ case 'ribbon-peak':paths=[r([[-80,65],[-20-apex,65],[-30,-100],[0,-80]],w*1.3,w),r([[0,-80],[30,-100],[20+apex,65],[80,65]],w,w*1.3)];break;
  default:throw RangeError('unknown_sculpture');
  }
  // The negative-space version opens the surrounding space through narrower ribbons;
