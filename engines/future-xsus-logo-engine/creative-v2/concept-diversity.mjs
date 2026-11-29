@@ -1,3 +1,4 @@
+import {structurallyRepeated} from './structural-diversity.mjs';
 import {equivalentSilhouette} from './silhouette-equivalence.mjs';
 import {similarity,transform,fit} from './contours.mjs';
 export function diversityCheck(signature,previous,{architecture=null,attempt=0}={}){
@@ -6,6 +7,7 @@ export function diversityCheck(signature,previous,{architecture=null,attempt=0}=
  const limit=architecture&&attempt<7?.86:.94;
  for(const p of previous){
  if(similarity(signature,p.signature)>limit)return false;
+ if(architecture&&attempt<5&&structurallyRepeated(signature,p.signature))return false;
  if(architecture&&equivalentSilhouette(signature,p.signature))return false;
  if(architecture&&attempt<7&&similarity(signature,transform(p.signature,(x,y)=>[-x,y]))>.90)return false;
  if(architecture&&attempt<5){
