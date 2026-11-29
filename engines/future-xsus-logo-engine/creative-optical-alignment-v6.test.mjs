@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {opticalMarkAlignment} from './graphic-v3/optical-mark-alignment.mjs';
+const layers=[{type:'path',commands:[['M',100,40],['L',180,40],['L',100,120],['Z']]},{type:'text',id:'brand-name',outline:[['M',100,180],['L',200,180],['L',200,200],['L',100,200],['Z']]}];
+test('optical alignment shifts only mark towards text axis within budget',()=>{const r=opticalMarkAlignment(layers,300,300,{layout:'vertical'});assert.equal(r[0].commands[0][1],110.5);assert.deepEqual(r[1],layers[1]);assert.equal(layers[0].commands[0][1],100);});
+test('locked and horizontal layouts remain unchanged',()=>{assert.equal(opticalMarkAlignment(layers,300,300,{layout:'vertical',locked:true}),layers);assert.equal(opticalMarkAlignment(layers,300,300,{layout:'horizontal'}),layers);});
+test('gradient marks are not moved independently',()=>{const a=[{...layers[0],gradient:{}},layers[1]];assert.equal(opticalMarkAlignment(a,300,300,{layout:'vertical'}),a);});
