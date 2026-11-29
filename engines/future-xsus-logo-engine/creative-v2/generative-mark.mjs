@@ -1,3 +1,4 @@
+import {originalSymbol} from './original-symbol.mjs';
 import {shapeGrammar} from './shape-grammar.mjs';
 import {petal,oval,organicLobe,organicRing} from './organic-contours.mjs';
 import {precisionVector} from './precision-vector.mjs';
@@ -34,6 +35,7 @@ export function generativeMark(direction,seed=0,negative=false){
  case 'silk':p=combine([petal(r,w*1.8,-.65),petal(r,w*1.8,Math.PI-.65)]);break;
  case 'organic-orbit':p=combine(organicRing(r,w,phase*8));break;
  case 'organic-bloom':p=combine(Array.from({length:3},(_,i)=>organicLobe(r*.72,w*1.35,i*2*Math.PI/3,.18+seed%5*.025)));break;
+ case 'stepped-ribbon':case 'cellular-lattice':p=originalSymbol(direction,seed);break;
  case 'generative-grammar':p=shapeGrammar(seed);break;
  default:throw RangeError('unknown_concept');
  }
