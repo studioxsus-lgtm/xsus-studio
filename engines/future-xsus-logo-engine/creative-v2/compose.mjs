@@ -1,3 +1,4 @@
+import {nameDirections} from './name-identity.mjs';
 import {artisticGeometry,premiumContourReview} from './artistic-geometry.mjs';
 import {abstractionTheme,abstractMark} from './semantic-abstraction.mjs';
 import {chromaticAccent} from './chromatic-accent.mjs';
@@ -53,6 +54,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
  const first=intent.required[0]??(intent.explicit?intent.selected:intent.family?null:profile?.symbol??intent.selected);
  const baseId=intent.forbidden.includes(first)?null:first;
  const variants=[],signatures=[],directions=semanticDirections(intent),concept=conceptDirection(intent,prompt);
+ concept.directions=nameDirections(concept.directions,brief.name);
  const slots=creative.slot===undefined?Array.from({length:intent.count},(_,i)=>i):[creative.slot];
  for(const slot of slots){
   let chosen;
