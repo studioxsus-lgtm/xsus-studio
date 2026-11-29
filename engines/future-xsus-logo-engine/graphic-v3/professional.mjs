@@ -1,3 +1,4 @@
+import {typographyCoherence} from './typography-coherence.mjs';
 import {letterformProfile} from './letterform-profile.mjs';
 import {professionalLayout,customTypography} from './professional-layout.mjs';
 import {artisticFamily} from './artistic-family.mjs';
@@ -63,7 +64,7 @@ export function enhance(kit,p,prompt=''){
   const directionType=wordmarkDirection({family:!p.font&&/futuristic|futuriste|futurist/i.test(prompt)?'sans-serif':style.font,slot:old.creative?.slot??0,tracking:style.tracking,font:p.font,architecture:old.creative?.architecture});
   const font=directionType.font,addText=(id,text,x,y,size,fontId,tracking,curve=0)=>{
    const base={id,type:'text',text,x,y,fontSize:size,fontId,fill:primary,fontFamily:style.font};
-   const custom=id==='brand-name'&&old.creative&&customTypography(prompt,{font:p.font,curve})?geometricWordmark(base,{width:place.room,family:artisticFamily(old.creative.conceptDomain,old.creative.slot??0),profile:letterformProfile(kit.name,old.creative.slot??0),tracking:letterformProfile(kit.name,old.creative.slot??0).tracking}):null;
+   const custom=id==='brand-name'&&old.creative&&customTypography(prompt,{font:p.font,curve})?geometricWordmark(base,{width:place.room,...typographyCoherence(layers.filter(l=>l.type==='path'),artisticFamily(old.creative.conceptDomain,old.creative.slot??0)),profile:letterformProfile(kit.name,old.creative.slot??0),tracking:letterformProfile(kit.name,old.creative.slot??0).tracking}):null;
    layers.push(custom??typeset(base,faces(fontId),{tracking,width:place.room,curve,optical:id==='brand-name'&&!p.font,stretch:id==='brand-name'?directionType.stretch:1,letterArchitecture:id==='brand-name'?letterDirection(prompt,old.creative?.slot??0,p.font):'original'}));
   };
   if(layout!=='symbol'){
