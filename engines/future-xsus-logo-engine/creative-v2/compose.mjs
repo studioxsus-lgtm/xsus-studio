@@ -1,3 +1,4 @@
+import {artisticGeometry,premiumContourReview} from './artistic-geometry.mjs';
 import {abstractionTheme,abstractMark} from './semantic-abstraction.mjs';
 import {chromaticAccent} from './chromatic-accent.mjs';
 import {fuseBrandInitial} from './brand-initial-fusion.mjs';
@@ -82,6 +83,9 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(minimal?.accepted)mark=minimal.paths;
    if(architectural&&!generatedDirection&&!structuralQuality(mark).acceptable)continue;
    if(architectural)mark=finishContours(mark);
+   if(architectural&&intent.traits.style.includes('minimal')&&!intent.negative&&!letterMode)mark=artisticGeometry(mark);
+   const contourReview=premiumContourReview(mark,{avoidFragments:intent.avoidFragments,negative:intent.negative});
+   if(!contourReview.acceptable)continue;
    const harmony=geometricHarmony(mark);
    if(architectural&&!harmony.acceptable)continue;
    const rngSkew=architectural?0:(rng()-.5)*.22;
@@ -112,6 +116,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     const checked=verify(final,document,primary,textColor(primary));
     checked.quality.fidelity=fidelity;
     checked.quality.harmony=harmony;
+    checked.quality.contourReview=contourReview;
     if(cleanup)checked.quality.cleanup={removed:cleanup.removed,accepted:cleanup.accepted};
     if(minimal)checked.quality.minimalism={before:minimal.before,after:minimal.after,accepted:minimal.accepted};
     chosen={symbol:'creative-'+slot,document,...checked};signatures.push({signature,architecture});

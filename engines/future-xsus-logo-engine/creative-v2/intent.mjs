@@ -32,7 +32,7 @@ export function interpret(prompt,brief,opts){
  for(const block of excluded){
   const deny=[...matches(block,subjects),...matches(block,colors)];
   const catalog=catalogRequest(block,brief.name);if(catalog)deny.push(catalog);
-  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols)$/i.test(block.trim()))unknown.push(block);
+  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols|fragments inutiles|fragmente të panevojshme)$/i.test(block.trim()))unknown.push(block);
   for(const item of deny)forbidden.add(item);
  }
  const profile=classify(wanted,brief.industry);
@@ -51,7 +51,7 @@ export function interpret(prompt,brief,opts){
  const traits=Object.fromEntries(Object.entries(vocab).map(([k,v])=>[k,matches(wanted,v)]));
  const numbers={three:3,tri:3,trois:3,six:6,gjashtë:6,nine:9,neuf:9,nëntë:9,twelve:12,douze:12,dymbëdhjetë:12};
  const counted=wanted.replace(/(three|tri|trois|six|gjashtë|nine|neuf|nëntë|twelve|douze|dymbëdhjetë)(?=\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep))/giu,w=>numbers[w.toLowerCase()]);
- return {required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:matches(wanted,colors).filter(k=>!forbidden.has(k)&&!(k==='blue'&&matches(wanted,colors).includes('deepBlue'))),
+ return {avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:matches(wanted,colors).filter(k=>!forbidden.has(k)&&!(k==='blue'&&matches(wanted,colors).includes('deepBlue'))),
   selected:picked&&catalogIds.includes(picked)&&!forbidden.has(picked)?picked:null,explicit:!!selector,
   count:opts.count??Number(counted.match(/\b(12|9|6|3)\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep)/iu)?.[1]??3),
   complexity:/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,
