@@ -1,3 +1,4 @@
+import {brandConceptSeed} from './brand-geometry.mjs';
 import {originalMonogram} from './original-monogram.mjs';
 import {finishContours} from './finish-contours.mjs';
 import {structuralColor} from './structural-color.mjs';
@@ -59,7 +60,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
     mark=await monogram(intent.glyphs,style,mode);parts=intent.required;
-   }else if(architectural&&concept.directions.length){generatedDirection=concept.directions[index%concept.directions.length];mark=optimizeConcept(generatedDirection,stamp,intent.negative).paths;}
+   }else if(architectural&&concept.directions.length){generatedDirection=concept.directions[index%concept.directions.length];mark=optimizeConcept(generatedDirection,brandConceptSeed(stamp,brief.name),intent.negative).paths;}
    else if(architectural){const direction=architectures.indexOf(directions[index%directions.length]);mark=intent.negative?negativeArchitecture(direction,stamp):architecturalMark(direction,stamp);}
    else mark=baseId?shape(baseId,stamp,intent.complexity):procedure(family,stamp,intent.complexity);
    mark=parts.length?(intent.negative?fuse(mark,parts,index,stamp,intent.complexity):composeFusion(mark,parts,index,stamp,intent.complexity)):fit(mark,218,205);
