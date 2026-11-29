@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {galleryDirection} from './creative-v2/gallery-direction.mjs';import {sculptedDirections as d} from './creative-v2/sculpted-direction.mjs';
+test('six sculpted slots reserve six distinct families even after retries',()=>{for(const revision of [0,1,7]){const slots=d.map((_,i)=>galleryDirection(d,i,0,revision,6));assert.equal(new Set(slots).size,6);for(let i=0;i<6;i++)for(let a=1;a<10;a++)assert.equal(galleryDirection(d,i,a,revision,6),slots[i]);}});
+test('larger galleries and other families retain exploration',()=>{assert.notEqual(galleryDirection(d,0,0,0,12),galleryDirection(d,0,1,0,12));assert.notEqual(galleryDirection(['axis','flow'],0,0,0,3),galleryDirection(['axis','flow'],0,1,0,3));});
