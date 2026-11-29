@@ -25,6 +25,7 @@ export function artisticGeometry(paths){
 }
 export function premiumContourReview(paths,{avoidFragments=false,negative=false}={}){
  const evidence=contourEvidence(paths),reasons=[];
+ if(!evidence.components)reasons.push('empty_contour');
  if(avoidFragments&&evidence.components>1)reasons.push('disconnected_fragments');
  // Closed counters are measured separately; open negative spaces are not inferred.
  return {acceptable:!reasons.length,reasons,...evidence,negativeEvidence:negative?(evidence.holes?'closed_counter_present':'open_or_unverified'):'not_requested'};
