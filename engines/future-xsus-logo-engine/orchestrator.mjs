@@ -1,3 +1,4 @@
+import {masterpieceReview} from './graphic-v3/masterpiece-review.mjs';
 import {finalQualityGate} from './graphic-v3/final-quality-gate.mjs';
 import {quoteBrandName} from './creative-v2/brand-name.mjs';
 import {refineCandidates,qualityRetryRequested} from './graphic-v3/quality-retry.mjs';
@@ -78,6 +79,7 @@ export function createOrchestrator({interpret,plan}={}){
     if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
     result.kit.qualityGate=gate;
    }
+   result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');
    }catch(e){if(!['graphic_budget','type_budget','missing_glyph','graphic_outside_artboard'].includes(e.message))throw e;

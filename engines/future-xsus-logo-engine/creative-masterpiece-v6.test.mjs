@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {masterpieceReview} from './graphic-v3/masterpiece-review.mjs';
+const good={quality:{pixel:{coverage:.3,centerOffset:.01,edgeInk:0,width:96,height:96,acceptable:true},contrast:[{onWhite:7,onBlack:3}],artistic:{harmony:.9,smallScale:true}}};
+test('complete strong evidence passes measured review',()=>{const r=masterpieceReview([good]);assert.equal(r.entries[0].status,'measured_quality_pass');assert.equal(r.recommendedIndex,0);});
+test('missing evidence is not a quality pass',()=>{const r=masterpieceReview([{quality:{pixel:good.quality.pixel}}]);assert.equal(r.entries[0].status,'refinement_recommended');assert.ok(r.entries[0].missing.includes('harmony'));});
+test('ineligible candidate never becomes recommendation',()=>{const bad={quality:{...good.quality,pixel:{...good.quality.pixel,acceptable:false}}};const r=masterpieceReview([bad,good]);assert.equal(r.recommendedIndex,1);assert.equal(r.entries.find(e=>e.index===0).status,'review_required');assert.equal(masterpieceReview([bad]).recommendedIndex,null);});
