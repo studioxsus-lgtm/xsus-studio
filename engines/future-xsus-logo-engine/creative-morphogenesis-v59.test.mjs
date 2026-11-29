@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {morphCandidates} from './creative-v2/morphogenesis.mjs';import {regular,area,similarity,fit} from './creative-v2/contours.mjs';
+test('morphogenesis produces bounded deterministic candidates without mutating source',()=>{const b=[regular(8,90)],copy=structuredClone(b),r=morphCandidates(b,3);assert.ok(r.length>0&&r.length<=3);assert.deepEqual(r,morphCandidates(b,3));assert.deepEqual(b,copy);for(const p of r){assert.equal(p.length,b.length);assert.ok(area(p)>0);assert.ok(similarity(fit(b,218,205),p)>=.75);}});
+test('empty source produces no candidates',()=>assert.deepEqual(morphCandidates([],0),[]));
