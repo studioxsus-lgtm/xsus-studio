@@ -1,3 +1,4 @@
+import {premiumGalleryGate} from './graphic-v3/premium-gallery-gate.mjs';
 import {artDirectionRequested,directArt,designCritique} from './graphic-v3/art-director.mjs';
 import {masterpieceReview} from './graphic-v3/masterpiece-review.mjs';
 import {finalQualityGate} from './graphic-v3/final-quality-gate.mjs';
@@ -81,6 +82,9 @@ export function createOrchestrator({interpret,plan}={}){
     if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
     result.kit.qualityGate=gate;
    }
+   const premiumGate=premiumGalleryGate(result.kit.variants);
+   if(premiumGate&&!premiumGate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:premiumGate};
+   if(premiumGate)result.kit.premiumGalleryGate=premiumGate;
    result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
    result.kit.designCritique=designCritique(result.kit.variants);
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
