@@ -1,3 +1,4 @@
+import {artDirectionRequested,directArt,designCritique} from './graphic-v3/art-director.mjs';
 import {masterpieceReview} from './graphic-v3/masterpiece-review.mjs';
 import {finalQualityGate} from './graphic-v3/final-quality-gate.mjs';
 import {quoteBrandName} from './creative-v2/brand-name.mjs';
@@ -70,9 +71,10 @@ export function createOrchestrator({interpret,plan}={}){
      return enhance(revised.kit,graphic,prompt).variants[0];
     };
     const refined=qualityRetryRequested(prompt)?await refineCandidates(result.kit.variants,(slot,attempt)=>regenerate(slot,attempt+6)):{variants:result.kit.variants,attempts:0,accepted:0};
-    const variants=await diversify(refined.variants,regenerate);
+    const directed=artDirectionRequested(prompt)?await directArt(refined.variants,(slot,attempt)=>regenerate(slot,attempt+12),{budget:Math.max(0,3-refined.attempts)}):{variants:refined.variants,attempts:0,accepted:0};
+    const variants=await diversify(directed.variants,regenerate);
     if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
-    result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted}});
+    result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted},artDirection:{attempts:directed.attempts,accepted:directed.accepted}});
    }
    if(qualityRetryRequested(prompt)){
     const gate=finalQualityGate(result.kit.variants);
@@ -80,6 +82,7 @@ export function createOrchestrator({interpret,plan}={}){
     result.kit.qualityGate=gate;
    }
    result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
+   result.kit.designCritique=designCritique(result.kit.variants);
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');
    }catch(e){if(!['graphic_budget','type_budget','missing_glyph','graphic_outside_artboard'].includes(e.message))throw e;
