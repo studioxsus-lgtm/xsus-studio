@@ -1,3 +1,4 @@
+import {chromaticAccent} from './chromatic-accent.mjs';
 import {fuseBrandInitial} from './brand-initial-fusion.mjs';
 import {brandConceptSeed} from './brand-geometry.mjs';
 import {originalMonogram} from './original-monogram.mjs';
@@ -46,7 +47,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
  const ink=inks[intent.colors[0]]??strategy.primary??brief.primary??profile?.primary??'#304573';
  const primary=banned.has(ink)?['#324975','#246647'].find(c=>!banned.has(c)):ink;
  const second=inks[intent.colors[1]]??strategy.secondary??profile?.secondary??textColor(primary);
- const secondary=banned.has(second)?primary:second;
+ const secondary=chromaticAccent(primary,banned.has(second)?primary:second,{explicit:intent.colors.length>1,banned});
  const first=intent.required[0]??(intent.explicit?intent.selected:intent.family?null:profile?.symbol??intent.selected);
  const baseId=intent.forbidden.includes(first)?null:first;
  const variants=[],signatures=[],directions=semanticDirections(intent),concept=conceptDirection(intent,prompt);
