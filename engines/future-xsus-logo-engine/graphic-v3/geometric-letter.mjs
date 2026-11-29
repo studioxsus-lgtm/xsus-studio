@@ -14,10 +14,10 @@ export function geometricLetter(letter){
  return /^[A-Z]$/.test(letter)?structuredClone(({A,X,I,O,N})[letter]??additional[letter]):null;
 }
 
-export function geometricWordmark(layer,{width=Infinity,tracking=.12,family='original',profile=null,constructive=true}={}){
+export function geometricWordmark(layer,{width=Infinity,tracking=.12,family='original',profile=null,constructive=true,curved=false}={}){
  if(!['original','wide','condensed','elegant','forward'].includes(family))throw RangeError('invalid_geometric_family');
  const ratio=family==='wide'?1.18:family==='condensed'?.78:family==='elegant'?.88:1;
- const chars=Array.from(layer.text),glyphs=chars.map(c=>constructive&&profile&&family==='forward'?constructGlyph(c,.20+profile.waist/2)??curvedLetter(c)??geometricLetter(c):constructive&&profile?curvedLetter(c)??geometricLetter(c):geometricLetter(c));
+ const chars=Array.from(layer.text),glyphs=chars.map(c=>constructive&&profile&&family==='forward'?constructGlyph(c,.20+profile.waist/2)??(curved?curvedLetter(c):null)??geometricLetter(c):curved&&constructive&&profile?curvedLetter(c)??geometricLetter(c):geometricLetter(c));
  if(!chars.length||chars.length>32||glyphs.some(g=>!g))return null;
  const slant=family==='forward'?.14:0;
  const gaps=chars.slice(0,-1).map((c,i)=>profile?opticalPairGap(c+chars[i+1],tracking):tracking);
