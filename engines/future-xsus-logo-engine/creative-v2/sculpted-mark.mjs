@@ -11,8 +11,8 @@ function ribbon(points,start,end,bend=0){
  }
  return [...left,...right.reverse()];
 }
-export function sculptedMark(direction,seed){
- const w=19+seed%7,k=12+seed%11;
+export function sculptedMark(direction,seed,negative=false){
+ const w=(negative?15:19)+seed%7;
  const r=(p,a,b)=>ribbon(p,a,b,.12);
  let paths;
  switch(direction){
@@ -24,5 +24,7 @@ export function sculptedMark(direction,seed){
  case 'ribbon-peak':paths=[r([[-80,65],[-20,65],[-30,-100],[0,-80]],w*1.3,w),r([[0,-80],[30,-100],[20,65],[80,65]],w,w*1.3)];break;
  default:throw RangeError('unknown_sculpture');
  }
+ // The negative-space version opens the surrounding space through narrower ribbons;
+ // do not punch an unrelated central polygon into the mark.
  return fit(combine(paths),218,205);
 }

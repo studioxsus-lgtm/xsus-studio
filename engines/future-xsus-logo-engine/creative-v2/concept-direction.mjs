@@ -1,3 +1,4 @@
+import {sculptedBrief,sculptedOrder} from './sculpted-direction.mjs';
 import {identityDirections} from './semantic-identity.mjs';
 import {semanticSymbolOrder} from './semantic-symbol-order.mjs';
 const domains=[
@@ -11,6 +12,7 @@ const domains=[
 ];
 export function conceptDirection(intent,prompt=''){
  const match=domains.find(([name,pattern])=>name!=='fashion'&&pattern.test(prompt))??domains.find(([,pattern])=>pattern.test(prompt))??(intent.traits?.style?.includes('futuristic')?domains.find(([name])=>name==='technology'):null);
+ if(match?.[0]==='technology'&&sculptedBrief(prompt))return {domain:'technology',directions:sculptedOrder(prompt)};
  const original=/avoid generic icons|éviter les icônes génériques|shmang ikonat gjenerike/i.test(prompt);
  return match?{domain:match[0],directions:identityDirections(semanticSymbolOrder(original&&match[0]==='technology'?(/premium|minimalist|elegant|élégant|elegantë/i.test(prompt)?['swept-axis','fluid-cross','swept-loop','open-wave','ascending-arc','ribbon-peak']:['stepped-ribbon','cellular-lattice','circuit','folded-vector','offset-weave','generative-grammar']):match[2],prompt),prompt)}:{domain:'general',directions:[]};
 }

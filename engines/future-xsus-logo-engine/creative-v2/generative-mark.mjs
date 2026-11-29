@@ -11,7 +11,7 @@ import {combine,regular,line,transform,fit,area} from './contours.mjs';
 export function generativeMark(direction,seed=0,negative=false){
  const n=3+seed%3,r=82+seed%13,w=19+seed%9,phase=(seed%9-4)*.025;
  const rotate=(p,a)=>transform(p,(x,y)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]);
- if(['swept-axis','fluid-cross','swept-loop','open-wave','ascending-arc','ribbon-peak'].includes(direction))return sculptedMark(direction,seed);
+ if(['swept-axis','fluid-cross','swept-loop','open-wave','ascending-arc','ribbon-peak'].includes(direction))return sculptedMark(direction,seed,negative);
  let p;
  switch(direction){
  case 'signal':p=combine(Array.from({length:3},(_,i)=>line([[-r+i*22,48-i*35],[0,-r+i*35],[r-i*22,48-i*35]],w)).flat());break;
