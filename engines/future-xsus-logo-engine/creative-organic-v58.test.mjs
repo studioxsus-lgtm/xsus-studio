@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {organicLobe,organicRing} from './creative-v2/organic-contours.mjs';import {generativeMark} from './creative-v2/generative-mark.mjs';import {area,box} from './creative-v2/contours.mjs';
+test('organic contours are finite and deterministic',()=>{const p=organicLobe(80,30,.4);assert.equal(p.length,64);assert.ok(p.flat().every(Number.isFinite));assert.deepEqual(p,organicLobe(80,30,.4));});
+test('organic ring has a genuine inner contour',()=>{const p=organicRing(90,22);assert.equal(p.length,2);assert.ok(area(p)>0&&area(p)<area([p[0]]));});
+test('new organic architectures produce bounded nonempty geometry',()=>{for(const d of ['organic-orbit','organic-bloom'])for(const s of [1,42,99]){const p=generativeMark(d,s);assert.ok(area(p)>100);const b=box(p);assert.ok(b.maxX-b.minX<=218.01&&b.maxY-b.minY<=205.01);}});

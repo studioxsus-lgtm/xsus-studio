@@ -1,4 +1,4 @@
-import {petal,oval} from './organic-contours.mjs';
+import {petal,oval,organicLobe,organicRing} from './organic-contours.mjs';
 import {precisionVector} from './precision-vector.mjs';
 import {symmetryRefinement} from './symmetry-refinement.mjs';
 import {meaningfulNegative} from './meaningful-negative.mjs';
@@ -31,10 +31,12 @@ export function generativeMark(direction,seed=0,negative=false){
  case 'botanical':p=combine(Array.from({length:3},(_,i)=>petal(r,w*1.35,i*2*Math.PI/3)));break;
  case 'halo':p=combine([oval(r,r*.8)],[oval(r-w,r*.8-w)],'cut');p=combine(p,line([[-r,-r],[r,r]],w*.7),'cut');break;
  case 'silk':p=combine([petal(r,w*1.8,-.65),petal(r,w*1.8,Math.PI-.65)]);break;
+ case 'organic-orbit':p=combine(organicRing(r,w,phase*8));break;
+ case 'organic-bloom':p=combine(Array.from({length:3},(_,i)=>organicLobe(r*.72,w*1.35,i*2*Math.PI/3,.18+seed%5*.025)));break;
  default:throw RangeError('unknown_concept');
  }
  if(seed%4===0&&['signal','axis','network','flow','aperture','connection'].includes(direction)){const modular=modularSymbol(direction,seed);if(modular)p=modular;}
- p=gridRefinement(p,2);
+ if(!['organic-orbit','organic-bloom'].includes(direction))p=gridRefinement(p,2);
  if(negative)p=meaningfulNegative(p,direction,seed);
  p=precisionVector(p);
  if(['axis','signal','connection'].includes(direction)){p=symmetryRefinement(p);return fit(p,218,205);}
