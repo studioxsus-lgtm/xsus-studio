@@ -1,7 +1,7 @@
 import {flatten,combine,area,similarity} from '../creative-v2/contours.mjs';
 import {contourEvidence} from '../creative-v2/artistic-geometry.mjs';
 // Smooth only gentle turns; preserve hard endpoints and shared straight color seams.
-export function ribbonCubics(commands){
+export function ribbonCubics(commands,locked=()=>false){
  if(commands.some(c=>!['M','L','Z'].includes(c[0])))return commands;
  const rings=flatten(commands),base=combine(rings),ink=area(base);if(!ink)return commands;
  const topology=contourEvidence(base);
@@ -12,7 +12,7 @@ export function ribbonCubics(commands){
  out.push(['M',...r[0]]);
  for(let i=0;i<r.length;i++){
  const j=(i+1)%r.length,a=r[(i+r.length-1)%r.length],b=r[i],c=r[j],d=r[(j+1)%r.length];
- if(!smooth(i)||!smooth(j)){out.push(['L',...c]);continue;}
+ if(locked(b,c)||!smooth(i)||!smooth(j)){out.push(['L',...c]);continue;}
  const h=Math.hypot(c[0]-b[0],c[1]-b[1]),control=(p,q,z)=>{const v=q.map((x,k)=>x-z[k]),n=Math.hypot(...v)||1;return p.map((x,k)=>x+v[k]/n*h*tension*2);};
  out.push(['C',...control(b,c,a),...control(c,b,d),...c]);
  }out.push(['Z']);

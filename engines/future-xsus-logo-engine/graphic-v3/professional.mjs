@@ -1,3 +1,4 @@
+import {sharedRibbonCubics} from './shared-ribbon-cubics.mjs';
 import {ribbonCubics} from './ribbon-cubics.mjs';
 import {sculptedDirections} from '../creative-v2/sculpted-direction.mjs';
 import {opticalMarkAlignment} from './optical-mark-alignment.mjs';
@@ -55,9 +56,10 @@ export function enhance(kit,p,prompt=''){
    if(old.creative)place=opticalBalance(place,{layout,width,height,occupancy,locked:p.layout!==undefined});
    const scale=Math.min(place.w/(bw*style.ratio+bh*Math.abs(style.slant)),place.h/bh);
    const adjust=(x,y)=>[place.cx+((x-mx)*style.ratio+(y-my)*style.slant)*scale,place.cy+(y-my)*scale].map(v=>Math.round(v*100)/100);
+   const shared=mark.length===2&&sculptedDirections.includes(old.creative?.architecture)&&!style.stroke&&!style.hollow&&!p.finish&&!choices.includes('gradient')?sharedRibbonCubics(mark):null;
    for(const [i,l] of mark.entries()){
     const organic=['botanical','halo','silk','organic-orbit','organic-bloom'].includes(old.creative?.architecture);
-    const source=mark.length===1&&sculptedDirections.includes(old.creative?.architecture)?ribbonCubics(l.commands):mark.length===1&&organic?cubicContour(l.commands):old.creative?.conceptDomain&&mark.length===1&&choices.includes('rounded')?softenCorners(l.commands):l.commands;
+    const source=shared?.[i]??(mark.length===1&&sculptedDirections.includes(old.creative?.architecture)?ribbonCubics(l.commands):mark.length===1&&organic?cubicContour(l.commands):old.creative?.conceptDomain&&mark.length===1&&choices.includes('rounded')?softenCorners(l.commands):l.commands);
     const commands=source.map(([op,...coords])=>[op,...Array.from({length:coords.length/2},(_,n)=>adjust(coords[2*n],coords[2*n+1])).flat()]);
     const fill=style.monochrome?primary:l.fill;
     const g=i===0&&!style.monochrome?gradient(p.finish??(choices.includes('gradient')?'linear':'solid'),fill,secondary,p.angle):null;
