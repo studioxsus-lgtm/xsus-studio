@@ -1,3 +1,5 @@
+import {ribbonCubics} from './ribbon-cubics.mjs';
+import {sculptedDirections} from '../creative-v2/sculpted-direction.mjs';
 import {opticalMarkAlignment} from './optical-mark-alignment.mjs';
 import {typographyCoherence} from './typography-coherence.mjs';
 import {letterformProfile} from './letterform-profile.mjs';
@@ -55,7 +57,7 @@ export function enhance(kit,p,prompt=''){
    const adjust=(x,y)=>[place.cx+((x-mx)*style.ratio+(y-my)*style.slant)*scale,place.cy+(y-my)*scale].map(v=>Math.round(v*100)/100);
    for(const [i,l] of mark.entries()){
     const organic=['botanical','halo','silk','organic-orbit','organic-bloom'].includes(old.creative?.architecture);
-    const source=mark.length===1&&organic?cubicContour(l.commands):old.creative?.conceptDomain&&mark.length===1&&choices.includes('rounded')?softenCorners(l.commands):l.commands;
+    const source=mark.length===1&&sculptedDirections.includes(old.creative?.architecture)?ribbonCubics(l.commands):mark.length===1&&organic?cubicContour(l.commands):old.creative?.conceptDomain&&mark.length===1&&choices.includes('rounded')?softenCorners(l.commands):l.commands;
     const commands=source.map(([op,...coords])=>[op,...Array.from({length:coords.length/2},(_,n)=>adjust(coords[2*n],coords[2*n+1])).flat()]);
     const fill=style.monochrome?primary:l.fill;
     const g=i===0&&!style.monochrome?gradient(p.finish??(choices.includes('gradient')?'linear':'solid'),fill,secondary,p.angle):null;
