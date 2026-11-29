@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {identityDirections} from './creative-v2/semantic-identity.mjs';import {conceptDirection} from './creative-v2/concept-direction.mjs';
+const base=['vector-core','quantum','circuit','axis','network','connection'];
+test('innovation and calm select different families',()=>{const a=identityDirections(base,'innovation'),b=identityDirections(base,'qetësi');assert.ok(a.includes('generative-grammar'));assert.ok(b.includes('halo'));assert.notDeepEqual(a,b);for(const r of [a,b]){assert.equal(new Set(r).size,6);assert.ok(r.filter(d=>base.includes(d)).length>=4);}});
+test('excluded values do not introduce families',()=>assert.deepEqual(identityDirections(base,'technology avoid innovation'),base));
+test('semantic selection integrates with industry routing',()=>{const r=conceptDirection({traits:{style:[]}},'technology brand expressing innovation');assert.equal(r.domain,'technology');assert.ok(r.directions.includes('generative-grammar'));});
