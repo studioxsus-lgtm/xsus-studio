@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {brandDistinction} from './creative-v2/brand-distinction.mjs';import {regular,fit,transform} from './creative-v2/contours.mjs';import {optimizeConcept} from './creative-v2/optimize-concept.mjs';
+test('generic reference silhouettes receive low distinction',()=>{assert.ok(brandDistinction([regular(4,90)])<.02);assert.ok(brandDistinction([regular(6,90)])<.02);});
+test('distinction is bounded and invariant under translation and scaling',()=>{const p=[[[-90,-90],[90,-90],[90,-50],[-40,-50],[-40,90],[-90,90]]];const a=brandDistinction(p),b=brandDistinction(transform(p,(x,y)=>[x*2+30,y*2-10]));assert.ok(a>.1&&a<=1);assert.ok(Math.abs(a-b)<.001);});
+test('integrated distinction optimization is deterministic',()=>{const a=optimizeConcept('stepped-ribbon',42);assert.deepEqual(a,optimizeConcept('stepped-ribbon',42));assert.ok(Number.isFinite(a.score));});
