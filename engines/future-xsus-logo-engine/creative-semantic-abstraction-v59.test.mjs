@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {abstractionTheme,abstractMark} from './creative-v2/semantic-abstraction.mjs';import {area,similarity} from './creative-v2/contours.mjs';
+test('semantic cues in three languages and exclusion handling',()=>{assert.equal(abstractionTheme('innovation'),'innovation');assert.equal(abstractionTheme('confiance'),'trust');assert.equal(abstractionTheme('energji'),'energy');assert.equal(abstractionTheme('avoid energy'),null);});
+test('five semantic constructions are deterministic and nonempty',()=>{for(const theme of ['innovation','trust','energy','freedom','intelligence']){const p=abstractMark(theme,42);assert.ok(p&&area(p)>100);assert.deepEqual(p,abstractMark(theme,42));}});
+test('trust and energy have distinct silhouettes',()=>assert.ok(similarity(abstractMark('trust',42),abstractMark('energy',42))<.85));

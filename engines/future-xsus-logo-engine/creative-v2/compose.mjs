@@ -1,3 +1,4 @@
+import {abstractionTheme,abstractMark} from './semantic-abstraction.mjs';
 import {chromaticAccent} from './chromatic-accent.mjs';
 import {fuseBrandInitial} from './brand-initial-fusion.mjs';
 import {brandConceptSeed} from './brand-geometry.mjs';
@@ -62,7 +63,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
     mark=await monogram(intent.glyphs,style,mode);parts=intent.required;
-   }else if(architectural&&concept.directions.length){generatedDirection=concept.directions[index%concept.directions.length];mark=optimizeConcept(generatedDirection,brandConceptSeed(stamp,brief.name),intent.negative).paths;}
+   }else if(architectural&&concept.directions.length){generatedDirection=concept.directions[index%concept.directions.length];mark=optimizeConcept(generatedDirection,brandConceptSeed(stamp,brief.name),intent.negative).paths;const theme=abstractionTheme(prompt);if(theme&&!intent.negative&&index%6===0){const abstract=abstractMark(theme,brandConceptSeed(stamp,brief.name));if(abstract){mark=abstract;generatedDirection='semantic-'+theme;}}}
    else if(architectural){const direction=architectures.indexOf(directions[index%directions.length]);mark=intent.negative?negativeArchitecture(direction,stamp):architecturalMark(direction,stamp);}
    else mark=baseId?shape(baseId,stamp,intent.complexity):procedure(family,stamp,intent.complexity);
    mark=parts.length?(intent.negative?fuse(mark,parts,index,stamp,intent.complexity):composeFusion(mark,parts,index,stamp,intent.complexity)):fit(mark,218,205);
