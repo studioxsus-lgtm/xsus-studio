@@ -11,5 +11,5 @@ export function pixelQuality(svg,{size=96}={}){
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const a=pixels[(y*width+x)*4+3]/255;mass+=a;mx+=a*(x+.5);my+=a*(y+.5);if(a>=.5)occupied++;if(x===0||y===0||x===width-1||y===height-1)edge+=a;}
  const coverage=mass/(width*height),offset=mass?Math.hypot(mx/mass/width-.5,my/mass/height-.5):1;
  const warnings=[];if(coverage<.025)warnings.push('sparse_ink');if(coverage>.85)warnings.push('dense_ink');if(offset>.22)warnings.push('off_center_ink');if(edge>0)warnings.push('edge_contact');
- return {width,height,coverage,occupied,centerOffset:offset,edgeInk:edge,warnings,acceptable:mass>0&&coverage>=.005};
+ return {width,height,coverage,occupied,centerOffset:offset,centroid:mass?{x:mx/mass/width,y:my/mass/height}:null,edgeInk:edge,warnings,acceptable:mass>0&&coverage>=.005};
 }

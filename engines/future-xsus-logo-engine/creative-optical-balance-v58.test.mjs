@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {pixelQuality} from './graphic-v3/pixel-quality.mjs';
+test('pixel centroid measures actual ink rather than bounding box center',()=>{const q=pixelQuality('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="10" y="20" width="20" height="40" fill="#000"/></svg>');assert.ok(Math.abs(q.centroid.x-.2)<.02);assert.ok(Math.abs(q.centroid.y-.4)<.02);});
+test('empty image has no centroid',()=>{const q=pixelQuality('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"></svg>');assert.equal(q.centroid,null);assert.equal(q.acceptable,false);});
