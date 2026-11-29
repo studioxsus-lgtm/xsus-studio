@@ -1,3 +1,4 @@
+import {artisticCritic} from './artistic-critic.mjs';
 import {criticalQualityReasons} from './critical-quality.mjs';
 const clamp=n=>Math.max(0,Math.min(1,n));
 export function rankCreative(variants){
@@ -10,7 +11,8 @@ export function rankCreative(variants){
  const contrast=q.contrast?.length?Math.max(...['onWhite','onBlack'].map(k=>Math.min(...q.contrast.map(c=>c[k])))):null;
  const components={balance,coverage,edges,contrast:contrast===null?null:clamp(contrast/4.5),layout:reasons.includes('overlapping_text_bounds')?.35:1};
  if(q.artistic){components.harmony=q.artistic.harmony;components.smallScale=q.artistic.smallScale?1:0;}
- const weights={balance:2,coverage:2,edges:2,contrast:2,layout:2,harmony:2,smallScale:2};
+ if(v.document?.creative?.conceptDomain)Object.assign(components,artisticCritic(v.document,q));
+ const weights={balance:2,coverage:2,edges:2,contrast:2,layout:2,harmony:2,smallScale:2,scaleConsistency:2,contourEconomy:1};
  const available=Object.keys(components).filter(k=>Number.isFinite(components[k]));
  const score=Math.round(100*available.reduce((s,k)=>s+components[k]*weights[k],0)/available.reduce((s,k)=>s+weights[k],0));
  const critical=v.document?.creative?.conceptDomain?criticalQualityReasons(q):[];
