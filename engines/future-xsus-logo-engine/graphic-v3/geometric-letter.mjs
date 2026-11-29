@@ -1,3 +1,4 @@
+import {curvedLetter} from './curved-letter.mjs';
 import {opticalPairGap} from '../creative-v2/name-identity.mjs';
 import {joinLigature} from './ligature.mjs';
 import {constructGlyph} from './glyph-construction.mjs';
@@ -16,7 +17,7 @@ export function geometricLetter(letter){
 export function geometricWordmark(layer,{width=Infinity,tracking=.12,family='original',profile=null,constructive=true}={}){
  if(!['original','wide','condensed','elegant','forward'].includes(family))throw RangeError('invalid_geometric_family');
  const ratio=family==='wide'?1.18:family==='condensed'?.78:family==='elegant'?.88:1;
- const chars=Array.from(layer.text),glyphs=chars.map(c=>constructive&&profile&&family==='forward'?constructGlyph(c,.20+profile.waist/2)??geometricLetter(c):geometricLetter(c));
+ const chars=Array.from(layer.text),glyphs=chars.map(c=>constructive&&profile&&family==='forward'?constructGlyph(c,.20+profile.waist/2)??curvedLetter(c)??geometricLetter(c):constructive&&profile?curvedLetter(c)??geometricLetter(c):geometricLetter(c));
  if(!chars.length||chars.length>32||glyphs.some(g=>!g))return null;
  const slant=family==='forward'?.14:0;
  const gaps=chars.slice(0,-1).map((c,i)=>profile?opticalPairGap(c+chars[i+1],tracking):tracking);
@@ -28,11 +29,11 @@ export function geometricWordmark(layer,{width=Infinity,tracking=.12,family='ori
  for(let i=0;i<chars.length;i++){
  const outline=[];
  const offset=chars[i]==='I'?.26:0;
- for(const [op,...v] of glyphs[i]){if(op==='Z'){outline.push([op]);continue;}const [x,y]=profile&&chars[i]!=='I'?shapeLetterform(v[0],v[1],profile):v;outline.push([op,Math.round((cursor+((x-offset)*ratio-y*slant)*size)*100)/100,Math.round((layer.y+y*size)*100)/100]);}
+ for(const [op,...v] of glyphs[i]){if(op==='Z'){outline.push([op]);continue;}const coords=[];for(let j=0;j<v.length;j+=2){const [x,y]=profile&&chars[i]!=='I'?shapeLetterform(v[j],v[j+1],profile):[v[j],v[j+1]];coords.push(Math.round((cursor+((x-offset)*ratio-y*slant)*size)*100)/100,Math.round((layer.y+y*size)*100)/100);}outline.push([op,...coords]);}
  outlines.push(outline);
  cursor+=(advances[i]+(gaps[i]??0))*size;
  }
  const outline=[];let ligatures=0;
- for(let i=0;i<outlines.length;i++){const joined=profile&&family==='original'&&i+1<outlines.length?joinLigature(outlines[i],outlines[i+1],chars[i]+chars[i+1],size):null;if(joined){outline.push(...joined);i++;ligatures++;}else outline.push(...outlines[i]);}
+ for(let i=0;i<outlines.length;i++){const joined=profile&&family==='original'&&i+1<outlines.length&&[...outlines[i],...outlines[i+1]].every(c=>['M','L','Z'].includes(c[0]))?joinLigature(outlines[i],outlines[i+1],chars[i]+chars[i+1],size):null;if(joined){outline.push(...joined);i++;ligatures++;}else outline.push(...outlines[i]);}
  return {...layer,fontSize:size,outline,advance:(units+slant)*size,trackingEm:tracking,curve:0,stretch:1,letterArchitecture:'geometric-'+family};
 }
