@@ -1,3 +1,4 @@
+import {synthesizeShapes} from './shape-synthesis.mjs';
 import {evolveConcept} from './evolution.mjs';
 import {morphCandidates} from './morphogenesis.mjs';
 import {finishContours} from './finish-contours.mjs';
@@ -16,7 +17,8 @@ export function optimizeConcept(direction,seed,negative=false){
  let best=null;
  for(let i=0;i<6;i++){
  const base=generativeMark(direction,(seed+i*7919)>>>0,negative);
- for(const raw of [base,...(direction==='generative-grammar'&&!negative?morphCandidates(base,(seed+i*7919)>>>0):[])]){
+ const synthesis=!negative&&i<2&&['stepped-ribbon','cellular-lattice'].includes(direction)?synthesizeShapes(base,generativeMark(direction==='stepped-ribbon'?'cellular-lattice':'stepped-ribbon',(seed+i*7919)>>>0),seed+i):[];
+ for(const raw of [base,...synthesis,...(direction==='generative-grammar'&&!negative?morphCandidates(base,(seed+i*7919)>>>0):[])]){
  const result=evaluate(raw);
  if(result&&(!best||result.score>best.score))best={...result,candidate:i};
  }

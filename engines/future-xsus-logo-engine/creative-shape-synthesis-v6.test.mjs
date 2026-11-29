@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {synthesizeShapes} from './creative-v2/shape-synthesis.mjs';import {regular,area,box} from './creative-v2/contours.mjs';import {optimizeConcept} from './creative-v2/optimize-concept.mjs';
+test('synthesis constructs bounded deterministic boolean candidates',()=>{const a=[regular(4,90)],b=[regular(6,90)];const r=synthesizeShapes(a,b,2);assert.ok(r.length>0);assert.deepEqual(r,synthesizeShapes(a,b,2));assert.ok(r.length<=3);for(const p of r){const q=box(p);assert.ok(area(p)>0);assert.ok(q.maxX-q.minX<=218.001&&q.maxY-q.minY<=205.001);}});
+test('empty parents produce no synthesis',()=>assert.deepEqual(synthesizeShapes([], [regular(6,90)]),[]));
+test('new families remain deterministic under integrated optimization',()=>{for(const d of ['stepped-ribbon','cellular-lattice']){const r=optimizeConcept(d,42);assert.ok(area(r.paths)>0);assert.deepEqual(r,optimizeConcept(d,42));}});
