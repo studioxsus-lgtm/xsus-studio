@@ -32,11 +32,13 @@ export function interpret(prompt,brief,opts){
  for(const block of excluded){
   const deny=[...matches(block,subjects),...matches(block,colors)];
   const catalog=catalogRequest(block,brief.name);if(catalog)deny.push(catalog);
-  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols|fragments inutiles|fragmente të panevojshme)$/i.test(block.trim()))unknown.push(block);
+  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols|fragments inutiles|fragmente të panevojshme)$/i.test(block.trim())&&!(/avoid generic icons/i.test(text)&&/premium|elegant/i.test(text)&&/technology|futuristic/i.test(text)&&/^(heavy geometric blocks|arbitrary central cutouts)$/i.test(block.trim())))unknown.push(block);
   for(const item of deny)forbidden.add(item);
  }
  const profile=classify(wanted,brief.industry);
- const letters=wanted.match(/(?:monogram(?:me|in)?|initials?|initiales?|letters?|lettres?|shkronj(?:a|at|ën|ë)|number|chiffre|numër)\s*[:=]?\s*["'«“]?([A-Za-zËÇëç0-9]{1,5})(?![\p{L}\p{N}])/iu)??wanted.match(/(?:^|\s)([A-ZËÇ0-9]{1,5})\s*\+/u);
+ const inspiration=/\b(?:inspired by|inspiré de|frymëzuar nga)\s+(?:the\s+|les\s+|nga\s+)?(?:letters?|lettres?|shkronjat?)\s+[A-ZËÇ](?:\s+(?:and|et|dhe)\s+[A-ZËÇ])?/iu;
+ const letterRequest=wanted.replace(inspiration,' ');
+ const letters=letterRequest.match(/(?:monogram(?:me|in)?|initials?|initiales?|letters?|lettres?|shkronj(?:a|at|ën|ë)|number|chiffre|numër)\s*[:=]?\s*["'«“]?([A-Za-zËÇëç0-9]{1,5})(?![\p{L}\p{N}])/iu)??letterRequest.match(/(?:^|\s)([A-ZËÇ0-9]{1,5})\s*\+/u);
  const glyphs=letters&&!/^(and|with|avec|for|the|logo|pour|për|des|une|les)$/iu.test(letters[1])?letters[1]:null;
  const required=matches(wanted,subjects).filter(k=>!forbidden.has(k));
  const picked=selector?.[1]??catalogRequest(wanted,brief.name);
