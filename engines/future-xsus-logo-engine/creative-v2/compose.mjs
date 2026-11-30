@@ -30,7 +30,7 @@ import {interpret,inks} from './intent.mjs';
 import {monogram} from './alphabet.mjs';
 import {shape,fuse,composeFusion} from './fusion.mjs';
 import {random,procedure,families} from './procedural.mjs';
-import {fit,combine,line,regular,transform,layer} from './contours.mjs';
+import {fit,combine,line,regular,transform,layer,box,area} from './contours.mjs';
 import {verify} from './quality.mjs';
 const hash=s=>createHash('sha256').update(s).digest().readUInt32BE()>>>1;
 const review=reason=>({status:'review_required',reasons:[reason]});
@@ -87,6 +87,14 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     if(custom&&intent.glyphs.length===1&&index%3===0)mark=custom.paths;
     if(index%3===1)mark=transform(mark,(x,y)=>[x+y*.12,y]);
     if(index%3===2)mark=transform(mark,(x,y)=>[x*.88,y]);
+    // Carve a bounded directional aperture directly into the glyph, not a generic enclosure.
+    if(intent.negative&&index%3!==0){
+     const normalized=fit(mark,215,185),b=box(normalized),ink=area(normalized);
+     const y=b.minY+(b.maxY-b.minY)*(index%3===1?.58:.72);
+     const cut=line([[b.minX-8,y+12],[b.maxX+8,y-12]],5);
+     const carved=combine(normalized,cut,'cut'),remaining=area(carved);
+     if(ink>0&&remaining/ink>=.88&&remaining/ink<.995&&geometricHarmony(carved).acceptable)mark=carved;
+    }
    }
    if(!architectural&&!parts.length&&!freeMonogram)mark=vary(mark,mode,rng);if(!mark.length)continue;
    const cleanup=architectural?cleanVector(mark):null;
