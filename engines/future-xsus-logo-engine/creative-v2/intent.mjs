@@ -1,7 +1,7 @@
 import {classify,fold} from './industries.mjs';
 import {subjects} from './fusion.mjs';
 import {catalogRequest,catalogIds} from '../symbol-catalog.mjs';
-export const inks={black:'#14151b',gold:'#b28a3e',silver:'#aeb9ca',blue:'#2563eb',deepBlue:'#142857',white:'#ffffff',violet:'#743cd3',green:'#23704e',red:'#bb3441'};
+export const inks={black:'#14151b',gold:'#b28a3e',silver:'#e1e6ef',blue:'#2563eb',deepBlue:'#142857',white:'#ffffff',violet:'#743cd3',green:'#23704e',red:'#bb3441'};
 const colors={black:['black','noir','noire','zezë'],gold:['gold','golden','doré','or','artë','ari'],silver:['metallic silver','silver','argent métallique','argent','argjend','argjendi'],deepBlue:['deep midnight blue','midnight blue','deep blue','navy blue','dark blue','bleu profond','bleu marine','blu e thellë','blu e errët'],blue:['blue','bleu','blu'],white:['white','blanc','blanche','bardhë'],violet:['violet','violette','vjollcë'],green:['green','vert','gjelbër'],red:['red','rouge','kuqe']};
 function matches(text,vocab){
  const hay=' '+fold(text)+' ';
@@ -43,7 +43,7 @@ export function interpret(prompt,brief,opts){
  const required=matches(wanted,subjects).filter(k=>!forbidden.has(k));
  const picked=selector?.[1]??catalogRequest(wanted,brief.name);
  const vocab={
-  style:{luxury:['luxury','luxe','luxueux','luksoz'],minimal:['minimal','minimalist','minimaliste'],abstract:['abstract','abstrait','abstrakt'],angular:['angular','angulaire','këndor'],rounded:['rounded','arrondi','rrumbullakosur'],futuristic:['futuristic','futuriste','futurist']},
+  style:{luxury:['luxury','luxe','luxueux','luksoz'],minimal:['minimal','minimalist','minimaliste'],abstract:['abstract','abstrait','abstrakt'],angular:['angular','angulaire','këndor'],rounded:['rounded','arrondi','rrumbullakosur'],futuristic:['futuristic','futuriste','futurist','futuristike','futuristik','futuristë']},
   usage:{app:['mobile','app icon','aplikacion'],print:['print','business cards','impression','shtyp'],web:['website','web','faqe']},
   audience:{children:['children','enfants','fëmijë'],enterprise:['enterprise','entreprises','biznese'],premium:['premium','luxury','luxe','luksoz']},
   mood:{calm:['calm','calme','qetë'],energetic:['energetic','énergie','energji'],trust:['trust','confiance','besim']},
