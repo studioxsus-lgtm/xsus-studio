@@ -6,3 +6,5 @@ test('legacy galleries keep existing quality contract',()=>assert.equal(premiumG
 import {interpret} from './creative-v2/intent.mjs';
 test('artistic exclusions in Albanian and English do not require symbol clarification',()=>{for(const prompt of ['Logo AXION. Shmang format gjenerike dhe kompozimet e zakonshme.','Logo AXION. Avoid generic shapes and ordinary compositions.'])assert.deepEqual(interpret(prompt,{name:'AXION',industry:'technology'},{version:'2.0.0'}).unknown,[]);});
 test('unknown concrete exclusions still require clarification',()=>{assert.equal(interpret('Logo AXION. Avoid xyzzyquux.',{name:'AXION',industry:'technology'},{version:'2.0.0'}).unknown.length,1);});
+
+test('explicit blue and silver palette is understood in three languages',()=>{for(const prompt of ['AXION electric blue and metallic silver','AXION blu elektrike me argjend','AXION bleu et argent métallique'])assert.deepEqual(interpret(prompt,{name:'AXION',industry:'technology'},{version:'2.0.0'}).colors,['blue','silver']);});
