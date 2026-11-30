@@ -8,5 +8,5 @@ export function professionalLayout(layout,{locked=false,domain,prompt='',width=5
  return ['asymmetric','diagonal','hierarchy','typographic'].includes(layout)?['vertical','central','horizontal'][slot%3]:layout;
 }
 export function customTypography(prompt,{font,curve=0}={}){
- return !font&&!curve&&/custom (?:artistic )?typography|typographie personnalisée|tipografi të personalizuar/i.test(prompt);
+ return !font&&!curve&&/custom (?:artistic )?(?:typography|letterforms?|wordmark)|bespoke (?:typography|letterforms?|wordmark)|typographie personnalisée|lettrage personnalisé|tipografi të personalizuar|shkronja të personalizuara/i.test(prompt);
 }
