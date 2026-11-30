@@ -7,7 +7,7 @@ import {mountVector,renderVector} from './vector-canvas.mjs?v=graphic3';
 import {applyLanguage,translate} from './i18n.mjs?v=graphic3';
 export function mountStudio(root,supabase){
  const dom=root.ownerDocument,{get}=mountStudioView(root);
- root.setAttribute('data-build','professional7');const build=dom.createElement('small');build.textContent='Build XSUS Professional V7';root.append(build);
+ root.setAttribute('data-build','professional9');const build=dom.createElement('small');build.textContent='XSUS Logo Engine V9';root.append(build);
  const language=dom.getElementById('language-select');
  const compact=dom.defaultView.matchMedia('(max-width:700px)');
  const fitProjects=()=>{get('projects').open=!compact.matches};
