@@ -80,8 +80,15 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     if(fused.mode!=='standalone'&&preferHarmoniousFusion(mark,fused.paths)){mark=fused.paths;letterMode=fused.mode;}
    }
    const mode=(index+(profile?.composition==='linked'?2:0))%6;
-   if(intent.negative&&!architectural)mark=combine([regular(6+index%5,145)],fit(mark,158,151),'cut');
-   if(!architectural&&!parts.length)mark=vary(mark,mode,rng);if(!mark.length)continue;
+   const freeMonogram=!!intent.glyphs&&intent.traits.style.includes('futuristic')&&!intent.explicit&&!parts.length;
+   if(intent.negative&&!architectural&&!freeMonogram)mark=combine([regular(6+index%5,145)],fit(mark,158,151),'cut');
+   if(freeMonogram){
+    const custom=originalMonogram(intent.glyphs.toUpperCase(),0);
+    if(custom&&intent.glyphs.length===1&&index%3===0)mark=custom.paths;
+    if(index%3===1)mark=transform(mark,(x,y)=>[x+y*.12,y]);
+    if(index%3===2)mark=transform(mark,(x,y)=>[x*.88,y]);
+   }
+   if(!architectural&&!parts.length&&!freeMonogram)mark=vary(mark,mode,rng);if(!mark.length)continue;
    const cleanup=architectural?cleanVector(mark):null;
    if(cleanup?.accepted)mark=cleanup.paths;
    const minimal=architectural?minimalistRefinement(mark):null;
