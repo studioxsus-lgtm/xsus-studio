@@ -1,8 +1,8 @@
 import {classify,fold} from './industries.mjs';
 import {subjects} from './fusion.mjs';
 import {catalogRequest,catalogIds} from '../symbol-catalog.mjs';
-export const inks={black:'#14151b',gold:'#b28a3e',blue:'#2563eb',deepBlue:'#142857',white:'#ffffff',violet:'#743cd3',green:'#23704e',red:'#bb3441'};
-const colors={black:['black','noir','noire','zezë'],gold:['gold','golden','doré','or','artë','ari'],deepBlue:['deep midnight blue','midnight blue','deep blue','navy blue','dark blue','bleu profond','bleu marine','blu e thellë','blu e errët'],blue:['blue','bleu','blu'],white:['white','blanc','blanche','bardhë'],violet:['violet','violette','vjollcë'],green:['green','vert','gjelbër'],red:['red','rouge','kuqe']};
+export const inks={black:'#14151b',gold:'#b28a3e',silver:'#aeb9ca',blue:'#2563eb',deepBlue:'#142857',white:'#ffffff',violet:'#743cd3',green:'#23704e',red:'#bb3441'};
+const colors={black:['black','noir','noire','zezë'],gold:['gold','golden','doré','or','artë','ari'],silver:['metallic silver','silver','argent métallique','argent','argjend','argjendi'],deepBlue:['deep midnight blue','midnight blue','deep blue','navy blue','dark blue','bleu profond','bleu marine','blu e thellë','blu e errët'],blue:['blue','bleu','blu'],white:['white','blanc','blanche','bardhë'],violet:['violet','violette','vjollcë'],green:['green','vert','gjelbër'],red:['red','rouge','kuqe']};
 function matches(text,vocab){
  const hay=' '+fold(text)+' ';
  return Object.entries(vocab).map(([id,names])=>({id,i:Math.min(...names.map(n=>{const at=hay.indexOf(' '+fold(n)+' ');return at<0?Infinity:at}))})).filter(x=>Number.isFinite(x.i)).sort((a,b)=>a.i-b.i).map(x=>x.id);
