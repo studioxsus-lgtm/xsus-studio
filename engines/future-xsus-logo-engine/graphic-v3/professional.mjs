@@ -46,7 +46,8 @@ export function enhance(kit,p,prompt=''){
  return attachCreativeRanking({...kit,version:'3.0.0',variants:kit.variants.map(v=>{
   const old=v.document,width=p.width??512,height=p.height??512;
   const selectedLayout=chooseComposition({explicit:p.layout,preferred:style.layout,slot:old.creative?.slot??0,width,height,usage:old.creative?.usage,prompt});
-  const layout=professionalLayout(selectedLayout,{locked:p.layout!==undefined,domain:old.creative?.conceptDomain,prompt,width,height,slot:old.creative?.slot??0});
+  const compositionDomain=old.creative?.conceptDomain??(old.creative?.glyphs&&old.creative.style==='futuristic'?'monogram':undefined);
+  const layout=professionalLayout(selectedLayout,{locked:p.layout!==undefined,domain:compositionDomain,prompt,width,height,slot:old.creative?.slot??0});
   let place=composition(layout,width,height,kit.name);
   if(old.creative?.conceptDomain)place=brandComposition(place,{layout,width,height,locked:p.layout!==undefined});const layers=[];
   const mark=old.layers.filter(l=>l.type==='path'),primary=kit.palette.primary,secondary=style.monochrome?primary:kit.palette.secondary;
@@ -79,7 +80,7 @@ export function enhance(kit,p,prompt=''){
    addText('brand-name',kit.name,place.x,place.y,place.size,font,directionType.tracking,layout==='circular'?-.45:0);
    if(p.slogan)addText('brand-slogan',p.slogan,place.x,place.sloganY,place.size*.50,font===defaults.serif?defaults['sans-serif']:defaults.serif,.06);
   }
-  const draft={...old,width,height,layers:old.creative?.conceptDomain?ribbonLockup(lockupHarmony(opticalMarkAlignment(layers,width,height,{locked:p.layout!==undefined,layout}),width,height,{locked:p.layout!==undefined}),width,height,{locked:p.layout!==undefined||!sculptedDirections.includes(old.creative?.architecture),layout}):layers,graphic:{version:'3.0.0',styles:choices,layout,options:p}};
+  const draft={...old,width,height,layers:compositionDomain?ribbonLockup(lockupHarmony(opticalMarkAlignment(layers,width,height,{locked:p.layout!==undefined,layout}),width,height,{locked:p.layout!==undefined}),width,height,{locked:p.layout!==undefined||!sculptedDirections.includes(old.creative?.architecture),layout}):layers,graphic:{version:'3.0.0',styles:choices,layout,options:p}};
   const {document,svg,geometry,pixel,refinement}=refineComposition(draft,{locked:p.layout!==undefined});
   if(Buffer.byteLength(svg)>240000)throw RangeError('graphic_budget');
   const expected=old.creative&&v.quality?.fidelity?.acceptable&&!style.monochrome&&layout!=='text'&&!p.finish&&!choices.includes('gradient')?[...new Set(mark.map(l=>l.fill))].slice(0,2):[];
