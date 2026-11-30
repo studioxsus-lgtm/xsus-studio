@@ -74,15 +74,36 @@ export function createOrchestrator({interpret,plan}={}){
     const refined=qualityRetryRequested(prompt)?await refineCandidates(result.kit.variants,(slot,attempt)=>regenerate(slot,attempt+6)):{variants:result.kit.variants,attempts:0,accepted:0};
     const directed=artDirectionRequested(prompt)?await directArt(refined.variants,(slot,attempt)=>regenerate(slot,attempt+12),{budget:Math.max(0,3-refined.attempts)}):{variants:refined.variants,attempts:0,accepted:0};
     const variants=await diversify(directed.variants,regenerate);
-    if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
+    if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:{stage:'diversity'}};
     result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted},artDirection:{attempts:directed.attempts,accepted:directed.accepted}});
    }
    if(qualityRetryRequested(prompt)){
     const gate=finalQualityGate(result.kit.variants);
-    if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints']};
+    if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:{stage:'final_quality',...gate}};
     result.kit.qualityGate=gate;
    }
-   const premiumGate=premiumGalleryGate(result.kit.variants);
+   let premiumGate=premiumGalleryGate(result.kit.variants);
+   // Retry rejected slots without weakening the gallery acceptance criteria.
+   if(premiumGate&&!premiumGate.acceptable&&creative.slot===undefined){
+    const candidates=[...result.kit.variants];
+    for(let attempt=0;attempt<6&&!premiumGate.acceptable;attempt++){
+     const slot=premiumGate.rejected[0]?.index??candidates.findIndex((v,i)=>candidates.slice(0,i).some(p=>p.document?.creative?.architecture===v.document?.creative?.architecture));
+     if(!Number.isInteger(slot)||slot<0||slot>=candidates.length)break;
+     const revision=(creative.revision??0)+24+attempt;
+     if(revision>2147483647)break;
+     const revised=await composeCreative({prompt,language,brief:b,strategy,creative:{...creative,slot,revision}});
+     if(revised.status!=='generated')continue;
+     const replacement=enhance(revised.kit,graphic,prompt).variants[0];
+     const trial=candidates.map((v,i)=>i===slot?replacement:v);
+     const gate=premiumGalleryGate(trial);
+     if(!gate||gate.rejected.some(e=>e.index===slot)||(!premiumGate.duplicate&&gate.duplicate))continue;
+     const distinct=await diversify(trial,async()=>null);
+     if(!distinct)continue;
+     candidates[slot]=replacement;
+     premiumGate=gate;
+    }
+    result.kit=attachCreativeRanking({...result.kit,variants:candidates});
+   }
    if(premiumGate&&!premiumGate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:premiumGate};
    if(premiumGate)result.kit.premiumGalleryGate=premiumGate;
    result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
