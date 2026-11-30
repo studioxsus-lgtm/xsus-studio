@@ -87,6 +87,11 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     if(custom&&intent.glyphs.length===1&&index%3===0)mark=custom.paths;
     if(index%3===1)mark=transform(mark,(x,y)=>[x+y*.12,y]);
     if(index%3===2)mark=transform(mark,(x,y)=>[x*.88,y]);
+    // Distinct proportions and directional silhouettes, preserving glyph topology.
+    const direction=Math.floor(index/3)%4;
+    if(direction===1)mark=transform(mark,(x,y)=>[x*.78+y*.08,y]);
+    if(direction===2)mark=transform(mark,(x,y)=>[x*1.18-y*.10,y]);
+    if(direction===3)mark=transform(mark,(x,y)=>[x*(1+.18*Math.tanh(y/90)),y]);
     // Carve a bounded directional aperture directly into the glyph, not a generic enclosure.
     if(intent.negative&&index%3!==0){
      const normalized=fit(mark,215,185),b=box(normalized),ink=area(normalized);
