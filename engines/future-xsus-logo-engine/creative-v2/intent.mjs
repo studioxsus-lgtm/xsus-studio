@@ -32,7 +32,7 @@ export function interpret(prompt,brief,opts){
  for(const block of excluded){
   const deny=[...matches(block,subjects),...matches(block,colors)];
   const catalog=catalogRequest(block,brief.name);if(catalog)deny.push(catalog);
-  if(!deny.length&&block.trim()&&!/^(generic icons|unnecessary fragments|repetitive symbols|fragments inutiles|fragmente të panevojshme)$/i.test(block.trim())&&!(/avoid generic icons/i.test(text)&&/premium|elegant/i.test(text)&&/technology|futuristic/i.test(text)&&/^(heavy geometric blocks|arbitrary central cutouts)$/i.test(block.trim())))unknown.push(block);
+  if(!deny.length&&block.trim()&&!/^(generic icons|generic shapes|generic forms|ordinary compositions|generic compositions|common compositions|format gjenerike|forma gjenerike|kompozimet e zakonshme|kompozime të zakonshme|formes génériques|compositions ordinaires|unnecessary fragments|repetitive symbols|fragments inutiles|fragmente të panevojshme)$/i.test(block.trim())&&!(/avoid generic icons/i.test(text)&&/premium|elegant/i.test(text)&&/technology|futuristic/i.test(text)&&/^(heavy geometric blocks|arbitrary central cutouts)$/i.test(block.trim())))unknown.push(block);
   for(const item of deny)forbidden.add(item);
  }
  const profile=classify(wanted,brief.industry);
