@@ -10,7 +10,7 @@ export async function diversify(variants,regenerate){
   const near=()=>marks.some(m=>compare(m,fp).near);
   while(near()&&retries<6){
    const replacement=await regenerate(slot,++retries);
-   if(!replacement)return null;
+   if(!replacement)continue;
    variant=replacement;fp=fingerprint(variant.document).mark;
   }
   if(near())return null;
