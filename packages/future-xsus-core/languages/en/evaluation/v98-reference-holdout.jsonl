@@ -1,0 +1,8 @@
+{"history":["Entity manual: Guide"],"query":"Review entity[manual].","target":"manual"}
+{"history":["Entity brochure: Silver"],"query":"Inspect entity[brochure].","target":"brochure"}
+{"history":["Entity calendar: Events"],"query":"Open entity[calendar].","target":"calendar"}
+{"history":["Entity archive: Records"],"query":"Define the syntax entity[archive].","target":null}
+{"history":["Entity checklist: Tasks"],"query":"Revise it.","target":"checklist"}
+{"history":["Entity shipment: North"],"query":"Check that.","target":"shipment"}
+{"history":["Entity agenda: Meeting"],"query":"It is snowing.","target":null}
+{"history":["Entity sketch: Blue"],"query":"They are waiting outside.","target":null}

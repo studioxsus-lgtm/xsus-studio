@@ -1,0 +1,11 @@
+{"history":["Entity invoice: April"],"query":"Review entity[invoice].","target":"invoice"}
+{"history":["Entity catalogue: Spring"],"query":"Open entity[catalogue].","target":"catalogue"}
+{"history":["Entity report: Finance"],"query":"Review entity[report].","target":"report"}
+{"history":["Entity site: Landing"],"query":"Inspect entity[site].","target":"site"}
+{"history":["Entity logo: Orion"],"query":"Explain the term entity[logo].","target":null}
+{"history":["Entity dashboard: Finance"],"query":"Update it.","target":"dashboard"}
+{"history":["Entity poster: Summer"],"query":"Review it again.","target":"poster"}
+{"history":["Entity banner: Winter"],"query":"Change that.","target":"banner"}
+{"history":["Entity workshop: Monday"],"query":"It is raining.","target":null}
+{"history":["Entity parcel: Large"],"query":"That was surprising.","target":null}
+{"history":["Entity menu: Lunch"],"query":"They arrived early.","target":null}

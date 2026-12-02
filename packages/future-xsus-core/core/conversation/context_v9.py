@@ -18,6 +18,7 @@ from languages.en.text.context_state_v92 import extract_state, compress_state
 from languages.en.text.context_reference_v93 import resolve_reference
 from languages.en.text.context_intent_v94 import track_intents
 from languages.en.text.context_temporal_v96 import temporal_state
+from languages.en.text.context_confidence_v98 import annotate_reference, PresentationProfile
 
 
 class SessionReader(Protocol):
@@ -144,3 +145,13 @@ class ContextReaderV9:
                 'contract': 'future-xsus-core.temporal-context.v9.6', 'language': 'en',
                 'session_revision': snapshot.revision, 'trusted_instruction': False,
                 'policy_overrides_allowed': False, 'production_authorized': False}
+
+    def reference_confidence(self, *, owner_id, project_id, session_id, query, calibrator,
+                             profile=PresentationProfile(), language='en'):
+        """Experimental score; supplied preferences affect presentation metadata only."""
+        result = self.reference_candidates(owner_id=owner_id,project_id=project_id,session_id=session_id,
+                                           query=query,language=language)
+        annotated = annotate_reference(result,calibrator,profile)
+        if self._authorize(owner_id,project_id,session_id) is not True:
+            raise PermissionError('context access denied')
+        return {**annotated,'contract':'future-xsus-core.reference-confidence.v9.8','language':'en'}
