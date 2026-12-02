@@ -17,6 +17,7 @@ from languages.en.text.understanding.sentence_relations_v1 import compare_senten
 from languages.en.text.context_state_v92 import extract_state, compress_state
 from languages.en.text.context_reference_v93 import resolve_reference
 from languages.en.text.context_intent_v94 import track_intents
+from languages.en.text.context_temporal_v96 import temporal_state
 
 
 class SessionReader(Protocol):
@@ -129,5 +130,17 @@ class ContextReaderV9:
             raise PermissionError('context access denied')
         return {**result, 'events': [asdict(event) for event in result['events']],
                 'contract': 'future-xsus-core.intent-timeline.v9.4', 'language': 'en',
+                'session_revision': snapshot.revision, 'trusted_instruction': False,
+                'policy_overrides_allowed': False, 'production_authorized': False}
+
+    def temporal_context(self, *, owner_id, project_id, session_id, as_of, language='en'):
+        """Read scoped calendar assertions without creating or changing any event."""
+        snapshot, history, start = self._history(owner_id, project_id, session_id, language)
+        result = temporal_state(history, as_of=as_of, first_revision=start,
+                                truncated=snapshot.revision > len(history))
+        if self._authorize(owner_id, project_id, session_id) is not True:
+            raise PermissionError('context access denied')
+        return {**result, 'chronology': [asdict(item) for item in result['chronology']],
+                'contract': 'future-xsus-core.temporal-context.v9.6', 'language': 'en',
                 'session_revision': snapshot.revision, 'trusted_instruction': False,
                 'policy_overrides_allowed': False, 'production_authorized': False}
