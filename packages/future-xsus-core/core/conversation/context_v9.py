@@ -19,6 +19,7 @@ from languages.en.text.context_reference_v93 import resolve_reference
 from languages.en.text.context_intent_v94 import track_intents
 from languages.en.text.context_temporal_v96 import temporal_state
 from languages.en.text.context_confidence_v98 import annotate_reference, PresentationProfile
+from languages.en.text.context_evidence_v911 import select_context
 
 
 class SessionReader(Protocol):
@@ -155,3 +156,17 @@ class ContextReaderV9:
         if self._authorize(owner_id,project_id,session_id) is not True:
             raise PermissionError('context access denied')
         return {**annotated,'contract':'future-xsus-core.reference-confidence.v9.8','language':'en'}
+
+    def selective_context(self, *, owner_id, project_id, session_id, query, ranker, language='en'):
+        """Opt-in candidate selection that can abstain instead of forcing a result."""
+        snapshot,history,start=self._history(owner_id,project_id,session_id,language)
+        result=select_context(query,history,ranker)
+        index=result['candidate_index']
+        evidence=asdict(ContextEvidence(start+index,history[index])) if index is not None else None
+        if self._authorize(owner_id,project_id,session_id) is not True:
+            raise PermissionError('context access denied')
+        truncated=snapshot.revision>len(history)
+        return {**result,'contract':'future-xsus-core.selective-context.v9.11','language':'en',
+                'session_revision':snapshot.revision,'history_truncated':truncated,'evidence':evidence,
+                'requires_clarification':truncated or result['requires_clarification'],
+                'policy_overrides_allowed':False,'production_authorized':False}

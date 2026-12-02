@@ -1,0 +1,12 @@
+{"query":"Find the original theatre capacity.","history":["Theatre capacity small.","Theatre capacity large.","A poster arrived."],"target":0}
+{"query":"Find the current conference date.","history":["Conference date Monday.","Conference date Friday.","The staircase is wide."],"target":1}
+{"query":"What is the budget?","history":["The garden has flowers.","The bicycle is green."],"target":null}
+{"query":"Which inventory number applies?","history":["The team reviewed the seats.","The lamp is bright."],"target":null}
+{"query":"Find the menu colour.","history":["Menu colour purple.","Menu colour orange."],"target":null}
+{"query":"Compare the original and current exhibition location.","history":["Exhibition location East.","Exhibition location West."],"target":null}
+{"query":"Find the original invoice deadline.","history":["Invoice deadline 10 May.","The invoice was archived.","The office has chairs."],"target":0}
+{"query":"Retrieve the current rehearsal schedule.","history":["The rehearsal schedule is Tuesday.","A separate rehearsal poster is ready."],"target":0}
+{"query":"Identify the product serial number.","history":["The serial number is A123.","The printer is ready."],"target":0}
+{"query":"What is the previous delivery date?","history":["Delivery date February.","Delivery date June.","Delivery date August."],"target":null}
+{"query":"Which document was approved?","history":[],"target":null}
+{"query":"What is the current seat count?","history":["Seat count 30.","Seat count 40.","The conference was postponed."],"target":1}
