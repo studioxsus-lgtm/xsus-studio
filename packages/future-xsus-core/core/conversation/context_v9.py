@@ -14,6 +14,7 @@ from languages.en.text.context_rank_v9 import ContextRanker, is_explicit_constra
 from languages.en.text.intent_v6 import classify_intent
 from languages.en.text.continuity_v6 import analyze_continuity_v6
 from languages.en.text.understanding.sentence_relations_v1 import compare_sentence_frames
+from languages.en.text.context_state_v92 import extract_state, compress_state
 
 
 class SessionReader(Protocol):
@@ -36,11 +37,11 @@ class ContextReaderV9:
         self._authorize = authorize_project_session
         self._ranker = ranker
 
-    def retrieve(self, *, owner_id, project_id, session_id, query, language='en', limit=5, char_budget=10000):
+    def _history(self, owner_id, project_id, session_id, language):
         for value, name in ((owner_id, 'owner_id'), (project_id, 'project_id'), (session_id, 'session_id')):
             require_identifier(value, name)
-        if language != 'en' or type(limit) is not int or not 1 <= limit <= 20 or type(char_budget) is not int or not 1 <= char_budget <= 10000:
-            raise ValueError('unsupported language or retrieval limits')
+        if language != 'en':
+            raise ValueError('unsupported language')
         if self._authorize(owner_id, project_id, session_id) is not True:
             raise PermissionError('context access denied')
         snapshot = self._sessions.get(owner_id, session_id)
@@ -51,6 +52,12 @@ class ContextReaderV9:
             raise ValueError('invalid exchange order')
         history = tuple(turn.text for turn in turns[::2])
         start = snapshot.revision - len(history) + 1
+        return snapshot, history, start
+
+    def retrieve(self, *, owner_id, project_id, session_id, query, language='en', limit=5, char_budget=10000):
+        if type(limit) is not int or not 1 <= limit <= 20 or type(char_budget) is not int or not 1 <= char_budget <= 10000:
+            raise ValueError('invalid retrieval limits')
+        snapshot, history, start = self._history(owner_id, project_id, session_id, language)
         ranked = self._ranker.rank(query, history)
         constraints = {i for i, text in enumerate(history) if is_explicit_constraint(text)}
         # Explicit historical constraints take priority, but are evidence of
@@ -64,14 +71,14 @@ class ContextReaderV9:
                 continue
             selected.append(ContextEvidence(start+i, history[i]))
             char_budget -= len(history[i])
-        # Recheck association after I/O. Host must enforce revocation and
-        # atomic authorization if its threat model requires stronger guarantees.
-        if self._authorize(owner_id, project_id, session_id) is not True:
-            raise PermissionError('context access denied')
         intent = classify_intent(query)
         continuity = analyze_continuity_v6(query)
         conflicts = [start+i for i, text in enumerate(history)
                      if compare_sentence_frames(query, text).relation == 'opposite_explicit_polarity']
+        # Recheck after analysis and before returning. Host must enforce
+        # atomic authorization if its threat model requires stronger guarantees.
+        if self._authorize(owner_id, project_id, session_id) is not True:
+            raise PermissionError('context access denied')
         return {'contract': 'future-xsus-core.context.v9.1', 'language': 'en',
                 'session_revision': snapshot.revision, 'history_truncated': snapshot.revision > len(history),
                 'evidence': [asdict(item) for item in selected],
@@ -81,4 +88,21 @@ class ContextReaderV9:
                 'explicit_intent': asdict(intent), 'continuity_signals': asdict(continuity),
                 'requires_clarification': intent.requires_clarification or not selected or bool(constraints.intersection(omitted)) or bool(conflicts),
                 'confidence_calibrated': False, 'coreference_resolved': False,
+                'policy_overrides_allowed': False, 'production_authorized': False}
+
+    def project_state(self, *, owner_id, project_id, session_id, language='en', limit=20, char_budget=10000):
+        """Return explicitly asserted project state as bounded, untrusted evidence."""
+        snapshot, history, start = self._history(owner_id, project_id, session_id, language)
+        entries, unknown_updates = extract_state(history, first_revision=start)
+        selected, omitted = compress_state(entries, limit=limit, char_budget=char_budget)
+        if self._authorize(owner_id, project_id, session_id) is not True:
+            raise PermissionError('context access denied')
+        truncated = snapshot.revision > len(history)
+        return {'contract': 'future-xsus-core.project-state.v9.2', 'language': 'en',
+                'session_revision': snapshot.revision, 'history_truncated': truncated,
+                'entries': [asdict(entry) for entry in selected], 'omitted_entry_count': len(omitted),
+                'omitted_constraint_count': sum(entry.kind == 'constraint' for entry in omitted),
+                'unmatched_update_revisions': unknown_updates,
+                'requires_clarification': truncated or bool(omitted) or bool(unknown_updates) or any(entry.status == 'conflicting_assertions' for entry in entries),
+                'values_verified_as_facts': False, 'trusted_instruction': False,
                 'policy_overrides_allowed': False, 'production_authorized': False}
