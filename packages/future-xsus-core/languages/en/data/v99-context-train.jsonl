@@ -1,0 +1,6 @@
+{"query":"Find the initial agenda title.","history":["Agenda title Planning.","Agenda title Review.","Notes were filed."],"relevant":[0]}
+{"query":"Retrieve the current invoice number.","history":["Invoice number alpha.","Invoice number beta.","Office seating changed."],"relevant":[1]}
+{"query":"What was the earliest menu price?","history":["Menu price low.","Menu price high.","Coffee arrived."],"relevant":[0]}
+{"query":"What is the most recent poster format?","history":["Poster format square.","Poster format portrait.","A colleague is present."],"relevant":[1]}
+{"query":"Find the original warehouse address.","history":["Warehouse address north.","Warehouse address south.","The desk is clean."],"relevant":[0]}
+{"query":"What is the latest brochure size?","history":["Brochure size compact.","Brochure size large.","The projector is on."],"relevant":[1]}

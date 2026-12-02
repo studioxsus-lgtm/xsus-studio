@@ -1,0 +1,8 @@
+{"query":"Recall the initial exhibition title.","history":["Exhibition title Dawn.","Exhibition title Sunset.","The gallery opens later.","General discussion ended."],"relevant":[0]}
+{"query":"Recall the current catalogue colour.","history":["Catalogue colour ivory.","Catalogue colour coral.","The paper shipment arrived.","The team reviewed seating."],"relevant":[1]}
+{"query":"Find the earliest workshop location.","history":["Workshop location river.","Workshop location hill.","Meeting notes are archived.","The room is bright."],"relevant":[0]}
+{"query":"Find the latest delivery estimate.","history":["Delivery estimate short.","Delivery estimate long.","Staff discussed lunch.","The vehicle was checked."],"relevant":[1]}
+{"query":"Find the original report language.","history":["Report language English.","Report language French.","The editor is present.","The folder was closed."],"relevant":[0]}
+{"query":"Recall the next review deadline.","history":["Review deadline Monday.","The review location is unspecified.","The desk has a spare pen.","The colleague left."],"relevant":[0]}
+{"query":"What is the most recent shipment destination?","history":["Shipment destination Rome.","Shipment destination Paris.","The parcel is ready.","The hallway is empty."],"relevant":[1]}
+{"query":"Compare the original and current package description.","history":["Package description small.","Package description wide.","Packing supplies arrived.","The manager attended."],"relevant":[0,1]}
