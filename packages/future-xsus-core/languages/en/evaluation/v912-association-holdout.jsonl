@@ -1,0 +1,8 @@
+{"query":"Find the cost limit.","history":["Expense ceiling: 500 euros.","The team reviewed seating."],"target":0}
+{"query":"Recall the meeting date.","history":["Session day: Monday.","The printer needs paper."],"target":0}
+{"query":"Find the delivery address.","history":["Shipment location: Oak Road.","The office closes soon."],"target":0}
+{"query":"What is the expense ceiling?","history":["Cost limit: 900 euros.","The hallway is empty."],"target":0}
+{"query":"Find the cost limit.","history":["Revenue ceiling: 600 euros.","The room is bright."],"target":null}
+{"query":"Find the meeting date.","history":["Session day: Tuesday.","Session day: Friday."],"target":null}
+{"query":"Recall the delivery address.","history":["Shipment arrival: Monday.","The gallery opens."],"target":null}
+{"query":"Find the product colour.","history":["The product colour is blue.","A staff member arrives."],"target":0}

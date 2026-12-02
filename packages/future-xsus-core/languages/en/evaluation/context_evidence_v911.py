@@ -28,7 +28,13 @@ def evaluate(cases,choose):
 def main():
     cases=[json.loads(line) for line in (ROOT/'evaluation/v911-selective-holdout.jsonl').read_text(encoding='utf-8').splitlines()]
     training=[json.loads(line) for path in (ROOT/'data').glob('v9*.jsonl') for line in path.read_text(encoding='utf-8').splitlines()]
-    if {terms(t) for r in training for t in (r['query'],*r['history'])} & {terms(t) for r in cases for t in (r['query'],*r['history'])}:
+    def training_texts(row):
+        if 'query' in row and 'history' in row:
+            return (row['query'],*row['history'])
+        if 'left' in row and 'right' in row:
+            return (row['left'],row['right'])
+        raise ValueError('unsupported training row schema')
+    if {terms(t) for r in training for t in training_texts(r)} & {terms(t) for r in cases for t in (r['query'],*r['history'])}:
         raise ValueError('tokenized text overlap with previous V9 training data')
     ranker=TemporalTieRanker.restore(json.loads((ROOT/'evaluation/v99-context-experimental-checkpoint.json').read_text()))
     def forced(query,history):

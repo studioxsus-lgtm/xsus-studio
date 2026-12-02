@@ -1,0 +1,16 @@
+{"left":"monthly cost","right":"monthly expense","positive":true}
+{"left":"operating cost","right":"operating expense","positive":true}
+{"left":"spending limit","right":"spending ceiling","positive":true}
+{"left":"allocation limit","right":"allocation ceiling","positive":true}
+{"left":"training meeting","right":"training session","positive":true}
+{"left":"planning meeting","right":"planning session","positive":true}
+{"left":"arrival date","right":"arrival day","positive":true}
+{"left":"inspection date","right":"inspection day","positive":true}
+{"left":"parcel delivery","right":"parcel shipment","positive":true}
+{"left":"scheduled delivery","right":"scheduled shipment","positive":true}
+{"left":"destination address","right":"destination location","positive":true}
+{"left":"warehouse address","right":"warehouse location","positive":true}
+{"left":"monthly cost","right":"monthly revenue","positive":false}
+{"left":"operating cost","right":"operating revenue","positive":false}
+{"left":"training meeting","right":"training cancellation","positive":false}
+{"left":"inspection date","right":"inspection duration","positive":false}
