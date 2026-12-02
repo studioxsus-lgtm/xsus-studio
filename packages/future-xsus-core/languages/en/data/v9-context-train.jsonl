@@ -1,0 +1,10 @@
+{"query":"What was the original invoice deadline?","history":["The invoice deadline is Monday.","The team discussed office seating.","A new meeting begins tomorrow."],"relevant":[0]}
+{"query":"Keep the layout requirement for the catalogue.","history":["Requirement: the catalogue uses two columns.","The catalogue photographs are ready.","The printer arrives today."],"relevant":[0]}
+{"query":"Check the database backup again.","history":["The database backup runs nightly.","We scheduled a design review.","The buttons use blue labels."],"relevant":[0]}
+{"query":"Explain the earlier shipping estimate.","history":["The shipping estimate is three weeks.","The finance meeting is at noon.","The shipping address changed."],"relevant":[0]}
+{"query":"What is the current illustration palette?","history":["The illustration palette was orange.","We selected a different typeface.","The illustration palette is now teal."],"relevant":[2]}
+{"query":"Preserve the accessibility requirement.","history":["The product launch is scheduled.","Requirement: accessibility needs keyboard navigation.","The accessibility discussion covered several ideas."],"relevant":[1]}
+{"query":"Repeat the agreed venue name.","history":["The agreed venue is Riverside Hall.","The agenda contains four items.","The venue has several possible entrances."],"relevant":[0]}
+{"query":"What is the current delivery window?","history":["The delivery window was Tuesday morning.","The order includes two packages.","The delivery window changed to Thursday evening."],"relevant":[2]}
+{"query":"Recall the brand typography constraint.","history":["Constraint: brand typography must use a serif font.","The brand icon is circular.","We discussed several typography examples."],"relevant":[0]}
+{"query":"What did we decide about the report format?","history":["The report format is PDF.","The report title is still provisional.","The office has new chairs."],"relevant":[0]}
