@@ -1,0 +1,6 @@
+{"documents":["Summary\n\nFact count: 10","Fact count: 10"],"expected":[["fact","count","shared_assertion"]],"clarify":false}
+{"documents":["Constraint cost: 400 EUR","Constraint cost: 500 EUR"],"expected":[["constraint","cost","conflicting_assertions"]],"clarify":true}
+{"documents":["Fact date: June\nUpdate fact date: July","Fact date: July"],"expected":[["fact","date","shared_assertion"]],"clarify":false}
+{"documents":["Entity logo: Orion","Goal release: October"],"expected":[["entity","logo","single_document_assertion"],["goal","release","single_document_assertion"]],"clarify":false}
+{"documents":["Fact stock: 120","Update fact stock: 140"],"expected":[["fact","stock","single_document_assertion"]],"clarify":true}
+{"documents":["Fact format: PDF","Fact format: PDF","Fact format: DOCX"],"expected":[["fact","format","conflicting_assertions"]],"clarify":true}
