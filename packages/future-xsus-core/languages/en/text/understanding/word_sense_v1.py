@@ -91,6 +91,10 @@ def analyze_word_sense(text: str, target: str, *, window: int = 6) -> WordSenseR
     Returns 'unknown' for unsupported targets, 'insufficient_evidence' without
     local cues, and 'ambiguous' for equal-strength conflicting senses.
     """
+    return _analyze_with_inventory(text, target, _SENSES, window=window)
+
+
+def _analyze_with_inventory(text, target, inventory, *, window):
     if not isinstance(text, str) or not text.strip() or len(text) > _MAX_CHARS:
         raise ValueError("text must contain 1 to 10000 characters")
     if not isinstance(target, str) or not _WORD.fullmatch(target):
@@ -98,7 +102,7 @@ def analyze_word_sense(text: str, target: str, *, window: int = 6) -> WordSenseR
     if type(window) is not int or not 1 <= window <= 20:
         raise ValueError("window must be an integer between 1 and 20")
     target = target.casefold()
-    senses = _SENSES.get(target)
+    senses = inventory.get(target)
     if senses is None:
         return WordSenseResult(target, None, "unknown", "none", (), ())
     tokens = [m.group().casefold() for m in _WORD.finditer(text)]

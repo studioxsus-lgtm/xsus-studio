@@ -1,0 +1,36 @@
+{"concept":"finance","text":"The accountant reconciles the ledger and bank balance."}
+{"concept":"finance","text":"Revenue minus operating costs determines profit margin."}
+{"concept":"finance","text":"Interest accrues on the loan principal each month."}
+{"concept":"finance","text":"Liquidity enables a business to meet financial obligations."}
+{"concept":"finance","text":"An investor holds ownership equity in the company."}
+{"concept":"finance","text":"The invoice records a payment due from the customer."}
+{"concept":"software","text":"A developer compiles source code into an application."}
+{"concept":"software","text":"The database stores records and supports queries."}
+{"concept":"software","text":"Unit tests validate functions and detect regressions."}
+{"concept":"software","text":"The server responds to requests through an API."}
+{"concept":"software","text":"A repository tracks code revisions and releases."}
+{"concept":"software","text":"The application interface displays data to users."}
+{"concept":"law","text":"The contract defines obligations between parties."}
+{"concept":"law","text":"A court considers evidence before issuing a judgment."}
+{"concept":"law","text":"The statute establishes legal duties and rights."}
+{"concept":"law","text":"A witness gives testimony during the hearing."}
+{"concept":"law","text":"The parties resolve a dispute through mediation."}
+{"concept":"law","text":"A claimant files an appeal against the ruling."}
+{"concept":"science","text":"An experiment tests a hypothesis using measured observations."}
+{"concept":"science","text":"Researchers repeat measurements to estimate uncertainty."}
+{"concept":"science","text":"A molecule consists of atoms bonded together."}
+{"concept":"science","text":"The laboratory records temperature and pressure."}
+{"concept":"science","text":"A control group provides a comparison for experimental results."}
+{"concept":"science","text":"The data support or refute the proposed scientific explanation."}
+{"concept":"education","text":"The teacher explains a lesson to students."}
+{"concept":"education","text":"Students complete assignments and receive feedback."}
+{"concept":"education","text":"A curriculum organizes topics and learning objectives."}
+{"concept":"education","text":"The instructor assesses understanding through an examination."}
+{"concept":"education","text":"A classroom discussion encourages critical thinking."}
+{"concept":"education","text":"Tutoring helps a learner practice unfamiliar skills."}
+{"concept":"logistics","text":"The warehouse stores inventory before shipment."}
+{"concept":"logistics","text":"A driver transports cargo to the distribution center."}
+{"concept":"logistics","text":"Delivery schedules coordinate vehicles and routes."}
+{"concept":"logistics","text":"The supplier packs goods for transport."}
+{"concept":"logistics","text":"Tracking information identifies the location of a parcel."}
+{"concept":"logistics","text":"The shipment arrives at the destination after transit."}
