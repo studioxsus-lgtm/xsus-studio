@@ -1,0 +1,10 @@
+{"history":["Entity catalogue: Spring","Entity checkout: mobile"],"query":"Revise entity[catalogue].","expected":["catalogue"],"clarify":false}
+{"history":["Entity catalogue: Spring","Entity checkout: mobile"],"query":"Revise it.","expected":["catalogue","checkout"],"clarify":true}
+{"history":["Entity dashboard: Finance"],"query":"Show it again.","expected":["dashboard"],"clarify":true}
+{"history":["Entity report: Finance"],"query":"Open entity[invoice].","expected":[],"clarify":true}
+{"history":["Goal release: October"],"query":"Modify that.","expected":[],"clarify":true}
+{"history":["Entity banner: blue","Entity banner: red"],"query":"Review entity[banner].","expected":["banner"],"clarify":true}
+{"history":["Entity app: One","Entity game: Two"],"query":"Compare entity[app] and entity[game].","expected":["app","game"],"clarify":true}
+{"history":["Entity logo: Orion"],"query":"Explain typography.","expected":[],"clarify":false}
+{"history":["Entity logo: Orion"],"query":"Change it.","truncated":true,"expected":["logo"],"clarify":true}
+{"history":["Entity site: Home","Update entity site: Portal"],"query":"Review entity[site].","expected":["site"],"clarify":false}
