@@ -16,6 +16,7 @@ from languages.en.text.continuity_v6 import analyze_continuity_v6
 from languages.en.text.understanding.sentence_relations_v1 import compare_sentence_frames
 from languages.en.text.context_state_v92 import extract_state, compress_state
 from languages.en.text.context_reference_v93 import resolve_reference
+from languages.en.text.context_intent_v94 import track_intents
 
 
 class SessionReader(Protocol):
@@ -117,5 +118,16 @@ class ContextReaderV9:
             raise PermissionError('context access denied')
         return {**result, 'candidates': [asdict(candidate) for candidate in result['candidates']],
                 'contract': 'future-xsus-core.context-reference.v9.3', 'language': 'en',
+                'session_revision': snapshot.revision, 'trusted_instruction': False,
+                'policy_overrides_allowed': False, 'production_authorized': False}
+
+    def intent_timeline(self, *, owner_id, project_id, session_id, language='en'):
+        """Read historical intent signals without taking action on requests."""
+        snapshot, history, start = self._history(owner_id, project_id, session_id, language)
+        result = track_intents(history, first_revision=start, truncated=snapshot.revision > len(history))
+        if self._authorize(owner_id, project_id, session_id) is not True:
+            raise PermissionError('context access denied')
+        return {**result, 'events': [asdict(event) for event in result['events']],
+                'contract': 'future-xsus-core.intent-timeline.v9.4', 'language': 'en',
                 'session_revision': snapshot.revision, 'trusted_instruction': False,
                 'policy_overrides_allowed': False, 'production_authorized': False}

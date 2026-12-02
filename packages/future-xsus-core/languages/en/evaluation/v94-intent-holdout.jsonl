@@ -1,0 +1,10 @@
+{"history":["Summarize the report.","What is the deadline?"],"expected":"summarize","revision":1,"clarify":false}
+{"history":["Rewrite the letter.","Translate the letter."],"expected":"translate","revision":2,"clarify":false}
+{"history":["Explain the proposal.","Continue the current task."],"expected":"explain","revision":1,"clarify":true}
+{"history":["Proofread the memo.","Cancel the current task."],"expected":null,"revision":null,"clarify":true}
+{"history":["Continue the current task."],"expected":null,"revision":null,"clarify":true}
+{"history":["Translate the report.","Translate the letter."],"expected":"translate","revision":2,"clarify":false}
+{"history":["Summarize the memo.","Clarify the budget."],"expected":"summarize","revision":1,"clarify":true}
+{"history":["Explain the agenda.","Rewrite"],"expected":"explain","revision":1,"clarify":true}
+{"history":["Rewrite the memo.","Issue format: pending"],"expected":"rewrite","revision":1,"clarify":true}
+{"history":["Explain the agenda.","What time is the meeting?"],"truncated":true,"expected":"explain","revision":1,"clarify":true}

@@ -1,0 +1,8 @@
+{"query":"Recall the original meeting time.","history":["Meeting time Monday.","Meeting time Friday.","The chair is ready."],"relevant":[0]}
+{"query":"Recall the previous delivery date.","history":["Delivery date April.","Delivery date May.","The stock is counted."],"relevant":[0]}
+{"query":"What is the current workshop schedule?","history":["Workshop schedule Tuesday.","Workshop schedule Thursday.","Lunch is served."],"relevant":[1]}
+{"query":"What is the latest poster colour?","history":["Poster colour green.","Poster colour silver.","The room is open."],"relevant":[1]}
+{"query":"Preserve the earlier report format.","history":["Report format PDF.","Report format DOCX.","The projector is connected."],"relevant":[0]}
+{"query":"What is the current package size?","history":["Package size small.","Package size large.","The parcel is sealed."],"relevant":[1]}
+{"query":"Recall the previous venue name.","history":["Venue name Maple.","Venue name Oak.","The door is open."],"relevant":[0]}
+{"query":"What is the latest invoice total?","history":["Invoice total ten.","Invoice total twenty.","The desk is clear."],"relevant":[1]}

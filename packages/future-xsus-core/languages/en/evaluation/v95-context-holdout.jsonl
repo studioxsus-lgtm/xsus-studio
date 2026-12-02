@@ -1,0 +1,8 @@
+{"query":"Recall the original exhibition location.","history":["Exhibition location North.","Exhibition location South.","A staff member arrives."],"relevant":[0]}
+{"query":"What is the current menu title?","history":["Menu title Autumn.","Menu title Winter.","The chef arrives."],"relevant":[1]}
+{"query":"Recall the previous catalogue size.","history":["Catalogue size compact.","Catalogue size wide.","The paper is ready."],"relevant":[0]}
+{"query":"What is the latest banner theme?","history":["Banner theme nature.","Banner theme city.","The designer is present."],"relevant":[1]}
+{"query":"Find the original delivery address.","history":["Delivery address Pine.","Delivery address Cedar.","The vehicle is ready."],"relevant":[0]}
+{"query":"What is the current seminar location?","history":["Seminar location East.","Seminar location West.","The speaker is ready."],"relevant":[1]}
+{"query":"Recall the publication deadline.","history":["The publication deadline is 15 June.","The article is archived.","The publication image is approved.","The office is closed."],"relevant":[0]}
+{"query":"Find the project budget limit.","history":["The project budget limit is 470 euros.","The project illustration is red.","The meeting is tomorrow.","A printer is available."],"relevant":[0]}

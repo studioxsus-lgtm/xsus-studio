@@ -1,0 +1,1 @@
+{"format":"xsus-en-lexical-first-ranker-v9.5","learned":{"features":["query_coverage","jaccard","recency","explicit_constraint","reference_recency"],"format":"xsus-en-context-ranker-v9.1","weights":[1.9027463468153387,1.522197077452273,-0.7987348602396377,0.0,-2.0937064378262775]}}
