@@ -1,0 +1,6 @@
+{"id":"val-01","category":"grammar","prompt":"Correct this sentence: The list of items are on the desk.","response":"The list of items is on the desk."}
+{"id":"val-02","category":"writing","prompt":"Write a polite question asking whether the revised invoice has arrived.","response":"Could you confirm whether the revised invoice has arrived?"}
+{"id":"val-03","category":"concept","prompt":"What is the role of an appendix?","response":"An appendix provides supplementary information without interrupting the main text."}
+{"id":"val-04","category":"summary","prompt":"Summarize: The collection opens on Wednesday. Admission is free for children.","response":"The collection opens on Wednesday, with free admission for children."}
+{"id":"val-05","category":"structured","prompt":"Return only JSON with level basic and duration 45.","response":"{\"level\":\"basic\",\"duration\":45}"}
+{"id":"val-06","category":"reasoning","prompt":"A deadline is Tuesday and a delivery is Wednesday. Is the delivery before the deadline?","response":"No. Wednesday follows Tuesday."}

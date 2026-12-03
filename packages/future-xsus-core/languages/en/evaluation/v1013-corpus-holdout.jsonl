@@ -1,0 +1,8 @@
+{"id":"test-01","category":"grammar","prompt":"Correct this sentence: One of the labels were missing.","response":"One of the labels was missing.","required":["labels was missing"],"json":false}
+{"id":"test-02","category":"writing","prompt":"Write a brief message requesting the signed receipt by 6 August.","response":"Please send the signed receipt by 6 August.","required":["signed receipt","6 August"],"json":false}
+{"id":"test-03","category":"concept","prompt":"Explain the purpose of a document heading.","response":"A heading identifies the subject of a section and helps readers navigate the document.","required":["heading","section"],"json":false}
+{"id":"test-04","category":"summary","prompt":"Summarize: The tour begins at 11 a.m. on Sunday. It is free for members.","response":"The tour begins at 11 a.m. on Sunday and is free for members.","required":["11 a.m.","Sunday","free for members"],"json":false}
+{"id":"test-05","category":"structured","prompt":"Return only JSON with label Meeting and priority 4.","response":"{\"label\":\"Meeting\",\"priority\":4}","required":[],"json":true}
+{"id":"test-06","category":"reasoning","prompt":"A class starts at 13:00 and lasts 20 minutes. When does it end?","response":"It ends at 13:20.","required":["13:20"],"json":false}
+{"id":"test-07","category":"grammar","prompt":"Correct the sentence: The reports has been filed.","response":"The reports have been filed.","required":["reports have been filed"],"json":false}
+{"id":"test-08","category":"structured","prompt":"Return only JSON with city Ghent and available true.","response":"{\"city\":\"Ghent\",\"available\":true}","required":[],"json":true}

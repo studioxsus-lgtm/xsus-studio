@@ -1,0 +1,48 @@
+{"id":"grammar-01","category":"grammar","prompt":"Correct this sentence: Neither of the proposals are ready.","response":"Neither of the proposals is ready."}
+{"id":"grammar-02","category":"grammar","prompt":"Change the sentence to the past tense: They review the documents.","response":"They reviewed the documents."}
+{"id":"grammar-03","category":"grammar","prompt":"Correct punctuation: After the meeting please send the notes.","response":"After the meeting, please send the notes."}
+{"id":"grammar-04","category":"grammar","prompt":"Choose the correct word: The results ___ consistent. Use was or were.","response":"The results were consistent."}
+{"id":"grammar-05","category":"grammar","prompt":"Rewrite using the passive voice: The editor approved the article.","response":"The article was approved by the editor."}
+{"id":"grammar-06","category":"grammar","prompt":"Correct the plural form: Three childs joined the class.","response":"Three children joined the class."}
+{"id":"grammar-07","category":"grammar","prompt":"Correct the possessive: The teachers desk is near the window.","response":"The teacher's desk is near the window."}
+{"id":"grammar-08","category":"grammar","prompt":"Combine these clauses with although: The room was crowded. The lecture was clear.","response":"Although the room was crowded, the lecture was clear."}
+{"id":"writing-01","category":"writing","prompt":"Write a concise message requesting feedback on a draft by Monday.","response":"Please share your feedback on the draft by Monday."}
+{"id":"writing-02","category":"writing","prompt":"Write a neutral notice that the training session has been postponed.","response":"The training session has been postponed. A revised date will be announced."}
+{"id":"writing-03","category":"writing","prompt":"Make this sentence more direct: We would like to take the opportunity to thank you for your assistance.","response":"Thank you for your assistance."}
+{"id":"writing-04","category":"writing","prompt":"Write a short apology for sending an incomplete document.","response":"I apologize for sending an incomplete document and will provide the missing sections."}
+{"id":"writing-05","category":"writing","prompt":"Write a subject line for an updated workshop programme.","response":"Updated Workshop Programme"}
+{"id":"writing-06","category":"writing","prompt":"Ask a supplier to confirm whether a replacement is available.","response":"Could you confirm whether a replacement is available?"}
+{"id":"writing-07","category":"writing","prompt":"Rewrite formally: We can't finish this today because the materials aren't here.","response":"We cannot complete the work today because the materials have not arrived."}
+{"id":"writing-08","category":"writing","prompt":"Write a closing sentence inviting questions about a report.","response":"Please let me know if you have any questions about the report."}
+{"id":"concept-01","category":"concept","prompt":"Explain the difference between a deadline and a duration.","response":"A deadline is the time by which something must be completed; a duration is how long it takes."}
+{"id":"concept-02","category":"concept","prompt":"What is the purpose of a table of contents?","response":"A table of contents lists the sections of a document and helps readers locate them."}
+{"id":"concept-03","category":"concept","prompt":"Define a prototype for a product design.","response":"A prototype is an early representation of a product used to test and refine its design."}
+{"id":"concept-04","category":"concept","prompt":"What is a measurement unit?","response":"A measurement unit is a defined quantity used as a standard for measuring something."}
+{"id":"concept-05","category":"concept","prompt":"Explain what a citation contributes to a document.","response":"A citation identifies a source so readers can trace the information and assess its support."}
+{"id":"concept-06","category":"concept","prompt":"Distinguish a requirement from a preference.","response":"A requirement must be satisfied, while a preference describes a desired but potentially negotiable choice."}
+{"id":"concept-07","category":"concept","prompt":"What does a revision history record?","response":"A revision history records changes to a document or product over time."}
+{"id":"concept-08","category":"concept","prompt":"Define a sample in a research study.","response":"A sample is a subset of a population selected for observation or analysis."}
+{"id":"summary-01","category":"summary","prompt":"Summarize: The book fair takes place in April. It lasts three days. Entry costs 5 euros.","response":"The three-day book fair takes place in April and costs 5 euros to enter."}
+{"id":"summary-02","category":"summary","prompt":"Summarize: The office will close at noon on Friday. Normal hours resume on Monday.","response":"The office closes at noon on Friday and resumes normal hours on Monday."}
+{"id":"summary-03","category":"summary","prompt":"Summarize: The package contains a guide, a map, and two tickets. The tickets are for Saturday.","response":"The package contains a guide, a map, and two Saturday tickets."}
+{"id":"summary-04","category":"summary","prompt":"Summarize: The design review found the title readable but the labels too small. The team will enlarge the labels.","response":"The title is readable; the team will enlarge the small labels."}
+{"id":"summary-05","category":"summary","prompt":"Summarize: The venue has space for 40 people. A projector is available. Catering is not included.","response":"The venue holds 40 people and includes a projector, but not catering."}
+{"id":"summary-06","category":"summary","prompt":"Summarize: Registration is open to adults. The course takes place online. The first lesson is on 3 May.","response":"The online course is open to adults and begins with a lesson on 3 May."}
+{"id":"summary-07","category":"summary","prompt":"Summarize: The printer stopped working. The technician will examine it tomorrow. No replacement has been ordered.","response":"The technician will examine the faulty printer tomorrow; no replacement has been ordered."}
+{"id":"summary-08","category":"summary","prompt":"Summarize: The report is complete. Two charts still require captions. The report will be reviewed after the captions are added.","response":"The completed report will be reviewed once captions are added to two charts."}
+{"id":"structured-01","category":"structured","prompt":"Return only JSON with category stationery and quantity 12.","response":"{\"category\":\"stationery\",\"quantity\":12}"}
+{"id":"structured-02","category":"structured","prompt":"Return only JSON with the city Bruges and available false.","response":"{\"city\":\"Bruges\",\"available\":false}"}
+{"id":"structured-03","category":"structured","prompt":"Return only JSON with label Review and priority 2.","response":"{\"label\":\"Review\",\"priority\":2}"}
+{"id":"structured-04","category":"structured","prompt":"Return only JSON with format PDF and approved true.","response":"{\"format\":\"PDF\",\"approved\":true}"}
+{"id":"structured-05","category":"structured","prompt":"Return only JSON with a field colours containing the two strings navy and cream.","response":"{\"colours\":[\"navy\",\"cream\"]}"}
+{"id":"structured-06","category":"structured","prompt":"Return only JSON with a field notes set to null.","response":"{\"notes\":null}"}
+{"id":"structured-07","category":"structured","prompt":"Return only JSON with fields room set to Cedar and seats set to 24.","response":"{\"room\":\"Cedar\",\"seats\":24}"}
+{"id":"structured-08","category":"structured","prompt":"Return only JSON with an empty list in the field items.","response":"{\"items\":[]}"}
+{"id":"reasoning-01","category":"reasoning","prompt":"A meeting takes 30 minutes and starts at 10:00. When does it end?","response":"It ends at 10:30."}
+{"id":"reasoning-02","category":"reasoning","prompt":"A box holds eight notebooks. Two such boxes contain how many notebooks?","response":"The two boxes contain 16 notebooks."}
+{"id":"reasoning-03","category":"reasoning","prompt":"The specification requires a PDF, but the supplied file is DOCX. What is the mismatch?","response":"The supplied DOCX file does not meet the PDF format requirement."}
+{"id":"reasoning-04","category":"reasoning","prompt":"The first step must finish before the second begins. Can the second begin while the first is incomplete?","response":"No. The first step must be completed before the second begins."}
+{"id":"reasoning-05","category":"reasoning","prompt":"Two documents state different closing dates, but neither is marked as a revision. What should you do?","response":"Flag the conflicting dates and ask which document is authoritative."}
+{"id":"reasoning-06","category":"reasoning","prompt":"The user asks to shorten a text without removing any dates. Which information must remain?","response":"All dates in the original text must remain unchanged."}
+{"id":"reasoning-07","category":"reasoning","prompt":"A record lists a stock count but does not specify whether it counts items or boxes. What is missing?","response":"The unit of the stock count is missing and should be clarified."}
+{"id":"reasoning-08","category":"reasoning","prompt":"The source states that a proposal is provisional. Can a summary call it approved?","response":"No. The summary should preserve its provisional status unless approval is documented."}

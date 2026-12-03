@@ -1,0 +1,377 @@
+{
+  "parameters": 99204,
+  "new_authored_rows": 48,
+  "plain_replay_rows": 64,
+  "context_replay_rows": 12,
+  "split_audit": [
+    {
+      "rows": 48,
+      "categories": {
+        "concept": 8,
+        "grammar": 8,
+        "reasoning": 8,
+        "structured": 8,
+        "summary": 8,
+        "writing": 8
+      }
+    },
+    {
+      "rows": 6,
+      "categories": {
+        "concept": 1,
+        "grammar": 1,
+        "reasoning": 1,
+        "structured": 1,
+        "summary": 1,
+        "writing": 1
+      }
+    },
+    {
+      "rows": 8,
+      "categories": {
+        "concept": 1,
+        "grammar": 2,
+        "reasoning": 1,
+        "structured": 2,
+        "summary": 1,
+        "writing": 1
+      }
+    }
+  ],
+  "near_duplicate_prompt_pairs_at_0_9": 0,
+  "limited_identifier_screening": true,
+  "training": {
+    "initial": {
+      "train_loss": 2.8665586797935276,
+      "validation_loss": 3.101649822898879
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 2.288359455871963,
+        "validation_loss": 2.9792959807065498
+      },
+      {
+        "epoch": 2,
+        "train_loss": 1.9182737105534007,
+        "validation_loss": 2.982191522248895
+      },
+      {
+        "epoch": 3,
+        "train_loss": 1.6382337377734937,
+        "validation_loss": 3.042526593262395
+      },
+      {
+        "epoch": 4,
+        "train_loss": 1.3657288548407551,
+        "validation_loss": 3.1980295062102075
+      }
+    ],
+    "selected_epoch": 1,
+    "seconds": 2.698597544999984,
+    "training_updates": 496,
+    "train_targets_per_epoch": 4038,
+    "validation_targets": 1024
+  },
+  "peak_traced_python_bytes": 12651729,
+  "checkpoint_bytes": 371296,
+  "checkpoint_sha256": "24cc08db0d8ca1e949f37faa49769b255ea3d786faac65d0e56464cc4e049f5d",
+  "dataset_sha256": {
+    "data/v1013-corpus.jsonl": "4ff251023f125644cd21ab4b5a5e99242452a79a43abcc644199b91cfb8fc8dc",
+    "evaluation/v1013-corpus-validation.jsonl": "de344aae84b915b194f195b35771e3c80f8c7efb2f4e87f950d975e8b96ed65f",
+    "evaluation/v1013-corpus-holdout.jsonl": "1d47ab4a0b3495e638026d35411d5df020c27e6fae16b05686cbe7fc5567ed5a",
+    "data/training-v5.jsonl": "52e792b6a12ca2aecde49f021f3494a116df0f7aedffa4a9d5cdd911239b7a71",
+    "data/v7-authored.jsonl": "6bee6f7f00011c2c7c4d77133a140ce2a9605aca23d64d8ed6c2c2bece3ff398",
+    "evaluation/v7-holdout.jsonl": "6b0b1c0af0c60650838a9f92e67c219206f3e6298d23a954ac33a1cc92e0d22b",
+    "evaluation/quality-v5.jsonl": "3bf258786e352d5fa57f420fd6ae2cb662444f4b8c37bc52e75afebcaa98e1d1",
+    "evaluation/v10-generation-holdout.jsonl": "bfda37c36adc0293f9fca9128fcffbb77a5567ee321c99537cc455ad6f35d786",
+    "data/v108-instructions.jsonl": "fa44a7643360cedc14e7e6c22c6ce764ce618e545b3d77b549d9aa05fc9ffa7e",
+    "evaluation/v108-instruction-validation.jsonl": "0967e0fee45fc3187dd0a4370fc3e0df722f96a1a2eeb4ad5d5ca4fb3c041a35",
+    "evaluation/v108-instruction-holdout.jsonl": "0d217826fc1288d8108db5c62d7a1b3567b67f11e99bc0a4dc781092457dd3dd",
+    "data/v1011-context-instructions.jsonl": "f4cfa9931585756c3f5d3e1bced9509b76cedd1b94c565227d7588e5529d5add",
+    "evaluation/v1011-context-validation.jsonl": "46dd1c94bed77d52031f98d90e1a0b8ba53635d0d1082ec7d5f60730e44e0509",
+    "evaluation/v1011-context-holdout.jsonl": "de305a1a6450080a8f3587d9a8f957cf160b0d87fd9d78c5597d3868c0628d38",
+    "evaluation/v1010-pipeline-holdout.jsonl": "90e08b2bc8b021e1005c5058e78b2349865178dc46692cb555940c9ab7b85a87",
+    "data/manifests/v1013-corpus.toml": "49aea9f160c17c2bb31520e071e0c304717866286f7b0ac1433ed2215cb281b5"
+  },
+  "independent_annotation_verified": false,
+  "semantic_contamination_excluded": false,
+  "production_authorized": false,
+  "suites": {
+    "new_corpus": {
+      "v10_11": {
+        "loss_per_token": 4.065884080846748,
+        "perplexity": 58.31644218882137,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 367,
+        "tokens_per_second": 1792.948928861401,
+        "mean_first_token_seconds": 0.0003432900000035488,
+        "elapsed_seconds": 0.22212486199998693,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 4.043605255805347
+      },
+      "v10_13": {
+        "loss_per_token": 3.5408361568069386,
+        "perplexity": 34.495750992226675,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 418,
+        "tokens_per_second": 1514.1110275830208,
+        "mean_first_token_seconds": 0.0003906634999992775,
+        "elapsed_seconds": 0.29466681399992467,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 3.5214343077455315
+      }
+    },
+    "v10": {
+      "v10_11": {
+        "loss_per_token": 3.9808489022324736,
+        "perplexity": 53.56248424590388,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 331,
+        "tokens_per_second": 1789.9339371606156,
+        "mean_first_token_seconds": 0.0004616341249885636,
+        "elapsed_seconds": 0.20823847699989528,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.725540743467791
+      },
+      "v10_13": {
+        "loss_per_token": 3.8468472716194495,
+        "perplexity": 46.845140170582184,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 305,
+        "tokens_per_second": 1736.4089040530232,
+        "mean_first_token_seconds": 0.0003713659999959873,
+        "elapsed_seconds": 0.1984013579999555,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.6001331867378754
+      }
+    },
+    "v7": {
+      "v10_11": {
+        "loss_per_token": 3.985271038250694,
+        "perplexity": 53.79986932442171,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 691,
+        "tokens_per_second": 1468.6201723690563,
+        "mean_first_token_seconds": 0.0005510759166895696,
+        "elapsed_seconds": 0.5190889319999314,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.7763190221691025
+      },
+      "v10_13": {
+        "loss_per_token": 3.8151047281501427,
+        "perplexity": 45.3815088555572,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 533,
+        "tokens_per_second": 1620.4379238042254,
+        "mean_first_token_seconds": 0.0005880782500090239,
+        "elapsed_seconds": 0.36542678000000706,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.6150747134138554
+      }
+    },
+    "legacy": {
+      "v10_11": {
+        "loss_per_token": 4.196433886749713,
+        "perplexity": 66.44894355908384,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 4505,
+        "tokens_per_second": 1660.8821459602595,
+        "mean_first_token_seconds": 0.00035397841666906515,
+        "elapsed_seconds": 2.975390493999953,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.938719611176553
+      },
+      "v10_13": {
+        "loss_per_token": 4.100521056027936,
+        "perplexity": 60.37173646054028,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 2359,
+        "tokens_per_second": 1902.7004496765815,
+        "mean_first_token_seconds": 0.00035821493055405225,
+        "elapsed_seconds": 1.481609853000009,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.8486970449876408
+      }
+    },
+    "instruction": {
+      "v10_11": {
+        "loss_per_token": 3.7767197793544574,
+        "perplexity": 43.672550920295926,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 320,
+        "tokens_per_second": 1674.9858064596526,
+        "mean_first_token_seconds": 0.0004505293750156625,
+        "elapsed_seconds": 0.21138930500001152,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 3.7240106295419397
+      },
+      "v10_13": {
+        "loss_per_token": 3.5838564214784014,
+        "perplexity": 36.012151439139366,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 410,
+        "tokens_per_second": 1552.1536301973667,
+        "mean_first_token_seconds": 0.0004219341249864783,
+        "elapsed_seconds": 0.28405111699998997,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 3.5338389364484297
+      }
+    }
+  },
+  "instruction_checks": {
+    "v10_11": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Ademor notidemigetion notion mion rea rea w.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Ale fion ded reabus.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The f strole is f realiguse is amale is atigeader rea rea eoluse atetilun rea on is a reun on woates.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "In int reetid readed wion report readed aruur revad m on on mund on ment.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Ile is is is is is is is is is mion for on on for is is is is is is is is is is is is rea mati reation re on mu.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Thurstided on wion on wion wion wion rea on on exs.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Adet report the report the report wreport today.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Noofion auevion auuon is is the is reation auestion on on on on on on on rea is on on on on on aues.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    },
+    "v10_13": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Amormormorrosintitititideche is is ment whe whe rementint recomp is retit is memomumuntion ant is is ree the res.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The reabus.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The is ams se is alle is alle is is ad.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The readentid w\"ment rever mention mumuse.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\"\":\"\":\"\":\":2\"\":\"\"\":\"\"\"\":\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"}",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Th and w\".",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Ale the reofd shompudeoment the se the reas the reve the report was the report the report the report the mentas the report the mppente woveowhe watiement the report the report the report the a",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\"\":\"\":\"\"\"\":\":\"\":\"\"\"\"\"\":\"\"\":\"\"\"\"\"\"\":\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    }
+  },
+  "context_suite": {
+    "v10_11": {
+      "cases": 6,
+      "literal_contract_drafts": 0,
+      "exact_matches": 0,
+      "loss_per_token": 3.727048428139481,
+      "retrieved_context": 6,
+      "elapsed_seconds": 0.4358998770001108
+    },
+    "v10_13": {
+      "cases": 6,
+      "literal_contract_drafts": 0,
+      "exact_matches": 0,
+      "loss_per_token": 3.669826020000711,
+      "retrieved_context": 6,
+      "elapsed_seconds": 0.19056759399995826
+    }
+  },
+  "candidate_improved": false
+}

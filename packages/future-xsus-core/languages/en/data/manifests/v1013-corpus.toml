@@ -1,0 +1,9 @@
+name = "xsus-v1013-balanced-authored"
+source = "Original synthetic examples authored for XSUS; no imported third-party text"
+language = "en"
+training_examples = 48
+validation_examples = 6
+holdout_examples = 8
+license = "Original project-contributed material; no third-party license asserted"
+independent_annotation = false
+privacy_review = "Synthetic records, no actual user history; limited automated screening"
