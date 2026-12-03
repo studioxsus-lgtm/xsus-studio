@@ -1,0 +1,514 @@
+{
+  "language": "sq",
+  "base_checkpoint_sha256": "c8a1b78b4c9c96148e33cd3ee1dcec6471aee8aeae38da12c77b4316997ce0e6",
+  "dataset_sha256": "b5cefefcad41b5a55148fedf1b34bdeb968e67c624456e73241fb1506c17fd31",
+  "head_sha256": "e62b5f4183dbd661be77bd3a81725999e4244ccd4b93b2b5a3b0983c3bb6fc6e",
+  "head_parameters": 414,
+  "training_rows": 18,
+  "validation_rows": 6,
+  "head_training": {
+    "selected_epoch": 200,
+    "updates": 200,
+    "validation_loss": 0.6663487132836537,
+    "lexical_only": false
+  },
+  "lexical_training": {
+    "selected_epoch": 200,
+    "updates": 200,
+    "validation_loss": 0.7452915639852177,
+    "lexical_only": true
+  },
+  "validation": {
+    "constant": {
+      "cases": 6,
+      "correct": 2,
+      "accuracy": 0.3333333333333333,
+      "macro_f1": 0.16666666666666666,
+      "per_label": {
+        "supported": {
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "contradicted": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "insufficient": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "confusion": [
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0
+        ]
+      ],
+      "loss": 1.0986122886681098,
+      "details": [
+        {
+          "id": "sq24-07-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-07-contradicted",
+          "expected": "contradicted",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-07-insufficient",
+          "expected": "insufficient",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-08-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-08-contradicted",
+          "expected": "contradicted",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-08-insufficient",
+          "expected": "insufficient",
+          "predicted": "supported"
+        }
+      ]
+    },
+    "lexical": {
+      "cases": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334,
+      "macro_f1": 0.8222222222222223,
+      "per_label": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "contradicted": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8
+        },
+        "insufficient": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "loss": 0.7452915639852177,
+      "details": [
+        {
+          "id": "sq24-07-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-07-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-07-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-08-supported",
+          "expected": "supported",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-08-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-08-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        }
+      ]
+    },
+    "learned": {
+      "cases": 6,
+      "correct": 5,
+      "accuracy": 0.8333333333333334,
+      "macro_f1": 0.8222222222222223,
+      "per_label": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "contradicted": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8
+        },
+        "insufficient": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "loss": 0.6663487132836537,
+      "details": [
+        {
+          "id": "sq24-07-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-07-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-07-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-08-supported",
+          "expected": "supported",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-08-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-08-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        }
+      ]
+    }
+  },
+  "holdout": {
+    "constant": {
+      "cases": 9,
+      "correct": 3,
+      "accuracy": 0.3333333333333333,
+      "macro_f1": 0.16666666666666666,
+      "per_label": {
+        "supported": {
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "contradicted": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "insufficient": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "confusion": [
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ]
+      ],
+      "loss": 1.0986122886681098,
+      "details": [
+        {
+          "id": "sq24-09-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-09-contradicted",
+          "expected": "contradicted",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-09-insufficient",
+          "expected": "insufficient",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-10-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-10-contradicted",
+          "expected": "contradicted",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-10-insufficient",
+          "expected": "insufficient",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-11-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-11-contradicted",
+          "expected": "contradicted",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-11-insufficient",
+          "expected": "insufficient",
+          "predicted": "supported"
+        }
+      ]
+    },
+    "lexical": {
+      "cases": 9,
+      "correct": 6,
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.6388888888888888,
+      "per_label": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.3333333333333333,
+          "f1": 0.5
+        },
+        "contradicted": {
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666
+        },
+        "insufficient": {
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1": 0.7499999999999999
+        }
+      },
+      "confusion": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "loss": 0.7716457516644484,
+      "details": [
+        {
+          "id": "sq24-09-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-09-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-09-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-10-supported",
+          "expected": "supported",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-10-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-10-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-supported",
+          "expected": "supported",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-contradicted",
+          "expected": "contradicted",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        }
+      ]
+    },
+    "learned": {
+      "cases": 9,
+      "correct": 7,
+      "accuracy": 0.7777777777777778,
+      "macro_f1": 0.7833333333333333,
+      "per_label": {
+        "supported": {
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "contradicted": {
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "insufficient": {
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1": 0.7499999999999999
+        }
+      },
+      "confusion": [
+        [
+          2,
+          0,
+          1
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "loss": 0.6663310254446092,
+      "details": [
+        {
+          "id": "sq24-09-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-09-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-09-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-10-supported",
+          "expected": "supported",
+          "predicted": "supported"
+        },
+        {
+          "id": "sq24-10-contradicted",
+          "expected": "contradicted",
+          "predicted": "contradicted"
+        },
+        {
+          "id": "sq24-10-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-supported",
+          "expected": "supported",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-contradicted",
+          "expected": "contradicted",
+          "predicted": "insufficient"
+        },
+        {
+          "id": "sq24-11-insufficient",
+          "expected": "insufficient",
+          "predicted": "insufficient"
+        }
+      ]
+    }
+  },
+  "seconds": 0.22877738999997632,
+  "peak_traced_python_bytes": 968858,
+  "production_authorized": false,
+  "independent_annotation_verified": false,
+  "factual_truth_verified": false,
+  "candidate_improved": true
+}

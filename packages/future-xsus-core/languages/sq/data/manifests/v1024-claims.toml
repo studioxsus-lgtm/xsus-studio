@@ -1,0 +1,8 @@
+language = "sq"
+source = "Original fictional Albanian source/claim groups authored for XSUS; no imported third-party text or real user data"
+license = "Original project-contributed material"
+sha256 = "b5cefefcad41b5a55148fedf1b34bdeb968e67c624456e73241fb1506c17fd31"
+training = 18
+validation = 6
+holdout = 9
+independent_annotation = false
