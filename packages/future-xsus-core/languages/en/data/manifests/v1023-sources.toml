@@ -1,0 +1,8 @@
+language = "en"
+source = "Original fictional multi-source examples authored for XSUS; no imported external text or real user data"
+license = "Original project-contributed material"
+sha256 = "939e46e59e0cbeb5a3358467f61411a7a0d146e04c08e1704d0d8edc7bc57c51"
+training = 12
+validation = 4
+holdout = 6
+independent_annotation = false

@@ -1,0 +1,782 @@
+{
+  "language": "sq",
+  "base_checkpoint_sha256": "c8a1b78b4c9c96148e33cd3ee1dcec6471aee8aeae38da12c77b4316997ce0e6",
+  "dataset_sha256": "691f648f119c2ca63c127cb3d051417463cbae7f1d443a7906ecc4b5976702f2",
+  "head_sha256": "8e9423d5a0954d11289ac8f1f0267c0fb9c623b39e48008f8c82d9fdf9369d35",
+  "head_parameters": 137,
+  "training_rows": 24,
+  "validation_rows": 8,
+  "head_training": {
+    "selected_epoch": 160,
+    "updates": 160,
+    "validation_loss": 2.3524847582404025,
+    "lexical_only": false
+  },
+  "lexical_training": {
+    "selected_epoch": 160,
+    "updates": 160,
+    "validation_loss": 2.38282735323761,
+    "lexical_only": false
+  },
+  "validation": {
+    "v1022": {
+      "cases": 8,
+      "exact": 2,
+      "source_correct": 5,
+      "mean_token_f1": 0.3125,
+      "correct_abstentions": 1,
+      "abstentions": 2,
+      "loss": 2.8600985586099323,
+      "details": [
+        {
+          "id": "sq21-13",
+          "source_index": 0,
+          "start": 45,
+          "end": 50,
+          "answer": "hapen",
+          "exact": false,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-14",
+          "source_index": 0,
+          "start": 53,
+          "end": 61,
+          "answer": "tavolina",
+          "exact": false,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-15",
+          "source_index": 0,
+          "start": 62,
+          "end": 73,
+          "answer": "aktivitetit",
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-16",
+          "source_index": 0,
+          "start": 53,
+          "end": 61,
+          "answer": "pranverë",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-13",
+          "source_index": 0,
+          "start": 47,
+          "end": 52,
+          "answer": "Bregu",
+          "exact": false,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.5
+        },
+        {
+          "id": "sq23-14",
+          "source_index": 0,
+          "start": 19,
+          "end": 24,
+          "answer": "pranë",
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq23-15",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": true,
+          "abstained": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-16",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "lexical": {
+      "cases": 8,
+      "exact": 5,
+      "source_correct": 6,
+      "mean_token_f1": 0.6875,
+      "correct_abstentions": 2,
+      "abstentions": 4,
+      "loss": 2.38282735323761,
+      "details": [
+        {
+          "id": "sq21-13",
+          "source_index": 0,
+          "start": 21,
+          "end": 26,
+          "answer": "15:30",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-14",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-15",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": true,
+          "abstained": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-16",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq23-13",
+          "source_index": 0,
+          "start": 47,
+          "end": 52,
+          "answer": "Bregu",
+          "exact": false,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.5
+        },
+        {
+          "id": "sq23-14",
+          "source_index": 1,
+          "start": 27,
+          "end": 32,
+          "answer": "17:30",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-15",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": true,
+          "abstained": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-16",
+          "source_index": 0,
+          "start": 35,
+          "end": 42,
+          "answer": "Arlinda",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        }
+      ]
+    },
+    "learned": {
+      "cases": 8,
+      "exact": 3,
+      "source_correct": 4,
+      "mean_token_f1": 0.375,
+      "correct_abstentions": 1,
+      "abstentions": 4,
+      "loss": 2.3524847582404025,
+      "details": [
+        {
+          "id": "sq21-13",
+          "source_index": 0,
+          "start": 21,
+          "end": 26,
+          "answer": "15:30",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-14",
+          "source_index": 0,
+          "start": 46,
+          "end": 49,
+          "answer": "dhe",
+          "exact": false,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-15",
+          "source_index": 0,
+          "start": 62,
+          "end": 73,
+          "answer": "aktivitetit",
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-16",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq23-13",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq23-14",
+          "source_index": 1,
+          "start": 27,
+          "end": 32,
+          "answer": "17:30",
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": false,
+          "abstained": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-15",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": true,
+          "source_correct": true,
+          "correct_abstention": true,
+          "abstained": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq23-16",
+          "source_index": -1,
+          "start": -1,
+          "end": -1,
+          "answer": null,
+          "exact": false,
+          "source_correct": false,
+          "correct_abstention": false,
+          "abstained": true,
+          "token_f1": 0.0
+        }
+      ]
+    }
+  },
+  "suites": {
+    "legacy": {
+      "v1022": {
+        "cases": 4,
+        "exact": 0,
+        "source_correct": 3,
+        "mean_token_f1": 0.29166666666666663,
+        "correct_abstentions": 0,
+        "abstentions": 0,
+        "loss": 3.5240952826060257,
+        "details": [
+          {
+            "id": "sq21-17",
+            "source_index": 0,
+            "start": 33,
+            "end": 40,
+            "answer": "fjalorë",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.6666666666666666
+          },
+          {
+            "id": "sq21-18",
+            "source_index": 0,
+            "start": 87,
+            "end": 93,
+            "answer": "Shelgu",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.5
+          },
+          {
+            "id": "sq21-19",
+            "source_index": 0,
+            "start": 42,
+            "end": 49,
+            "answer": "shtunën",
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.0
+          },
+          {
+            "id": "sq21-20",
+            "source_index": 0,
+            "start": 78,
+            "end": 89,
+            "answer": "përshkrimet",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.0
+          }
+        ]
+      },
+      "lexical": {
+        "cases": 4,
+        "exact": 1,
+        "source_correct": 2,
+        "mean_token_f1": 0.41666666666666663,
+        "correct_abstentions": 1,
+        "abstentions": 3,
+        "loss": 3.1995185081309456,
+        "details": [
+          {
+            "id": "sq21-17",
+            "source_index": 0,
+            "start": 30,
+            "end": 32,
+            "answer": "17",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.6666666666666666
+          },
+          {
+            "id": "sq21-18",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": true,
+            "token_f1": 0.0
+          },
+          {
+            "id": "sq21-19",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq21-20",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": true,
+            "token_f1": 0.0
+          }
+        ]
+      },
+      "learned": {
+        "cases": 4,
+        "exact": 1,
+        "source_correct": 3,
+        "mean_token_f1": 0.375,
+        "correct_abstentions": 1,
+        "abstentions": 2,
+        "loss": 3.1977270940010314,
+        "details": [
+          {
+            "id": "sq21-17",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": true,
+            "token_f1": 0.0
+          },
+          {
+            "id": "sq21-18",
+            "source_index": 0,
+            "start": 80,
+            "end": 86,
+            "answer": "sallën",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.5
+          },
+          {
+            "id": "sq21-19",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq21-20",
+            "source_index": 0,
+            "start": 69,
+            "end": 77,
+            "answer": "shkruajë",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.0
+          }
+        ]
+      }
+    },
+    "multi_source": {
+      "v1022": {
+        "cases": 6,
+        "exact": 2,
+        "source_correct": 4,
+        "mean_token_f1": 0.5277777777777778,
+        "correct_abstentions": 0,
+        "abstentions": 0,
+        "loss": 2.3255648605538006,
+        "details": [
+          {
+            "id": "sq23-17",
+            "source_index": 0,
+            "start": 42,
+            "end": 44,
+            "answer": "34",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.5
+          },
+          {
+            "id": "sq23-18",
+            "source_index": 1,
+            "start": 29,
+            "end": 34,
+            "answer": "15:45",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-19",
+            "source_index": 0,
+            "start": 34,
+            "end": 38,
+            "answer": "Hana",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-20",
+            "source_index": 0,
+            "start": 31,
+            "end": 35,
+            "answer": "gati",
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.0
+          },
+          {
+            "id": "sq23-21",
+            "source_index": 0,
+            "start": 37,
+            "end": 45,
+            "answer": "mërkurën",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.6666666666666666
+          },
+          {
+            "id": "sq23-22",
+            "source_index": 1,
+            "start": 25,
+            "end": 30,
+            "answer": "dihet",
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.0
+          }
+        ]
+      },
+      "lexical": {
+        "cases": 6,
+        "exact": 4,
+        "source_correct": 5,
+        "mean_token_f1": 0.75,
+        "correct_abstentions": 2,
+        "abstentions": 3,
+        "loss": 2.385487445271617,
+        "details": [
+          {
+            "id": "sq23-17",
+            "source_index": 0,
+            "start": 42,
+            "end": 44,
+            "answer": "34",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.5
+          },
+          {
+            "id": "sq23-18",
+            "source_index": 1,
+            "start": 29,
+            "end": 34,
+            "answer": "15:45",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-19",
+            "source_index": 0,
+            "start": 34,
+            "end": 38,
+            "answer": "Hana",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-20",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-21",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": false,
+            "source_correct": false,
+            "correct_abstention": false,
+            "abstained": true,
+            "token_f1": 0.0
+          },
+          {
+            "id": "sq23-22",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          }
+        ]
+      },
+      "learned": {
+        "cases": 6,
+        "exact": 4,
+        "source_correct": 6,
+        "mean_token_f1": 0.8611111111111112,
+        "correct_abstentions": 2,
+        "abstentions": 2,
+        "loss": 1.771082803851163,
+        "details": [
+          {
+            "id": "sq23-17",
+            "source_index": 0,
+            "start": 42,
+            "end": 44,
+            "answer": "34",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.5
+          },
+          {
+            "id": "sq23-18",
+            "source_index": 1,
+            "start": 29,
+            "end": 34,
+            "answer": "15:45",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-19",
+            "source_index": 0,
+            "start": 34,
+            "end": 38,
+            "answer": "Hana",
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-20",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          },
+          {
+            "id": "sq23-21",
+            "source_index": 0,
+            "start": 37,
+            "end": 45,
+            "answer": "mërkurën",
+            "exact": false,
+            "source_correct": true,
+            "correct_abstention": false,
+            "abstained": false,
+            "token_f1": 0.6666666666666666
+          },
+          {
+            "id": "sq23-22",
+            "source_index": -1,
+            "start": -1,
+            "end": -1,
+            "answer": null,
+            "exact": true,
+            "source_correct": true,
+            "correct_abstention": true,
+            "abstained": true,
+            "token_f1": 1.0
+          }
+        ]
+      }
+    }
+  },
+  "production_authorized": false,
+  "independent_annotation_verified": false,
+  "lexical_head_sha256": "aaa55387a18c6537b458f273184602794f877bf3aea1ee7c7d63c0fd77cb2f59",
+  "seconds": 1.1280320949999805,
+  "peak_traced_python_bytes": 2847097,
+  "candidate_improved": false
+}

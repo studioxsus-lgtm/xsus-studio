@@ -1,0 +1,22 @@
+{"id":"sq23-01","split":"train","question":"Në cilën orë fillon kursi i qeramikës?","sources":["Kursi i qeramikës fillon në orën 10:15 në studio.","Studioja shet fletore gjatë fundjavës."],"relevant":0,"answer":"10:15"}
+{"id":"sq23-02","split":"train","question":"Kush redakton revistën e shkollës?","sources":["Klubi muzikor ushtron në sallë.","Revistën e shkollës e redakton Drita."],"relevant":1,"answer":"Drita"}
+{"id":"sq23-03","split":"train","question":"Sa kuti u dorëzuan?","sources":["Dërgesa përmbante 26 kuti dhe pesë arka.","Fatura ruhet në dollap."],"relevant":0,"answer":"26 kuti"}
+{"id":"sq23-04","split":"train","question":"Ku mbahet mësimi i vizatimit?","sources":["Mësimi i vizatimit mbahet në sallën Ari.","Grupi i leximit takohet në sallën Guri."],"relevant":0,"answer":"në sallën Ari"}
+{"id":"sq23-05","split":"train","question":"Cila është dita e re e vizitës?","sources":["Autobusi niset nga hyrja kryesore.","Vizita u zhvendos nga e marta në të shtunën."],"relevant":1,"answer":"të shtunën"}
+{"id":"sq23-06","split":"train","question":"Sa kushton udhëzuesi i shtypur?","sources":["Udhëzuesi i shtypur kushton 9 euro.","Muzeu ofron hyrje falas të hënën."],"relevant":0,"answer":"9 euro"}
+{"id":"sq23-07","split":"train","question":"Cila dosje përmban orarin?","sources":["Dosja e bardhë përmban faturat.","Dosja portokalli përmban orarin."],"relevant":1,"answer":"Dosja portokalli"}
+{"id":"sq23-08","split":"train","question":"Cila ngjyrë u zgjodh për banderolën?","sources":["Banderola do të shtypet javën tjetër, por ngjyra nuk është vendosur.","Karriget janë porositur."],"relevant":null,"answer":null}
+{"id":"sq23-09","split":"train","question":"Kur është afati i aplikimit?","sources":["Afati i aplikimit është 21 gusht.","Orientimi zhvillohet në shtator."],"relevant":0,"answer":"21 gusht"}
+{"id":"sq23-10","split":"train","question":"Kush do të drejtojë shëtitjen?","sources":["Rruga e shëtitjes kalon pranë shatërvanit.","Shëtitjen do ta drejtojë Lira."],"relevant":1,"answer":"Lira"}
+{"id":"sq23-11","split":"train","question":"Sa tavolina janë në dispozicion?","sources":["Salla ka 13 tavolina për panairin.","Karriget mbërrijnë nesër."],"relevant":0,"answer":"13 tavolina"}
+{"id":"sq23-12","split":"train","question":"Sa është tarifa e punëtorisë?","sources":["Regjistrimi në punëtori është i hapur.","Tarifa e punëtorisë nuk është njoftuar."],"relevant":null,"answer":null}
+{"id":"sq23-13","split":"validation","question":"Ku zhvillohet ekspozita e fotografisë?","sources":["Ekspozita e fotografisë zhvillohet në galerinë Bregu.","Kafeneja hapet në nëntë."],"relevant":0,"answer":"në galerinë Bregu"}
+{"id":"sq23-14","split":"validation","question":"Kur mbyllet biblioteka?","sources":["Biblioteka ndodhet pranë parkut.","Biblioteka mbyllet në orën 17:30."],"relevant":1,"answer":"17:30"}
+{"id":"sq23-15","split":"validation","question":"Sa postera u shtypën?","sources":["Dizajni i posterit u miratua.","Numri i posterave ende nuk dihet."],"relevant":null,"answer":null}
+{"id":"sq23-16","split":"validation","question":"Kush përgatit fotografitë e katalogut?","sources":["Fotografitë e katalogut i përgatit Arlinda.","Katalogu i ri do të shtypet në qershor."],"relevant":0,"answer":"Arlinda"}
+{"id":"sq23-17","split":"holdout","question":"Sa fletore vizatimi mbërritën?","sources":["Porosia e materialeve artistike përmbante 34 fletore vizatimi.","Biblioteka mblodhi 11 revista."],"relevant":0,"answer":"34 fletore vizatimi"}
+{"id":"sq23-18","split":"holdout","question":"Në cilën orë fillon prova e korit?","sources":["Koncerti i korit mbahet të shtunën.","Prova e korit fillon në orën 15:45."],"relevant":1,"answer":"15:45"}
+{"id":"sq23-19","split":"holdout","question":"Kush shkroi përshkrimet e ekspozitës?","sources":["Përshkrimet e ekspozitës i shkroi Hana.","Kuratori zgjodhi korniza të reja."],"relevant":0,"answer":"Hana"}
+{"id":"sq23-20","split":"holdout","question":"Ku do të zhvillohet takimi i komunitetit?","sources":["Rendi i ditës së takimit është gati.","Vendi i takimit nuk është konfirmuar."],"relevant":null,"answer":null}
+{"id":"sq23-21","split":"holdout","question":"Cila është dita e re e dorëzimit?","sources":["Dorëzimi u zhvendos nga e hëna në të mërkurën.","Fatura u lëshua javën e kaluar."],"relevant":0,"answer":"të mërkurën"}
+{"id":"sq23-22","split":"holdout","question":"Sa kushton bileta e punëtorisë?","sources":["Punëtoria do të zhvillohet jashtë.","Çmimi i biletës ende nuk dihet."],"relevant":null,"answer":null}
