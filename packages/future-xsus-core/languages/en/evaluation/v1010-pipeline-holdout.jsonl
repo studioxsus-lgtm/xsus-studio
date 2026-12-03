@@ -1,0 +1,4 @@
+{"query":"Explain the invoice charge.","history":["The invoice charge is 20 euros.","The office opens at noon."],"targets":["charge"],"required_phrases":["20 euros"],"allowed_numbers":["20"]}
+{"query":"Summarize the profit margin for the company.","history":["The company profit margin is 12 percent.","The meeting location is North Hall."],"targets":["margin"],"required_phrases":["12 percent"],"allowed_numbers":["12"]}
+{"query":"Explain the current in the circuit conductor.","history":["The circuit current measures 3 amperes.","The wall colour is white."],"targets":["current"],"required_phrases":["3 amperes"],"allowed_numbers":["3"]}
+{"query":"Describe the bank account balance.","history":["The bank account balance is 450 euros.","The delivery arrived."],"targets":["bank","balance"],"required_phrases":["450 euros"],"allowed_numbers":["450"]}

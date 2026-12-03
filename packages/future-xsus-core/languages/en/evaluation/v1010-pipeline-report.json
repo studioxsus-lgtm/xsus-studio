@@ -1,0 +1,298 @@
+{
+  "variants": {
+    "neural_only": {
+      "cases": 4,
+      "accepted_drafts": 0,
+      "prompt_tokens": 104,
+      "generated_tokens": 204,
+      "context_candidates": 0,
+      "elapsed_seconds": 0.19689429100000666,
+      "details": [
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 19,
+          "generated_tokens": 13,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 30,
+          "generated_tokens": 80,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 30,
+          "generated_tokens": 77,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 25,
+          "generated_tokens": 34,
+          "verification_status": "rejected"
+        }
+      ]
+    },
+    "all_hints": {
+      "cases": 4,
+      "accepted_drafts": 0,
+      "prompt_tokens": 728,
+      "generated_tokens": 43,
+      "context_candidates": 4,
+      "elapsed_seconds": 0.16979864399999656,
+      "details": [
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 147,
+          "generated_tokens": 2,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": true,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 198,
+          "generated_tokens": 22,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 174,
+          "generated_tokens": 17,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 2,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 209,
+          "generated_tokens": 2,
+          "verification_status": "rejected"
+        }
+      ]
+    },
+    "without_v7": {
+      "cases": 4,
+      "accepted_drafts": 0,
+      "prompt_tokens": 464,
+      "generated_tokens": 90,
+      "context_candidates": 4,
+      "elapsed_seconds": 0.1437151080000092,
+      "details": [
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 98,
+          "generated_tokens": 10,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": true,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 138,
+          "generated_tokens": 6,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 117,
+          "generated_tokens": 21,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 0,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 111,
+          "generated_tokens": 53,
+          "verification_status": "rejected"
+        }
+      ]
+    },
+    "without_v8": {
+      "cases": 4,
+      "accepted_drafts": 0,
+      "prompt_tokens": 705,
+      "generated_tokens": 68,
+      "context_candidates": 4,
+      "elapsed_seconds": 0.2212914749999868,
+      "details": [
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 147,
+          "generated_tokens": 2,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 175,
+          "generated_tokens": 47,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 174,
+          "generated_tokens": 17,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 2,
+            "semantic_hint": false,
+            "context_revision": 1,
+            "context_status": "unverified_candidate"
+          },
+          "prompt_tokens": 209,
+          "generated_tokens": 2,
+          "verification_status": "rejected"
+        }
+      ]
+    },
+    "without_v9": {
+      "cases": 4,
+      "accepted_drafts": 0,
+      "prompt_tokens": 511,
+      "generated_tokens": 67,
+      "context_candidates": 0,
+      "elapsed_seconds": 0.11008168999998702,
+      "details": [
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 98,
+          "generated_tokens": 21,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": true,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 143,
+          "generated_tokens": 9,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 1,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 117,
+          "generated_tokens": 27,
+          "verification_status": "rejected"
+        },
+        {
+          "accepted": false,
+          "analysis": {
+            "linguistic_hints": 2,
+            "semantic_hint": false,
+            "context_revision": null,
+            "context_status": "disabled"
+          },
+          "prompt_tokens": 153,
+          "generated_tokens": 10,
+          "verification_status": "rejected"
+        }
+      ]
+    }
+  },
+  "peak_traced_python_bytes": 5481325,
+  "synthetic_format_controlled": true,
+  "independent_quality_verified": false,
+  "production_authorized": false
+}

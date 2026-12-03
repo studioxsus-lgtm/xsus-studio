@@ -170,3 +170,30 @@ class ContextReaderV9:
                 'session_revision':snapshot.revision,'history_truncated':truncated,'evidence':evidence,
                 'requires_clarification':truncated or result['requires_clarification'],
                 'policy_overrides_allowed':False,'production_authorized':False}
+
+    def unified_draft(self, *, owner_id, project_id, session_id, query, model, tokenizer, concept_model,
+                      ranker, response_contract, targets=(), ablation=None, language='en'):
+        """Opt-in scoped generation; no production routing or execution authority."""
+        from languages.en.text.generation.unified_pipeline_v1010 import Ablation,plan_prompt
+        from languages.en.text.generation.verified_draft_v109 import generate_verified_draft
+        from languages.en.text.generation.conversation_format import prompt_tokens
+        from languages.en.text.generation.response_verification_v109 import ResponseContract
+        from languages.en.models.transformer_v10 import TransformerV10
+        from languages.en.text.tokenizer import BytePairTokenizer
+        if not isinstance(model,TransformerV10) or not isinstance(tokenizer,BytePairTokenizer) or tokenizer.vocab_size!=model.vocab or not isinstance(response_contract,ResponseContract):
+            raise ValueError('typed model, tokenizer and response contract required')
+        snapshot,history,start=self._history(owner_id,project_id,session_id,language)
+        conversation,metadata=plan_prompt(query,history,concept_model=concept_model,ranker=ranker,targets=targets,
+                                         first_revision=start,truncated=snapshot.revision>len(history),ablation=Ablation() if ablation is None else ablation)
+        count=len(prompt_tokens(tokenizer,conversation))
+        if self._authorize(owner_id,project_id,session_id) is not True:
+            raise PermissionError('context access denied')
+        if count>model.context:
+            output={'draft':None,'verification':{'status':'rejected','failures':('prompt_exceeds_context',)},'generated_tokens':0}
+        else:
+            output=generate_verified_draft(model,tokenizer,conversation,response_contract,prompt_format='plain')
+        if self._authorize(owner_id,project_id,session_id) is not True:
+            raise PermissionError('context access denied')
+        return {**output,'contract':'future-xsus-core.unified-draft.v10.10','language':'en','analysis':metadata,
+                'prompt_tokens':count,'session_revision':snapshot.revision,'requires_human_review':True,
+                'factual_truth_verified':False,'production_authorized':False,'policy_overrides_allowed':False}
