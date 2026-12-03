@@ -1,0 +1,8 @@
+language = "sq"
+source = "Original fictional Albanian causal, temporal and scope contrast groups authored for XSUS; no real user data"
+license = "Original project-contributed material"
+sha256 = "fcbb9030b7983c388f29f5577b82759b60609205e3a5668ca18b217b12ad54ef"
+training = 12
+calibration = 6
+holdout = 9
+independent_annotation = false

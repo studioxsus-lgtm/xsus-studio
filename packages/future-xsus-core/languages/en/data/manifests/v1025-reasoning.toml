@@ -1,0 +1,8 @@
+language = "en"
+source = "Original fictional causal, temporal and scope contrast groups authored for XSUS; no real user data"
+license = "Original project-contributed material"
+sha256 = "d99a47881b4ff30e4c0d9f9160da52927a628ff7d3a978d7e0027dbb51051c59"
+training = 12
+calibration = 6
+holdout = 9
+independent_annotation = false

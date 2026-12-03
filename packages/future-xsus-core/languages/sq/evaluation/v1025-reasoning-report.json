@@ -1,0 +1,775 @@
+{
+  "language": "sq",
+  "base_checkpoint_sha256": "c8a1b78b4c9c96148e33cd3ee1dcec6471aee8aeae38da12c77b4316997ce0e6",
+  "dataset_sha256": "fcbb9030b7983c388f29f5577b82759b60609205e3a5668ca18b217b12ad54ef",
+  "head_sha256": "15a851cf9ffef54a3e787588de40b18dba8d9fc895ef298171aae0f34589d8a7",
+  "head_parameters": 414,
+  "training_rows": 30,
+  "model_selection_rows": 6,
+  "calibration_rows": 6,
+  "head_training": {
+    "selected_epoch": 200,
+    "updates": 200,
+    "validation_loss": 0.7666594624095316,
+    "lexical_only": false
+  },
+  "lexical_training": {
+    "selected_epoch": 200,
+    "updates": 200,
+    "validation_loss": 0.7777432765119706,
+    "lexical_only": true
+  },
+  "calibration_policy": {
+    "calibration_cases": 6,
+    "minimum_accepted": 2,
+    "minimum_empirical_accuracy": 0.8,
+    "production_calibrated": false,
+    "temperature": 0.5,
+    "temperature_loss": 0.9459802088489635,
+    "threshold": 0.5979920644083629,
+    "uncalibrated_loss": 0.9656563804994379
+  },
+  "calibration": {
+    "cases": 6,
+    "accepted": 2,
+    "abstained": 4,
+    "correct_accepted": 2,
+    "coverage": 0.3333333333333333,
+    "selective_accuracy": 1.0,
+    "uncalibrated_diagnostics": {
+      "brier": 0.5787084463299489,
+      "ece_5_bins": 0.02028219552062388,
+      "negative_log_likelihood": 0.9656563804994379
+    },
+    "temperature_scaled_diagnostics": {
+      "brier": 0.5816078539538112,
+      "ece_5_bins": 0.17756510044374663,
+      "negative_log_likelihood": 0.9459802088489635
+    },
+    "details": [
+      {
+        "id": "sq25-05-supported",
+        "expected": "supported",
+        "prediction": null,
+        "abstained": true
+      },
+      {
+        "id": "sq25-05-contradicted",
+        "expected": "contradicted",
+        "prediction": null,
+        "abstained": true
+      },
+      {
+        "id": "sq25-05-insufficient",
+        "expected": "insufficient",
+        "prediction": "insufficient",
+        "abstained": false
+      },
+      {
+        "id": "sq25-06-supported",
+        "expected": "supported",
+        "prediction": null,
+        "abstained": true
+      },
+      {
+        "id": "sq25-06-contradicted",
+        "expected": "contradicted",
+        "prediction": null,
+        "abstained": true
+      },
+      {
+        "id": "sq25-06-insufficient",
+        "expected": "insufficient",
+        "prediction": "insufficient",
+        "abstained": false
+      }
+    ]
+  },
+  "suites": {
+    "legacy": {
+      "v1024": {
+        "cases": 9,
+        "correct": 7,
+        "accuracy": 0.7777777777777778,
+        "macro_f1": 0.7833333333333333,
+        "per_label": {
+          "supported": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "contradicted": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "insufficient": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.7499999999999999
+          }
+        },
+        "confusion": [
+          [
+            2,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "loss": 0.6663310254446092,
+        "details": [
+          {
+            "id": "sq24-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq24-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-10-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq24-10-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-10-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          }
+        ]
+      },
+      "lexical": {
+        "cases": 9,
+        "correct": 6,
+        "accuracy": 0.6666666666666666,
+        "macro_f1": 0.6388888888888888,
+        "per_label": {
+          "supported": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          "contradicted": {
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          },
+          "insufficient": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.7499999999999999
+          }
+        },
+        "confusion": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "loss": 0.7748485211743981,
+        "details": [
+          {
+            "id": "sq24-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq24-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-10-supported",
+            "expected": "supported",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-10-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-10-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          }
+        ]
+      },
+      "learned": {
+        "cases": 9,
+        "correct": 6,
+        "accuracy": 0.6666666666666666,
+        "macro_f1": 0.6388888888888888,
+        "per_label": {
+          "supported": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          "contradicted": {
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          },
+          "insufficient": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.7499999999999999
+          }
+        },
+        "confusion": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            3
+          ]
+        ],
+        "loss": 0.7485329939261859,
+        "details": [
+          {
+            "id": "sq24-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq24-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-10-supported",
+            "expected": "supported",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-10-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq24-10-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq24-11-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          }
+        ]
+      },
+      "selective": {
+        "cases": 9,
+        "accepted": 7,
+        "abstained": 2,
+        "correct_accepted": 5,
+        "coverage": 0.7777777777777778,
+        "selective_accuracy": 0.7142857142857143,
+        "uncalibrated_diagnostics": {
+          "brier": 0.4242025670216887,
+          "ece_5_bins": 0.10141868828373868,
+          "negative_log_likelihood": 0.7485329939261859
+        },
+        "temperature_scaled_diagnostics": {
+          "brier": 0.384898270347583,
+          "ece_5_bins": 0.1287103034637122,
+          "negative_log_likelihood": 0.653535979144714
+        },
+        "details": [
+          {
+            "id": "sq24-09-supported",
+            "expected": "supported",
+            "prediction": "supported",
+            "abstained": false
+          },
+          {
+            "id": "sq24-09-contradicted",
+            "expected": "contradicted",
+            "prediction": "contradicted",
+            "abstained": false
+          },
+          {
+            "id": "sq24-09-insufficient",
+            "expected": "insufficient",
+            "prediction": "insufficient",
+            "abstained": false
+          },
+          {
+            "id": "sq24-10-supported",
+            "expected": "supported",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq24-10-contradicted",
+            "expected": "contradicted",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq24-10-insufficient",
+            "expected": "insufficient",
+            "prediction": "insufficient",
+            "abstained": false
+          },
+          {
+            "id": "sq24-11-supported",
+            "expected": "supported",
+            "prediction": "insufficient",
+            "abstained": false
+          },
+          {
+            "id": "sq24-11-contradicted",
+            "expected": "contradicted",
+            "prediction": "insufficient",
+            "abstained": false
+          },
+          {
+            "id": "sq24-11-insufficient",
+            "expected": "insufficient",
+            "prediction": "insufficient",
+            "abstained": false
+          }
+        ]
+      }
+    },
+    "reasoning": {
+      "v1024": {
+        "cases": 9,
+        "correct": 4,
+        "accuracy": 0.4444444444444444,
+        "macro_f1": 0.4507936507936508,
+        "per_label": {
+          "supported": {
+            "precision": 0.5,
+            "recall": 0.3333333333333333,
+            "f1": 0.4
+          },
+          "contradicted": {
+            "precision": 0.25,
+            "recall": 0.3333333333333333,
+            "f1": 0.28571428571428575
+          },
+          "insufficient": {
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.6666666666666666
+          }
+        },
+        "confusion": [
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ],
+        "loss": 0.9148068715560382,
+        "details": [
+          {
+            "id": "sq25-07-supported",
+            "expected": "supported",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-07-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-07-insufficient",
+            "expected": "insufficient",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-08-supported",
+            "expected": "supported",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-08-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-08-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq25-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq25-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          }
+        ]
+      },
+      "lexical": {
+        "cases": 9,
+        "correct": 4,
+        "accuracy": 0.4444444444444444,
+        "macro_f1": 0.4523809523809524,
+        "per_label": {
+          "supported": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          "contradicted": {
+            "precision": 0.5,
+            "recall": 0.6666666666666666,
+            "f1": 0.5714285714285715
+          },
+          "insufficient": {
+            "precision": 0.25,
+            "recall": 0.3333333333333333,
+            "f1": 0.28571428571428575
+          }
+        },
+        "confusion": [
+          [
+            1,
+            0,
+            2
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ]
+        ],
+        "loss": 0.9469844648672383,
+        "details": [
+          {
+            "id": "sq25-07-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-07-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-07-insufficient",
+            "expected": "insufficient",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-08-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-08-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-08-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq25-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "contradicted"
+          }
+        ]
+      },
+      "learned": {
+        "cases": 9,
+        "correct": 4,
+        "accuracy": 0.4444444444444444,
+        "macro_f1": 0.4444444444444444,
+        "per_label": {
+          "supported": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5
+          },
+          "contradicted": {
+            "precision": 0.4,
+            "recall": 0.6666666666666666,
+            "f1": 0.5
+          },
+          "insufficient": {
+            "precision": 0.3333333333333333,
+            "recall": 0.3333333333333333,
+            "f1": 0.3333333333333333
+          }
+        },
+        "confusion": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            1
+          ]
+        ],
+        "loss": 0.9104201276152715,
+        "details": [
+          {
+            "id": "sq25-07-supported",
+            "expected": "supported",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-07-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-07-insufficient",
+            "expected": "insufficient",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-08-supported",
+            "expected": "supported",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-08-contradicted",
+            "expected": "contradicted",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-08-insufficient",
+            "expected": "insufficient",
+            "predicted": "insufficient"
+          },
+          {
+            "id": "sq25-09-supported",
+            "expected": "supported",
+            "predicted": "supported"
+          },
+          {
+            "id": "sq25-09-contradicted",
+            "expected": "contradicted",
+            "predicted": "contradicted"
+          },
+          {
+            "id": "sq25-09-insufficient",
+            "expected": "insufficient",
+            "predicted": "contradicted"
+          }
+        ]
+      },
+      "selective": {
+        "cases": 9,
+        "accepted": 2,
+        "abstained": 7,
+        "correct_accepted": 2,
+        "coverage": 0.2222222222222222,
+        "selective_accuracy": 1.0,
+        "uncalibrated_diagnostics": {
+          "brier": 0.5466312201945613,
+          "ece_5_bins": 0.12824712556419038,
+          "negative_log_likelihood": 0.9104201276152715
+        },
+        "temperature_scaled_diagnostics": {
+          "brier": 0.5438821258673925,
+          "ece_5_bins": 0.21105364721052722,
+          "negative_log_likelihood": 0.8805840867282667
+        },
+        "details": [
+          {
+            "id": "sq25-07-supported",
+            "expected": "supported",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-07-contradicted",
+            "expected": "contradicted",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-07-insufficient",
+            "expected": "insufficient",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-08-supported",
+            "expected": "supported",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-08-contradicted",
+            "expected": "contradicted",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-08-insufficient",
+            "expected": "insufficient",
+            "prediction": "insufficient",
+            "abstained": false
+          },
+          {
+            "id": "sq25-09-supported",
+            "expected": "supported",
+            "prediction": "supported",
+            "abstained": false
+          },
+          {
+            "id": "sq25-09-contradicted",
+            "expected": "contradicted",
+            "prediction": null,
+            "abstained": true
+          },
+          {
+            "id": "sq25-09-insufficient",
+            "expected": "insufficient",
+            "prediction": null,
+            "abstained": true
+          }
+        ]
+      }
+    }
+  },
+  "production_authorized": false,
+  "independent_annotation_verified": false,
+  "seconds": 0.4226344160000508,
+  "peak_traced_python_bytes": 1282700,
+  "candidate_improved": false
+}
