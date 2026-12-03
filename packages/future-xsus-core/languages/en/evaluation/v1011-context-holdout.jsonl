@@ -1,0 +1,6 @@
+{"query":"What is the festival entry fee?","history":["The festival entry fee is 18 euros.","The stage is outdoors."],"response":"The festival entry fee is 18 euros.","required":["18 euros"]}
+{"query":"State the confirmed review date.","history":["The confirmed review date is 23 October.","The agenda is being revised."],"response":"The review is confirmed for 23 October.","required":["23 October"]}
+{"query":"How many chairs are in the venue allocation?","history":["The venue allocation includes 65 chairs.","The stage is near the entrance."],"response":"The venue allocation includes 65 chairs.","required":["65 chairs"]}
+{"query":"Describe the approved page layout.","history":["The approved page layout uses two columns and a full-width header.","The illustration is unfinished."],"response":"Use two columns and a full-width header.","required":["two columns","full-width header"]}
+{"query":"Write a confirmation of the rehearsal time.","history":["The rehearsal time is Monday at 13:15.","The venue has a small stage."],"response":"I confirm the rehearsal for Monday at 13:15.","required":["Monday","13:15"]}
+{"query":"Recall the selected project title.","history":["The selected project title is Coastal Paths.","The project plan is incomplete."],"response":"The selected title is Coastal Paths.","required":["Coastal Paths"]}

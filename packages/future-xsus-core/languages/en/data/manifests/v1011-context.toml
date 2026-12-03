@@ -1,0 +1,9 @@
+name = "xsus-v1011-context-instructions"
+source = "Original synthetic contextual instruction examples authored for XSUS; no imported third-party text"
+language = "en"
+training_examples = 28
+validation_examples = 4
+holdout_examples = 6
+license = "Original project-contributed material; no third-party license asserted"
+independent_annotation = false
+privacy_review = "Synthetic records and names; no actual user history imported"

@@ -1,0 +1,4 @@
+{"query":"What is the seminar participation cost?","history":["The seminar participation cost is 55 euros.","The room has a window."],"response":"The participation cost is 55 euros.","required":["55 euros"]}
+{"query":"Recall the print reservation deadline.","history":["The print reservation deadline is 7 August.","The paper is ready."],"response":"The reservation deadline is 7 August.","required":["7 August"]}
+{"query":"Summarize the brochure language requirement.","history":["The brochure language requirement is English and Spanish.","The photographs are approved."],"response":"The brochure must be in English and Spanish.","required":["English","Spanish"]}
+{"query":"Confirm the appointment location.","history":["The appointment location is Oak Centre.","The weather is clear."],"response":"I confirm the appointment at Oak Centre.","required":["Oak Centre"]}
