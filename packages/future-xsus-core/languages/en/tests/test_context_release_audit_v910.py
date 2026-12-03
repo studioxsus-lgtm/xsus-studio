@@ -1,7 +1,13 @@
 import copy
+import json
 import unittest
+from unittest.mock import patch
 
-from languages.en.evaluation.context_release_audit_v910 import audit,gate
+from languages.en.evaluation.context_release_audit_v910 import audit,gate,ROOT
+from languages.en.evaluation.context_v9 import load
+from languages.en.evaluation.context_rank_v95 import rows
+from languages.en.text import context_rank_v9
+from languages.en.text.context_rank_v95 import LexicalFirstRanker
 
 
 class ReleaseAuditV910Tests(unittest.TestCase):
@@ -26,3 +32,21 @@ class ReleaseAuditV910Tests(unittest.TestCase):
         del results['9.8']
         with self.assertRaises(ValueError):
             gate(results)
+
+    def test_checkpoint_bytes_independent_of_legacy_float_sum(self):
+        def legacy_sum(values):
+            total=0.0
+            for value in values:
+                total+=value
+            return total
+
+        training=[(r['query'],r['history'],r['relevant']) for r in load(ROOT/'data/v9-context-train.jsonl')]
+        # Simulate the pre-3.12 naive float summation algorithm locally too.
+        # The published checkpoint bytes, not a tolerance, remain the gate.
+        with patch.object(context_rank_v9,'sum',legacy_sum,create=True):
+            models=(context_rank_v9.ContextRanker.train(training),
+                    LexicalFirstRanker.train(rows(ROOT/'data/v95-context-train.jsonl')))
+        for model,name in zip(models,('v9-context-experimental-checkpoint.json',
+                                     'v95-context-experimental-checkpoint.json'),strict=True):
+            generated=json.dumps(model.checkpoint(),sort_keys=True,separators=(',',':')).encode()
+            self.assertEqual(generated,(ROOT/'evaluation'/name).read_bytes())

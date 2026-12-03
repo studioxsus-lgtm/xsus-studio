@@ -1,6 +1,6 @@
 """Offline pairwise learned context ranking for English; not active in production."""
 from dataclasses import dataclass
-from math import exp, isfinite
+from math import exp, fsum, isfinite
 from random import Random
 import re
 
@@ -31,7 +31,7 @@ class ContextRanker:
         terms(query)
         if not isinstance(history, (tuple, list)) or len(history) > 100:
             raise ValueError('history must contain up to 100 user messages')
-        return tuple(sorted(((i, sum(w*x for w, x in zip(self.weights, features(query, text, i, len(history)))))
+        return tuple(sorted(((i, fsum(w*x for w, x in zip(self.weights, features(query, text, i, len(history)))))
                             for i, text in enumerate(history)), key=lambda row: (-row[1], -row[0])))
 
     @classmethod
@@ -54,7 +54,10 @@ class ContextRanker:
         for _ in range(epochs):
             rng.shuffle(pairs)
             for delta in pairs:
-                margin = sum(w*x for w, x in zip(weights, delta))
+                # Built-in sum changed its floating-point algorithm in Python
+                # 3.12. Explicit accurate summation preserves checkpoint bytes
+                # across the supported Python versions.
+                margin = fsum(w*x for w, x in zip(weights, delta))
                 gradient = 1 / (1 + exp(max(-60, min(60, margin))))
                 weights = [w + 0.05*(gradient*x - 0.002*w) for w, x in zip(weights, delta)]
         return cls(tuple(weights))
