@@ -9,6 +9,7 @@ import tracemalloc
 from ..data.preparation.corpus import load_corpus
 from ..models.transformer_v10 import TransformerV10
 from ..text.generation.conversation_format import prompt_tokens
+from ..text.generation.response_verification_v109 import strict_json
 from .experiment_v7 import audit,normalized,key
 from .experiment_v102 import prepare_split,encoded_rows,with_byte_loss
 from .experiment_v104 import fit
@@ -16,22 +17,10 @@ from .experiment_v104 import fit
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def unique_object(pairs):
-    result={}
-    for key,value in pairs:
-        if key in result: raise ValueError('duplicate JSON key')
-        result[key]=value
-    return result
-
-
-def reject_constant(value):
-    raise ValueError(f'non-JSON constant: {value}')
-
-
 def instruction_checks(output,row):
     if row['json']:
         try:
-            parsed=json.loads(output,object_pairs_hook=unique_object,parse_constant=reject_constant)
+            parsed=strict_json(output)
             expected=json.loads(row['response'])
             correct=isinstance(parsed,dict) and parsed.keys()==expected.keys() and all(type(parsed[k]) is type(v) and parsed[k]==v for k,v in expected.items())
             return {'valid_json':True,'exact_structure':correct,'required_terms_present':None}

@@ -1,0 +1,12 @@
+{"output":"The meeting begins at 8 a.m. on Saturday.","required_phrases":["Saturday","8 a.m."],"allowed_numbers":["8"],"expected_pass":true}
+{"output":"The meeting begins at 9 a.m. on Saturday.","required_phrases":["Saturday","8 a.m."],"allowed_numbers":["8"],"expected_pass":false}
+{"output":"Please send the revised schedule by 16 July.","required_phrases":["revised schedule","16 July"],"allowed_numbers":["16"],"expected_pass":true}
+{"output":"Please send the revised schedule by 16 July. A fee of 500 euros applies.","required_phrases":["revised schedule","16 July"],"allowed_numbers":["16"],"expected_pass":false}
+{"output":"The booking is pending.","required_phrases":["booking"],"forbidden_phrases":["confirmed"],"expected_pass":true}
+{"output":"The booking is confirmed.","required_phrases":["booking"],"forbidden_phrases":["confirmed"],"expected_pass":false}
+{"output":"{\"count\":9,\"status\":\"open\"}","expected_json":"{\"status\":\"open\",\"count\":9}","expected_pass":true}
+{"output":"{\"count\":true,\"status\":\"open\"}","expected_json":"{\"status\":\"open\",\"count\":1}","expected_pass":false}
+{"output":"{\"name\":\"Mira\",\"active\":true}","expected_json":"{\"name\":\"Mira\",\"active\":true}","expected_pass":true}
+{"output":"{\"name\":\"Mira\",\"active\":true,\"active\":true}","expected_json":"{\"name\":\"Mira\",\"active\":true}","expected_pass":false}
+{"output":"Please provide the message you want translated.","required_phrases":["message","translated"],"expected_pass":true}
+{"output":"There is a messenger outside.","required_phrases":["message"],"expected_pass":false}

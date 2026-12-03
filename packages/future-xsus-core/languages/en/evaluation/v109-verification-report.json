@@ -1,0 +1,29 @@
+{
+  "nonempty_baseline": {
+    "accuracy": 0.5,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666,
+    "false_accepts": 6,
+    "false_rejects": 0,
+    "cases": 12,
+    "elapsed_seconds": 1.8788000033964636e-05
+  },
+  "verification": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_accepts": 0,
+    "false_rejects": 0,
+    "cases": 12,
+    "elapsed_seconds": 0.0011641589999271673
+  },
+  "v10_8_frozen_generated_cases": 8,
+  "v10_8_contract_satisfied": 0,
+  "v10_8_rejected": 8,
+  "peak_traced_python_bytes": 20001,
+  "synthetic_format_controlled": true,
+  "factual_truth_verified": false,
+  "production_authorized": false
+}
