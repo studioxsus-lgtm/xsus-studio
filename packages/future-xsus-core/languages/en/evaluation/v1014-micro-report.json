@@ -1,0 +1,404 @@
+{
+  "parameters": 1083268,
+  "profile": "Micro pilot",
+  "layers": 3,
+  "heads": 6,
+  "width": 192,
+  "ff": 384,
+  "vocab": 388,
+  "context": 256,
+  "pretrain_paragraphs": 1398,
+  "validation_paragraphs": 102,
+  "sft_rows": 144,
+  "sft_validation_rows": 36,
+  "pretraining": {
+    "initial": {
+      "train_loss": 6.381886486461177,
+      "validation_loss": 6.354885441535918
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 3.0589369887345668,
+        "validation_loss": 3.111862882238795
+      }
+    ],
+    "selected_epoch": 1,
+    "seconds": 60.135013395000215,
+    "training_updates": 1418,
+    "train_targets_per_epoch": 136509,
+    "validation_targets": 10275
+  },
+  "supervised_fine_tuning": {
+    "initial": {
+      "train_loss": 4.44615406528941,
+      "validation_loss": 4.742035281890298
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 2.997735107081399,
+        "validation_loss": 3.4030720547284994
+      },
+      {
+        "epoch": 2,
+        "train_loss": 2.495884870723009,
+        "validation_loss": 3.0840605383381092
+      }
+    ],
+    "selected_epoch": 2,
+    "seconds": 9.789360133999935,
+    "training_updates": 288,
+    "train_targets_per_epoch": 4655,
+    "validation_targets": 910
+  },
+  "peak_traced_python_bytes": 68002767,
+  "full_checkpoint_bytes": 4025508,
+  "full_checkpoint_sha256": "8e3702dbad41bdcdf5b5d15d66b8afaa03501f8d43e5ec3a3a02dacfb6ba703c",
+  "quantized_checkpoint_bytes": 941495,
+  "quantized_checkpoint_sha256": "c1b59e45616c34a250471d28d043c9f6446b24e9339411f23afe11534acc98aa",
+  "max_absolute_parameter_error": 0.002054162323474884,
+  "synthetic_independent_annotation_verified": false,
+  "semantic_contamination_excluded": false,
+  "production_authorized": false,
+  "suites": {
+    "new_corpus": {
+      "v10_13": {
+        "loss_per_token": 3.5408361568069386,
+        "perplexity": 34.495750992226675,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 418,
+        "tokens_per_second": 1713.7120670343122,
+        "mean_first_token_seconds": 0.0003510460000200055,
+        "elapsed_seconds": 0.2609704490000695,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 3.5214343077455315
+      },
+      "micro_float": {
+        "loss_per_token": 2.921173463776504,
+        "perplexity": 18.563057759781703,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 591,
+        "tokens_per_second": 162.0919233664677,
+        "mean_first_token_seconds": 0.0029514229999563213,
+        "elapsed_seconds": 3.7187875570000415,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.9051670279753368
+      },
+      "micro_int8": {
+        "loss_per_token": 2.9209951718052256,
+        "perplexity": 18.559748410644715,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 591,
+        "tokens_per_second": 155.56482074358942,
+        "mean_first_token_seconds": 0.0029817748748826034,
+        "elapsed_seconds": 3.8731665269999667,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.904989712946725
+      }
+    },
+    "v10": {
+      "v10_13": {
+        "loss_per_token": 3.8468472716194495,
+        "perplexity": 46.845140170582184,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 305,
+        "tokens_per_second": 1782.0135506277752,
+        "mean_first_token_seconds": 0.0003987651250554336,
+        "elapsed_seconds": 0.19259335199990346,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.6001331867378754
+      },
+      "micro_float": {
+        "loss_per_token": 3.484003323520528,
+        "perplexity": 32.589929301646464,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 709,
+        "tokens_per_second": 154.5613416221697,
+        "mean_first_token_seconds": 0.0033758642499890357,
+        "elapsed_seconds": 4.683540479000158,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.2605599084340553
+      },
+      "micro_int8": {
+        "loss_per_token": 3.484050267926661,
+        "perplexity": 32.59145925243448,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 703,
+        "tokens_per_second": 164.06278972441288,
+        "mean_first_token_seconds": 0.0029251963749459264,
+        "elapsed_seconds": 4.372891298000013,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.2606038421029844
+      }
+    },
+    "v7": {
+      "v10_13": {
+        "loss_per_token": 3.8151047281501427,
+        "perplexity": 45.3815088555572,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 533,
+        "tokens_per_second": 1669.8638031532178,
+        "mean_first_token_seconds": 0.00037777075001107124,
+        "elapsed_seconds": 0.3533060629999909,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.6150747134138554
+      },
+      "micro_float": {
+        "loss_per_token": 3.2364915871836186,
+        "perplexity": 25.444295873891758,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 840,
+        "tokens_per_second": 175.9043474476186,
+        "mean_first_token_seconds": 0.003111624500017266,
+        "elapsed_seconds": 4.902863937999882,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.0667988772820176
+      },
+      "micro_int8": {
+        "loss_per_token": 3.236772101012431,
+        "perplexity": 25.451434351922874,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 898,
+        "tokens_per_second": 168.87108104935237,
+        "mean_first_token_seconds": 0.0033630234167011017,
+        "elapsed_seconds": 5.455888146999996,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.0670646834712474
+      }
+    },
+    "legacy": {
+      "v10_13": {
+        "loss_per_token": 4.100521056027936,
+        "perplexity": 60.37173646054028,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 2359,
+        "tokens_per_second": 1800.8622261142796,
+        "mean_first_token_seconds": 0.0003708788055563319,
+        "elapsed_seconds": 1.5593081940000957,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.8486970449876408
+      },
+      "micro_float": {
+        "loss_per_token": 3.515845185319362,
+        "perplexity": 33.644351622655236,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 5132,
+        "tokens_per_second": 174.08465502682859,
+        "mean_first_token_seconds": 0.0029411437916924874,
+        "elapsed_seconds": 30.47832984999991,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.2999276897946666
+      },
+      "micro_int8": {
+        "loss_per_token": 3.5151570099303866,
+        "perplexity": 33.621206372799584,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 5253,
+        "tokens_per_second": 171.7289006253821,
+        "mean_first_token_seconds": 0.002936657027763406,
+        "elapsed_seconds": 31.56894106699997,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.2992817771045977
+      }
+    }
+  },
+  "instruction_checks": {
+    "v10_13": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Amormormorrosintitititideche is is ment whe whe rementint recomp is retit is memomumuntion ant is is ree the res.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The reabus.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The is ams se is alle is alle is is ad.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The readentid w\"ment rever mention mumuse.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\"\":\"\":\"\":\":2\"\":\"\"\":\"\"\"\":\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"}",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Th and w\".",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Ale the reofd shompudeoment the se the reas the reve the report was the report the report the report the mentas the report the mppente woveowhe watiement the report the report the report the a",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\"\":\"\":\"\"\"\":\":\"\":\"\"\"\"\"\":\"\"\":\"\"\"\"\"\"\":\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\":\"\"\"\"\"\"\"\"\"\"",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    },
+    "micro_float": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Af the saplete rever the se the sed bjed the mprovidentidented bjed bjed bbjed bjed bused bjed bjed bjed bjed bjed bjed bjed bjed bje",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the b he the sed bjed be the sex sed bjed bjused be the mentided br sed be be the pleted b sed bjed be be the mented bjed blided be the mp",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the mplete rea the mplete rea the mprover the mplete bjed be the se bjext be the mplete revided be the mplete bjed bjomentided bjed bjed bjed be the se",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the ce the bjemented be the revatexaplectivece the revion se the silion on on sed be the be ce bjed be be ce be the be the be che ce ce be be the revaple",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\":\":\":\":\",\":\":\":\",\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"{\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "The the s.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The brmple.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\":\"stat\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"\":\":\"\":\":\"\":\":\":\":\":\":\":\":\":\":\":\":",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    },
+    "micro_int8": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Af the saplete rever the se the sed bjed the mprovidentidented bjed bjed bbjed bjed bused bjed bjed bjed bjed bjed bjed bjed bjed bje",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the b he the sed bjed be the sex sed bjed bjused be the mentided br sed be be the pleted b sed bjed be be the mented bjed blided be the mp",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the mplete rea the mplete rea the mprover the mplete bjed be the se bjext the mplete se the mentided bjed bjed be the mprover the st bjed bjed on sed bje",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The the ce the bjed be the be the reaplectived be the be ce the revion se the sided be the revion sed be the bjed be the revaplection the be che ce ce be be the revide",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\":\":\":\":\",\":\":\":\",\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"{\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "The the s.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The brmple.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\":\"st\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\":\"\":\":\"\":\":\"\":\":\":\":\":\":\":\":\":\":\":\":",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    }
+  },
+  "candidate_improved": false
+}
