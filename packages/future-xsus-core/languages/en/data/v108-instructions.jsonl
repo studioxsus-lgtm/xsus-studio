@@ -1,0 +1,32 @@
+{"prompt":"Write a polite request for the signed agreement by Tuesday.","response":"Please send the signed agreement by Tuesday."}
+{"prompt":"Write a short confirmation of a meeting at 9 a.m. on Friday.","response":"I confirm our meeting at 9 a.m. on Friday."}
+{"prompt":"Ask a colleague to share the updated inventory list.","response":"Could you please share the updated inventory list?"}
+{"prompt":"Write a professional notice that the office opens at 10 a.m. tomorrow.","response":"Please note that the office will open at 10 a.m. tomorrow."}
+{"prompt":"Rewrite concisely: At this point in time, the report is ready for review.","response":"The report is now ready for review."}
+{"prompt":"Rewrite concisely: We are writing in order to inform you that the order has arrived.","response":"Your order has arrived."}
+{"prompt":"Rewrite concisely: Due to the fact that the room is unavailable, the meeting will take place online.","response":"Because the room is unavailable, the meeting will take place online."}
+{"prompt":"Rewrite concisely: The documents that are required are listed below.","response":"The required documents are listed below."}
+{"prompt":"Correct this sentence: The shipment were delayed.","response":"The shipment was delayed."}
+{"prompt":"Correct this sentence: Each of the forms are complete.","response":"Each of the forms is complete."}
+{"prompt":"Correct this sentence: The workers has finished the task.","response":"The workers have finished the task."}
+{"prompt":"Correct this sentence: She do not have the receipt.","response":"She does not have the receipt."}
+{"prompt":"Return only JSON with status ready and count 3.","response":"{\"status\":\"ready\",\"count\":3}"}
+{"prompt":"Return only JSON with status pending and count 7.","response":"{\"status\":\"pending\",\"count\":7}"}
+{"prompt":"Return only JSON with name Atlas and active true.","response":"{\"name\":\"Atlas\",\"active\":true}"}
+{"prompt":"Return only JSON with name Orion and active false.","response":"{\"name\":\"Orion\",\"active\":false}"}
+{"prompt":"Return only JSON with title Draft and pages 2.","response":"{\"title\":\"Draft\",\"pages\":2}"}
+{"prompt":"Return only JSON with title Guide and pages 5.","response":"{\"title\":\"Guide\",\"pages\":5}"}
+{"prompt":"Define a project milestone in one sentence.","response":"A project milestone is a significant point that marks progress toward a project objective."}
+{"prompt":"Explain the purpose of an index in a book.","response":"An index helps readers locate topics and terms by pointing to relevant pages."}
+{"prompt":"Distinguish a proposal from an agreement.","response":"A proposal suggests a possible arrangement, while an agreement records accepted terms."}
+{"prompt":"Explain why a label should include a unit of measurement.","response":"A unit identifies what a number measures and makes comparisons meaningful."}
+{"prompt":"A colleague says improve it but no object is mentioned. Ask for clarification.","response":"Which item would you like me to improve?"}
+{"prompt":"A customer asks for a delivery date but no order details are provided. Ask for clarification.","response":"Could you provide the order details so I can identify the relevant delivery date?"}
+{"prompt":"Someone requests a summary without providing the source. Ask for clarification.","response":"Please provide the material you would like summarized."}
+{"prompt":"The user asks to change the colour without identifying a design. Ask for clarification.","response":"Which design should I update, and what colour would you prefer?"}
+{"prompt":"Summarize: Registration opens on Monday. It closes on Thursday. The fee is 20 euros.","response":"Registration runs from Monday to Thursday and costs 20 euros."}
+{"prompt":"Summarize: The exhibition opens in May. Admission is free. The venue is the town hall.","response":"The free exhibition opens in May at the town hall."}
+{"prompt":"Summarize: The package contains six notebooks and two pens. It weighs one kilogram.","response":"The one-kilogram package contains six notebooks and two pens."}
+{"prompt":"Summarize: The review begins at 11 a.m. on Wednesday and takes thirty minutes.","response":"The thirty-minute review begins at 11 a.m. on Wednesday."}
+{"prompt":"Give a brief checklist for preparing a meeting agenda.","response":"List the topics, assign time to each topic, and identify the decisions required."}
+{"prompt":"Give a brief checklist for reviewing a document.","response":"Check the facts, clarify ambiguous wording, and correct formatting and language errors."}

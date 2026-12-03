@@ -1,0 +1,296 @@
+{
+  "parameters": 99204,
+  "new_instruction_rows": 32,
+  "replay_rows": 64,
+  "new_validation_rows": 6,
+  "historical_validation_rows": 24,
+  "training": {
+    "initial": {
+      "train_loss": 2.6003372294135265,
+      "validation_loss": 2.8568676938984874
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 1.8785241681444536,
+        "validation_loss": 2.685293990350561
+      },
+      {
+        "epoch": 2,
+        "train_loss": 1.4987817685752005,
+        "validation_loss": 2.723388705692586
+      },
+      {
+        "epoch": 3,
+        "train_loss": 1.2116089575821367,
+        "validation_loss": 2.7245010515779238
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.9754827842559044,
+        "validation_loss": 2.872012541833006
+      }
+    ],
+    "selected_epoch": 1,
+    "seconds": 1.7317764169999919,
+    "training_updates": 384,
+    "train_targets_per_epoch": 2806,
+    "validation_targets": 707
+  },
+  "peak_traced_python_bytes": 7741703,
+  "checkpoint_bytes": 371308,
+  "checkpoint_sha256": "746e8d4eacaad77052c9a47aa2014cc84cccd054a1a9a0c68bfcaf9c4873545d",
+  "dataset_sha256": {
+    "data/training-v5.jsonl": "52e792b6a12ca2aecde49f021f3494a116df0f7aedffa4a9d5cdd911239b7a71",
+    "data/v7-authored.jsonl": "6bee6f7f00011c2c7c4d77133a140ce2a9605aca23d64d8ed6c2c2bece3ff398",
+    "evaluation/v7-holdout.jsonl": "6b0b1c0af0c60650838a9f92e67c219206f3e6298d23a954ac33a1cc92e0d22b",
+    "evaluation/quality-v5.jsonl": "3bf258786e352d5fa57f420fd6ae2cb662444f4b8c37bc52e75afebcaa98e1d1",
+    "evaluation/v10-generation-holdout.jsonl": "bfda37c36adc0293f9fca9128fcffbb77a5567ee321c99537cc455ad6f35d786",
+    "data/v108-instructions.jsonl": "fa44a7643360cedc14e7e6c22c6ce764ce618e545b3d77b549d9aa05fc9ffa7e",
+    "evaluation/v108-instruction-validation.jsonl": "0967e0fee45fc3187dd0a4370fc3e0df722f96a1a2eeb4ad5d5ca4fb3c041a35",
+    "evaluation/v108-instruction-holdout.jsonl": "0d217826fc1288d8108db5c62d7a1b3567b67f11e99bc0a4dc781092457dd3dd",
+    "data/manifests/v108-instructions.toml": "55588b3fe6b55dc6c55a1f4398b2d8bced08417fcb61dab192abbfefba14e076"
+  },
+  "split_audit": {
+    "training_rows": 248,
+    "unique_conversations": 248,
+    "duplicate_conversations": 0,
+    "evaluation_rows": 130,
+    "conversation_overlap": 0,
+    "evaluation_rows_with_shared_target": 0
+  },
+  "independent_annotation_verified": false,
+  "semantic_contamination_excluded": false,
+  "production_authorized": false,
+  "suites": {
+    "instruction": {
+      "v10_4": {
+        "loss_per_token": 5.2116896792277885,
+        "perplexity": 183.4036899360743,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 286,
+        "tokens_per_second": 1816.9358483616613,
+        "mean_first_token_seconds": 0.00039469649999546164,
+        "elapsed_seconds": 0.1759044120001363,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 5.13895361509604
+      },
+      "v10_8": {
+        "loss_per_token": 4.113576741468302,
+        "perplexity": 61.165098535024086,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 237,
+        "tokens_per_second": 2101.673147311058,
+        "mean_first_token_seconds": 0.0003580928750466228,
+        "elapsed_seconds": 0.1308563669999785,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 4.056166304528657
+      }
+    },
+    "new": {
+      "v10_4": {
+        "loss_per_token": 4.634383178804162,
+        "perplexity": 102.96438778705057,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 239,
+        "tokens_per_second": 2000.0463107042397,
+        "mean_first_token_seconds": 0.00042781125000601605,
+        "elapsed_seconds": 0.14086865700005546,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 4.3371611878547025
+      },
+      "v10_8": {
+        "loss_per_token": 4.304333810751434,
+        "perplexity": 74.01988777047431,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 263,
+        "tokens_per_second": 1957.362278830323,
+        "mean_first_token_seconds": 0.00037384887497182717,
+        "elapsed_seconds": 0.1557438810000349,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 4.028279238744133
+      }
+    },
+    "v7": {
+      "v10_4": {
+        "loss_per_token": 4.445265432810245,
+        "perplexity": 85.22249568195573,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 536,
+        "tokens_per_second": 1450.8586946418964,
+        "mean_first_token_seconds": 0.0004416785833427639,
+        "elapsed_seconds": 0.4049785559998327,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 4.212195419431376
+      },
+      "v10_8": {
+        "loss_per_token": 4.248018960170079,
+        "perplexity": 69.96666820674504,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 560,
+        "tokens_per_second": 1525.0659665256426,
+        "mean_first_token_seconds": 0.0005161995833683856,
+        "elapsed_seconds": 0.4018079489999309,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 4.025290789975164
+      }
+    },
+    "legacy": {
+      "v10_4": {
+        "loss_per_token": 4.621978761896983,
+        "perplexity": 101.69506348409216,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 2844,
+        "tokens_per_second": 1784.8751050501578,
+        "mean_first_token_seconds": 0.00037762836110901945,
+        "elapsed_seconds": 1.8402256599999873,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 4.338130632632304
+      },
+      "v10_8": {
+        "loss_per_token": 4.479147605424759,
+        "perplexity": 88.15949396482918,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 3374,
+        "tokens_per_second": 1782.7438128027536,
+        "mean_first_token_seconds": 0.0003454390277744955,
+        "elapsed_seconds": 2.135196079000025,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 4.204071121088347
+      }
+    }
+  },
+  "instruction_checks": {
+    "v10_4": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "No, could you please send the notad wion.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Hoareadent readecalonse write ecadeaction. Wheradent baadinging, the stalent or ealionad.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "What aders aders se write write womolo. Write the stad. Write sta and adersing, fofadd singse shd steading. Writd sing. Write stplamomading. Write steadent ord",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "A ince o co co red f rea shce wice.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "A agent wo der shd we we wighels.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Write wse wsct tome.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Ho, wadeate, widerided s.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Adencusplause wiles wiles wiceivecheluse wion.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        }
+      ]
+    },
+    "v10_8": {
+      "json_cases": 2,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 6,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Nofion ivecion. hice the is the maction. helple.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Please bject is ag, wt by Thursday at 3 p.m.",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        },
+        {
+          "output": "Ale her. What per. What per. What the reover. What fe the str fact. Fw.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Adidecor wiiolion. A woche wion wion. What olion. Wha. Whr wion, ooomen evere would  a coplion, or o. te .",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "A w.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Please bolomolon. Wherse udexs, ordention. Wher w.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "Luderpetion.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "A can splauage wion. Adexading.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        }
+      ]
+    }
+  },
+  "candidate_improved": false
+}

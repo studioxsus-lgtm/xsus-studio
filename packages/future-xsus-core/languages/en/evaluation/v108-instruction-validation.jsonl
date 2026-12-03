@@ -1,0 +1,6 @@
+{"prompt":"Write a polite request for the receipt by Thursday.","response":"Please send the receipt by Thursday."}
+{"prompt":"Correct this sentence: These notes is outdated.","response":"These notes are outdated."}
+{"prompt":"Return only JSON with status complete and count 4.","response":"{\"status\":\"complete\",\"count\":4}"}
+{"prompt":"Summarize: The course begins in June and lasts six weeks.","response":"The six-week course begins in June."}
+{"prompt":"Define a reference number in one sentence.","response":"A reference number identifies a particular record or transaction."}
+{"prompt":"The user asks to edit a file but no file is supplied. Ask for clarification.","response":"Please provide the file you want edited."}

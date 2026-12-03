@@ -1,0 +1,9 @@
+name = "xsus-v108-instructions"
+source = "Original instruction and response examples authored for XSUS; no imported third-party text"
+language = "en"
+training_examples = 32
+validation_examples = 6
+holdout_examples = 8
+license = "Original project-contributed material; no third-party license asserted"
+independent_annotation = false
+privacy_review = "Synthetic names, counts and dates; no actual user messages imported"

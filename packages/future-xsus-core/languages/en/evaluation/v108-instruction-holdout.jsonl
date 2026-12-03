@@ -1,0 +1,8 @@
+{"prompt":"Return only JSON with status open and count 9.","response":"{\"status\":\"open\",\"count\":9}","required":[],"json":true}
+{"prompt":"Return only JSON with name Mira and active true.","response":"{\"name\":\"Mira\",\"active\":true}","required":[],"json":true}
+{"prompt":"Write a polite request for the revised schedule by 16 July.","response":"Please send the revised schedule by 16 July.","required":["revised schedule","16 july"],"json":false}
+{"prompt":"Correct this sentence: The participants was informed.","response":"The participants were informed.","required":["participants were informed"],"json":false}
+{"prompt":"Summarize: The workshop takes place on Saturday. It begins at 8 a.m. and costs 15 euros.","response":"The workshop begins at 8 a.m. on Saturday and costs 15 euros.","required":["saturday","8 a.m.","15 euros"],"json":false}
+{"prompt":"Rewrite concisely: It is necessary for us to receive the confirmation before noon.","response":"We need the confirmation before noon.","required":["confirmation","before noon"],"json":false}
+{"prompt":"A user asks to translate a message but provides no message. Ask for clarification.","response":"Please provide the message you want translated.","required":["message","translate"],"json":false}
+{"prompt":"Define a version number in one sentence.","response":"A version number identifies a particular revision of an item or document.","required":["version number","revision"],"json":false}
