@@ -1,0 +1,431 @@
+{
+  "language": "en",
+  "parameters": 1083268,
+  "vocabulary": 388,
+  "split_audit": {
+    "training_rows": 356,
+    "unique_conversations": 356,
+    "duplicate_conversations": 0,
+    "evaluation_rows": 172,
+    "conversation_overlap": 0,
+    "evaluation_rows_with_shared_target": 0
+  },
+  "training": {
+    "initial": {
+      "instruction_loss": 2.4939315114475957,
+      "prose_loss": 3.608796062398559,
+      "selection_loss": 2.7169044216377882
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "instruction_loss": 2.5057722459713565,
+        "prose_loss": 3.621972184377262,
+        "selection_loss": 2.7290122336525378
+      },
+      {
+        "epoch": 2,
+        "instruction_loss": 2.543450670377077,
+        "prose_loss": 3.681424291850876,
+        "selection_loss": 2.771045394671837
+      },
+      {
+        "epoch": 3,
+        "instruction_loss": 2.5752987112967762,
+        "prose_loss": 3.7128515184541717,
+        "selection_loss": 2.8028092727282554
+      }
+    ],
+    "selected_epoch": 1,
+    "training_updates": 297,
+    "seconds": 29.548909095,
+    "instruction_rows": 356,
+    "rehearsal_rows": 39,
+    "gradient_accumulation": 4,
+    "learning_rate": 0.0003
+  },
+  "peak_traced_python_bytes": 77983185,
+  "base_checkpoint_sha256": "6db739c2c460c35b57718d9556436fb83aad4589d0c12361aa6fd7dc717b782c",
+  "checkpoint_sha256": "5f9db6ff82971276f76668e35c7461f4bd4697f408487777616a5a710c618db0",
+  "checkpoint_bytes": 4030724,
+  "grounded_dataset_sha256": "2a276fa8b0960b9717e8656b26e4d559014a767988b254756858436067f1f3cf",
+  "independent_annotation_verified": false,
+  "production_authorized": false,
+  "suites": {
+    "new_corpus": {
+      "baseline": {
+        "loss_per_token": 2.778186656309033,
+        "perplexity": 16.089818108481403,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 281,
+        "tokens_per_second": 182.215923396008,
+        "mean_first_token_seconds": 0.00354807350000641,
+        "elapsed_seconds": 1.633020221999999,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.762963710150821
+      },
+      "candidate": {
+        "loss_per_token": 2.78484147867309,
+        "perplexity": 16.19725006366908,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 387,
+        "tokens_per_second": 171.97113078589845,
+        "mean_first_token_seconds": 0.003320845750003798,
+        "elapsed_seconds": 2.328073103999998,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.7695820677214447
+      }
+    },
+    "v10": {
+      "baseline": {
+        "loss_per_token": 3.404670571747924,
+        "perplexity": 30.104376857981975,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 420,
+        "tokens_per_second": 181.50621545670663,
+        "mean_first_token_seconds": 0.0031788493750042335,
+        "elapsed_seconds": 2.406061658999988,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.186315091240792
+      },
+      "candidate": {
+        "loss_per_token": 3.436194046004828,
+        "perplexity": 31.068487629987438,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 321,
+        "tokens_per_second": 217.61987610704648,
+        "mean_first_token_seconds": 0.003167680000004225,
+        "elapsed_seconds": 1.5631640110000262,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.2158168358696555
+      }
+    },
+    "v7": {
+      "baseline": {
+        "loss_per_token": 3.286603631615292,
+        "perplexity": 26.75185004778246,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 701,
+        "tokens_per_second": 153.4343945571421,
+        "mean_first_token_seconds": 0.0033867837499978273,
+        "elapsed_seconds": 4.705680544999979,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.114283493713571
+      },
+      "candidate": {
+        "loss_per_token": 3.330337424095513,
+        "perplexity": 27.947770363554987,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 587,
+        "tokens_per_second": 177.23718309952577,
+        "mean_first_token_seconds": 0.0032762030000033824,
+        "elapsed_seconds": 3.450072636000016,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.1557242767543014
+      }
+    },
+    "legacy": {
+      "baseline": {
+        "loss_per_token": 3.564684206890044,
+        "perplexity": 35.328295210318124,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 4631,
+        "tokens_per_second": 173.98898128465262,
+        "mean_first_token_seconds": 0.003173910152776374,
+        "elapsed_seconds": 27.658155128999965,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.3457673758811097
+      },
+      "candidate": {
+        "loss_per_token": 3.6032183942041676,
+        "perplexity": 36.71621173617684,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 4106,
+        "tokens_per_second": 181.9885195105212,
+        "mean_first_token_seconds": 0.003152983055554633,
+        "elapsed_seconds": 23.598265672999958,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.3819350752589368
+      }
+    },
+    "instruction": {
+      "baseline": {
+        "loss_per_token": 2.6786360099580233,
+        "perplexity": 14.565212935253104,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 373,
+        "tokens_per_second": 187.7492905382239,
+        "mean_first_token_seconds": 0.003159810999996182,
+        "elapsed_seconds": 2.0672627299999817,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 2.641252080254291
+      },
+      "candidate": {
+        "loss_per_token": 2.655513728634036,
+        "perplexity": 14.23229571941804,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 293,
+        "tokens_per_second": 201.2179957404041,
+        "mean_first_token_seconds": 0.003147999249996758,
+        "elapsed_seconds": 1.5324516279999898,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 2.6184525011326154
+      }
+    },
+    "diverse": {
+      "baseline": {
+        "loss_per_token": 3.31367815146349,
+        "perplexity": 27.486037582480886,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 243,
+        "generated_tokens": 265,
+        "tokens_per_second": 161.01634792357973,
+        "mean_first_token_seconds": 0.003922122624999247,
+        "elapsed_seconds": 1.737483860999987,
+        "prepared_response_bytes_plus_eos": 376,
+        "bits_per_prepared_byte": 3.0896073664922654
+      },
+      "candidate": {
+        "loss_per_token": 3.382034193300809,
+        "perplexity": 29.430577747632118,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 243,
+        "generated_tokens": 268,
+        "tokens_per_second": 147.961250432542,
+        "mean_first_token_seconds": 0.004498116375003747,
+        "elapsed_seconds": 1.9137206850000439,
+        "prepared_response_bytes_plus_eos": 376,
+        "bits_per_prepared_byte": 3.153341175495883
+      }
+    },
+    "v1019": {
+      "baseline": {
+        "loss_per_token": 2.836836799985734,
+        "perplexity": 17.061710485896196,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 68,
+        "generated_tokens": 199,
+        "tokens_per_second": 161.85347836485107,
+        "mean_first_token_seconds": 0.0077074115000215215,
+        "elapsed_seconds": 1.2927324899999917,
+        "prepared_response_bytes_plus_eos": 98,
+        "bits_per_prepared_byte": 2.8398259801454078
+      },
+      "candidate": {
+        "loss_per_token": 2.867652782336508,
+        "perplexity": 17.59566882616176,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 68,
+        "generated_tokens": 161,
+        "tokens_per_second": 145.85642634268999,
+        "mean_first_token_seconds": 0.0035406324999769367,
+        "elapsed_seconds": 1.144418389000009,
+        "prepared_response_bytes_plus_eos": 98,
+        "bits_per_prepared_byte": 2.870674433353527
+      }
+    },
+    "grounded": {
+      "baseline": {
+        "loss_per_token": 3.973618963245789,
+        "perplexity": 53.17662729473002,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "generated_tokens": 101,
+        "tokens_per_second": 84.30030850774708,
+        "mean_first_token_seconds": 0.011438090749990693,
+        "elapsed_seconds": 1.3023967739999875,
+        "prepared_response_bytes_plus_eos": 78,
+        "bits_per_prepared_byte": 4.189295656941686
+      },
+      "candidate": {
+        "loss_per_token": 3.971623988375373,
+        "perplexity": 53.070647008736664,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "generated_tokens": 113,
+        "tokens_per_second": 79.76048308086983,
+        "mean_first_token_seconds": 0.009087092500010385,
+        "elapsed_seconds": 1.5096564219999777,
+        "prepared_response_bytes_plus_eos": 78,
+        "bits_per_prepared_byte": 4.187192400530428
+      }
+    }
+  },
+  "grounding": {
+    "baseline": {
+      "cases": 4,
+      "supported_cases": 3,
+      "exact": 0,
+      "source_span": 0,
+      "correct_abstentions": 0,
+      "unsupported_numeric_literal": 1,
+      "details": [
+        {
+          "output": "The us.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 6,
+          "forward_calls": null,
+          "seconds": 0.0645455359999687,
+          "id": "en21-17",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "The the reas walolofithat 10 a.m..",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 19,
+          "forward_calls": null,
+          "seconds": 0.16926260800005366,
+          "id": "en21-18",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": true
+        },
+        {
+          "output": "The wion The wied readed readed wided reated reades.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": true,
+          "generated_tokens": 39,
+          "forward_calls": null,
+          "seconds": 0.43092687400002205,
+          "id": "en21-19",
+          "supported": false,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": false,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "{ed ch reallare the walle wor readofithed our reay.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": true,
+          "generated_tokens": 37,
+          "forward_calls": null,
+          "seconds": 0.3991690580000409,
+          "id": "en21-20",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        }
+      ]
+    },
+    "candidate": {
+      "cases": 4,
+      "supported_cases": 3,
+      "exact": 0,
+      "source_span": 0,
+      "correct_abstentions": 0,
+      "unsupported_numeric_literal": 0,
+      "details": [
+        {
+          "output": "The us.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 6,
+          "forward_calls": null,
+          "seconds": 0.06350116100003333,
+          "id": "en21-17",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "The the sted realof the reabe ale ded reaverbe the sted realowithed realof of sententilof sentence.",
+          "completed": false,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": true,
+          "generated_tokens": 64,
+          "forward_calls": null,
+          "seconds": 0.7399521230000232,
+          "id": "en21-18",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "Nolofichost wif wordsed reated to usofy reat.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": true,
+          "generated_tokens": 35,
+          "forward_calls": null,
+          "seconds": 0.3979575960000261,
+          "id": "en21-19",
+          "supported": false,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": false,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "A subom\":",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 8,
+          "forward_calls": null,
+          "seconds": 0.08041996800000106,
+          "id": "en21-20",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        }
+      ]
+    }
+  },
+  "candidate_improved": false
+}

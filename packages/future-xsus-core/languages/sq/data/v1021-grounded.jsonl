@@ -1,0 +1,20 @@
+{"id":"sq21-01","split":"train","source":"Punëtoria e qeramikës mbahet në sallën Drita të enjten. Pjesëmarrësit sjellin një përparëse.","question":"Në cilën sallë mbahet punëtoria?","response":"Në sallën Drita","supported":true}
+{"id":"sq21-02","split":"train","source":"Salla e leximit ka 28 vende. Salla e seminarit ka 16 vende.","question":"Sa vende ka salla e seminarit?","response":"16 vende","supported":true}
+{"id":"sq21-03","split":"train","source":"Revistën e redakton Era. Ilustrimet i përgatit Iliri.","question":"Kush përgatit ilustrimet?","response":"Iliri","supported":true}
+{"id":"sq21-04","split":"train","source":"Vizita në kopsht ishte planifikuar të martën, por u zhvendos të premten.","question":"Cila është dita përfundimtare e vizitës?","response":"Të premten","supported":true}
+{"id":"sq21-05","split":"train","source":"Arkivi hapet në orën 09:00 dhe mbyllet në orën 16:00. Të dielën është i mbyllur.","question":"Në cilën orë mbyllet arkivi kur është i hapur?","response":"16:00","supported":true}
+{"id":"sq21-06","split":"train","source":"Katalogu i ekspozitës kushton 15 euro. Hyrja në ekspozitë është falas.","question":"Sa kushton katalogu?","response":"15 euro","supported":true}
+{"id":"sq21-07","split":"train","source":"Dosja e kuqe përmban procesverbalin. Dosja e verdhë përmban listën e pjesëmarrësve.","question":"Cila dosje përmban listën?","response":"Dosja e verdhë","supported":true}
+{"id":"sq21-08","split":"train","source":"Ekipi mbaroi draftin. Data e shqyrtimit nuk është vendosur.","question":"Cila është data e shqyrtimit?","response":"Data e shqyrtimit nuk jepet.","supported":false}
+{"id":"sq21-09","split":"train","source":"Furra do të shesë bukë në treg. Numri i stendës ende nuk dihet.","question":"Cili numër i është caktuar stendës?","response":"Numri i stendës nuk është dhënë.","supported":false}
+{"id":"sq21-10","split":"train","source":"Klubi do të mbledhë gjethe në park. Çdo grup duhet të sjellë një laps.","question":"Çfarë duhet të sjellë çdo grup?","response":"Një laps","supported":true}
+{"id":"sq21-11","split":"train","source":"Raporti mbulon janarin, shkurtin dhe marsin. Ai u dorëzua më 5 prill.","question":"Kur u dorëzua raporti?","response":"5 prill","supported":true}
+{"id":"sq21-12","split":"train","source":"Ekipi zgjodhi një format drejtkëndor dhe jo rrethor. Sfondi do të jetë gri.","question":"Cili format u zgjodh?","response":"Format drejtkëndor","supported":true}
+{"id":"sq21-13","split":"validation","source":"Prova fillon në orën 15:30 në auditor. Dyert hapen më herët.","question":"Në cilën orë fillon prova?","response":"15:30","supported":true}
+{"id":"sq21-14","split":"validation","source":"Dërgesa përfshin shtatë karrige, katër llamba dhe dy tavolina.","question":"Sa llamba përfshihen?","response":"Katër llamba","supported":true}
+{"id":"sq21-15","split":"validation","source":"Organizatori konfirmoi vendin, por nuk njoftoi kohëzgjatjen e aktivitetit.","question":"Sa do të zgjasë aktiviteti?","response":"Kohëzgjatja nuk është specifikuar.","supported":false}
+{"id":"sq21-16","split":"validation","source":"Klubi zëvendësoi udhëtimin e dimrit me një vizitë në pranverë.","question":"Për cilën stinë është planifikuar vizita?","response":"Pranverë","supported":true}
+{"id":"sq21-17","split":"holdout","source":"Biblioteka mori 42 atlase dhe 17 fjalorë. Atlaset vendosen në raftin e gjeografisë.","question":"Sa fjalorë mbërritën?","response":"17 fjalorë","supported":true}
+{"id":"sq21-18","split":"holdout","source":"Aktiviteti ishte rezervuar në sallën Pisha. Njoftimi i mëvonshëm e zhvendosi në sallën Shelgu.","question":"Cila sallë është e sakta tani?","response":"Në sallën Shelgu","supported":true}
+{"id":"sq21-19","split":"holdout","source":"Teatri konfirmoi se shfaqja zhvillohet të shtunën. Çmimet e biletave ende nuk janë publikuar.","question":"Sa kushton një biletë?","response":"Çmimi nuk mund të përcaktohet nga burimi.","supported":false}
+{"id":"sq21-20","split":"holdout","source":"Një ndihmës do të rregullojë kornizat. Kuratorja me emrin Bora do të shkruajë përshkrimet.","question":"Kush shkruan përshkrimet?","response":"Bora","supported":true}

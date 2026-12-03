@@ -1,0 +1,8 @@
+language = "sq"
+source = "Original fictional Albanian source passages and questions authored for XSUS; no imported third-party text or real user data"
+license = "Original project-contributed material"
+sha256 = "b925eaa0e654aa80c407b138307ff160e290a7a3df525a972e9cf8634fabcab7"
+training = 12
+validation = 4
+holdout = 4
+independent_annotation = false

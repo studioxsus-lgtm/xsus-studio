@@ -1,0 +1,489 @@
+{
+  "language": "sq",
+  "parameters": 164996,
+  "vocabulary": 644,
+  "training": {
+    "initial": {
+      "instruction_loss": 5.01705681939902,
+      "prose_loss": 4.47104731141237,
+      "selection_loss": 4.907854917801691
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "instruction_loss": 4.935870198877395,
+        "prose_loss": 4.508856695178298,
+        "selection_loss": 4.850467498137576
+      },
+      {
+        "epoch": 2,
+        "instruction_loss": 4.898426152931447,
+        "prose_loss": 4.522905097522624,
+        "selection_loss": 4.823321941849683
+      },
+      {
+        "epoch": 3,
+        "instruction_loss": 4.8978962864458895,
+        "prose_loss": 4.539282792971131,
+        "selection_loss": 4.826173587750938
+      },
+      {
+        "epoch": 4,
+        "instruction_loss": 4.887508272987979,
+        "prose_loss": 4.5632990768863815,
+        "selection_loss": 4.82266643376766
+      },
+      {
+        "epoch": 5,
+        "instruction_loss": 4.902048096153829,
+        "prose_loss": 4.5775179909700165,
+        "selection_loss": 4.837142075117066
+      },
+      {
+        "epoch": 6,
+        "instruction_loss": 4.8997747941527585,
+        "prose_loss": 4.586983434832277,
+        "selection_loss": 4.837216522288662
+      }
+    ],
+    "selected_epoch": 4,
+    "training_updates": 162,
+    "seconds": 3.9190300449999995,
+    "instruction_rows": 76,
+    "rehearsal_rows": 32,
+    "gradient_accumulation": 4,
+    "learning_rate": 0.0003
+  },
+  "validation_rows": 16,
+  "peak_traced_python_bytes": 10987397,
+  "base_checkpoint_sha256": "5827ef6f002e2e59b9e11365733287b6cd55bc39df80b2ff6b1522f77f09e779",
+  "checkpoint_sha256": "c8a1b78b4c9c96148e33cd3ee1dcec6471aee8aeae38da12c77b4316997ce0e6",
+  "checkpoint_bytes": 618124,
+  "grounded_dataset_sha256": "b925eaa0e654aa80c407b138307ff160e290a7a3df525a972e9cf8634fabcab7",
+  "english_weights_used": false,
+  "independent_annotation_verified": false,
+  "production_authorized": false,
+  "suites": {
+    "legacy": {
+      "baseline": {
+        "loss_per_token": 4.339681984711667,
+        "perplexity": 76.68314904650404,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 8,
+        "response_tokens": 140,
+        "tokens_per_second": 883.9980907943634,
+        "mean_first_token_seconds": 0.0007709402500033491,
+        "details": [
+          {
+            "id": "sq-test-01",
+            "output": "Ai.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-02",
+            "output": "Ju mbyllën në rën të det.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-03",
+            "output": "Jo, dori dori përllon të mbyr mbeten në ron të përteton të për lirës.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-04",
+            "output": "Vëna lën të premes mbetë tirëson të mberteton të mbetësën të mbbretësi një dogjes mbbes mberësit mberësit mberësit do të mberësit mbet",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-05",
+            "output": "Sesa mbermon në mon në ma mbri është mti mon të dri mtër.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-06",
+            "output": "Ju mbonteton mbesën të mbeton të mbesibatën të mberësqesa mbeti ten në sabati mrupë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-07",
+            "output": "Ju fabri përllon një tetet të përfundon një teton të përfundon të për është orbatori ron të përllon të përfundon të përfundon të përfundrup",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-08",
+            "output": "Muton të di detë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      },
+      "candidate": {
+        "loss_per_token": 4.38051630702425,
+        "perplexity": 79.87926498569524,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 8,
+        "response_tokens": 140,
+        "tokens_per_second": 1377.1666835001963,
+        "mean_first_token_seconds": 0.0005795751250090575,
+        "details": [
+          {
+            "id": "sq-test-01",
+            "output": "Dabatit përfundon të mberës.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-02",
+            "output": "Ju mby",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-03",
+            "output": "Jo, dori dori përllon të mbyrt mbetet në ron të mbersaBiltirtiron të dri r lon të përfund",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-04",
+            "output": "Vëndet mbes.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-05",
+            "output": "Sesa është deton të mberabritit do të mberqertimi.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-06",
+            "output": "Ju mbesa është një dalë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-07",
+            "output": "Mobeti.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-08",
+            "output": "Muton të di e ngjesit mbesit një premetë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      }
+    },
+    "v1019": {
+      "baseline": {
+        "loss_per_token": 5.861364372879914,
+        "perplexity": 351.2029891176963,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "tokens_per_second": 1035.4813881780015,
+        "mean_first_token_seconds": 0.00067364350000787,
+        "details": [
+          {
+            "id": "sq19-test-01",
+            "output": "Mbatën të dati e dati rën të dron të dati e mbaJilla mbellën të mberon të përllon të përfundon të brri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-02",
+            "output": "Jo, do, dyri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-03",
+            "output": "Mron të përllon një bri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-04",
+            "output": "Mollë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      },
+      "candidate": {
+        "loss_per_token": 5.337522024825909,
+        "perplexity": 207.99666061272177,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "tokens_per_second": 1053.7963276154478,
+        "mean_first_token_seconds": 0.0008989830000061261,
+        "details": [
+          {
+            "id": "sq19-test-01",
+            "output": "Sabr.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-02",
+            "output": "Jo, do, do, dori përfundon të paretetetën të do të dyri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-03",
+            "output": "Soron të doribaton një ridhabaton një br përllon në ron të përfundon të tra li abra la l përfundon të dati ri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-04",
+            "output": "Mo",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      }
+    },
+    "grounded": {
+      "baseline": {
+        "loss_per_token": 5.425975627140079,
+        "perplexity": 227.23293282117706,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 36,
+        "tokens_per_second": 371.41023214082077,
+        "mean_first_token_seconds": 0.001551319749999891,
+        "details": [
+          {
+            "id": "sq21-17",
+            "output": "Jodh",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-18",
+            "output": "A.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-19",
+            "output": "do të dron të mbonlon të detit është deton të mberëson të për një deton të detësit një detësit përllën të dori ma lollën të detësit një ma lollën",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-20",
+            "output": "ori mabil.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      },
+      "candidate": {
+        "loss_per_token": 5.072471010793367,
+        "perplexity": 159.56813517551225,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 36,
+        "tokens_per_second": 511.32758448431593,
+        "mean_first_token_seconds": 0.0019001659999986487,
+        "details": [
+          {
+            "id": "sq21-17",
+            "output": "Mon të mbjnë .",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-18",
+            "output": "A.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-19",
+            "output": "ilo",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq21-20",
+            "output": "Dahet mbyrë në mlosht.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      }
+    }
+  },
+  "grounding": {
+    "baseline": {
+      "cases": 4,
+      "supported_cases": 3,
+      "exact": 0,
+      "source_span": 0,
+      "correct_abstentions": 0,
+      "unsupported_numeric_literal": 0,
+      "details": [
+        {
+          "output": "Jodh",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 3,
+          "forward_calls": null,
+          "seconds": 0.00499034599999959,
+          "id": "sq21-17",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "A.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 2,
+          "forward_calls": null,
+          "seconds": 0.0041863130000194815,
+          "id": "sq21-18",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "do të dron të mbonlon të detit është deton të mberëson të për një deton të detësit një detësit përllën të dori ma lollën të detësit një ma lollën",
+          "completed": false,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": true,
+          "generated_tokens": 64,
+          "forward_calls": null,
+          "seconds": 0.14243886200000588,
+          "id": "sq21-19",
+          "supported": false,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": false,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "ori mabil.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 7,
+          "forward_calls": null,
+          "seconds": 0.012057013999992705,
+          "id": "sq21-20",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        }
+      ]
+    },
+    "candidate": {
+      "cases": 4,
+      "supported_cases": 3,
+      "exact": 0,
+      "source_span": 0,
+      "correct_abstentions": 0,
+      "unsupported_numeric_literal": 0,
+      "details": [
+        {
+          "output": "Mon të mbjnë .",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 7,
+          "forward_calls": null,
+          "seconds": 0.013299386999989338,
+          "id": "sq21-17",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "A.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 2,
+          "forward_calls": null,
+          "seconds": 0.006395765999997138,
+          "id": "sq21-18",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "ilo",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 2,
+          "forward_calls": null,
+          "seconds": 0.007713142999989486,
+          "id": "sq21-19",
+          "supported": false,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": false,
+          "unsupported_numeric_literal": false
+        },
+        {
+          "output": "Dahet mbyrë në mlosht.",
+          "completed": true,
+          "valid_utf8": true,
+          "nonempty": true,
+          "repeated_trigram": false,
+          "generated_tokens": 12,
+          "forward_calls": null,
+          "seconds": 0.015693118000001505,
+          "id": "sq21-20",
+          "supported": true,
+          "exact": false,
+          "source_span": false,
+          "correct_abstention": null,
+          "unsupported_numeric_literal": false
+        }
+      ]
+    }
+  },
+  "candidate_improved": false
+}
