@@ -13,6 +13,42 @@ if HAS_NUMPY:
 
 @unittest.skipUnless(HAS_NUMPY,'optional NumPy training backend')
 class TransformerV10Tests(unittest.TestCase):
+    def test_multihead_causal_mask_and_gradients(self):
+        model=TransformerV10(16,context=8,width=8,ff=16,heads=4)
+        left=model.forward([1,2,3,4])[0]
+        right=model.forward([1,2,9,10])[0]
+        np.testing.assert_allclose(left[:2],right[:2],atol=1e-6)
+        x,y,m=[1,2,3],[2,3,4],[False,True,True]
+        initial,gradient=model.loss_and_gradients(x,y,m)
+        for name,index in [('q',(0,0)),('k',(2,3)),('v',(6,7)),('o',(5,2)),('embedding',(2,0))]:
+            original=model.params[name][index].copy(); eps=.0001
+            model.params[name][index]=original+eps
+            plus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original-eps
+            minus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original
+            self.assertAlmostEqual(float(gradient[name][index]),(plus-minus)/(2*eps),delta=.01)
+        optimizer=Adam(model)
+        for _ in range(30):
+            _,g=model.loss_and_gradients(x,y,m); optimizer.update(model,g,.005)
+        self.assertLess(model.loss_and_gradients(x,y,m,gradients=False)[0],initial)
+
+    def test_multihead_checkpoint_and_legacy_compatibility(self):
+        tokenizer=BytePairTokenizer()
+        multi=TransformerV10(tokenizer.vocab_size,context=8,width=8,ff=16,heads=4)
+        single=TransformerV10(tokenizer.vocab_size,context=8,width=8,ff=16)
+        self.assertEqual(multi.parameter_count,single.parameter_count)
+        with tempfile.TemporaryDirectory() as name:
+            for model in (single,multi):
+                path=Path(name)/f'model-{model.heads}.npz'
+                model.save(path,tokenizer,'plain')
+                loaded,restored,fmt=TransformerV10.load(path)
+                self.assertEqual(loaded.heads,model.heads)
+                self.assertEqual(restored,tokenizer)
+                np.testing.assert_array_equal(loaded.forward([1,2,3])[0],model.forward([1,2,3])[0])
+        with self.assertRaises(ValueError):
+            TransformerV10(16,width=8,heads=3)
+
     def test_causal_mask(self):
         model=TransformerV10(16,context=8,width=8,ff=16)
         left=model.forward([1,2,3,4])[0]
