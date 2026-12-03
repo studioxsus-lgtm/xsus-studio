@@ -1,0 +1,8 @@
+{"id":"sq-test-01","category":"grammar","prompt":"Korrigjo fjalinë: Fëmijët luan në park.","response":"Fëmijët luajnë në park.","required":["fëmijët","luajnë"]}
+{"id":"sq-test-02","category":"editing","prompt":"Riformulo profesionalisht: Dërgoje përgjigjen sa më shpejt.","response":"Ju lutem, dërgoni përgjigjen sa më shpejt të jetë e mundur.","required":["lutem","përgjigjen"]}
+{"id":"sq-test-03","category":"reasoning","prompt":"Në raft ka dhjetë libra. Tre hiqen. Sa mbeten?","response":"Mbeten shtatë libra.","required":["shtatë"]}
+{"id":"sq-test-04","category":"context","history":[{"role":"user","text":"Konferenca u zhvendos nga maji në qershor."}],"prompt":"Në cilin muaj është konferenca tani?","response":"Në qershor.","required":["qershor"]}
+{"id":"sq-test-05","category":"summary","prompt":"Përmblidh: Orkestra u përgatit për tri javë dhe dha një koncert në festival.","response":"Orkestra dha koncert në festival pas tri javësh përgatitjeje.","required":["orkestra","festival"]}
+{"id":"sq-test-06","category":"uncertainty","prompt":"Raporti nuk përmend autorin. A mund ta identifikosh me siguri?","response":"Jo, autori nuk mund të identifikohet pa të dhëna shtesë.","required":["jo","autor"]}
+{"id":"sq-test-07","category":"professional","prompt":"Kërko nga kolegët të shqyrtojnë rendin e ditës para takimit.","response":"Ju lutem, shqyrtoni rendin e ditës para takimit.","required":["shqyrtoni","takimit"]}
+{"id":"sq-test-08","category":"creative","prompt":"Sugjero një titull për një tregim mbi një fanar dhe një letër misterioze.","response":"Letra e Fanarit.","required":["letr","fanar"]}

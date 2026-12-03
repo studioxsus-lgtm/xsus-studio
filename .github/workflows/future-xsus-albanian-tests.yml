@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install API integration test dependencies
-        run: python -m pip install -r packages/future-xsus-core/requirements-remote.txt
+        run: python -m pip install -r packages/future-xsus-core/requirements-remote.txt -r packages/future-xsus-core/requirements-training-v10.txt
       - name: Compile Albanian and integration sources
         run: python -m compileall -q packages/future-xsus-core/languages/sq packages/future-xsus-core/core/routing packages/future-xsus-core/services/api
       - name: Run Albanian regression suite

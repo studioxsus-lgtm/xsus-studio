@@ -1,0 +1,176 @@
+{
+  "language": "sq",
+  "parameters": 131972,
+  "vocabulary": 388,
+  "context": 256,
+  "layers": 2,
+  "heads": 4,
+  "training_rows": 48,
+  "validation_rows": 8,
+  "holdout_rows": 8,
+  "training": {
+    "initial": {
+      "train_loss": 6.465819914359252,
+      "validation_loss": 6.530648200644631
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 4.798974795092495,
+        "validation_loss": 5.08634329746608
+      },
+      {
+        "epoch": 2,
+        "train_loss": 3.8674031291903264,
+        "validation_loss": 4.934520212446423
+      },
+      {
+        "epoch": 3,
+        "train_loss": 3.2049488125782712,
+        "validation_loss": 4.993148327423738
+      },
+      {
+        "epoch": 4,
+        "train_loss": 2.540836989198569,
+        "validation_loss": 5.09665988929082
+      },
+      {
+        "epoch": 5,
+        "train_loss": 2.11513485277841,
+        "validation_loss": 5.143942973504135
+      }
+    ],
+    "selected_epoch": 2,
+    "seconds": 1.3925645379999878,
+    "training_updates": 240,
+    "train_targets_per_epoch": 949,
+    "validation_targets": 128
+  },
+  "peak_traced_python_bytes": 7052014,
+  "baseline_random": {
+    "loss_per_token": 6.522070490763155,
+    "perplexity": 679.9848311324313,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 180,
+    "tokens_per_second": 924.8521684773768,
+    "mean_first_token_seconds": 0.0006592516250094604,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "\u0017uajuaj�\u0000një ���uaj\u0000një \u0000timnjë \u0000\u0000uaj\u0000\u0000\u0000a \u0000\u0000a \u0000një �\u0000�tim\u0000një ro� s� s�� një � s5jo një  një  një �jek� s një jek s�jek sjek� sjek s�",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "- �të të   �� �at�\u0001 �at për at�at për ër� u   në ޙ� s në  u � për at në -\u0001imiata ��të  për  një � për të �\u0001|�ata �\u0001tim| në -",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "=\u0001\u0000tap ��gjt�t-�tt�a � tjo�joroap\fgjt�gjtim ��t në or\u0001��ërt një �����gjgj një ��ta \u0001�Ո�gjtt",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "jo\u0001\f�\f sll një . një  s s s�� s s stë  k�gja �\u0001një �\f s�gjo��a \u0001�të  k\u0001ë s$��at�\f një  një � sëo��o një  një � një ërM një",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "��të � �Qtë �kr�\u0001një on ku� një  on   k�ë. � një �gje� �� një �ψ�. ���\u0000�� një  një  një  një � një ëtë �të �të �\f një  një  një � ka",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "-��një jekPër-jekޤPër��një ��të im\u0001një �o���� s� s një ��një �një Për s��një �të �\u000ftë t�t� snjë ���urtë t��një  s�� s",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": "për të �(( s s s s s\fë�ëtim�ër\u0019ër�� s��ër� s s s s s s s�� s s s s s sëtë të  s s s s s s sjek� së. të  për të të të 5�oë",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "�të \u0001ës\u0019ti\u0001�të ��të m�të =të �m\u0001�� \ftë \u0019�të m�ë. �të u s\u0001�të m\u0007 s�\u0001�\u0001\u0001�$�të ����të \u0001�\u0001të ޮt�",
+        "exact": false,
+        "required_terms": false
+      }
+    ]
+  },
+  "candidate": {
+    "loss_per_token": 4.890102538865131,
+    "perplexity": 132.96720765885647,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 180,
+    "tokens_per_second": 1481.5761013732656,
+    "mean_first_token_seconds": 0.0005656928750141788,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "moshmva  i shsh.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "moviermattshvti qtiotitshvtllshvv.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "atota totoshtitshtoshtetoshtotosht.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "a.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "i",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "mottti",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": ".",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "",
+        "exact": false,
+        "required_terms": false
+      }
+    ]
+  },
+  "checkpoint_bytes": 494805,
+  "checkpoint_sha256": "08b40dcbf58d5ce481ba9e2de94e96c6c34fe1bb43a34e3bd07e147c1553af5c",
+  "english_weights_used": false,
+  "independent_annotation_verified": false,
+  "production_authorized": false,
+  "candidate_improved": false
+}

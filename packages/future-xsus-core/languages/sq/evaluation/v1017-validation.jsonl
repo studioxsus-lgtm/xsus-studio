@@ -1,0 +1,8 @@
+{"id":"sq-val-01","category":"grammar","prompt":"Korrigjo: Djemtë këndon.","response":"Djemtë këndojnë."}
+{"id":"sq-val-02","category":"editing","prompt":"Zëvendëso shprehjen e gjatë: në këtë moment të tanishëm.","response":"Tani."}
+{"id":"sq-val-03","category":"reasoning","prompt":"Ke shtatë fletore dhe dhuron dy. Sa të mbeten?","response":"Të mbeten pesë fletore."}
+{"id":"sq-val-04","category":"context","history":[{"role":"user","text":"Aktiviteti do të zhvillohet në sallën B."}],"prompt":"Ku zhvillohet aktiviteti?","response":"Në sallën B."}
+{"id":"sq-val-05","category":"summary","prompt":"Përmblidh: Punimet nisën sot dhe do të zgjasin tri ditë.","response":"Punimet nisën sot dhe zgjasin tri ditë."}
+{"id":"sq-val-06","category":"uncertainty","prompt":"Nuk e di adresën e zyrës. A mund ta gjesh vetëm nga emri?","response":"Nuk mund ta përcaktoj pa informacion shtesë."}
+{"id":"sq-val-07","category":"professional","prompt":"Kërko një kopje të faturës.","response":"Ju lutem, më dërgoni një kopje të faturës."}
+{"id":"sq-val-08","category":"creative","prompt":"Jep një titull për një histori mbi një ishull të fshehtë.","response":"Ishulli i Harruar."}

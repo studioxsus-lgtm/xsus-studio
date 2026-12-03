@@ -1,0 +1,48 @@
+{"id":"sq-01","category":"grammar","prompt":"Korrigjo fjalinë: Vajzat po lexon librin.","response":"Vajzat po lexojnë librin."}
+{"id":"sq-02","category":"grammar","prompt":"Kaloje në kohën e shkuar: Unë shkruaj një letër.","response":"Unë shkrova një letër."}
+{"id":"sq-03","category":"grammar","prompt":"Plotëso me nyjën e duhur: libri __ ri.","response":"Libri i ri."}
+{"id":"sq-04","category":"grammar","prompt":"Ktheje në shumës: një mësues i mirë.","response":"Disa mësues të mirë."}
+{"id":"sq-05","category":"grammar","prompt":"Korrigjo drejtshkrimin: Shkolla eshte e hapur.","response":"Shkolla është e hapur."}
+{"id":"sq-06","category":"grammar","prompt":"Mohimi i fjalisë: Ai punon sot.","response":"Ai nuk punon sot."}
+{"id":"sq-07","category":"editing","prompt":"Riformulo me mirësjellje: Ma jep dokumentin tani.","response":"A mund të ma dërgosh dokumentin, të lutem?"}
+{"id":"sq-08","category":"editing","prompt":"Hiq përsëritjen: U kthye përsëri mbrapsht.","response":"U kthye."}
+{"id":"sq-09","category":"editing","prompt":"Shkurto tekstin: Për shkak të faktit se po bie shi, nuk do të dalim.","response":"Nuk do të dalim sepse po bie shi."}
+{"id":"sq-10","category":"editing","prompt":"Bëje më formal: Hajde nesër të flasim.","response":"Ju ftoj të takohemi nesër për të diskutuar."}
+{"id":"sq-11","category":"editing","prompt":"Shkruaj me shkronjë të madhe emrin e qytetit: tiranë.","response":"Tiranë."}
+{"id":"sq-12","category":"editing","prompt":"Vendos pikësimin: Mirëmëngjes si jeni", "response":"Mirëmëngjes! Si jeni?"}
+{"id":"sq-13","category":"reasoning","prompt":"Në një kuti ka nëntë lapsa. Hiqen katër. Sa mbeten?","response":"Mbeten pesë lapsa."}
+{"id":"sq-14","category":"reasoning","prompt":"Biblioteka mbyllet në orën gjashtë. A mund të hyj në orën shtatë?","response":"Jo, biblioteka është mbyllur në orën shtatë."}
+{"id":"sq-15","category":"reasoning","prompt":"Autobusi u nis para se të mbërrija. Pse nuk e kapa?","response":"Sepse autobusi ishte nisur tashmë kur mbërrite."}
+{"id":"sq-16","category":"reasoning","prompt":"Nëse aktiviteti zgjat dy orë dhe fillon në orën tre, kur përfundon?","response":"Aktiviteti përfundon në orën pesë."}
+{"id":"sq-17","category":"reasoning","prompt":"Dy shokë ndajnë në mënyrë të barabartë tetë mollë. Sa merr secili?","response":"Secili merr katër mollë."}
+{"id":"sq-18","category":"reasoning","prompt":"Dyqani është i mbyllur të dielën. A punon të dielën?","response":"Jo, dyqani nuk punon të dielën."}
+{"id":"sq-19","category":"context","history":[{"role":"user","text":"Projekti quhet Lisi."}],"prompt":"Si quhet projekti?","response":"Projekti quhet Lisi."}
+{"id":"sq-20","category":"context","history":[{"role":"user","text":"Takimi ishte të martën, por u zhvendos të premten."}],"prompt":"Kur do të mbahet takimi?","response":"Takimi do të mbahet të premten."}
+{"id":"sq-21","category":"context","history":[{"role":"user","text":"Dua një faqe me ngjyrë blu dhe tekst të shkurtër."}],"prompt":"Çfarë ngjyre kërkova?","response":"Kërkove ngjyrën blu."}
+{"id":"sq-22","category":"context","history":[{"role":"user","text":"Arta do të përgatisë raportin, ndërsa Beni prezantimin."}],"prompt":"Kush përgatit prezantimin?","response":"Beni përgatit prezantimin."}
+{"id":"sq-23","category":"context","history":[{"role":"user","text":"Kam zgjedhur titullin Pranvera, por jo kopertinën."}],"prompt":"Çfarë mbetet për t'u zgjedhur?","response":"Mbetet për t'u zgjedhur kopertina."}
+{"id":"sq-24","category":"context","history":[{"role":"user","text":"Restoranti hapet në orën tetë."}],"prompt":"Shkruaj një njoftim të shkurtër për orarin.","response":"Restoranti ynë hapet në orën tetë."}
+{"id":"sq-25","category":"summary","prompt":"Përmblidh: Nxënësit mbollën pemë në oborr. Mësuesit i ndihmuan.","response":"Nxënësit mbollën pemë në oborr me ndihmën e mësuesve."}
+{"id":"sq-26","category":"summary","prompt":"Përmblidh: Raporti u përfundua. Do të shqyrtohet javën tjetër.","response":"Raporti është gati për shqyrtim javën tjetër."}
+{"id":"sq-27","category":"summary","prompt":"Nxirr problemin kryesor: Salla është plot, por projektori nuk funksionon.","response":"Projektori nuk funksionon në një sallë të mbushur."}
+{"id":"sq-28","category":"summary","prompt":"Shkruaj një titull për një lajm mbi hapjen e një parku të ri.","response":"Hapet një park i ri."}
+{"id":"sq-29","category":"summary","prompt":"Përmblidh: Klubi organizoi një ekspozitë me piktura dhe fotografi.","response":"Klubi organizoi një ekspozitë arti."}
+{"id":"sq-30","category":"summary","prompt":"Nxirr veprimin kryesor: Drejtoria njoftoi se regjistrimet fillojnë të hënën.","response":"Regjistrimet fillojnë të hënën."}
+{"id":"sq-31","category":"uncertainty","prompt":"Porosia u nis dje. A ka mbërritur me siguri?","response":"Nuk dihet; nisja nuk konfirmon mbërritjen."}
+{"id":"sq-32","category":"uncertainty","prompt":"Më rezervo një sallë nesër, pa përcaktuar orën.","response":"Në cilën orë dëshiron ta rezervosh sallën?"}
+{"id":"sq-33","category":"uncertainty","prompt":"Parashikimi thotë se mund të bjerë shi. A është e sigurt?","response":"Jo, shiu është një mundësi, jo një siguri."}
+{"id":"sq-34","category":"uncertainty","prompt":"Dokumenti nuk përmban datë. A mund ta përcaktosh datën e tij?","response":"Jo, nevojiten të dhëna shtesë për të përcaktuar datën."}
+{"id":"sq-35","category":"uncertainty","prompt":"Dikush kërkon një ndryshim pa treguar çfarë. Çfarë duhet ta pyesësh?","response":"Çfarë dëshiron të ndryshosh konkretisht?"}
+{"id":"sq-36","category":"uncertainty","prompt":"Njoftimi thotë se takimi mund të shtyhet. A është shtyrë?","response":"Shtyrja nuk është konfirmuar."}
+{"id":"sq-37","category":"professional","prompt":"Shkruaj një kërkesë për konfirmimin e datës së dorëzimit.","response":"Ju lutem, konfirmoni datën e dorëzimit."}
+{"id":"sq-38","category":"professional","prompt":"Shkruaj një kujtesë për regjistrimin para të premtes.","response":"Ju lutem, përfundoni regjistrimin para të premtes."}
+{"id":"sq-39","category":"professional","prompt":"Përshkruaj rolin e moderatorit të një takimi.","response":"Moderatori drejton diskutimin dhe ndihmon grupin të marrë vendime."}
+{"id":"sq-40","category":"professional","prompt":"Shkruaj një falënderim të shkurtër për bashkëpunimin.","response":"Ju falënderoj për bashkëpunimin dhe kontributin tuaj."}
+{"id":"sq-41","category":"professional","prompt":"Shkruaj një njoftim për shtyrjen e një aktiviteti pa dhënë datë të re.","response":"Aktiviteti është shtyrë. Data e re do të njoftohet më vonë."}
+{"id":"sq-42","category":"professional","prompt":"Kërko me mirësjellje mendimin e kolegëve për draftin.","response":"Do të vlerësoja mendimet tuaja për këtë draft."}
+{"id":"sq-43","category":"creative","prompt":"Sugjero një emër për një kafene pranë një biblioteke.","response":"Kafeja e Faqes."}
+{"id":"sq-44","category":"creative","prompt":"Shkruaj një fjali për detin në perëndim të diellit.","response":"Deti pasqyronte ngjyrat e arta të diellit që po perëndonte."}
+{"id":"sq-45","category":"creative","prompt":"Sugjero një slogan për një kopsht komunitar.","response":"Mbjellim së bashku, rritemi së bashku."}
+{"id":"sq-46","category":"creative","prompt":"Jep një titull për një tregim mbi një zog që kërkon shtëpinë.","response":"Udhëtimi i zogut të vogël."}
+{"id":"sq-47","category":"creative","prompt":"Përshkruaj një rrugë qyteti në mëngjes.","response":"Dritat e para të mëngjesit zgjuan rrugën e qetë të qytetit."}
+{"id":"sq-48","category":"creative","prompt":"Sugjero një emër për një dyqan lulesh.","response":"Kopshti i Ngjyrave."}

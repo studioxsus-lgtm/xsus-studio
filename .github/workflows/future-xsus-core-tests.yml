@@ -28,8 +28,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install HTTP transport dependency
-        run: python -m pip install -r requirements-remote.txt
+      - name: Install HTTP transport and training test dependencies
+        run: python -m pip install -r requirements-remote.txt -r requirements-training-v10.txt
       - name: Test engine contracts
         run: python -m unittest discover -s tests/contracts -v
       - name: Test integration

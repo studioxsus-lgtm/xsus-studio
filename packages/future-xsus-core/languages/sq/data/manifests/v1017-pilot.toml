@@ -1,0 +1,16 @@
+name = "xsus-sq-v1017-original-pilot"
+language = "sq"
+source = "Original synthetic Albanian examples authored for XSUS; no external text or real user conversations imported"
+license = "Original project-contributed material; intended for use in XSUS repository"
+training_examples = 48
+validation_examples = 8
+holdout_examples = 8
+prose_training_documents = 20
+prose_validation_documents = 4
+independent_annotation = false
+semantic_contamination_excluded = false
+[sha256]
+"data/v1017-train.jsonl" = "82e0ceb920851494714ff89e9ece15c712c8604c69b4ca4f9ad90cf5a0b1336a"
+"evaluation/v1017-holdout.jsonl" = "af3fe994f1c31fe0be54df122c0ea84831b31fc91bb52a41d6d7402b0e824b8d"
+"evaluation/v1017-validation.jsonl" = "9972cc0b120eacd53688bfddcad1fa5bb8560ad1849e6f2e6ce3f173afe80c38"
+"data/v1017-prose.jsonl" = "881ed57ac3115731d9fbfb9011f63c9918071f6a06ea32d4324f255e4dd99d2f"
