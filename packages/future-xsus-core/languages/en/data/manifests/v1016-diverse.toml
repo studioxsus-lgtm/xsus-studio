@@ -1,0 +1,26 @@
+name = "xsus-v1016-diverse-instructions-and-prose"
+language = "en"
+source = "Copyright © The Turing Way Community; adapted by XSUS"
+source_url = "https://github.com/the-turing-way/the-turing-way"
+source_revision = "ea058864b9bc233807c159cc28b51257dfde7a11"
+source_license_sha256 = "652c90a648afc5c6a9be4c4ce2d1fb81cd12c5046b38c18f603dc12b76b73643"
+book_license_sha256 = "edfd2f7d4b99623a99ae13a1336dcdaf7d1bc6f32882a85c81e491e0538462c7"
+license = "CC BY 4.0"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+modifications = "Selected collaboration, leadership and communication prose; removed markup, links, citations, identifier-like and excluded-topic paragraphs; normalized whitespace; exact deduplication and document split. No endorsement implied."
+authored_instructions = "Original synthetic XSUS project examples; no third-party text or real user conversations."
+training_paragraphs = 132
+validation_paragraphs = 36
+training_source_documents = 15
+validation_source_documents = 5
+instruction_train = 32
+instruction_validation = 4
+instruction_holdout = 8
+independent_annotation = false
+semantic_contamination_excluded = false
+[sha256]
+"data/v1016-turing-train.jsonl" = "960626634b63c9f52fbc8bcf66cfee133b52b33622161380e6ef2289a035114c"
+"data/v1016-turing-validation.jsonl" = "d1d395edf1dca073fd1b6950531bbdba74cefc8bc7d255febc8f938a80b53983"
+"data/v1016-instructions.jsonl" = "d352fde42733dbe64576e98c22e51eae2889f9f8ae0062f47b597d99cd035fe3"
+"evaluation/v1016-instruction-holdout.jsonl" = "1729a508b352ddc0eb9fe96067128300c7ad955fa79a3ac7656767220d79b528"
+"evaluation/v1016-instruction-validation.jsonl" = "163876a028cbaa559f092b2689318a5e471b0bca9fa0b55dbccff992209a10f7"

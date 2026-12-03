@@ -1,0 +1,4 @@
+{"id":"v16-val-01","category":"editing","prompt":"Simplify: At this point in time, the gallery is currently closed.","response":"The gallery is closed."}
+{"id":"v16-val-02","category":"json","prompt":"Output JSON only with field count set to 7 and field ready set to true.","response":"{\"count\":7,\"ready\":true}"}
+{"id":"v16-val-03","category":"context","history":[{"role":"user","text":"The workshop is in Hall B, not Hall A."}],"prompt":"Where should the signs direct participants?","response":"Hall B."}
+{"id":"v16-val-04","category":"uncertainty","prompt":"The forecast mentions possible sunshine. Is sunshine certain?","response":"No, the forecast expresses uncertainty."}
