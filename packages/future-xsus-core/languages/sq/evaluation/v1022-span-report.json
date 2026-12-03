@@ -1,0 +1,282 @@
+{
+  "language": "sq",
+  "base_checkpoint_sha256": "c8a1b78b4c9c96148e33cd3ee1dcec6471aee8aeae38da12c77b4316997ce0e6",
+  "dataset_sha256": "b925eaa0e654aa80c407b138307ff160e290a7a3df525a972e9cf8634fabcab7",
+  "head_sha256": "609c691550c83ccf49b46082f523bf9c10dc34760972ac8758ade9bc84237772",
+  "head_parameters": 135,
+  "frozen_backbone_parameters": 164996,
+  "training_rows": 12,
+  "validation_rows": 4,
+  "holdout_rows": 4,
+  "lexical_training": {
+    "selected_epoch": 160,
+    "updates": 160,
+    "validation_loss": 2.7308124285540343,
+    "lexical_only": true
+  },
+  "head_training": {
+    "selected_epoch": 11,
+    "updates": 160,
+    "validation_loss": 3.2141893152384844,
+    "lexical_only": false
+  },
+  "validation": {
+    "lexical": {
+      "cases": 4,
+      "exact": 2,
+      "mean_token_f1": 0.5,
+      "correct_abstentions": 1,
+      "abstentions": 3,
+      "loss": 2.7308124285540343,
+      "details": [
+        {
+          "id": "sq21-13",
+          "text": "15:30",
+          "start": 21,
+          "end": 26,
+          "exact": true,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-14",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-15",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-16",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "learned": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.25,
+      "correct_abstentions": 0,
+      "abstentions": 0,
+      "loss": 3.2141893152384844,
+      "details": [
+        {
+          "id": "sq21-13",
+          "text": "hapen",
+          "start": 45,
+          "end": 50,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-14",
+          "text": "tavolina",
+          "start": 53,
+          "end": 61,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-15",
+          "text": "aktivitetit",
+          "start": 62,
+          "end": 73,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-16",
+          "text": "pranverë",
+          "start": 53,
+          "end": 61,
+          "exact": true,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 1.0
+        }
+      ]
+    }
+  },
+  "holdout": {
+    "null_baseline": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.25,
+      "correct_abstentions": 1,
+      "abstentions": 4,
+      "loss": 3.9060295736655184,
+      "details": [
+        {
+          "id": "sq21-17",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-18",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-19",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-20",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "lexical": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.41666666666666663,
+      "correct_abstentions": 1,
+      "abstentions": 3,
+      "loss": 3.2697203315004484,
+      "details": [
+        {
+          "id": "sq21-17",
+          "text": "17",
+          "start": 30,
+          "end": 32,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.6666666666666666
+        },
+        {
+          "id": "sq21-18",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-19",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "sq21-20",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "learned": {
+      "cases": 4,
+      "exact": 0,
+      "mean_token_f1": 0.29166666666666663,
+      "correct_abstentions": 0,
+      "abstentions": 0,
+      "loss": 3.5240952826060257,
+      "details": [
+        {
+          "id": "sq21-17",
+          "text": "fjalorë",
+          "start": 33,
+          "end": 40,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.6666666666666666
+        },
+        {
+          "id": "sq21-18",
+          "text": "Shelgu",
+          "start": 87,
+          "end": 93,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.5
+        },
+        {
+          "id": "sq21-19",
+          "text": "shtunën",
+          "start": 42,
+          "end": 49,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "sq21-20",
+          "text": "përshkrimet",
+          "start": 78,
+          "end": 89,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    }
+  },
+  "seconds": 0.5307782760000066,
+  "peak_traced_python_bytes": 2004770,
+  "production_authorized": false,
+  "independent_annotation_verified": false,
+  "candidate_improved": false
+}

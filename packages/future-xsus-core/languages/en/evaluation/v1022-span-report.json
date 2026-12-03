@@ -1,0 +1,282 @@
+{
+  "language": "en",
+  "base_checkpoint_sha256": "5f9db6ff82971276f76668e35c7461f4bd4697f408487777616a5a710c618db0",
+  "dataset_sha256": "2a276fa8b0960b9717e8656b26e4d559014a767988b254756858436067f1f3cf",
+  "head_sha256": "82dc3fc242b81fa2efe471a668090ba02eb20427e15c5cc8137eed154e0e9b29",
+  "head_parameters": 391,
+  "frozen_backbone_parameters": 1083268,
+  "training_rows": 12,
+  "validation_rows": 4,
+  "holdout_rows": 4,
+  "lexical_training": {
+    "selected_epoch": 160,
+    "updates": 160,
+    "validation_loss": 3.0696555417211964,
+    "lexical_only": true
+  },
+  "head_training": {
+    "selected_epoch": 3,
+    "updates": 160,
+    "validation_loss": 2.733006796410659,
+    "lexical_only": false
+  },
+  "validation": {
+    "lexical": {
+      "cases": 4,
+      "exact": 2,
+      "mean_token_f1": 0.5,
+      "correct_abstentions": 1,
+      "abstentions": 3,
+      "loss": 3.0696555417211964,
+      "details": [
+        {
+          "id": "en21-13",
+          "text": "14:30",
+          "start": 24,
+          "end": 29,
+          "exact": true,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-14",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-15",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-16",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "learned": {
+      "cases": 4,
+      "exact": 2,
+      "mean_token_f1": 0.5,
+      "correct_abstentions": 1,
+      "abstentions": 3,
+      "loss": 2.733006796410659,
+      "details": [
+        {
+          "id": "en21-13",
+          "text": "14:30",
+          "start": 24,
+          "end": 29,
+          "exact": true,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-14",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-15",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-16",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    }
+  },
+  "holdout": {
+    "null_baseline": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.25,
+      "correct_abstentions": 1,
+      "abstentions": 4,
+      "loss": 4.107503216380787,
+      "details": [
+        {
+          "id": "en21-17",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-18",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-19",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-20",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    },
+    "lexical": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.5833333333333333,
+      "correct_abstentions": 0,
+      "abstentions": 0,
+      "loss": 2.9606375306624404,
+      "details": [
+        {
+          "id": "en21-17",
+          "text": "19",
+          "start": 36,
+          "end": 38,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.6666666666666666
+        },
+        {
+          "id": "en21-18",
+          "text": "Willow",
+          "start": 73,
+          "end": 79,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.6666666666666666
+        },
+        {
+          "id": "en21-19",
+          "text": "Saturday",
+          "start": 62,
+          "end": 70,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": true,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-20",
+          "text": "Elin",
+          "start": 61,
+          "end": 65,
+          "exact": true,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 1.0
+        }
+      ]
+    },
+    "learned": {
+      "cases": 4,
+      "exact": 1,
+      "mean_token_f1": 0.41666666666666663,
+      "correct_abstentions": 1,
+      "abstentions": 3,
+      "loss": 3.252005288234662,
+      "details": [
+        {
+          "id": "en21-17",
+          "text": "19",
+          "start": 36,
+          "end": 38,
+          "exact": false,
+          "abstained": false,
+          "target_abstention": false,
+          "token_f1": 0.6666666666666666
+        },
+        {
+          "id": "en21-18",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        },
+        {
+          "id": "en21-19",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": true,
+          "abstained": true,
+          "target_abstention": true,
+          "token_f1": 1.0
+        },
+        {
+          "id": "en21-20",
+          "text": null,
+          "start": -1,
+          "end": -1,
+          "exact": false,
+          "abstained": true,
+          "target_abstention": false,
+          "token_f1": 0.0
+        }
+      ]
+    }
+  },
+  "seconds": 0.651116050000013,
+  "peak_traced_python_bytes": 8106486,
+  "production_authorized": false,
+  "independent_annotation_verified": false,
+  "candidate_improved": false
+}
