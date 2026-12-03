@@ -1,0 +1,9 @@
+name = "xsus-v104-authored-prose"
+version = "1.0"
+source = "Original prose authored for the XSUS V10.4 experiment; no external source imported"
+license = "Original project-contributed material; intended for use in XSUS repository, no third-party license asserted"
+language = "en"
+documents = 28
+split = "Fixed first 24 training documents; final 4 validation documents"
+independent_annotation = false
+privacy_review = "No real personal identifiers included in authored fixtures; no comprehensive independent PII audit"
