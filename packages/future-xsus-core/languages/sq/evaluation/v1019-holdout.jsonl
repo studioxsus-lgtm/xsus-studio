@@ -1,0 +1,4 @@
+{"id":"sq19-test-01","category":"editing","prompt":"Riformulo me mirësjellje: Ma dërgo orarin e ri sot.","response":"Ju lutem, më dërgoni orarin e ri sot.","required":["lutem","orarin","sot"]}
+{"id":"sq19-test-02","category":"reasoning","prompt":"Koncerti nis në orën katër dhe përfundon në shtatë. Sa zgjat?","response":"Zgjat tri orë.","required":["tri","orë"]}
+{"id":"sq19-test-03","category":"context","history":[{"role":"user","text":"Takimi u zhvendos nga salla Lisi në sallën Mështekna."}],"prompt":"Cila sallë është e sakta tani?","response":"Salla Mështekna.","required":["mështekna"]}
+{"id":"sq19-test-04","category":"structured","prompt":"Kthe vetëm JSON me fushën vende si numër 11 dhe rezervuar si vlerë true.","response":"{\"vende\":11,\"rezervuar\":true}","required":["vende","11","rezervuar","true"]}

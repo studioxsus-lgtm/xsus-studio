@@ -1,0 +1,10 @@
+language = "sq"
+source = "Original synthetic XSUS Albanian instruction examples; no external data imported"
+license = "Original project-contributed material"
+training = 16
+validation = 4
+holdout = 4
+[sha256]
+"data/v1019-instructions.jsonl" = "e3af26e0d6a31cd065af4bc7e7adb771356715c71364c8e642b42ebee31c5f96"
+"evaluation/v1019-validation.jsonl" = "87e0d13f412172801a37e653f61c34508715bdce6ec1afafa5aeef043befa52f"
+"evaluation/v1019-holdout.jsonl" = "2b9060528e1586865437311e9679ddd646c2ced91d27263fdee2c30494148edb"

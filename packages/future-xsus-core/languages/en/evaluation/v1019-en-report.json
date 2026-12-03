@@ -1,0 +1,320 @@
+{
+  "language": "en",
+  "parameters": 1083268,
+  "vocabulary": 388,
+  "split_audit": {
+    "training_rows": 344,
+    "unique_conversations": 344,
+    "duplicate_conversations": 0,
+    "evaluation_rows": 164,
+    "conversation_overlap": 0,
+    "evaluation_rows_with_shared_target": 0
+  },
+  "training": {
+    "initial": {
+      "instruction_loss": 2.537779327636078,
+      "prose_loss": 3.785632367721523,
+      "selection_loss": 2.787349935653167
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "instruction_loss": 2.445656786612396,
+        "prose_loss": 3.608796062398559,
+        "selection_loss": 2.678284641769629
+      },
+      {
+        "epoch": 2,
+        "instruction_loss": 2.477351565814323,
+        "prose_loss": 3.6293864120489965,
+        "selection_loss": 2.7077585350612576
+      },
+      {
+        "epoch": 3,
+        "instruction_loss": 2.4903265380717987,
+        "prose_loss": 3.6671653002086826,
+        "selection_loss": 2.7256942904991757
+      }
+    ],
+    "selected_epoch": 1,
+    "training_updates": 288,
+    "seconds": 27.149823317000028,
+    "instruction_rows": 344,
+    "rehearsal_rows": 39,
+    "gradient_accumulation": 4,
+    "learning_rate": 0.0003
+  },
+  "peak_traced_python_bytes": 77919925,
+  "base_checkpoint_sha256": "fdbfcafa6e411817523ea7b1a0517efc2bca0dd7430f3333fa6e3b2d46cf9b72",
+  "checkpoint_sha256": "6db739c2c460c35b57718d9556436fb83aad4589d0c12361aa6fd7dc717b782c",
+  "checkpoint_bytes": 4030668,
+  "independent_annotation_verified": false,
+  "production_authorized": false,
+  "suites": {
+    "new_corpus": {
+      "baseline": {
+        "loss_per_token": 2.8922452535359793,
+        "perplexity": 18.03375453112695,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 256,
+        "tokens_per_second": 228.34635063184618,
+        "mean_first_token_seconds": 0.0029784702500066373,
+        "elapsed_seconds": 1.1997618839999973,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.876397328533914
+      },
+      "candidate": {
+        "loss_per_token": 2.778186656309033,
+        "perplexity": 16.089818108481403,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 233,
+        "generated_tokens": 281,
+        "tokens_per_second": 203.92835314774007,
+        "mean_first_token_seconds": 0.002949079624983142,
+        "elapsed_seconds": 1.4489439249999805,
+        "prepared_response_bytes_plus_eos": 338,
+        "bits_per_prepared_byte": 2.762963710150821
+      }
+    },
+    "v10": {
+      "baseline": {
+        "loss_per_token": 3.454893385977248,
+        "perplexity": 31.654913644681354,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 376,
+        "tokens_per_second": 197.15348601387822,
+        "mean_first_token_seconds": 0.0028951362500180267,
+        "elapsed_seconds": 1.9925624900000116,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.233316910515578
+      },
+      "candidate": {
+        "loss_per_token": 3.404670571747924,
+        "perplexity": 30.104376857981975,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 397,
+        "generated_tokens": 420,
+        "tokens_per_second": 194.11134999690944,
+        "mean_first_token_seconds": 0.0029834801250032683,
+        "elapsed_seconds": 2.2503847849999943,
+        "prepared_response_bytes_plus_eos": 612,
+        "bits_per_prepared_byte": 3.186315091240792
+      }
+    },
+    "v7": {
+      "baseline": {
+        "loss_per_token": 3.3480955324434634,
+        "perplexity": 28.448502769132038,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 556,
+        "tokens_per_second": 215.25977622193153,
+        "mean_first_token_seconds": 0.002995916666658142,
+        "elapsed_seconds": 2.707954400999995,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.172551308519132
+      },
+      "candidate": {
+        "loss_per_token": 3.286603631615292,
+        "perplexity": 26.75185004778246,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 555,
+        "generated_tokens": 701,
+        "tokens_per_second": 183.0282223884473,
+        "mean_first_token_seconds": 0.0031368865833390678,
+        "elapsed_seconds": 3.961121277000018,
+        "prepared_response_bytes_plus_eos": 845,
+        "bits_per_prepared_byte": 3.114283493713571
+      }
+    },
+    "legacy": {
+      "baseline": {
+        "loss_per_token": 3.6573549670789016,
+        "perplexity": 38.75868916114996,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 4314,
+        "tokens_per_second": 189.2275044050471,
+        "mean_first_token_seconds": 0.00293763390278359,
+        "elapsed_seconds": 23.78388863699996,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.4327469757959324
+      },
+      "candidate": {
+        "loss_per_token": 3.564684206890044,
+        "perplexity": 35.328295210318124,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 6066,
+        "generated_tokens": 4631,
+        "tokens_per_second": 180.08616309619214,
+        "mean_first_token_seconds": 0.003147744874999445,
+        "elapsed_seconds": 26.763698957999964,
+        "prepared_response_bytes_plus_eos": 9324,
+        "bits_per_prepared_byte": 3.3457673758811097
+      }
+    },
+    "instruction": {
+      "baseline": {
+        "loss_per_token": 2.8092877220206005,
+        "perplexity": 16.59809155223692,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 330,
+        "tokens_per_second": 193.91882790214024,
+        "mean_first_token_seconds": 0.003177130874995271,
+        "elapsed_seconds": 1.7795532409999737,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 2.770080373830272
+      },
+      "candidate": {
+        "loss_per_token": 2.6786360099580233,
+        "perplexity": 14.565212935253104,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 244,
+        "generated_tokens": 373,
+        "tokens_per_second": 186.32783633995143,
+        "mean_first_token_seconds": 0.0031686531249945915,
+        "elapsed_seconds": 2.079304485000023,
+        "prepared_response_bytes_plus_eos": 357,
+        "bits_per_prepared_byte": 2.641252080254291
+      }
+    },
+    "diverse": {
+      "baseline": {
+        "loss_per_token": 3.4314546360008182,
+        "perplexity": 30.921589708611904,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 243,
+        "generated_tokens": 204,
+        "tokens_per_second": 189.21785007812468,
+        "mean_first_token_seconds": 0.003920916749990511,
+        "elapsed_seconds": 1.169726885999978,
+        "prepared_response_bytes_plus_eos": 376,
+        "bits_per_prepared_byte": 3.199419809823668
+      },
+      "candidate": {
+        "loss_per_token": 3.31367815146349,
+        "perplexity": 27.486037582480886,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 243,
+        "generated_tokens": 265,
+        "tokens_per_second": 168.4153718790768,
+        "mean_first_token_seconds": 0.0038019721250179828,
+        "elapsed_seconds": 1.6628508300000249,
+        "prepared_response_bytes_plus_eos": 376,
+        "bits_per_prepared_byte": 3.0896073664922654
+      }
+    },
+    "v1019": {
+      "baseline": {
+        "loss_per_token": 2.9079381115655174,
+        "perplexity": 18.31898789045246,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 68,
+        "generated_tokens": 118,
+        "tokens_per_second": 196.16970928822337,
+        "mean_first_token_seconds": 0.0034070094999947287,
+        "elapsed_seconds": 0.6383534540000255,
+        "prepared_response_bytes_plus_eos": 98,
+        "bits_per_prepared_byte": 2.911002211308123
+      },
+      "candidate": {
+        "loss_per_token": 2.836836799985734,
+        "perplexity": 17.061710485896196,
+        "exact_matches": 0,
+        "cases": 4,
+        "response_tokens": 68,
+        "generated_tokens": 199,
+        "tokens_per_second": 165.3179859226442,
+        "mean_first_token_seconds": 0.0034117672500002527,
+        "elapsed_seconds": 1.2412506030000259,
+        "prepared_response_bytes_plus_eos": 98,
+        "bits_per_prepared_byte": 2.8398259801454078
+      }
+    }
+  },
+  "instruction_checks": {
+    "baseline": {
+      "json_cases": 1,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 3,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Could you please sentenchure by Friday at 10 a.m.?",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The cofion Matexain oof con wir Med w.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The shole wilindether reated ment w.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\",\",\":\",\":\":\",\",\",\", please send the vat\":\":\":\":\":\":\":\",\":\":\":2}",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    },
+    "candidate": {
+      "json_cases": 1,
+      "valid_json": 0,
+      "exact_structure": 0,
+      "text_cases": 3,
+      "required_terms_present": 0,
+      "details": [
+        {
+          "output": "Could you please sentencheololudeo, anudect tomecowould you ted draft tomplomorded draft by Monday at  a tion. Writtence.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The che complevionse compention Mirsed to ted to the wionsit whated to the reatir reated con.",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "The lole will date red colithethat domed reatilded reatithed be withed red reatilililolon?",
+          "valid_json": null,
+          "exact_structure": null,
+          "required_terms_present": false
+        },
+        {
+          "output": "{\":\":\":\":2}",
+          "valid_json": false,
+          "exact_structure": false,
+          "required_terms_present": null
+        }
+      ]
+    }
+  },
+  "candidate_improved": false
+}

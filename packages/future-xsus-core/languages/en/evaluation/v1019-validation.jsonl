@@ -1,0 +1,4 @@
+{"id":"en19-val-01","category":"editing","prompt":"Correct: The flowers grows in the garden.","response":"The flowers grow in the garden."}
+{"id":"en19-val-02","category":"context","history":[{"role":"user","text":"The exhibition is in the north gallery."}],"prompt":"Which gallery hosts the exhibition?","response":"The north gallery."}
+{"id":"en19-val-03","category":"uncertainty","prompt":"The package is expected on Friday. Is Friday guaranteed?","response":"No, Friday is the expected arrival date, not a guarantee."}
+{"id":"en19-val-04","category":"structured","prompt":"Return JSON only with field level set to integer 2.","response":"{\"level\":2}"}

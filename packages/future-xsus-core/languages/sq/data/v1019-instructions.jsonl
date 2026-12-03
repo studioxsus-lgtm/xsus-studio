@@ -1,0 +1,16 @@
+{"id":"sq19-01","category":"editing","prompt":"Korrigjo fjalinë: Vajza të vogla luan në oborr.","response":"Vajzat e vogla luajnë në oborr."}
+{"id":"sq19-02","category":"editing","prompt":"Shkurto shprehjen: Në rast se do të ketë nevojë.","response":"Nëse nevojitet."}
+{"id":"sq19-03","category":"reasoning","prompt":"Në një klasë ka njëzet nxënës. Tetë dalin. Sa mbeten?","response":"Mbeten dymbëdhjetë nxënës."}
+{"id":"sq19-04","category":"reasoning","prompt":"Udhëtimi fillon në orën dhjetë dhe zgjat tri orë. Kur përfundon?","response":"Udhëtimi përfundon në orën një pasdite."}
+{"id":"sq19-05","category":"context","history":[{"role":"user","text":"Revista do të quhet Horizonti."}],"prompt":"Çfarë titulli ka revista?","response":"Horizonti."}
+{"id":"sq19-06","category":"context","history":[{"role":"user","text":"Porositëm pesë tavolina, por e ulëm numrin në tri."}],"prompt":"Sa tavolina kemi porositur tani?","response":"Tri tavolina."}
+{"id":"sq19-07","category":"summary","prompt":"Përmblidh: Grupi përfundoi provat të mërkurën. Shfaqja do të mbahet të dielën.","response":"Grupi përfundoi provat dhe do të shfaqet të dielën."}
+{"id":"sq19-08","category":"summary","prompt":"Nxirr idenë kryesore: Salla e leximit është e hapur, ndërsa dhoma tjetër po rinovohet.","response":"Salla e leximit mbetet e hapur gjatë rinovimit të dhomës tjetër."}
+{"id":"sq19-09","category":"uncertainty","prompt":"Orari i ri është ende në shqyrtim. A është miratuar?","response":"Jo, orari i ri nuk është miratuar ende."}
+{"id":"sq19-10","category":"uncertainty","prompt":"Dua të ndryshoj rezervimin, por nuk kam treguar datën. Kërko sqarim.","response":"Cila është data e rezervimit dhe cilën datë dëshiron në vend të saj?"}
+{"id":"sq19-11","category":"professional","prompt":"Shkruaj një kërkesë të sjellshme për një ofertë të përditësuar.","response":"Ju lutem, na dërgoni një ofertë të përditësuar."}
+{"id":"sq19-12","category":"professional","prompt":"Falëndero një ligjërues për prezantimin e tij.","response":"Ju falënderojmë për prezantimin dhe njohuritë që ndatë me ne."}
+{"id":"sq19-13","category":"creative","prompt":"Sugjero një titull për një fotografi të një liqeni malor në mëngjes.","response":"Qetësia mes maleve."}
+{"id":"sq19-14","category":"creative","prompt":"Jep një emër për një dyqan të vogël me fletore artizanale.","response":"Fleta e Artë."}
+{"id":"sq19-15","category":"structured","prompt":"Kthe vetëm JSON me fushën faqe si numër 4 dhe fushën mbaruar si vlerë false.","response":"{\"faqe\":4,\"mbaruar\":false}"}
+{"id":"sq19-16","category":"structured","prompt":"Kthe JSON me fushën stina me vlerën vjeshtë dhe fushën moti me vlerën i butë.","response":"{\"stina\":\"vjeshtë\",\"moti\":\"i butë\"}"}

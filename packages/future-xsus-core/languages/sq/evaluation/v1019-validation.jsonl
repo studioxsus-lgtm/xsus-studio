@@ -1,0 +1,4 @@
+{"id":"sq19-val-01","category":"editing","prompt":"Korrigjo: Lulet çel në pranverë.","response":"Lulet çelin në pranverë."}
+{"id":"sq19-val-02","category":"context","history":[{"role":"user","text":"Ekspozita zhvillohet në galerinë veriore."}],"prompt":"Në cilën galeri zhvillohet ekspozita?","response":"Në galerinë veriore."}
+{"id":"sq19-val-03","category":"uncertainty","prompt":"Pakoja pritet të vijë të enjten. A është e garantuar?","response":"Jo, e enjtja është data e pritshme, jo e garantuar."}
+{"id":"sq19-val-04","category":"structured","prompt":"Kthe vetëm JSON me fushën niveli si numër 2.","response":"{\"niveli\":2}"}

@@ -1,0 +1,16 @@
+{"id":"en19-01","category":"editing","prompt":"Correct this sentence: Each of the windows were open.","response":"Each of the windows was open."}
+{"id":"en19-02","category":"editing","prompt":"Rewrite concisely: There is a possibility that the event will be cancelled.","response":"The event may be cancelled."}
+{"id":"en19-03","category":"reasoning","prompt":"A class has eighteen students. Six leave early. How many remain?","response":"Twelve students remain."}
+{"id":"en19-04","category":"reasoning","prompt":"The office opens at nine and the appointment is at eight. Identify the problem.","response":"The appointment is scheduled one hour before the office opens."}
+{"id":"en19-05","category":"context","history":[{"role":"user","text":"Use the name Juniper for the newsletter."}],"prompt":"What name should appear on the newsletter?","response":"Juniper."}
+{"id":"en19-06","category":"context","history":[{"role":"user","text":"We ordered six chairs, then changed the order to four."}],"prompt":"How many chairs are now ordered?","response":"Four chairs."}
+{"id":"en19-07","category":"summary","prompt":"Summarize: The choir practised on Wednesday. Its performance was moved to Sunday.","response":"The choir practised on Wednesday and will perform on Sunday."}
+{"id":"en19-08","category":"summary","prompt":"Extract the main point: The library's reading room is open, but the study area is being renovated.","response":"The reading room is open while the study area is being renovated."}
+{"id":"en19-09","category":"uncertainty","prompt":"A notice says a new timetable is under consideration. Is it final?","response":"No, the timetable is still being considered."}
+{"id":"en19-10","category":"uncertainty","prompt":"I want to change my reservation but have not said which date. Ask for clarification.","response":"What is the current reservation date, and what date would you prefer?"}
+{"id":"en19-11","category":"professional","prompt":"Draft a polite sentence requesting an updated quotation.","response":"Could you please send an updated quotation at your earliest convenience?"}
+{"id":"en19-12","category":"professional","prompt":"Write a short thank-you message to a workshop speaker.","response":"Thank you for sharing your time and insights with our workshop participants."}
+{"id":"en19-13","category":"creative","prompt":"Suggest a title for a photograph of a silent mountain lake.","response":"Stillness Among the Peaks"}
+{"id":"en19-14","category":"creative","prompt":"Invent a name for a small shop selling handmade notebooks.","response":"Paper & Thread"}
+{"id":"en19-15","category":"structured","prompt":"Return only JSON with a field page set to integer 4 and a field complete set to false.","response":"{\"page\":4,\"complete\":false}"}
+{"id":"en19-16","category":"structured","prompt":"Return JSON with a string field season set to autumn and a string field weather set to mild.","response":"{\"season\":\"autumn\",\"weather\":\"mild\"}"}

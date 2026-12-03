@@ -1,0 +1,276 @@
+{
+  "language": "sq",
+  "parameters": 164996,
+  "vocabulary": 644,
+  "training": {
+    "initial": {
+      "instruction_loss": 5.009134500014294,
+      "prose_loss": 4.445393835864286,
+      "selection_loss": 4.896386367184293
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "instruction_loss": 4.937880290007048,
+        "prose_loss": 4.425841633989335,
+        "selection_loss": 4.835472558803506
+      },
+      {
+        "epoch": 2,
+        "instruction_loss": 4.899734830226402,
+        "prose_loss": 4.438946174831076,
+        "selection_loss": 4.807577099147337
+      },
+      {
+        "epoch": 3,
+        "instruction_loss": 4.868896242819995,
+        "prose_loss": 4.446060218261334,
+        "selection_loss": 4.784329037908263
+      },
+      {
+        "epoch": 4,
+        "instruction_loss": 4.847235152567943,
+        "prose_loss": 4.4630331106341705,
+        "selection_loss": 4.770394744181188
+      },
+      {
+        "epoch": 5,
+        "instruction_loss": 4.836058414594911,
+        "prose_loss": 4.47104731141237,
+        "selection_loss": 4.763056193958403
+      },
+      {
+        "epoch": 6,
+        "instruction_loss": 4.836031956956438,
+        "prose_loss": 4.480422341082976,
+        "selection_loss": 4.764910033781746
+      }
+    ],
+    "selected_epoch": 5,
+    "training_updates": 144,
+    "seconds": 2.5374492259999784,
+    "instruction_rows": 64,
+    "rehearsal_rows": 32,
+    "gradient_accumulation": 4,
+    "learning_rate": 0.0003
+  },
+  "validation_rows": 12,
+  "peak_traced_python_bytes": 9469758,
+  "base_checkpoint_sha256": "6957c6795e65ef896941d8864d5108be27872025276aadd56a643fd396b2d213",
+  "checkpoint_sha256": "5827ef6f002e2e59b9e11365733287b6cd55bc39df80b2ff6b1522f77f09e779",
+  "checkpoint_bytes": 618231,
+  "english_weights_used": false,
+  "independent_annotation_verified": false,
+  "production_authorized": false,
+  "suites": {
+    "legacy": {
+      "baseline": {
+        "loss_per_token": 4.413666587108929,
+        "perplexity": 82.57166534466771,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 8,
+        "response_tokens": 140,
+        "tokens_per_second": 1409.8657679243418,
+        "mean_first_token_seconds": 0.0008414366250093508,
+        "details": [
+          {
+            "id": "sq-test-01",
+            "output": "Mbati të bes.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-02",
+            "output": "Mbes.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-03",
+            "output": "Mhesiteti deti bati detë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-04",
+            "output": "Dëntetë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-05",
+            "output": "Mbesë të brën të bri detë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-06",
+            "output": "Da dati është e është detë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-07",
+            "output": "Mbri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-08",
+            "output": "Mbati detë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      },
+      "candidate": {
+        "loss_per_token": 4.339681984711667,
+        "perplexity": 76.68314904650404,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 8,
+        "response_tokens": 140,
+        "tokens_per_second": 989.1406987347897,
+        "mean_first_token_seconds": 0.0005934424999978205,
+        "details": [
+          {
+            "id": "sq-test-01",
+            "output": "Ai.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-02",
+            "output": "Ju mbyllën në rën të det.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-03",
+            "output": "Jo, dori dori përllon të mbyr mbeten në ron të përteton të për lirës.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-04",
+            "output": "Vëna lën të premes mbetë tirëson të mberteton të mbetësën të mbbretësi një dogjes mbbes mberësit mberësit mberësit do të mberësit mbet",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-05",
+            "output": "Sesa mbermon në mon në ma mbri është mti mon të dri mtër.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-06",
+            "output": "Ju mbonteton mbesën të mbeton të mbesibatën të mberësqesa mbeti ten në sabati mrupë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-07",
+            "output": "Ju fabri përllon një tetet të përfundon një teton të përfundon të për është orbatori ron të përllon të përfundon të përfundon të përfundrup",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq-test-08",
+            "output": "Muton të di detë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      }
+    },
+    "v1019": {
+      "baseline": {
+        "loss_per_token": 6.847075488834978,
+        "perplexity": 941.1245488856661,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "tokens_per_second": 1262.8026882773518,
+        "mean_first_token_seconds": 0.0006457142499840529,
+        "details": [
+          {
+            "id": "sq19-test-01",
+            "output": "Mbati e të bati dati nësit detë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-02",
+            "output": "Mhetë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-03",
+            "output": "Mton të bati e bati rati një bati mati të bati mon të përfellë.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-04",
+            "output": "Mollësë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      },
+      "candidate": {
+        "loss_per_token": 5.861364372879914,
+        "perplexity": 351.2029891176963,
+        "exact_matches": 0,
+        "required_terms_present": 0,
+        "cases": 4,
+        "response_tokens": 57,
+        "tokens_per_second": 1241.0032435688652,
+        "mean_first_token_seconds": 0.0008038375000012365,
+        "details": [
+          {
+            "id": "sq19-test-01",
+            "output": "Mbatën të dati e dati rën të dron të dati e mbaJilla mbellën të mberon të përllon të përfundon të brri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-02",
+            "output": "Jo, do, dyri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-03",
+            "output": "Mron të përllon një bri.",
+            "exact": false,
+            "required_terms": false
+          },
+          {
+            "id": "sq19-test-04",
+            "output": "Mollë.",
+            "exact": false,
+            "required_terms": false
+          }
+        ]
+      }
+    }
+  },
+  "structured_checks": {
+    "baseline": {
+      "cases": 1,
+      "valid_json": 0,
+      "exact_structure": 0
+    },
+    "candidate": {
+      "cases": 1,
+      "valid_json": 0,
+      "exact_structure": 0
+    }
+  },
+  "candidate_improved": false
+}

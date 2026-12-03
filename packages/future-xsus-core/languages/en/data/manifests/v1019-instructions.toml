@@ -1,0 +1,10 @@
+language = "en"
+source = "Original synthetic XSUS instruction examples; no external data imported"
+license = "Original project-contributed material"
+training = 16
+validation = 4
+holdout = 4
+[sha256]
+"data/v1019-instructions.jsonl" = "a66e288f361c3bd4a3f04c48acac350fc166eb21305c0e5f6f1bcf96c9f2a1a7"
+"evaluation/v1019-validation.jsonl" = "d237c139ee14af4344adb34916e4e7c724b35572001cb8fbcc635d5e313367a7"
+"evaluation/v1019-holdout.jsonl" = "f8ebe319fc47557c1a1202ea056915e2406913482860df2d84147248418e5715"

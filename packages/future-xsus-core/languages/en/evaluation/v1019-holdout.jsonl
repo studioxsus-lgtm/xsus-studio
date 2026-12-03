@@ -1,0 +1,4 @@
+{"id":"en19-test-01","category":"editing","prompt":"Make this request polite: Send the revised schedule today.","response":"Please send the revised schedule today.","json":false,"required":["please","schedule","today"]}
+{"id":"en19-test-02","category":"reasoning","prompt":"A concert begins at four and finishes at seven. How long does it last?","response":"It lasts three hours.","json":false,"required":["three","hours"]}
+{"id":"en19-test-03","category":"context","history":[{"role":"user","text":"The meeting room has been changed from Oak to Birch."}],"prompt":"Which room is correct now?","response":"Birch.","json":false,"required":["birch"]}
+{"id":"en19-test-04","category":"structured","prompt":"Return only JSON with key seats set to integer 11 and key reserved set to true.","response":"{\"seats\":11,\"reserved\":true}","json":true,"required":[]}
