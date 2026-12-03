@@ -1,0 +1,21 @@
+name = "xsus-sq-v1018-common-voice-sentence-subset"
+language = "sq"
+source = "Mozilla Common Voice community sentence collector"
+source_url = "https://github.com/common-voice/common-voice"
+source_revision = "54ca0b89dc9fee419a8a40f5fe122bffbee74805"
+source_path = "server/data/sq/sentence-collector.txt"
+source_sha256 = "ece93c101464a7b0621eda90a2f8b2ef602d9c5e426d67390b712815d83517ca"
+license = "CC0 1.0 Universal"
+license_path = "server/data/LICENSE"
+license_sha256 = "bf474cdfd02e162603358e4e3615182018cad27593d2bf5e75ca13e4a5a6af0c"
+license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
+modifications = "Sentence selection, whitespace normalization, exact and bag-of-words deduplication, hash-based split; restrict alphabet/punctuation and exclude some sensitive terms. No audio or speaker metadata imported."
+training_sentences = 1444
+validation_sentences = 156
+training_words = 10616
+validation_words = 1145
+independent_annotation = false
+semantic_contamination_excluded = false
+[sha256]
+"data/v1018-cv-train.jsonl" = "4eaadd6d786115e1a0161791ad685bc97b55c5ce15a1f2cd7633ce3b90b74649"
+"data/v1018-cv-validation.jsonl" = "4eaca6720923dcd802cbd292a12d5cc9ad505d4a48553ec677a6504984a7a04e"

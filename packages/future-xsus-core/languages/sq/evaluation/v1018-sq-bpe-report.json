@@ -1,0 +1,208 @@
+{
+  "language": "sq",
+  "parameters": 164996,
+  "vocabulary": 644,
+  "licensed_train": 1444,
+  "licensed_validation": 156,
+  "pretraining_documents": 1464,
+  "validation_documents": 160,
+  "sft_rows": 48,
+  "sft_validation_rows": 8,
+  "pretraining": {
+    "initial": {
+      "train_loss": 7.0577169614454585,
+      "validation_loss": 7.0494055982259525
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 4.692551974579526,
+        "validation_loss": 4.802997419859496
+      },
+      {
+        "epoch": 2,
+        "train_loss": 4.285399194931934,
+        "validation_loss": 4.535628080054167
+      },
+      {
+        "epoch": 3,
+        "train_loss": 3.9946253353786583,
+        "validation_loss": 4.401218219392582
+      }
+    ],
+    "selected_epoch": 3,
+    "seconds": 22.762661586000036,
+    "training_updates": 4392,
+    "train_targets_per_epoch": 30514,
+    "validation_targets": 3459
+  },
+  "training": {
+    "initial": {
+      "train_loss": 5.146819025640013,
+      "validation_loss": 5.138791840473426
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 3.8422985322081167,
+        "validation_loss": 4.507467434299884
+      },
+      {
+        "epoch": 2,
+        "train_loss": 3.1899243465200273,
+        "validation_loss": 4.563474520962172
+      },
+      {
+        "epoch": 3,
+        "train_loss": 2.648033501737223,
+        "validation_loss": 4.716134616126544
+      },
+      {
+        "epoch": 4,
+        "train_loss": 2.1534480174719044,
+        "validation_loss": 4.812147080493655
+      }
+    ],
+    "selected_epoch": 1,
+    "seconds": 1.1952991779999707,
+    "training_updates": 192,
+    "train_targets_per_epoch": 781,
+    "validation_targets": 97
+  },
+  "baseline": {
+    "loss_per_token": 4.737884611637175,
+    "perplexity": 114.19238476013945,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 180,
+    "tokens_per_second": 1293.761734784919,
+    "mean_first_token_seconds": 0.0005870802500069772,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "e rera o i qiundshsoqrue qma të qeeelieeeea i",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "mia qibioomiieeeeiooiosa i oieieiieieieieieiiiiieieiieiieiieeieei",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "a tta tta.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "qa  mitishuhet  i ietiontshu pma.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "anoie vabititë oqhete oteanur",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": "të",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "ne qeo",
+        "exact": false,
+        "required_terms": false
+      }
+    ],
+    "bits_per_response_byte_plus_eos": 3.8328911963624774
+  },
+  "candidate": {
+    "loss_per_token": 4.413666587108929,
+    "perplexity": 82.57166534466771,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 140,
+    "tokens_per_second": 1336.2103251630078,
+    "mean_first_token_seconds": 0.0005730568750124121,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "Mbati të bes.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "Mbes.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "Mhesiteti deti bati detë.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "Dëntetë.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "Mbesë të brën të bri detë.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "Da dati është e është detë.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": "Mbri.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "Mbati detë.",
+        "exact": false,
+        "required_terms": false
+      }
+    ],
+    "bits_per_response_byte_plus_eos": 2.7771354692533063
+  },
+  "licensed_validation_loss": {
+    "baseline": 4.948841608357171,
+    "after_pretraining": 4.355674305024043,
+    "after_sft": 4.4990549575125565
+  },
+  "checkpoint_sha256": "6957c6795e65ef896941d8864d5108be27872025276aadd56a643fd396b2d213",
+  "checkpoint_bytes": 618025,
+  "peak_traced_python_bytes": 11355892,
+  "english_weights_used": false,
+  "independent_annotation_verified": false,
+  "semantic_contamination_excluded": false,
+  "production_authorized": false,
+  "candidate_improved": false,
+  "tokenizer_refitted": true
+}

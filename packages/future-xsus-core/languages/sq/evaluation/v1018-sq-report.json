@@ -1,0 +1,210 @@
+{
+  "language": "sq",
+  "parameters": 131972,
+  "vocabulary": 388,
+  "licensed_train": 1444,
+  "licensed_validation": 156,
+  "pretraining_documents": 1464,
+  "validation_documents": 160,
+  "sft_rows": 48,
+  "sft_validation_rows": 8,
+  "pretraining": {
+    "initial": {
+      "train_loss": 6.463691161588503,
+      "validation_loss": 6.477854398383375
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 3.6074046474834085,
+        "validation_loss": 3.7040756058261497
+      },
+      {
+        "epoch": 2,
+        "train_loss": 3.342820854628997,
+        "validation_loss": 3.516365167618018
+      },
+      {
+        "epoch": 3,
+        "train_loss": 3.1879605723277122,
+        "validation_loss": 3.448158520019534
+      }
+    ],
+    "selected_epoch": 3,
+    "seconds": 22.634982337000025,
+    "training_updates": 4392,
+    "train_targets_per_epoch": 42783,
+    "validation_targets": 4778
+  },
+  "training": {
+    "initial": {
+      "train_loss": 4.472384733951329,
+      "validation_loss": 4.270636930988603
+    },
+    "epochs": [
+      {
+        "epoch": 1,
+        "train_loss": 3.4006237502782324,
+        "validation_loss": 3.8109669767882486
+      },
+      {
+        "epoch": 2,
+        "train_loss": 2.8623202174468205,
+        "validation_loss": 3.777390405164454
+      },
+      {
+        "epoch": 3,
+        "train_loss": 2.428577452787475,
+        "validation_loss": 3.8060907946433913
+      },
+      {
+        "epoch": 4,
+        "train_loss": 2.0489921979266876,
+        "validation_loss": 3.924756852094147
+      },
+      {
+        "epoch": 5,
+        "train_loss": 1.6974876283808225,
+        "validation_loss": 3.9774844172419956
+      }
+    ],
+    "selected_epoch": 2,
+    "seconds": 1.417567240999972,
+    "training_updates": 240,
+    "train_targets_per_epoch": 949,
+    "validation_targets": 128
+  },
+  "baseline": {
+    "loss_per_token": 4.737884611637175,
+    "perplexity": 114.19238476013945,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 180,
+    "tokens_per_second": 1194.433875039915,
+    "mean_first_token_seconds": 0.0005860551250052026,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "e rera o i qiundshsoqrue qma të qeeelieeeea i",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "mia qibioomiieeeeiooiosa i oieieiieieieieieiiiiieieiieiieiieeieei",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "a tta tta.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "qa  mitishuhet  i ietiontshu pma.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "anoie vabititë oqhete oteanur",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": "të",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "ne qeo",
+        "exact": false,
+        "required_terms": false
+      }
+    ]
+  },
+  "candidate": {
+    "loss_per_token": 3.7387185405010346,
+    "perplexity": 42.044077846216744,
+    "exact_matches": 0,
+    "required_terms_present": 0,
+    "cases": 8,
+    "response_tokens": 180,
+    "tokens_per_second": 1170.4183246571956,
+    "mean_first_token_seconds": 0.0005602223750074131,
+    "details": [
+      {
+        "id": "sq-test-01",
+        "output": "Jozhëndo të drullëndruhet është më të të të të të të të të të shtetjetër.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-02",
+        "output": "Joshtetje.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-03",
+        "output": "Jozgjillë.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-04",
+        "output": "Unin e vevirëpsevopsi nuk e të shtetjet është e të të vozoga.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-05",
+        "output": "i.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-06",
+        "output": "Ain e të të shteta është e të shtetyshtetuar.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-07",
+        "output": "Undrullimet.",
+        "exact": false,
+        "required_terms": false
+      },
+      {
+        "id": "sq-test-08",
+        "output": "At u është dollë.",
+        "exact": false,
+        "required_terms": false
+      }
+    ]
+  },
+  "licensed_validation_loss": {
+    "baseline": 4.948841608357171,
+    "after_pretraining": 3.4098428568802364,
+    "after_sft": 3.6194155266515957
+  },
+  "checkpoint_sha256": "cef9ada8f9f3409d7cafb89ff96bdcc4075b0d024f5c011faf9cad0a4ec20a5d",
+  "checkpoint_bytes": 494542,
+  "peak_traced_python_bytes": 11860655,
+  "english_weights_used": false,
+  "independent_annotation_verified": false,
+  "semantic_contamination_excluded": false,
+  "production_authorized": false,
+  "candidate_improved": false
+}
