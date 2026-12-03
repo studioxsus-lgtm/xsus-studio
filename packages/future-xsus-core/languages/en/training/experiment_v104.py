@@ -66,6 +66,7 @@ def main(argv=None):
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--pretrain-epochs',type=int,default=4)
     parser.add_argument('--sft-epochs',type=int,default=12)
+    parser.add_argument('--layers',type=int,choices=(1,2),default=1)
     args=parser.parse_args(argv)
     if not 1<=args.pretrain_epochs<=30 or not 1<=args.sft_epochs<=30 or args.output.exists() or args.output.resolve().is_relative_to(ROOT/'models'):
         parser.error('new experimental output outside registry and bounded epochs required')
@@ -82,9 +83,10 @@ def main(argv=None):
     excluded={normalized(text) for row in validation+v7+regression+test for text in (row.conversation.text,row.response)} | {normalized(text) for text in prose_val}
     if len({normalized(text) for text in pretrain_docs})!=len(pretrain_docs) or {normalized(text) for text in pretrain_docs}&excluded:
         raise ValueError('pretraining source overlap')
-    model=TransformerV10(tokenizer.vocab_size,context=256,width=64,ff=128,heads=4)
-    baseline,old_tokenizer,old_format=TransformerV10.load(ROOT/'evaluation/v103-transformer-experimental.npz')
-    if old_tokenizer!=tokenizer or old_format!='plain' or baseline.parameter_count!=model.parameter_count or baseline.heads!=model.heads:
+    model=TransformerV10(tokenizer.vocab_size,context=256,width=64,ff=128,heads=4,layers=args.layers)
+    baseline_name,candidate_name,baseline_file=('v10_3','v10_4','v103-transformer-experimental.npz') if args.layers==1 else ('v10_4','v10_6','v104-transformer-experimental.npz')
+    baseline,old_tokenizer,old_format=TransformerV10.load(ROOT/'evaluation'/baseline_file)
+    if old_tokenizer!=tokenizer or old_format!='plain' or (baseline.context,baseline.width,baseline.ff,baseline.heads)!=(model.context,model.width,model.ff,model.heads):
         raise ValueError('baseline architecture mismatch')
     tracemalloc.start()
     pretrain=fit(model,pretraining_rows(tokenizer,pretrain_docs,model.context),pretraining_rows(tokenizer,prose_val,model.context),epochs=args.pretrain_epochs)
@@ -92,7 +94,7 @@ def main(argv=None):
     peak=tracemalloc.get_traced_memory()[1]; tracemalloc.stop()
     model.save(args.output,tokenizer,'plain')
     model,tokenizer,format_name=TransformerV10.load(args.output)
-    report={'parameters':model.parameter_count,'heads':model.heads,'vocabulary':tokenizer.vocab_size,'context':model.context,
+    report={'parameters':model.parameter_count,'heads':model.heads,'layers':model.layers,'vocabulary':tokenizer.vocab_size,'context':model.context,
             'pretrain_documents':len(pretrain_docs),'authored_prose_train':len(prose_train),'authored_prose_validation':len(prose_val),
             'unique_training_response_documents':len(responses),'sft_train_rows':len(train),'sft_validation_rows':len(validation),
             'pretraining':pretrain,'supervised_fine_tuning':sft,'peak_traced_python_bytes':peak,
@@ -101,8 +103,8 @@ def main(argv=None):
             'split_audit':audit(train,validation+v7+regression+test),'semantic_contamination_excluded':False,
             'independent_annotation_verified':False,'production_authorized':False,'suites':{}}
     for name,cases in [('new',test),('v7',v7),('legacy',regression)]:
-        report['suites'][name]={'v10_3':with_byte_loss(baseline,old_tokenizer,cases,old_format),'v10_4':with_byte_loss(model,tokenizer,cases,format_name)}
-    report['candidate_improved']=all(s['v10_4']['exact_matches']>=s['v10_3']['exact_matches'] and s['v10_4']['loss_per_token']<=s['v10_3']['loss_per_token'] for s in report['suites'].values()) and report['suites']['new']['v10_4']['exact_matches']>report['suites']['new']['v10_3']['exact_matches']
+        report['suites'][name]={baseline_name:with_byte_loss(baseline,old_tokenizer,cases,old_format),candidate_name:with_byte_loss(model,tokenizer,cases,format_name)}
+    report['candidate_improved']=all(s[candidate_name]['exact_matches']>=s[baseline_name]['exact_matches'] and s[candidate_name]['loss_per_token']<=s[baseline_name]['loss_per_token'] for s in report['suites'].values()) and report['suites']['new'][candidate_name]['exact_matches']>report['suites']['new'][baseline_name]['exact_matches']
     print(json.dumps(report,indent=2,allow_nan=False))
 
 

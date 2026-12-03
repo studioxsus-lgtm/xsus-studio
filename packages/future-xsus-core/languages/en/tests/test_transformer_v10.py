@@ -13,6 +13,30 @@ if HAS_NUMPY:
 
 @unittest.skipUnless(HAS_NUMPY,'optional NumPy training backend')
 class TransformerV10Tests(unittest.TestCase):
+    def test_multilayer_causality_gradients_and_roundtrip(self):
+        tokenizer=BytePairTokenizer()
+        model=TransformerV10(tokenizer.vocab_size,context=8,width=8,ff=16,heads=2,layers=2)
+        np.testing.assert_allclose(model.forward([1,2,3,4])[0][:2],model.forward([1,2,9,10])[0][:2],atol=1e-6)
+        single=TransformerV10(tokenizer.vocab_size,context=8,width=8,ff=16,heads=2)
+        self.assertEqual(model.parameter_count-single.parameter_count,4*8*8+2*8*16)
+        x,y,m=[1,2,3],[2,3,4],[False,True,True]
+        _,gradient=model.loss_and_gradients(x,y,m)
+        self.assertEqual(set(gradient),set(model.params))
+        for name,index in [('q',(0,0)),('b1_q',(0,0)),('b1_v',(2,3)),('b1_down',(2,3))]:
+            original=model.params[name][index].copy(); eps=.0001
+            model.params[name][index]=original+eps
+            plus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original-eps
+            minus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original
+            self.assertAlmostEqual(float(gradient[name][index]),(plus-minus)/(2*eps),delta=.01)
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'multi.npz'; model.save(path,tokenizer,'plain')
+            restored,_,_=TransformerV10.load(path)
+            self.assertEqual(restored.layers,2)
+            np.testing.assert_array_equal(restored.forward(x)[0],model.forward(x)[0])
+        with self.assertRaises(ValueError): TransformerV10(16,layers=0)
+
     def test_multihead_causal_mask_and_gradients(self):
         model=TransformerV10(16,context=8,width=8,ff=16,heads=4)
         left=model.forward([1,2,3,4])[0]

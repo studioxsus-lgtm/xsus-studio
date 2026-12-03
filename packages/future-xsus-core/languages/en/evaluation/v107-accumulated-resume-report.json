@@ -1,0 +1,18 @@
+{
+  "training_rows": 216,
+  "parameters": 131972,
+  "layers": 2,
+  "accumulate_steps": 4,
+  "epochs": 4,
+  "interrupted_after_epoch": 2,
+  "optimizer_updates": 216,
+  "resumed_optimizer_updates": 216,
+  "model_weights_bit_exact": true,
+  "adam_first_moment_bit_exact": true,
+  "adam_second_moment_bit_exact": true,
+  "dataset_sha256": "903304244a31e408ea9a007f54124c5d3a155b0b43891527902f47d079e89030",
+  "temporary_training_state_bytes": 2183864,
+  "continuous_seconds": 2.40689118399996,
+  "resumed_seconds": 2.5035694749999493,
+  "production_authorized": false
+}
