@@ -1,0 +1,28 @@
+name = "xsus-v1015-micro-replay"
+language = "en"
+base_commit = "30aeb1e54bc52c141069db68cf961522152d3221"
+source = "Existing XSUS authored examples and V10.14 adapted Microsoft Writing Style Guide (CC BY 4.0); no new external source"
+license_details = "See v1014-style-corpus.toml, v104-prose.toml, v108-instructions.toml, v1013-corpus.toml and prior original corpus manifests"
+pretrain_documents = 1640
+validation_documents = 106
+instruction_train = 296
+instruction_validation = 36
+independent_annotation = false
+semantic_contamination_excluded = false
+split = "Preserve V10.14 style split, V10.4 prose split and seeded V10.2 target-group partition; exact normalized exclusions and deduplication"
+
+[sha256]
+"data/training-v5.jsonl" = "52e792b6a12ca2aecde49f021f3494a116df0f7aedffa4a9d5cdd911239b7a71"
+"data/v7-authored.jsonl" = "6bee6f7f00011c2c7c4d77133a140ce2a9605aca23d64d8ed6c2c2bece3ff398"
+"data/v108-instructions.jsonl" = "fa44a7643360cedc14e7e6c22c6ce764ce618e545b3d77b549d9aa05fc9ffa7e"
+"data/v1013-corpus.jsonl" = "4ff251023f125644cd21ab4b5a5e99242452a79a43abcc644199b91cfb8fc8dc"
+"data/v104-authored-prose.jsonl" = "e977b6e7266936f1a557f0ad7c28e506e9af73e4043324a73f86a41bbf24b37e"
+"data/v1014-style-train.jsonl" = "ccc1990eefa3c1e81c9b8655a123bbda38c9552cdbf16e9cd0f9f502ab5ed532"
+"data/v1014-style-validation.jsonl" = "9f426ac1b52b477354118f4050dd36d4da50966c66f8920452cceec5c86d4663"
+"evaluation/v7-holdout.jsonl" = "6b0b1c0af0c60650838a9f92e67c219206f3e6298d23a954ac33a1cc92e0d22b"
+"evaluation/quality-v5.jsonl" = "3bf258786e352d5fa57f420fd6ae2cb662444f4b8c37bc52e75afebcaa98e1d1"
+"evaluation/v10-generation-holdout.jsonl" = "bfda37c36adc0293f9fca9128fcffbb77a5567ee321c99537cc455ad6f35d786"
+"evaluation/v1013-corpus-validation.jsonl" = "de344aae84b915b194f195b35771e3c80f8c7efb2f4e87f950d975e8b96ed65f"
+"evaluation/v108-instruction-validation.jsonl" = "0967e0fee45fc3187dd0a4370fc3e0df722f96a1a2eeb4ad5d5ca4fb3c041a35"
+"evaluation/v1013-corpus-holdout.jsonl" = "1d47ab4a0b3495e638026d35411d5df020c27e6fae16b05686cbe7fc5567ed5a"
+"evaluation/v108-instruction-holdout.jsonl" = "0d217826fc1288d8108db5c62d7a1b3567b67f11e99bc0a4dc781092457dd3dd"
