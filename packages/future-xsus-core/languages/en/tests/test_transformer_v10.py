@@ -1,0 +1,50 @@
+import importlib.util
+import tempfile
+from pathlib import Path
+import unittest
+
+HAS_NUMPY=importlib.util.find_spec('numpy') is not None
+if HAS_NUMPY:
+    import numpy as np
+    from languages.en.models.transformer_v10 import TransformerV10,Adam
+    from languages.en.training.experiment_v10 import tensors
+    from languages.en.text.tokenizer import BytePairTokenizer
+
+
+@unittest.skipUnless(HAS_NUMPY,'optional NumPy training backend')
+class TransformerV10Tests(unittest.TestCase):
+    def test_causal_mask(self):
+        model=TransformerV10(16,context=8,width=8,ff=16)
+        left=model.forward([1,2,3,4])[0]
+        right=model.forward([1,2,9,10])[0]
+        np.testing.assert_allclose(left[:2],right[:2],atol=1e-6)
+
+    def test_gradient_and_training(self):
+        model=TransformerV10(16,context=8,width=8,ff=16)
+        x,y,m=[1,2,3],[2,3,4],[False,True,True]
+        initial,gradient=model.loss_and_gradients(x,y,m)
+        for name,index in [('head',(0,0)),('q',(0,0)),('embedding',(2,0)),('up',(0,0))]:
+            original=model.params[name][index].copy(); eps=.0005
+            model.params[name][index]=original+eps
+            plus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original-eps
+            minus=model.loss_and_gradients(x,y,m,gradients=False)[0]
+            model.params[name][index]=original
+            self.assertAlmostEqual(float(gradient[name][index]),(plus-minus)/(2*eps),delta=.01)
+        optimizer=Adam(model)
+        for _ in range(30):
+            _,g=model.loss_and_gradients(x,y,m); optimizer.update(model,g,.005)
+        self.assertLess(model.loss_and_gradients(x,y,m,gradients=False)[0],initial)
+
+    def test_response_mask_and_checkpoint(self):
+        self.assertEqual(tensors([1,2,3],[4,5],3),([2,3,4],[3,4,5],[False,True,True]))
+        tokenizer=BytePairTokenizer()
+        model=TransformerV10(tokenizer.vocab_size,context=8,width=8,ff=16)
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'model.npz'
+            model.save(path,tokenizer,'plain')
+            loaded,restored,fmt=TransformerV10.load(path)
+            self.assertEqual(restored,tokenizer)
+            self.assertEqual(fmt,'plain')
+            self.assertEqual(loaded.parameter_count,model.parameter_count)
+            np.testing.assert_array_equal(loaded.forward([1,2,3])[0],model.forward([1,2,3])[0])

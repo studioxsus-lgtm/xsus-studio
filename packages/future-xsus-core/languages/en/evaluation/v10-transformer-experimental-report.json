@@ -1,0 +1,129 @@
+{
+  "architecture": "one causal attention head, learned positional embedding, three parameter-free layer norms, ReLU FFN, untied output head",
+  "parameters": 74628,
+  "vocabulary": 516,
+  "context": 128,
+  "width": 48,
+  "ff": 96,
+  "train_rows": 59,
+  "validation_rows": 6,
+  "encoded_train_rows": 59,
+  "encoded_validation_rows": 6,
+  "training_response_tokens_per_epoch": 1593,
+  "initial": {
+    "train_loss": 6.798100128715065,
+    "validation_loss": 6.943020984405975
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 5.127113648722298,
+      "validation_loss": 5.67209485077023
+    },
+    {
+      "epoch": 2,
+      "train_loss": 4.406476978727181,
+      "validation_loss": 5.562845496414011
+    },
+    {
+      "epoch": 3,
+      "train_loss": 3.9214635731251004,
+      "validation_loss": 5.620641129360549
+    },
+    {
+      "epoch": 4,
+      "train_loss": 3.5554600608504985,
+      "validation_loss": 5.6559662289424155
+    },
+    {
+      "epoch": 5,
+      "train_loss": 3.2716715781365706,
+      "validation_loss": 5.665513437436675
+    }
+  ],
+  "training_seconds": 0.9328793910000002,
+  "peak_traced_python_bytes": 4692235,
+  "baseline_revision": "sha256-911134441ed81f2fafb63aba624dc39191095781c9835e826da25e9c8586bad5",
+  "checkpoint_bytes": 280993,
+  "checkpoint_sha256": "85750e66f8146cd600d46b06b1b41d506414e801ff04b7ff7718faf76f07cc0c",
+  "dataset_sha256": {
+    "data/training-v5.jsonl": "52e792b6a12ca2aecde49f021f3494a116df0f7aedffa4a9d5cdd911239b7a71",
+    "data/v7-authored.jsonl": "6bee6f7f00011c2c7c4d77133a140ce2a9605aca23d64d8ed6c2c2bece3ff398",
+    "evaluation/v7-holdout.jsonl": "6b0b1c0af0c60650838a9f92e67c219206f3e6298d23a954ac33a1cc92e0d22b",
+    "evaluation/quality-v5.jsonl": "3bf258786e352d5fa57f420fd6ae2cb662444f4b8c37bc52e75afebcaa98e1d1",
+    "evaluation/v10-generation-holdout.jsonl": "bfda37c36adc0293f9fca9128fcffbb77a5567ee321c99537cc455ad6f35d786"
+  },
+  "prepared_split_audit": {
+    "training_rows": 59,
+    "unique_conversations": 59,
+    "duplicate_conversations": 0,
+    "evaluation_rows": 98,
+    "conversation_overlap": 0,
+    "evaluation_rows_with_shared_target": 0
+  },
+  "semantic_contamination_excluded": false,
+  "suites": {
+    "new": {
+      "baseline": {
+        "loss_per_token": 17.366273,
+        "exact_matches": 0,
+        "cases": 8,
+        "elapsed_seconds": 0.55,
+        "perplexity": 34839870.74563136
+      },
+      "candidate": {
+        "loss_per_token": 5.201568975722382,
+        "perplexity": 181.55687685609234,
+        "exact_matches": 0,
+        "cases": 8,
+        "response_tokens": 331,
+        "generated_tokens": 16,
+        "tokens_per_second": 2941.987680428323,
+        "mean_first_token_seconds": 0.0003057519999920544,
+        "elapsed_seconds": 0.031780772999979945
+      }
+    },
+    "v7": {
+      "baseline": {
+        "loss_per_token": 16.195578,
+        "exact_matches": 0,
+        "cases": 12,
+        "elapsed_seconds": 0.851,
+        "perplexity": 10805631.59314945
+      },
+      "candidate": {
+        "loss_per_token": 5.347517918148166,
+        "perplexity": 210.08619904673935,
+        "exact_matches": 0,
+        "cases": 12,
+        "response_tokens": 442,
+        "generated_tokens": 24,
+        "tokens_per_second": 3123.7639168217597,
+        "mean_first_token_seconds": 0.00023601441666916875,
+        "elapsed_seconds": 0.04324724600002128
+      }
+    },
+    "legacy": {
+      "baseline": {
+        "loss_per_token": 0.004027,
+        "exact_matches": 72,
+        "cases": 72,
+        "elapsed_seconds": 8.992,
+        "perplexity": 1.0040351192595944
+      },
+      "candidate": {
+        "loss_per_token": 5.776970154838865,
+        "perplexity": 322.77973474957196,
+        "exact_matches": 0,
+        "cases": 72,
+        "response_tokens": 4050,
+        "generated_tokens": 222,
+        "tokens_per_second": 3701.780741628075,
+        "mean_first_token_seconds": 0.00021258272222368646,
+        "elapsed_seconds": 0.26134336499998767
+      }
+    }
+  },
+  "production_authorized": false,
+  "candidate_improved": false
+}
