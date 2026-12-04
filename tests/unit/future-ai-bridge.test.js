@@ -132,3 +132,31 @@ test('reasoning unsupported input returns a clear boundary',async()=>{
   const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:false,status:422})});
   assert.match((await bridge({query:'Calculate 1/0',token:'verified'})).answer,/Unsupported input/);
 });
+test('natural word problems and equations route without artificial command',()=>{
+  for(const query of ['Kam 12 libra dhe blej 5 libra. Sa libra kam gjithsej?','I have 12 books and buy 5 books. How many books do I have in total?','Zgjidh ekuacionin 2x + 4 = 10','Solve this math problem: One item costs 5 euros.']) assert.equal(resolveFutureIntent(query)?.intent,'solve_problem');
+  assert.equal(resolveFutureIntent('I have 12 books and like reading.'),null);
+});
+test('verified problem result is rendered with units and steps',async()=>{
+  const query='Kam 12 libra dhe blej 5 libra. Sa libra kam gjithsej?';
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.ok(url.endsWith('/v5/intelligence/problem'));assert.deepEqual(JSON.parse(opts.body),{text:query,language:'sq'});
+    return {ok:true,json:async()=>({contractVersion:'5.0.0',language:'sq',persisted:false,execution_authorized:false,status:'resolved',kind:'addition',result:'17',unit:'libra',steps:['12 + 5 = 17'],verified:true})};
+  }});
+  assert.match((await bridge({query,token:'verified'})).answer,/Përgjigjja: 17 libra/);
+});
+test('V5 context followup reads previous problem only',async()=>{
+  const text='2x + 4 = 10';
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.equal(JSON.parse(opts.body).text,text);
+    return {ok:true,json:async()=>({contractVersion:'5.0.0',language:'en',persisted:false,execution_authorized:false,status:'resolved',kind:'linear_equation',result:'3',unit:'x',steps:['10 - (4) = 6','6 / (2) = 3','2 × (3) + (4) = 10'],verified:true})};
+  }});
+  assert.match((await bridge({query:'Solve my previous equation',token:'verified',getPrevious:async()=>`Solve the equation ${text}`})).answer,/x = 3/);
+});
+test('unverified problem result fails closed',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'5.0.0',language:'en',persisted:false,execution_authorized:false,status:'resolved',verified:false})})});
+  await assert.rejects(bridge({query:'Solve this math problem: 2x + 4 = 10',token:'verified'}));
+});
+test('unsupported word problem honestly abstains',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'5.0.0',language:'en',persisted:false,execution_authorized:false,status:'abstained',reason:'unsupported_problem'})})});
+  assert.match((await bridge({query:'Solve this math problem: unavailable',token:'verified'})).answer,/cannot solve/);
+});

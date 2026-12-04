@@ -1,10 +1,21 @@
 // Server-only adapter for explicitly requested, stateless Future XSUS language work.
 import { resolveFutureIntent } from './future-ai-intent.js';
 const ORIGIN = 'https://future-xsus-core-api.onrender.com';
-const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason' });
+const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem' });
 const POS = Object.freeze({ PRON:['përemër','pronoun'], VERB:['folje','verb'], NOUN:['emër','noun'], ADJ:['mbiemër','adjective'], ADV:['ndajfolje','adverb'], AUX:['folje ndihmëse','auxiliary verb'], ADP:['parafjalë','adposition'], CCONJ:['lidhëz','conjunction'], SCONJ:['lidhëz nënrenditëse','subordinating conjunction'], INTJ:['pasthirrmë','interjection'], DET:['përcaktor','determiner'], NUM:['numëror','numeral'], PART:['pjesëz','particle'] });
 const rational=/^-?\d{1,1235}(?:\/[1-9]\d{0,1234})?$/;
 const atom=/^[a-z][a-z0-9_]{0,63}$/;
+function renderProblem(data,command){
+  const sq=command.locale==='sq';
+  if(data.contractVersion!=='5.0.0'||data.execution_authorized!==false||!['resolved','abstained'].includes(data.status))throw Error('Invalid problem contract');
+  if(data.status==='abstained'){
+    if(!['unsupported_problem','zero_coefficient','inconsistent_quantity','zero_divisor','indivisible_quantity','invalid_discount'].includes(data.reason))throw Error('Invalid abstention');
+    return {answer:sq?'Future XSUS Core — Nuk mund ta zgjidh me siguri këtë problem në formën e dhënë. Kontrollo të dhënat ose riformuloje me sasi dhe marrëdhënie të qarta.':'Future XSUS Core — I cannot solve this problem reliably as provided. Check the quantities or restate the relationships clearly.'};
+  }
+  if(data.verified!==true||!['addition','subtraction','price','discount','division','multiplication','linear_equation'].includes(data.kind)||typeof data.result!=='string'||!rational.test(data.result)||typeof data.unit!=='string'||!/^\p{L}{1,32}$/u.test(data.unit)||!Array.isArray(data.steps)||data.steps.length<1||data.steps.length>3||data.steps.some(s=>typeof s!=='string'||s.length>512||!/^[0-9 .()+\-×÷/=]+$/.test(s)))throw Error('Invalid problem solution');
+  const result=data.kind==='linear_equation'?`x = ${data.result}`:`${data.result} ${data.unit}`;
+  return {answer:`Future XSUS Core — ${sq?'Zgjidhja e verifikuar':'Verified solution'}\n\n${data.steps.join('\n')}\n\n${sq?'Përgjigjja':'Answer'}: ${result}`};
+}
 function renderReasoning(data,command){
   const sq=command.locale==='sq';
   if(data.contractVersion!=='4.0.0'||data.operation!==command.intent||data.execution_authorized!==false)throw Error('Invalid reasoning contract');
@@ -76,6 +87,7 @@ export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.
     if (!data || data.language !== command.language || data.persisted !== false) throw new Error('Invalid Future language response');
     if(textOperation) return renderTextOperation(data,command,text);
     if(reasoning) return renderReasoning(data,command);
+    if(command.intent==='solve_problem')return renderProblem(data,command);
     if (command.language === 'en') {
       if (!['corrected', 'unchanged', 'partial', 'review_required'].includes(data.status) || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 16384 || data.review_required !== ['partial', 'review_required'].includes(data.status)) throw new Error('Invalid proofreading response');
       const messages={corrected:'Teksti i korrigjuar',unchanged:'Nuk u gjetën gabime në rregullat e mbështetura',partial:'Korrigjim i pjesshëm',review_required:'Kërkohet shqyrtim'};

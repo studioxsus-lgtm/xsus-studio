@@ -25,3 +25,7 @@ Examples: `Përmblidh këtë tekst: ...`, `Ma bëj më profesional në anglisht:
 ## Phase 4 — bounded reasoning
 
 Natural arithmetic and percentage requests route to the exact rational engine. Explicit formal premises route to replay-verified symbolic inference. The gateway rejects nonconforming results, distinguishes abstention from disproof, and never authorizes tools. Examples: `Sa bëjnë 25 + 17?`, `Sa është 20% e 150?`, `Arsyeto logjikisht: Faktet: a; Rregullat: a -> b; Qëllimi: b`. No open-domain causal or generative reasoning claim.
+
+## Phase 5 — verified word problems
+
+Bilingual natural-language word problems and one-variable linear equations route to the independent V5 solver. The gateway preserves units, steps and verified status; unsupported or inconsistent problems abstain. Explicit previous-problem requests reuse the existing owner-scoped context boundary. No arbitrary execution or general problem-solving claims.

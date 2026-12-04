@@ -1,5 +1,7 @@
 /** Conservative bilingual routing. Only explicit language work leaves XSUS AI. */
 const definitions = [
+  {intent:'solve_problem',language:'sq',locale:'sq',pattern:/^(?:më\s+)?zgjidh\s+(?:këtë\s+problem(?:\s+matematikor)?|problemin\s+matematikor|ekuacionin)\s*(?::|[—–]|\n)\s*/i},
+  {intent:'solve_problem',language:'en',locale:'en',pattern:/^(?:please\s+)?solve\s+(?:this\s+(?:math\s+)?problem|the\s+equation|this\s+equation)\s*(?::|[—–]|\n)\s*/i},
   {intent:'infer',language:'sq',locale:'sq',pattern:/^(?:më\s+)?(?:arsyeto logjikisht|provo logjikisht|zgjidh problemin logjik)\s*(?::|[—–]|\n)\s*/i},
   {intent:'infer',language:'en',locale:'en',pattern:/^(?:please\s+)?(?:reason logically|prove logically|solve the logic problem)\s*(?::|[—–]|\n)\s*/i},
   {intent:'summarize',language:'en',locale:'en',pattern:/^(?:(?:can you|could you)\s+)?(?:please\s+)?summari[sz]e\s+(?:(?:this|the following)\s+)?(?:text|paragraph|document)(?:\s+in\s+English)?\s*(?::|[—–]|\n)\s*/i},
@@ -15,6 +17,8 @@ const definitions = [
   { intent: 'analyze', language: 'sq', locale: 'en', pattern: /^(?:(?:can you|could you)\s+)?(?:please\s+)?analy[sz]e\s+(?:albanian|(?:this|the following)\s+albanian\s+(?:sentence|text))\s*(?::|[—–]|\n)\s*/i }
 ];
 const followups = [
+  {intent:'solve_problem',language:'sq',locale:'sq',pattern:/^zgjidh\s+(?:problemin|ekuacionin)\s+(?:e\s+)?mëparshëm[.!?]?$/i},
+  {intent:'solve_problem',language:'en',locale:'en',pattern:/^(?:please\s+)?solve\s+(?:my |the )?(?:previous|last)\s+(?:math problem|equation|problem)[.!?]?$/i},
   {intent:'summarize',language:'en',locale:'en',pattern:/^(?:please\s+)?summari[sz]e\s+(?:my |the )?(?:previous|last)\s+(?:text|message|paragraph)[.!?]?$/i},
   {intent:'summarize',language:'sq',locale:'sq',pattern:/^(?:më\s+)?përmblidh(?:e|je)?\s+(?:tekstin|mesazhin|paragrafin)\s+(?:e\s+)?mëparshëm[.!?]?$/i},
   {intent:'professionalize',language:'en',locale:'en',pattern:/^(?:please\s+)?make\s+(?:my |the )?(?:previous|last)\s+(?:text|message|sentence)\s+more professional[.!?]?$/i},
@@ -36,6 +40,11 @@ function result(rule, fields) { return Object.freeze({intent:rule.intent,languag
 export function resolveFutureIntent(query) {
   if(typeof query !== 'string' || !query.trim()) return null;
   const clean=query.trim();
+  const equation=/^(?:(?<sq>zgjidh ekuacionin)|(?<en>solve (?:the )?equation))\s*:?\s*(?<equation>[+-]?\d+(?:\.\d+)?x\s*[+-]\s*\d+(?:\.\d+)?\s*=\s*[+-]?\d+(?:\.\d+)?)\s*\??$/i.exec(clean);
+  if(equation)return result({intent:'solve_problem',language:equation.groups.sq?'sq':'en',locale:equation.groups.sq?'sq':'en'},{text:equation.groups.equation,previous:false});
+  // Only obvious quantitative question forms are admitted without an explicit request prefix.
+  if(/^(?:kam \d|një produkt kushton \d|çdo kuti ka \d|ndaj \d)[\s\S]+\bsa\s+[\s\S]+\?$/i.test(clean))return result({intent:'solve_problem',language:'sq',locale:'sq'},{text:clean,previous:false});
+  if(/^(?:i have \d|one item costs \d|each box contains \d|divide \d)[\s\S]+\b(?:how many|how much|what is the price)\s+[\s\S]+\?$/i.test(clean))return result({intent:'solve_problem',language:'en',locale:'en'},{text:clean,previous:false});
   const percent=/^(?:(?<sq>sa është|sa bëjnë|llogarit)|(?<en>what is|calculate|compute))\s*:?\s*(?<amount>\d+(?:\.\d+)?)\s*%\s*(?:e|of)\s*(?<base>\d+(?:\.\d+)?)\s*\??$/i.exec(clean);
   if(percent) return result({intent:'calculate',language:percent.groups.sq?'sq':'en',locale:percent.groups.sq?'sq':'en'},{text:`${percent.groups.amount}/100*${percent.groups.base}`,previous:false});
   // Admission is limited to complete arithmetic expressions, never arbitrary prose.
