@@ -439,7 +439,7 @@ def create_app(
             "language": outcome.language.value,
         })
 
-    async def proofread(request: web.Request) -> web.Response:
+    async def proofread(request: web.Request, *, explain: bool = False) -> web.Response:
         nonlocal active_language_requests
         owner = await authenticated_owner(request)
         if owner is None:
@@ -447,7 +447,7 @@ def create_app(
         if request.content_type != "application/json":
             return _error(415, "unsupported_media_type", "Use application/json")
         try:
-            text, language = _proofread_request(json.loads((await request.read()).decode("utf-8")))
+            text, language = _proofread_request(json.loads((await request.read()).decode("utf-8"), object_pairs_hook=_strict_json_pairs, parse_constant=_reject_json_constant))
         except (UnicodeError, ValueError, RecursionError):
             return _error(400, "invalid_request", "Invalid proofreading request")
         if language != LanguageTag("en"):
@@ -466,7 +466,11 @@ def create_app(
             "text": result.text,
             "review_required": result.status in {ParagraphStatus.PARTIAL, ParagraphStatus.REVIEW_REQUIRED},
             "persisted": False,
+            **({"contractVersion": "8.0.0", "edits": [asdict(edit) for edit in result.edits]} if explain else {}),
         })
+
+    async def explain_proofreading(request: web.Request) -> web.Response:
+        return await proofread(request, explain=True)
 
     async def problem_gateway_v5(request: web.Request) -> web.Response:
         nonlocal active_language_requests
@@ -826,6 +830,7 @@ def create_app(
     app.router.add_delete(resource, delete)
     app.router.add_post(resource + "/messages", send)
     app.router.add_post("/v1/language/proofread", proofread)
+    app.router.add_post("/v8/language/explain", explain_proofreading)
     app.router.add_post("/v3/language/text", text_operation_v3)
     app.router.add_post("/v4/intelligence/reason", reasoning_gateway_v4)
     app.router.add_post("/v5/intelligence/problem", problem_gateway_v5)
