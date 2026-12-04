@@ -106,3 +106,29 @@ test('Albanian clause explanation displays agreement and object',async()=>{
   const result=await bridge({query:'Analizo shqipen: Unë lexoj një libër.',token:'verified'});
   assert.match(result.answer,/një: përcaktor/);assert.match(result.answer,/Kundrinori: një libër/);
 });
+test('natural arithmetic and percentage intents are bounded',()=>{
+  assert.equal(resolveFutureIntent('Sa bëjnë 25 + 17?')?.text,'25 + 17');
+  assert.equal(resolveFutureIntent('What is 2*(3+4)?')?.text,'2*(3+4)');
+  assert.equal(resolveFutureIntent('Sa është 20% e 150?')?.text,'20/100*150');
+  assert.equal(resolveFutureIntent('What is climate change?'),null);
+  assert.equal(resolveFutureIntent('Calculate the cost of my project'),null);
+});
+test('arithmetic routes to V4 and renders exact result',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.ok(url.endsWith('/v4/intelligence/reason'));assert.deepEqual(JSON.parse(opts.body),{text:'25 + 17',language:'sq',operation:'calculate'});
+    return {ok:true,json:async()=>({contractVersion:'4.0.0',operation:'calculate',language:'sq',persisted:false,execution_authorized:false,status:'resolved',exact:true,method:'rational_arithmetic',result:'42',steps:[{left:'25',operator:'+',right:'17',result:'42'}]})};
+  }});
+  assert.match((await bridge({query:'Sa bëjnë 25 + 17?',token:'verified'})).answer,/Rezultati: 42/);
+});
+test('formal inference renders premises and limitation',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'4.0.0',operation:'infer',language:'sq',persisted:false,execution_authorized:false,status:'resolved',method:'formal_horn_inference',external_truth_verified:false,verified_derivation:true,goal:'b',proof:[{conclusion:'a',premises:[],rule_index:null},{conclusion:'b',premises:['a'],rule_index:0}]})})});
+  assert.match((await bridge({query:'Arsyeto logjikisht: Faktet: a; Rregullat: a -> b; Qëllimi: b',token:'verified'})).answer,/Vlen vetëm për premisat/);
+});
+test('invalid upstream reasoning does not become a reply',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'4.0.0',operation:'calculate',language:'en',persisted:false,execution_authorized:true})})});
+  await assert.rejects(bridge({query:'Calculate 2+2',token:'verified'}));
+});
+test('reasoning unsupported input returns a clear boundary',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:false,status:422})});
+  assert.match((await bridge({query:'Calculate 1/0',token:'verified'})).answer,/Unsupported input/);
+});

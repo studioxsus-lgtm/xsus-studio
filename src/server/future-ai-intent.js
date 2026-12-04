@@ -1,5 +1,7 @@
 /** Conservative bilingual routing. Only explicit language work leaves XSUS AI. */
 const definitions = [
+  {intent:'infer',language:'sq',locale:'sq',pattern:/^(?:më\s+)?(?:arsyeto logjikisht|provo logjikisht|zgjidh problemin logjik)\s*(?::|[—–]|\n)\s*/i},
+  {intent:'infer',language:'en',locale:'en',pattern:/^(?:please\s+)?(?:reason logically|prove logically|solve the logic problem)\s*(?::|[—–]|\n)\s*/i},
   {intent:'summarize',language:'en',locale:'en',pattern:/^(?:(?:can you|could you)\s+)?(?:please\s+)?summari[sz]e\s+(?:(?:this|the following)\s+)?(?:text|paragraph|document)(?:\s+in\s+English)?\s*(?::|[—–]|\n)\s*/i},
   {intent:'summarize',language:'sq',locale:'sq',pattern:/^(?:të lutem\s*,?\s*)?(?:më\s+)?përmblidh\s+(?:(?:këtë|kete)\s+)?(?:tekst|tekstin|paragraf|paragrafin|dokument|dokumentin)(?:\s+në\s+shqip)?\s*(?::|[—–]|\n)\s*/i},
   {intent:'summarize',language:'en',locale:'sq',pattern:/^(?:më\s+)?përmblidh\s+(?:(?:këtë|kete)\s+)?(?:tekst|tekstin|paragraf|paragrafin|dokument|dokumentin)\s+në\s+anglisht\s*(?::|[—–]|\n)\s*/i},
@@ -34,6 +36,11 @@ function result(rule, fields) { return Object.freeze({intent:rule.intent,languag
 export function resolveFutureIntent(query) {
   if(typeof query !== 'string' || !query.trim()) return null;
   const clean=query.trim();
+  const percent=/^(?:(?<sq>sa është|sa bëjnë|llogarit)|(?<en>what is|calculate|compute))\s*:?\s*(?<amount>\d+(?:\.\d+)?)\s*%\s*(?:e|of)\s*(?<base>\d+(?:\.\d+)?)\s*\??$/i.exec(clean);
+  if(percent) return result({intent:'calculate',language:percent.groups.sq?'sq':'en',locale:percent.groups.sq?'sq':'en'},{text:`${percent.groups.amount}/100*${percent.groups.base}`,previous:false});
+  // Admission is limited to complete arithmetic expressions, never arbitrary prose.
+  const arithmetic=/^(?:(?<sq>llogarit(?:e)?|sa bën|sa bëjnë|sa është)|(?<en>calculate|compute|what is))\s*:?\s*(?<expression>[0-9.()+*/^\-\s×÷−]+)\s*\??$/i.exec(clean);
+  if(arithmetic&&arithmetic.groups.expression.trim()) return result({intent:'calculate',language:arithmetic.groups.sq?'sq':'en',locale:arithmetic.groups.sq?'sq':'en'},{text:arithmetic.groups.expression.trim(),previous:false});
   // Quoted text is another explicit boundary, so ordinary conversation is not intercepted.
   const quoted=/^(.+?)\s+["“]([\s\S]+)["”]$/.exec(clean);
   if(quoted && !quoted[1].endsWith(':')) {

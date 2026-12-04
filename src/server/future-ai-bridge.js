@@ -1,8 +1,33 @@
 // Server-only adapter for explicitly requested, stateless Future XSUS language work.
 import { resolveFutureIntent } from './future-ai-intent.js';
 const ORIGIN = 'https://future-xsus-core-api.onrender.com';
-const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text' });
+const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason' });
 const POS = Object.freeze({ PRON:['përemër','pronoun'], VERB:['folje','verb'], NOUN:['emër','noun'], ADJ:['mbiemër','adjective'], ADV:['ndajfolje','adverb'], AUX:['folje ndihmëse','auxiliary verb'], ADP:['parafjalë','adposition'], CCONJ:['lidhëz','conjunction'], SCONJ:['lidhëz nënrenditëse','subordinating conjunction'], INTJ:['pasthirrmë','interjection'], DET:['përcaktor','determiner'], NUM:['numëror','numeral'], PART:['pjesëz','particle'] });
+const rational=/^-?\d{1,1235}(?:\/[1-9]\d{0,1234})?$/;
+const atom=/^[a-z][a-z0-9_]{0,63}$/;
+function renderReasoning(data,command){
+  const sq=command.locale==='sq';
+  if(data.contractVersion!=='4.0.0'||data.operation!==command.intent||data.execution_authorized!==false)throw Error('Invalid reasoning contract');
+  if(command.intent==='calculate'){
+    if(data.status!=='resolved'||data.method!=='rational_arithmetic'||data.exact!==true||typeof data.result!=='string'||!rational.test(data.result)||!Array.isArray(data.steps)||data.steps.length>65)throw Error('Invalid arithmetic result');
+    const steps=data.steps.map(s=>{
+      if(!s||![s.left,s.right,s.result].every(v=>typeof v==='string'&&rational.test(v))||!['+','-','×','÷','^'].includes(s.operator))throw Error('Invalid arithmetic step');
+      return `${s.left} ${s.operator} ${s.right} = ${s.result}`;
+    });
+    return {answer:`Future XSUS Core — ${sq?'Llogaritje e saktë':'Exact calculation'}\n\n${sq?'Rezultati':'Result'}: ${data.result}${steps.length?'\n\n'+steps.join('\n'):''}`};
+  }
+  if(data.method!=='formal_horn_inference'||data.external_truth_verified!==false||!['resolved','abstained'].includes(data.status)||typeof data.goal!=='string'||!atom.test(data.goal)||data.verified_derivation!==(data.status==='resolved')||!Array.isArray(data.proof)||data.proof.length>128)throw Error('Invalid formal inference');
+  if(data.status==='abstained'){
+    if(data.proof.length)throw Error('Invalid abstention');
+    return {answer:sq?'Future XSUS Core — Nuk mund ta provoj përfundimin nga premisat e dhëna. Kjo nuk do të thotë se përfundimi është i rremë.':'Future XSUS Core — The conclusion cannot be derived from the supplied premises. This is not a disproof.'};
+  }
+  if(!data.proof.length||data.proof.at(-1)?.conclusion!==data.goal)throw Error('Invalid proof goal');
+  const steps=data.proof.map(s=>{
+    if(!s||typeof s.conclusion!=='string'||!atom.test(s.conclusion)||!Array.isArray(s.premises)||s.premises.length>8||s.premises.some(p=>typeof p!=='string'||!atom.test(p))||(s.rule_index!==null&&(!Number.isSafeInteger(s.rule_index)||s.rule_index<0||s.rule_index>=64)))throw Error('Invalid proof step');
+    return s.rule_index===null?`${sq?'Premisë':'Premise'}: ${s.conclusion}`:`${s.premises.join(' + ')} → ${s.conclusion}`;
+  });
+  return {answer:`Future XSUS Core — ${sq?'Arsyetim formal i verifikuar':'Verified formal inference'}\n\n${steps.join('\n')}\n\n${sq?'Përfundimi':'Conclusion'}: ${data.goal}\n${sq?'Vlen vetëm për premisat e dhëna.':'Valid only for the supplied premises.'}`};
+}
 function renderTextOperation(data, command, original) {
   const sq=command.locale==='sq';
   if(data.contractVersion!=='3.0.0'||data.operation!==command.intent||!['completed','unchanged','review_required'].includes(data.status)||typeof data.text!=='string'||!data.text.trim()||data.text.length>16384||data.review_required!==(data.status==='review_required'))throw Error('Invalid text operation response');
@@ -39,15 +64,18 @@ export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.
     if(typeof text !== 'string' || !text.trim() || [...text].length > 4096) return {answer:command.locale==='sq'?'Future XSUS Core — Dërgo tekstin që dëshiron të analizoj (1–4096 karaktere).':'Future XSUS Core — Please provide the text (1–4096 characters).'};
     text=text.trim();
     const textOperation=['summarize','professionalize'].includes(command.intent);
+    const reasoning=['calculate','infer'].includes(command.intent);
     const response = await fetchImpl(ORIGIN + PATHS[command.intent], {
       method: 'POST', redirect: 'error', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text, language: command.language, ...(textOperation?{operation:command.intent}:{}) }), signal: AbortSignal.timeout(10000)
+      body: JSON.stringify({ text, language: command.language, ...(textOperation||reasoning?{operation:command.intent}:{}) }), signal: AbortSignal.timeout(10000)
     });
+    if(reasoning&&response.status===422)return {answer:command.locale==='sq'?'Future XSUS Core — Kërkesa nuk mbështetet. Jep një shprehje aritmetike të vlefshme ose premisa dhe rregulla formale.':'Future XSUS Core — Unsupported input. Provide valid arithmetic or explicit formal facts and rules.'};
     if (!response.ok) throw new Error('Future language service unavailable');
     const data = await response.json();
     if (!data || data.language !== command.language || data.persisted !== false) throw new Error('Invalid Future language response');
     if(textOperation) return renderTextOperation(data,command,text);
+    if(reasoning) return renderReasoning(data,command);
     if (command.language === 'en') {
       if (!['corrected', 'unchanged', 'partial', 'review_required'].includes(data.status) || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 16384 || data.review_required !== ['partial', 'review_required'].includes(data.status)) throw new Error('Invalid proofreading response');
       const messages={corrected:'Teksti i korrigjuar',unchanged:'Nuk u gjetën gabime në rregullat e mbështetura',partial:'Korrigjim i pjesshëm',review_required:'Kërkohet shqyrtim'};

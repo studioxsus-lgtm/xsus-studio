@@ -21,3 +21,7 @@ No new generations, autonomous learning, or unsupported translations are enabled
 - Existing owner-scoped context is available for explicitly requested previous-text operations.
 
 Examples: `Përmblidh këtë tekst: ...`, `Ma bëj më profesional në anglisht: FYI, I can't attend.`, `Make this text more professional: ...`. No open-domain generative claims.
+
+## Phase 4 — bounded reasoning
+
+Natural arithmetic and percentage requests route to the exact rational engine. Explicit formal premises route to replay-verified symbolic inference. The gateway rejects nonconforming results, distinguishes abstention from disproof, and never authorizes tools. Examples: `Sa bëjnë 25 + 17?`, `Sa është 20% e 150?`, `Arsyeto logjikisht: Faktet: a; Rregullat: a -> b; Qëllimi: b`. No open-domain causal or generative reasoning claim.
