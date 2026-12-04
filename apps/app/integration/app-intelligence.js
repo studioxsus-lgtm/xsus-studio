@@ -15,10 +15,6 @@
   */
 
 import {
-configureAICoreKnowledgeAdapter
-} from "../../../src/core/ai-core.js";
-
-import {
 createXsusAICoreAdapter
 } from "../adapters/xsus-ai-core-adapter.js";
 
@@ -58,7 +54,7 @@ hyperCore = createHyperXsusCoreAdapter(
 options.hyperCore || {}
 );
 
-configureAICoreKnowledgeAdapter(hyperCore);
+aiCore.configureKnowledgeAdapter(hyperCore);
 
 knowledgeConfigured = true;
 activeKnowledgeOwner = owner;
@@ -129,7 +125,7 @@ if (
   activeKnowledgeOwner === owner
 ) {
   try {
-    configureAICoreKnowledgeAdapter(null);
+    aiCore.configureKnowledgeAdapter(null);
   } catch (error) {
     firstError = error;
   }
