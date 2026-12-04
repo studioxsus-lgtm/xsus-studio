@@ -2,14 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  configureAICoreKnowledgeAdapter: vi.fn(),
+  configureKnowledgeAdapter: vi.fn(),
   createXsusAICoreAdapter: vi.fn(),
   createHyperXsusCoreAdapter: vi.fn()
-}));
-
-vi.mock("../../src/core/ai-core.js", () => ({
-  configureAICoreKnowledgeAdapter:
-    mocks.configureAICoreKnowledgeAdapter
 }));
 
 vi.mock("../../apps/app/adapters/xsus-ai-core-adapter.js", () => ({
@@ -30,6 +25,7 @@ describe("XSUS App Intelligence Integration", () => {
     vi.clearAllMocks();
 
     aiCore = {
+      configureKnowledgeAdapter: mocks.configureKnowledgeAdapter,
       processRequest: vi.fn().mockResolvedValue({
         success: true,
         data: { answer: "AI response" }
@@ -83,11 +79,11 @@ describe("XSUS App Intelligence Integration", () => {
     intelligenceModule.createAppIntelligence();
 
     expect(
-      mocks.configureAICoreKnowledgeAdapter
+      mocks.configureKnowledgeAdapter
     ).toHaveBeenCalledTimes(1);
 
     expect(
-      mocks.configureAICoreKnowledgeAdapter
+      mocks.configureKnowledgeAdapter
     ).toHaveBeenCalledWith(hyperCore);
   });
 
@@ -160,7 +156,7 @@ describe("XSUS App Intelligence Integration", () => {
     await intelligence.close();
 
     expect(
-      mocks.configureAICoreKnowledgeAdapter
+      mocks.configureKnowledgeAdapter
     ).toHaveBeenLastCalledWith(null);
 
     expect(hyperCore.close).toHaveBeenCalledTimes(1);
