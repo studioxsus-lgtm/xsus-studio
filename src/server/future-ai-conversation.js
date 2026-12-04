@@ -1,0 +1,56 @@
+/** Bounded conversational intent resolution, no cross-session memory or user profiling. */
+import { resolveFutureIntent } from './future-ai-intent.js';
+
+const SUPPORTED=new Set(['proofread','analyze','summarize','professionalize','calculate','infer','solve_problem']);
+const semanticForms=[
+  ['proofread','en','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?(?:korrigjosh|rregullosh)\s+(?:këtë\s+)?(?:fjali|fjalinë|tekst|tekstin)\s+në\s+anglisht\s*[:—–]\s*/i],
+  ['analyze','sq','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?(?:analizosh|shpjegosh)\s+(?:këtë\s+)?(?:fjali|fjalinë|tekst|tekstin)\s+në\s+shqip\s*[:—–]\s*/i],
+  ['summarize','sq','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?përmbledhësh\s+(?:këtë\s+)?(?:tekst|tekstin|dokument|dokumentin)\s*[:—–]\s*/i],
+  ['summarize','en','en',/^(?:give me|write|provide)\s+(?:a\s+)?(?:brief\s+)?summary\s+of\s+(?:this|the following)(?:\s+(?:text|document|paragraph))?\s*[:—–]\s*/i],
+  ['proofread','en','en',/^(?:can you|could you|please)\s+(?:check|correct|fix)\s+(?:this|the following)\s+(?:English\s+)?(?:sentence|text)\s+for\s+(?:grammar|grammatical errors)\s*[:—–]\s*/i],
+  ['professionalize','en','en',/^(?:can you|could you|please)\s+make\s+(?:this|the following)\s+(?:text|sentence)\s+sound\s+more\s+professional\s*[:—–]\s*/i],
+];
+const missingForms=[
+  ['summarize','sq','sq',/^(?:më\s+)?përmblidh\s+(?:këtë\s+)?(?:tekst|tekstin|dokument|dokumentin)[.!?]?$/i],
+  ['summarize','en','en',/^(?:please\s+)?summari[sz]e\s+(?:this|the following)\s+(?:text|document|paragraph)[.!?]?$/i],
+  ['professionalize','sq','sq',/^(?:ma\s+)?bëj\s+(?:këtë\s+tekst\s+)?më\s+profesional\s+në\s+shqip[.!?]?$/i],
+  ['professionalize','en','sq',/^(?:ma\s+)?bëj\s+(?:këtë\s+tekst\s+)?më\s+profesional\s+në\s+anglisht[.!?]?$/i],
+  ['solve_problem','sq','sq',/^(?:më\s+)?zgjidh\s+këtë\s+problem\s+matematikor[.!?]?$/i],
+  ['solve_problem','en','en',/^(?:please\s+)?solve\s+this\s+math\s+problem[.!?]?$/i]
+];
+const contextForms=[
+  {mode:'reuse',locale:'sq',pattern:/^(?:bëje|bëj)\s+(?:edhe\s+)?me\s+këtë\s+tekst\s*[:—–]\s*/i},
+  {mode:'reuse',locale:'en',pattern:/^(?:do the same|repeat that operation)\s+(?:with|on)\s+this(?:\s+text)?\s*[:—–]\s*/i},
+  {mode:'complete',locale:'sq',pattern:/^(?:ja teksti|ja fjalia|ja problemi)\s*[:—–]\s*/i},
+  {mode:'complete',locale:'en',pattern:/^here is (?:the|my) (?:text|sentence|problem)\s*[:—–]\s*/i},
+  {mode:'refine',locale:'sq',intent:'professionalize',pattern:/^(?:ma\s+)?bëje\s+më\s+profesional(?:e)?[.!?]?$/i},
+  {mode:'refine',locale:'en',intent:'professionalize',pattern:/^(?:please\s+)?make it more professional[.!?]?$/i},
+  {mode:'refine',locale:'sq',intent:'summarize',pattern:/^(?:ma\s+)?përmblidhe[.!?]?$/i},
+  {mode:'refine',locale:'en',intent:'summarize',pattern:/^(?:please\s+)?summari[sz]e it[.!?]?$/i},
+  {mode:'refine',locale:'sq',intent:'proofread',pattern:/^(?:ma\s+)?korrigjoje[.!?]?$/i},
+  {mode:'refine',locale:'en',intent:'proofread',pattern:/^(?:please\s+)?proofread it[.!?]?$/i}
+];
+export function resolveConversationIntent(query){
+  if(typeof query!=='string')return null;
+  const clean=query.trim();
+  const base=resolveFutureIntent(clean);
+  if(base)return base;
+  for(const [intent,language,locale,pattern] of semanticForms){const m=pattern.exec(clean);if(m)return {intent,language,locale,text:clean.slice(m[0].length).trim(),previous:false};}
+  for(const [intent,language,locale,pattern] of missingForms)if(pattern.test(clean))return {intent,language,locale,text:'',previous:false};
+  for(const rule of contextForms){const m=rule.pattern.exec(clean);if(m)return {...rule,intent:'contextual',requestedIntent:rule.intent,text:clean.slice(m[0].length).trim(),previous:false};}
+  return null;
+}
+export function resolveContextualRequest(command,previous){
+  if(!command||command.intent!=='contextual'||typeof previous!=='string')return null;
+  const prior=resolveConversationIntent(previous);
+  // Never reuse an earlier conversational pointer or an unrecognized message as a command.
+  if(!prior||prior.previous||!SUPPORTED.has(prior.intent)||!['sq','en'].includes(prior.language))return null;
+  if(command.mode==='complete'&&prior.text!=='')return null;
+  if(command.mode==='reuse'&&(!prior.text||!command.text))return null;
+  if(command.mode==='refine'){
+    if(!prior.text||!['proofread','analyze','summarize','professionalize'].includes(prior.intent))return null;
+    if(command.requestedIntent==='proofread'&&prior.language!=='en')return null;
+    return {intent:command.requestedIntent,language:prior.language,locale:command.locale,text:prior.text,previous:false};
+  }
+  return command.text?{intent:prior.intent,language:prior.language,locale:command.locale,text:command.text,previous:false}:null;
+}

@@ -2,6 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createFutureAIAdapter } from '../../src/server/future-ai-bridge.js';
 import { resolveFutureIntent } from '../../src/server/future-ai-intent.js';
+import { resolveConversationIntent, resolveContextualRequest } from '../../src/server/future-ai-conversation.js';
 import { createPrivateChatAuthorization } from '../../src/server/private-chat-authorization.js';
 test('ordinary chat and disabled bridge never call upstream', async () => {
   const fetchImpl = () => { throw Error('unexpected network'); };
@@ -159,4 +160,38 @@ test('unverified problem result fails closed',async()=>{
 test('unsupported word problem honestly abstains',async()=>{
   const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'5.0.0',language:'en',persisted:false,execution_authorized:false,status:'abstained',reason:'unsupported_problem'})})});
   assert.match((await bridge({query:'Solve this math problem: unavailable',token:'verified'})).answer,/cannot solve/);
+});
+test('natural bilingual paraphrases preserve payload exactly',()=>{
+  for(const [query,intent,language] of [['A mund të ma korrigjosh këtë fjali në anglisht: They writes.','proofread','en'],['A mund të ma analizosh këtë fjali në shqip: Unë lexoj.','analyze','sq'],['Give me a brief summary of this text: The report is ready.','summarize','en'],['Could you make this text sound more professional: FYI, I cannot attend.','professionalize','en']]){
+    const r=resolveConversationIntent(query);assert.equal(r?.intent,intent);assert.equal(r?.language,language);assert.ok(r?.text);
+  }
+});
+test('clarification completion uses previous missing-input intent',async()=>{
+  let reads=0;
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.ok(url.endsWith('/v1/language/proofread'));assert.deepEqual(JSON.parse(opts.body),{text:'They writes.',language:'en'});
+    return {ok:true,json:async()=>({language:'en',persisted:false,status:'corrected',text:'They write.',review_required:false})};
+  }});
+  const result=await bridge({query:'Here is the text: They writes.',token:'verified',getPrevious:async()=>{reads++;return 'Proofread';}});
+  assert.equal(reads,1);assert.match(result.answer,/They write/);
+});
+test('reuse the previous verified operation with new text',()=>{
+  const current=resolveConversationIntent('Bëje edhe me këtë tekst: They writes.');
+  assert.deepEqual(resolveContextualRequest(current,'Proofread: She writes.'),{intent:'proofread',language:'en',locale:'sq',text:'They writes.',previous:false});
+});
+test('contextual refinement only uses prior explicit text operations',()=>{
+  const current=resolveConversationIntent('Bëje më profesional.');
+  assert.deepEqual(resolveContextualRequest(current,'Proofread: FYI, I cannot attend.'),{intent:'professionalize',language:'en',locale:'sq',text:'FYI, I cannot attend.',previous:false});
+  assert.equal(resolveContextualRequest(current,'Calculate 2+2'),null);
+  assert.equal(resolveContextualRequest(current,'Bëje më profesional.'),null);
+  assert.equal(resolveContextualRequest(current,'My unrelated private message'),null);
+});
+test('ambiguous references ask for clarification without upstream call',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
+  assert.match((await bridge({query:'Here is the text: confidential note',token:'verified',getPrevious:async()=> 'Hello'})).answer,/unclear/);
+  assert.match((await bridge({query:'Korrigjoje.',token:'verified',getPrevious:async()=> 'Analizo shqipen: Unë lexoj.'})).answer,/Nuk është e qartë/);
+});
+test('ordinary chat never reads context',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
+  assert.equal(await bridge({query:'How are you?',token:'verified',getPrevious:()=>{throw Error('unexpected context read')}}),null);
 });

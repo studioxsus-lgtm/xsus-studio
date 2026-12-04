@@ -1,5 +1,5 @@
 // Server-only adapter for explicitly requested, stateless Future XSUS language work.
-import { resolveFutureIntent } from './future-ai-intent.js';
+import { resolveConversationIntent, resolveContextualRequest } from './future-ai-conversation.js';
 const ORIGIN = 'https://future-xsus-core-api.onrender.com';
 const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem' });
 const POS = Object.freeze({ PRON:['përemër','pronoun'], VERB:['folje','verb'], NOUN:['emër','noun'], ADJ:['mbiemër','adjective'], ADV:['ndajfolje','adverb'], AUX:['folje ndihmëse','auxiliary verb'], ADP:['parafjalë','adposition'], CCONJ:['lidhëz','conjunction'], SCONJ:['lidhëz nënrenditëse','subordinating conjunction'], INTJ:['pasthirrmë','interjection'], DET:['përcaktor','determiner'], NUM:['numëror','numeral'], PART:['pjesëz','particle'] });
@@ -61,16 +61,22 @@ function renderTextOperation(data, command, original) {
 export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.fetch } = {}) {
   return async ({ query, token, getPrevious }) => {
     if (!enabled || typeof query !== 'string') return null;
-    const command = resolveFutureIntent(query);
+    let command = resolveConversationIntent(query);
     if (!command) return null;
     if(command.intent === 'clarify') return {answer:'Future XSUS Core — A është teksti në anglisht apo shqip? Korrigjimi automatik mbështet anglishten; për shqipen mund të bëj analizë gramatikore.'};
     if (typeof token !== 'string' || !/^[A-Za-z0-9._~-]{1,8192}$/.test(token)) throw new Error('Authenticated token required');
+    if(command.intent==='contextual') {
+      const prior=typeof getPrevious==='function'?await getPrevious():null;
+      const resolved=resolveContextualRequest(command,prior);
+      if(!resolved)return {answer:command.locale==='sq'?'Future XSUS Core — Nuk është e qartë cilin tekst ose veprim dëshiron. Dërgo përsëri tekstin dhe llojin e përpunimit.':'Future XSUS Core — The referenced text or operation is unclear. Please provide the text and what you want done.'};
+      command=resolved;
+    }
     let text=command.text;
     if(command.previous) {
       const previous=typeof getPrevious === 'function' ? await getPrevious() : null;
-      const prior=resolveFutureIntent(previous);
+      const prior=resolveConversationIntent(previous);
       // Reuse only the immediately prior user message; never send an earlier instruction itself.
-      text=prior ? (prior.previous ? '' : prior.text) : previous;
+      text=prior ? (prior.previous || prior.intent==='contextual' ? '' : prior.text) : previous;
     }
     if(typeof text !== 'string' || !text.trim() || [...text].length > 4096) return {answer:command.locale==='sq'?'Future XSUS Core — Dërgo tekstin që dëshiron të analizoj (1–4096 karaktere).':'Future XSUS Core — Please provide the text (1–4096 characters).'};
     text=text.trim();
