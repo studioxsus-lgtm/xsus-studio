@@ -43,6 +43,9 @@ export function resolveConversationIntent(query){
 export function resolveContextualRequest(command,previous){
   if(!command||command.intent!=='contextual'||typeof previous!=='string')return null;
   const prior=resolveConversationIntent(previous);
+  return applyContext(command,prior);
+}
+function applyContext(command,prior){
   // Never reuse an earlier conversational pointer or an unrecognized message as a command.
   if(!prior||prior.previous||!SUPPORTED.has(prior.intent)||!['sq','en'].includes(prior.language))return null;
   if(command.mode==='complete'&&prior.text!=='')return null;
@@ -53,4 +56,26 @@ export function resolveContextualRequest(command,previous){
     return {intent:command.requestedIntent,language:prior.language,locale:command.locale,text:prior.text,previous:false};
   }
   return command.text?{intent:prior.intent,language:prior.language,locale:command.locale,text:command.text,previous:false}:null;
+}
+
+/** Replay only a contiguous chain of up to six explicitly recognized user turns.
+ * History is newest first; an unrelated or invalid turn is a hard boundary.
+ */
+export function resolveContextualHistory(command,history){
+  if(!command||command.intent!=='contextual'||!Array.isArray(history)||history.length>6)return null;
+  const pending=[];
+  for(const text of history){
+    if(typeof text!=='string'||text.length>8000)return null;
+    const prior=resolveConversationIntent(text);
+    if(!prior||prior.previous)return null;
+    if(prior.intent==='contextual'){pending.push(prior);continue;}
+    if(!SUPPORTED.has(prior.intent))return null;
+    let active=prior;
+    for(const entry of pending.reverse()){
+      active=applyContext(entry,active);
+      if(!active)return null;
+    }
+    return applyContext(command,active);
+  }
+  return null;
 }

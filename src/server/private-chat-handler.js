@@ -40,6 +40,9 @@ export function createPrivateChatHandler({
         ? await futureGenerate({ query: input.query, token,
           getPrevious: typeof auth.readPreviousUserText === 'function'
             ? () => auth.readPreviousUserText({ token, userId, conversationId: input.conversationId, operationId: input.operationId })
+            : undefined,
+          getHistory: typeof auth.readRecentUserTexts === 'function'
+            ? () => auth.readRecentUserTexts({ token, userId, conversationId: input.conversationId, operationId: input.operationId })
             : undefined }) : null;
       const result = futureResult ?? await generate({ query: input.query });
       if (!result || typeof result.answer !== "string" || !result.answer.trim() || result.error) {

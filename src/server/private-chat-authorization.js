@@ -69,7 +69,7 @@ export function createPrivateChatAuthorization({ supabaseUrl, supabaseKey, fetch
     }
     return true;
   }
-  async function readPreviousUserText({ token, userId, conversationId, operationId }) {
+  async function readScopedUserTexts({ token, userId, conversationId, operationId }, limit) {
     if (![userId, conversationId, operationId].every(v => typeof v === "string" && UUID.test(v))) throw new Error("Context access denied.");
     const scope = "/rest/v1/ai_messages?select=user_id%2Cconversation_id%2Coperation_id%2Crole%2Ccontent%2Ccreated_at&user_id=eq." +
       encodeURIComponent(userId) + "&conversation_id=eq." + encodeURIComponent(conversationId) + "&role=eq.user";
@@ -78,14 +78,19 @@ export function createPrivateChatAuthorization({ supabaseUrl, supabaseKey, fetch
     const currentRows = await request(scope + "&operation_id=eq." + encodeURIComponent(operationId) + "&limit=1", token);
     const current = Array.isArray(currentRows) && currentRows.length === 1 ? currentRows[0] : null;
     if (!matchesScope(current) || current.operation_id !== operationId) throw new Error("Context access denied.");
-    const previousRows = await request(scope + "&created_at=lt." + encodeURIComponent(current.created_at) + "&order=created_at.desc,id.desc&limit=1", token);
-    if (!Array.isArray(previousRows) || previousRows.length > 1) throw new Error("Invalid context response.");
-    if (!previousRows.length) return null;
-    const previous = previousRows[0];
-    if (!matchesScope(previous) || previous.operation_id === operationId || Date.parse(previous.created_at) >= Date.parse(current.created_at) ||
-        typeof previous.content !== "string" || previous.content.length > 8000) throw new Error("Context access denied.");
-    return previous.content;
+    const previousRows = await request(scope + "&created_at=lt." + encodeURIComponent(current.created_at) + "&order=created_at.desc,id.desc&limit=" + limit, token);
+    if (!Array.isArray(previousRows) || previousRows.length > limit) throw new Error("Invalid context response.");
+    const seen=new Set([operationId]);
+    let before=Date.parse(current.created_at);
+    return previousRows.map(previous=>{
+      if (!matchesScope(previous) || seen.has(previous.operation_id) || Date.parse(previous.created_at) >= before ||
+          typeof previous.content !== "string" || previous.content.length > 8000) throw new Error("Context access denied.");
+      seen.add(previous.operation_id);before=Date.parse(previous.created_at);
+      return previous.content;
+    });
   }
-  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage, readPreviousUserText });
+  async function readPreviousUserText(args){return (await readScopedUserTexts(args,1))[0]??null;}
+  async function readRecentUserTexts(args){return readScopedUserTexts(args,6);}
+  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage, readPreviousUserText, readRecentUserTexts });
 }
 

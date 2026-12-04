@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createFutureAIAdapter } from '../../src/server/future-ai-bridge.js';
 import { resolveFutureIntent } from '../../src/server/future-ai-intent.js';
-import { resolveConversationIntent, resolveContextualRequest } from '../../src/server/future-ai-conversation.js';
+import { resolveConversationIntent, resolveContextualRequest, resolveContextualHistory } from '../../src/server/future-ai-conversation.js';
 import { createPrivateChatAuthorization } from '../../src/server/private-chat-authorization.js';
 test('ordinary chat and disabled bridge never call upstream', async () => {
   const fetchImpl = () => { throw Error('unexpected network'); };
@@ -194,4 +194,29 @@ test('ambiguous references ask for clarification without upstream call',async()=
 test('ordinary chat never reads context',async()=>{
   const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
   assert.equal(await bridge({query:'How are you?',token:'verified',getPrevious:()=>{throw Error('unexpected context read')}}),null);
+});
+test('multi-turn reuse retains the latest explicit operation across a chain',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.ok(url.endsWith('/v1/language/proofread'));assert.deepEqual(JSON.parse(opts.body),{text:'He walk.',language:'en'});
+    return {ok:true,json:async()=>({language:'en',persisted:false,status:'corrected',text:'He walks.',review_required:false})};
+  }});
+  const result=await bridge({query:'Bëje edhe me këtë tekst: He walk.',token:'verified',getHistory:async()=>['Bëje edhe me këtë tekst: She write.','Here is the text: They writes.','Proofread']});
+  assert.match(result.answer,/He walks/);
+});
+test('history stops at an unrelated message or unresolved pointer',()=>{
+  const now=resolveConversationIntent('Bëje edhe me këtë tekst: He walk.');
+  assert.equal(resolveContextualHistory(now,['Hello','Proofread: They writes.']),null);
+  assert.equal(resolveContextualHistory(now,['Bëje edhe me këtë tekst: She write.']),null);
+  assert.equal(resolveContextualHistory(now,Array(7).fill('Proofread: They writes.')),null);
+});
+test('new explicit operation supersedes earlier history',()=>{
+  const now=resolveConversationIntent('Bëje edhe me këtë tekst: Raporti është gati.');
+  assert.equal(resolveContextualHistory(now,['Përmblidh këtë tekst: Një tekst.','Proofread: They writes.']).intent,'summarize');
+});
+test('multi-turn history is not sent upstream wholesale',async()=>{
+  let reads=0;
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
+  assert.equal(await bridge({query:'Hello',token:'verified',getHistory:async()=>{reads++;return [];}}),null);
+  assert.equal(reads,0);
+  assert.match((await bridge({query:'Bëje edhe me këtë tekst: She write.',token:'verified',getHistory:async()=>['Unrelated note','Proofread: They writes.']})).answer,/Nuk është e qartë/);
 });

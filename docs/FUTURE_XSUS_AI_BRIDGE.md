@@ -33,3 +33,7 @@ Bilingual natural-language word problems and one-variable linear equations route
 ## Phase 6 — bounded conversational intent
 
 Bilingual paraphrases, missing-input clarification and explicit contextual references are recognized without sending ordinary chat upstream. Example: `Proofread` then `Here is the text: They writes.`; or `Proofread: They writes.` then `Bëje edhe me këtë tekst: She write.`. A refinement such as `Bëje më profesional.` applies to the preceding explicit user text, not an assistant reply. Unrecognized or nested references ask for clarification. Only the authenticated same-conversation previous user message is read, and only for explicit contextual requests. No general semantic model, hidden persistent memory or open-domain generation claim.
+
+## Phase 7 — multi-turn contextual continuity
+
+Explicit contextual chains can resolve across up to six earlier user turns in the same authenticated conversation. The latest explicit supported operation anchors the chain; unrelated messages and unresolved references terminate it. The gateway forwards only the final selected text, never the history. No new memory storage or unrestricted generation.
