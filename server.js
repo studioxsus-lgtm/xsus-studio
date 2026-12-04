@@ -13,6 +13,7 @@
  */
 
 import http from "node:http";
+import { createAppGatewayComposition } from "./src/platform/xsus-app/app-gateway-composition.js";
 import { checkHyperStartupReadiness } from "./src/platform/xsus-app/hyper-startup-readiness.js";
 import {createAndroidReviewRoute, ANDROID_REVIEW_PATH} from "./src/platform/xsus-app/hyper-android-review-route.js";
 const androidReviewRoute = createAndroidReviewRoute(process.env);
@@ -140,6 +141,16 @@ const hyperFutureBridge = process.env.XSUS_HYPER_FUTURE_BRIDGE_ENABLED === "true
 // be constructed from request input. This handler is intentionally not mounted.
 void createHyperApplicationHttpHandler;
 void createHyperApplicationDispatcher;
+
+// App-owned stateless gateway; disabled unless explicitly enabled.
+const appIntelligenceGateway = process.env.XSUS_APP_INTELLIGENCE_GATEWAY_ENABLED === "true"
+    ? createAppGatewayComposition({
+        verifyUser: createPrivateChatAuthorization({
+            supabaseUrl: process.env.SUPABASE_URL,
+            supabaseKey: process.env.SUPABASE_ANON_KEY
+        }).verifyUser
+    })
+    : null;
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_QUERY_LENGTH = 8000;
@@ -401,6 +412,19 @@ const server = http.createServer(
 
         // Separate authenticated route; disabled unless explicitly configured.
         // Never changes the public /api/chat behavior.
+        if (pathname === "/api/xsus-app/intelligence") {
+            if (req.method !== "POST") return sendJSON(res, 405, {success:false,error:{code:"METHOD_NOT_ALLOWED"}});
+            if (!appIntelligenceGateway) return sendJSON(res, 503, {success:false,error:{code:"GATEWAY_DISABLED"}});
+            if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] ?? "")) return sendJSON(res,415,{success:false,error:{code:"INVALID_CONTENT_TYPE"}});
+            try {
+                const body = await readJSONBody(req);
+                const result = await appIntelligenceGateway({authorization:req.headers.authorization,body});
+                return sendJSON(res,result.status,result.body);
+            } catch (error) {
+                return sendJSON(res,error?.statusCode === 413 ? 413 : 400,{success:false,error:{code:"INVALID_REQUEST"}});
+            }
+        }
+
         if (pathname === "/api/private-chat") {
             if (req.method !== "POST") {
                 return sendJSON(res, 405, { error: "Method not allowed." });
