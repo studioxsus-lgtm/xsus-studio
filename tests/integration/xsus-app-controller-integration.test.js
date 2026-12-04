@@ -11,39 +11,38 @@ function fixture(){
   return {nodes,documentRef:{getElementById:id=>nodes.get(id)}};
 }
 describe("XSUS App controller — independent engine integration",()=>{
-  it("processes App first then AI, retaining both outputs",async()=>{
+  it("uses one App gateway and retains architecture and AI outputs",async()=>{
     const {nodes,documentRef}=fixture();
-    const order=[];
-    const controller=createXsusAppController({documentRef,
-      processApp:async()=>{order.push("app");return {success:true,architecture:"modular"};},
-      requestAI:async()=>{order.push("ai");return {answer:"Use separate adapters",version:"1.2.0"};},
-      getStatus:()=>({connected:true})
-    });
+    const processApp=vi.fn().mockResolvedValue({success:true,data:{architecture:"modular",modules:{intelligence:{success:true,data:{answer:"Use separate adapters"}}}}});
+    const controller=createXsusAppController({documentRef,processApp,getStatus:()=>({connected:true})});
     const submit=nodes.get("app-form").addEventListener.mock.calls[0][1];
     await submit({preventDefault(){}});
-    expect(order).toEqual(["app","ai"]);
-    expect(JSON.parse(nodes.get("result").textContent).ai.answer).toBe("Use separate adapters");
+    expect(processApp).toHaveBeenCalledTimes(1);
+    expect(processApp).toHaveBeenCalledWith({prompt:"Build a secure app",platform:"web",useIntelligence:true,retrieveKnowledge:true});
+    const output=JSON.parse(nodes.get("result").textContent);
+    expect(output.app.data.architecture).toBe("modular");
+    expect(output.ai.response.data.answer).toBe("Use separate adapters");
+    expect(output.ai.status).toBe("completed");
     expect(nodes.get("generate-button").disabled).toBe(false);
     controller.dispose();
   });
   it("preserves App output when AI is unavailable",async()=>{
     const {nodes,documentRef}=fixture();
-    createXsusAppController({documentRef,
-      processApp:async()=>({success:true,architecture:"ready"}),
-      requestAI:async()=>{throw Error("network");},getStatus:()=>({connected:true})
-    });
+    const processApp=vi.fn().mockResolvedValue({success:false,data:{architecture:"ready",modules:{intelligence:{success:false}}}});
+    createXsusAppController({documentRef,processApp,getStatus:()=>({connected:true})});
     await nodes.get("app-form").addEventListener.mock.calls[0][1]({preventDefault(){}});
     const output=JSON.parse(nodes.get("result").textContent);
-    expect(output.app.architecture).toBe("ready");
+    expect(processApp).toHaveBeenCalledTimes(1);
+    expect(output.app.data.architecture).toBe("ready");
     expect(output.ai.status).toBe("unavailable");
   });
-  it("does not call AI when App Engine fails",async()=>{
+  it("reports App Engine failure without a second request",async()=>{
     const {nodes,documentRef}=fixture();
-    const requestAI=vi.fn();
-    createXsusAppController({documentRef,
-      processApp:async()=>({success:false}),requestAI,getStatus:()=>({connected:false})
-    });
+    const processApp=vi.fn().mockResolvedValue({success:false});
+    createXsusAppController({documentRef,processApp,getStatus:()=>({connected:false})});
     await nodes.get("app-form").addEventListener.mock.calls[0][1]({preventDefault(){}});
-    expect(requestAI).not.toHaveBeenCalled();
+    expect(processApp).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(nodes.get("result").textContent).ai.status).toBe("unavailable");
+    expect(nodes.get("message").textContent).toBe("XSUS App Engine could not complete the request.");
   });
 });
