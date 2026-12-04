@@ -1,6 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createFutureAIAdapter } from '../../src/server/future-ai-bridge.js';
+import { resolveFutureIntent } from '../../src/server/future-ai-intent.js';
+import { createPrivateChatAuthorization } from '../../src/server/private-chat-authorization.js';
 test('ordinary chat and disabled bridge never call upstream', async () => {
   const fetchImpl = () => { throw Error('unexpected network'); };
   assert.equal(await createFutureAIAdapter({ fetchImpl })({ query: 'Proofread: They writes.' }), null);
@@ -28,4 +30,53 @@ test('invalid upstream contract and missing auth fail closed', async () => {
   const bridge = createFutureAIAdapter({ enabled: true, fetchImpl: async () => ({ok:true,json:async()=>({language:'en',persisted:true})}) });
   await assert.rejects(bridge({ query: 'Proofread: test' }));
   await assert.rejects(bridge({ query: 'Proofread: test', token: 'verified' }));
+});
+test('natural requests recognize bilingual intents', () => {
+  for(const [query,intent,language,text] of [
+    ['Could you correct the grammar of this sentence: They writes.', 'proofread','en','They writes.'],
+    ['Më korrigjo këtë fjali: They writes.', 'proofread','en','They writes.'],
+    ['Të lutem, analizo këtë fjali në shqip: Unë lexoj.', 'analyze','sq','Unë lexoj.'],
+    ['Please proofread this sentence “They writes.”', 'proofread','en','They writes.'],
+    ['Could you analyze this Albanian sentence: Unë lexoj.', 'analyze','sq','Unë lexoj.']
+  ]) {
+    const result=resolveFutureIntent(query);assert.equal(result?.intent,intent);assert.equal(result?.language,language);assert.equal(result?.text,text);
+  }
+});
+test('ambiguity and normal conversation do not call Future Core', async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
+  assert.equal(await bridge({query:'Tell me how to proofread a letter'}),null);
+  assert.equal(await bridge({query:'What is the Albanian language?'}),null);
+  assert.match((await bridge({query:'Më korrigjo këtë fjali: Unë lexoj.'})).answer,/anglisht apo shqip/);
+  assert.match((await bridge({query:'Proofread',token:'verified'})).answer,/provide the text/);
+});
+test('explicit follow-up reads context once and forwards only previous text',async()=>{
+  let contextReads=0;
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.deepEqual(JSON.parse(opts.body),{text:'They writes.',language:'en'});
+    return {ok:true,json:async()=>({language:'en',persisted:false,status:'corrected',text:'They write.',review_required:false})};
+  }});
+  const result=await bridge({query:'Correct the grammar of my previous sentence',token:'verified',getPrevious:async()=>{contextReads++;return 'Proofread: They writes.';}});
+  assert.equal(contextReads,1);assert.match(result.answer,/They write\./);
+});
+test('missing or nested previous command does not forward anything',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:()=>{throw Error('unexpected network')}});
+  for(const previous of [null,'Proofread my previous sentence']) {
+    assert.match((await bridge({query:'Proofread my previous sentence',token:'verified',getPrevious:async()=>previous})).answer,/provide the text/);
+  }
+});
+const userId='11111111-1111-4111-8111-111111111111',conversationId='22222222-2222-4222-8222-222222222222',operationId='33333333-3333-4333-8333-333333333333',previousId='44444444-4444-4444-8444-444444444444';
+test('context read is restricted to authenticated owner, conversation and prior timestamps',async()=>{
+  let calls=0;
+  const auth=createPrivateChatAuthorization({supabaseUrl:'https://example.test',supabaseKey:'test-key',fetchImpl:async(url,opts)=>{
+    calls++;
+    const parsed=new URL(url);assert.equal(parsed.searchParams.get('user_id'),`eq.${userId}`);assert.equal(parsed.searchParams.get('conversation_id'),`eq.${conversationId}`);assert.equal(parsed.searchParams.get('role'),'eq.user');assert.equal(opts.headers.Authorization,'Bearer verified');
+    const row={user_id:userId,conversation_id:conversationId,role:'user',operation_id:calls===1?operationId:previousId,created_at:calls===1?'2026-01-01T10:00:00Z':'2026-01-01T09:00:00Z',content:'They writes.'};
+    if(calls===2)assert.equal(parsed.searchParams.get('created_at'),'lt.2026-01-01T10:00:00Z');
+    return {ok:true,json:async()=>[row]};
+  }});
+  assert.equal(await auth.readPreviousUserText({token:'verified',userId,conversationId,operationId}),'They writes.');assert.equal(calls,2);
+});
+test('context rejects a row belonging to another owner',async()=>{
+  const auth=createPrivateChatAuthorization({supabaseUrl:'https://example.test',supabaseKey:'test-key',fetchImpl:async()=>({ok:true,json:async()=>[{user_id:previousId,conversation_id:conversationId,role:'user',operation_id:operationId,created_at:'2026-01-01T10:00:00Z'}]})});
+  await assert.rejects(auth.readPreviousUserText({token:'verified',userId,conversationId,operationId}),/Context access denied/);
 });

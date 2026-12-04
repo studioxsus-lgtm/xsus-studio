@@ -1,9 +1,14 @@
-# Future XSUS AI bridge — Phase 1
+# Future XSUS AI bridge — Phase 2: Natural Language Gateway
 
-Opt-in server-side integration for authenticated private chat. Set XSUS_FUTURE_AI_BRIDGE_ENABLED=true on the AI Core service only after checking that the independent Future XSUS Core service accepts the same Supabase identity. Existing private-chat and persistence gates remain required. Albanian analysis requires XSUS_SQ_ANALYSIS_ENABLED=true on Future Core. No public chat, other modules, model registry or main branch changes.
+The production pilot handles verified language operations in authenticated private chat. The existing feature flag stays unchanged. No public chat, other modules, model registry or main branch changes.
 
-Commands:
-- Proofread: They writes.
-- Analizo shqipen: Unë lexoj.
+Examples:
+- Could you correct the grammar of this sentence: They writes.
+- Më korrigjo këtë fjali: They writes.
+- Të lutem, analizo këtë fjali në shqip: Unë lexoj.
+- Please proofread this sentence “They writes.”
+- Correct the grammar of my previous sentence.
 
-Only explicit commands forward the supplied text and verified user token to the fixed Future Core HTTPS origin. Future endpoints report persisted=false; the normal private chat history still stores the result under the existing owner authorization. Unsupported ordinary chat continues through the existing pipeline. Bridge errors fail closed. No experimental generative model is activated, no automatic learning takes place. Do not enable until authenticated staging and error tests pass.
+Routing is conservative and deterministic, not a general semantic model. An ambiguous correction request asks for clarification. A previous-text request reads only the immediately prior user message with the authenticated user's token, verified owner/conversation scope and a strict earlier timestamp. Ordinary messages do not trigger this read or leave the existing pipeline. The upstream receives only the explicitly requested text and verified token, never the entire chat history. English proofreading and Albanian analysis return bounded, localized results and explicit uncertainty. Both Future endpoints remain stateless. Normal private chat stores the reply through its existing authorization boundary.
+
+No new generations, autonomous learning, or unsupported translations are enabled. Any upstream or context authorization error fails closed. Keep experimental models outside the active registry.

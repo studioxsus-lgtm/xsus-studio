@@ -37,7 +37,10 @@ export function createPrivateChatHandler({
     try {
       // Only pass validated query to the independent AI Core.
       const futureResult = typeof futureGenerate === 'function'
-        ? await futureGenerate({ query: input.query, token }) : null;
+        ? await futureGenerate({ query: input.query, token,
+          getPrevious: typeof auth.readPreviousUserText === 'function'
+            ? () => auth.readPreviousUserText({ token, userId, conversationId: input.conversationId, operationId: input.operationId })
+            : undefined }) : null;
       const result = futureResult ?? await generate({ query: input.query });
       if (!result || typeof result.answer !== "string" || !result.answer.trim() || result.error) {
         return { status: 422, data: { error: "AI response unavailable." } };

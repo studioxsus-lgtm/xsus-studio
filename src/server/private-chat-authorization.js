@@ -69,5 +69,23 @@ export function createPrivateChatAuthorization({ supabaseUrl, supabaseKey, fetch
     }
     return true;
   }
-  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage });
+  async function readPreviousUserText({ token, userId, conversationId, operationId }) {
+    if (![userId, conversationId, operationId].every(v => typeof v === "string" && UUID.test(v))) throw new Error("Context access denied.");
+    const scope = "/rest/v1/ai_messages?select=user_id%2Cconversation_id%2Coperation_id%2Crole%2Ccontent%2Ccreated_at&user_id=eq." +
+      encodeURIComponent(userId) + "&conversation_id=eq." + encodeURIComponent(conversationId) + "&role=eq.user";
+    const matchesScope = row => row?.user_id === userId && row?.conversation_id === conversationId && row?.role === "user" &&
+      typeof row.operation_id === "string" && UUID.test(row.operation_id) && typeof row.created_at === "string" && Number.isFinite(Date.parse(row.created_at));
+    const currentRows = await request(scope + "&operation_id=eq." + encodeURIComponent(operationId) + "&limit=1", token);
+    const current = Array.isArray(currentRows) && currentRows.length === 1 ? currentRows[0] : null;
+    if (!matchesScope(current) || current.operation_id !== operationId) throw new Error("Context access denied.");
+    const previousRows = await request(scope + "&created_at=lt." + encodeURIComponent(current.created_at) + "&order=created_at.desc,id.desc&limit=1", token);
+    if (!Array.isArray(previousRows) || previousRows.length > 1) throw new Error("Invalid context response.");
+    if (!previousRows.length) return null;
+    const previous = previousRows[0];
+    if (!matchesScope(previous) || previous.operation_id === operationId || Date.parse(previous.created_at) >= Date.parse(current.created_at) ||
+        typeof previous.content !== "string" || previous.content.length > 8000) throw new Error("Context access denied.");
+    return previous.content;
+  }
+  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage, readPreviousUserText });
 }
+
