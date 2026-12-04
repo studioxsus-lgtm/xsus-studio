@@ -12,3 +12,12 @@ Examples:
 Routing is conservative and deterministic, not a general semantic model. An ambiguous correction request asks for clarification. A previous-text request reads only the immediately prior user message with the authenticated user's token, verified owner/conversation scope and a strict earlier timestamp. Ordinary messages do not trigger this read or leave the existing pipeline. The upstream receives only the explicitly requested text and verified token, never the entire chat history. English proofreading and Albanian analysis return bounded, localized results and explicit uncertainty. Both Future endpoints remain stateless. Normal private chat stores the reply through its existing authorization boundary.
 
 No new generations, autonomous learning, or unsupported translations are enabled. Any upstream or context authorization error fails closed. Keep experimental models outside the active registry.
+
+## Phase 3 — text intelligence
+
+- Bilingual extractive summaries select literal source spans, verified again by the gateway (Unicode code point offsets).
+- Controlled professionalization expands reviewed colloquial contractions and reconstructs output from audited edit spans. Protected text or unsupported style changes are not silently rewritten.
+- Albanian analysis displays subject, predicate, object, negation and agreement for supported structures.
+- Existing owner-scoped context is available for explicitly requested previous-text operations.
+
+Examples: `Përmblidh këtë tekst: ...`, `Ma bëj më profesional në anglisht: FYI, I can't attend.`, `Make this text more professional: ...`. No open-domain generative claims.

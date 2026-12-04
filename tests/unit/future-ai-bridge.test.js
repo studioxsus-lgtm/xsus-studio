@@ -80,3 +80,29 @@ test('context rejects a row belonging to another owner',async()=>{
   const auth=createPrivateChatAuthorization({supabaseUrl:'https://example.test',supabaseKey:'test-key',fetchImpl:async()=>({ok:true,json:async()=>[{user_id:previousId,conversation_id:conversationId,role:'user',operation_id:operationId,created_at:'2026-01-01T10:00:00Z'}]})});
   await assert.rejects(auth.readPreviousUserText({token:'verified',userId,conversationId,operationId}),/Context access denied/);
 });
+test('new text intents are bilingual and explicitly scoped',()=>{
+  for(const [q,operation,language] of [['Përmblidh këtë tekst: Raporti është gati.','summarize','sq'],['Summarize this document: The report is ready.','summarize','en'],['Ma bëj më profesional: S’kam kohë.','professionalize','sq'],['Ma bëj më profesional në anglisht: FYI, I can’t attend.','professionalize','en'],['Make this text more professional: FYI, I can’t attend.','professionalize','en']]){
+    const r=resolveFutureIntent(q);assert.equal(r?.intent,operation);assert.equal(r?.language,language);
+  }
+});
+test('extractive summary validates source offsets and does not invent text',async()=>{
+  const source='First sentence. Second sentence.';
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+    assert.ok(url.endsWith('/v3/language/text'));assert.deepEqual(JSON.parse(opts.body),{text:source,language:'en',operation:'summarize'});
+    return {ok:true,json:async()=>({contractVersion:'3.0.0',operation:'summarize',language:'en',persisted:false,status:'completed',method:'extractive',review_required:false,text:'First sentence.',evidence:[{start:0,end:15,text:'First sentence.'}]})};
+  }});
+  assert.match((await bridge({query:`Summarize this text: ${source}`,token:'verified'})).answer,/First sentence/);
+});
+test('summary rejects invented evidence',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'3.0.0',operation:'summarize',language:'en',persisted:false,status:'completed',method:'extractive',review_required:false,text:'Fake.',evidence:[{start:0,end:5,text:'Fake.'}]})})});
+  await assert.rejects(bridge({query:'Summarize this text: Real text.',token:'verified'}),/Source span mismatch/);
+});
+test('professional rewrite reconstructs original source from edit evidence',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'3.0.0',operation:'professionalize',language:'en',persisted:false,status:'completed',method:'controlled_rewrite',review_required:false,text:'For your information, Alex arrives at 9.',changes:[{start:0,end:3,before:'FYI',after:'For your information'}]})})});
+  assert.match((await bridge({query:'Make this text more professional: FYI, Alex arrives at 9.',token:'verified'})).answer,/Alex arrives at 9/);
+});
+test('Albanian clause explanation displays agreement and object',async()=>{
+  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({language:'sq',persisted:false,analysis:{tokens:[{token:'një',lexical_pos:'DET'}],clause:{clauses:[{subject:'unë',predicate:'lexoj',object:'një libër',agreement:true,pattern:'SVO'}],negated:[false]}}})})});
+  const result=await bridge({query:'Analizo shqipen: Unë lexoj një libër.',token:'verified'});
+  assert.match(result.answer,/një: përcaktor/);assert.match(result.answer,/Kundrinori: një libër/);
+});

@@ -1,5 +1,11 @@
 /** Conservative bilingual routing. Only explicit language work leaves XSUS AI. */
 const definitions = [
+  {intent:'summarize',language:'en',locale:'en',pattern:/^(?:(?:can you|could you)\s+)?(?:please\s+)?summari[sz]e\s+(?:(?:this|the following)\s+)?(?:text|paragraph|document)(?:\s+in\s+English)?\s*(?::|[—–]|\n)\s*/i},
+  {intent:'summarize',language:'sq',locale:'sq',pattern:/^(?:të lutem\s*,?\s*)?(?:më\s+)?përmblidh\s+(?:(?:këtë|kete)\s+)?(?:tekst|tekstin|paragraf|paragrafin|dokument|dokumentin)(?:\s+në\s+shqip)?\s*(?::|[—–]|\n)\s*/i},
+  {intent:'summarize',language:'en',locale:'sq',pattern:/^(?:më\s+)?përmblidh\s+(?:(?:këtë|kete)\s+)?(?:tekst|tekstin|paragraf|paragrafin|dokument|dokumentin)\s+në\s+anglisht\s*(?::|[—–]|\n)\s*/i},
+  {intent:'professionalize',language:'en',locale:'en',pattern:/^(?:(?:can you|could you)\s+)?(?:please\s+)?(?:make (?:this|the following)(?: text| sentence| paragraph)? more professional|rewrite (?:this|the following)(?: text| sentence| paragraph)? professionally|formalize (?:this|the following)(?: text| sentence| paragraph)?)\s*(?::|[—–]|\n)\s*/i},
+  {intent:'professionalize',language:'en',locale:'sq',pattern:/^(?:ma\s+|më\s+)?(?:bëj(?:e)?\s+(?:më\s+)?profesional(?:e)?|riformulo(?:je)?\s+(?:në mënyrë\s+)?profesional(?:e|isht)?)(?:\s+(?:këtë\s+tekst|tekstin))?\s+në\s+anglisht\s*(?::|[—–]|\n)\s*/i},
+  {intent:'professionalize',language:'sq',locale:'sq',pattern:/^(?:ma\s+|më\s+)?(?:bëj(?:e)?\s+(?:më\s+)?profesional(?:e)?|riformulo(?:je)?\s+(?:në mënyrë\s+)?profesional(?:e|isht)?)(?:\s+(?:këtë\s+tekst|tekstin))?(?:\s+në\s+shqip)?\s*(?::|[—–]|\n)\s*/i},
   { intent: 'proofread', language: 'en', locale: 'en', pattern: /^(?:please\s+)?(?:proofread|correct the grammar(?: of)?|fix (?:the )?grammar(?: in)?)(?:\s+(?:this|the following)(?:\s+(?:sentence|text|paragraph))?)?\s*(?::|[—–]|\n)\s*/i },
   { intent: 'proofread', language: 'en', locale: 'en', pattern: /^(?:can you|could you|would you)\s+(?:please\s+)?(?:proofread|correct the grammar of|fix the grammar in)\s+(?:this|the following)(?:\s+(?:sentence|text|paragraph))?\s*(?::|[—–]|\n)\s*/i },
   { intent: 'proofread', language: 'en', locale: 'sq', pattern: /^(?:të lutem\s*,?\s*)?(?:më\s+|ma\s+)?(?:korrigjo|rregullo|kontrollo)\s+(?:anglishten|(?:gramatikën|fjalinë|tekstin|paragrafin)\s+(?:në\s+)?anglisht)(?:\s+(?:e|këtë|kete))?\s*(?::|[—–]|\n)\s*/i },
@@ -7,6 +13,9 @@ const definitions = [
   { intent: 'analyze', language: 'sq', locale: 'en', pattern: /^(?:(?:can you|could you)\s+)?(?:please\s+)?analy[sz]e\s+(?:albanian|(?:this|the following)\s+albanian\s+(?:sentence|text))\s*(?::|[—–]|\n)\s*/i }
 ];
 const followups = [
+  {intent:'summarize',language:'en',locale:'en',pattern:/^(?:please\s+)?summari[sz]e\s+(?:my |the )?(?:previous|last)\s+(?:text|message|paragraph)[.!?]?$/i},
+  {intent:'summarize',language:'sq',locale:'sq',pattern:/^(?:më\s+)?përmblidh(?:e|je)?\s+(?:tekstin|mesazhin|paragrafin)\s+(?:e\s+)?mëparshëm[.!?]?$/i},
+  {intent:'professionalize',language:'en',locale:'en',pattern:/^(?:please\s+)?make\s+(?:my |the )?(?:previous|last)\s+(?:text|message|sentence)\s+more professional[.!?]?$/i},
   {intent:'proofread',language:'en',locale:'en',pattern:/^(?:please\s+)?(?:proofread|correct the grammar of)\s+(?:my |the )?(?:previous|last)\s+(?:sentence|text|message)[.!?]?$/i},
   {intent:'proofread',language:'en',locale:'sq',pattern:/^(?:më\s+|ma\s+)?(?:korrigjo|rregullo)\s+(?:fjalinë|tekstin|mesazhin)\s+(?:e\s+)?(?:mëparshëm|mëparshme|e fundit|e funditën)\s+në\s+anglisht[.!?]?$/i},
   {intent:'analyze',language:'sq',locale:'sq',pattern:/^(?:më\s+|ma\s+)?analizo\s+(?:fjalinë|tekstin|mesazhin)\s+(?:e\s+)?(?:mëparshëm|mëparshme|e fundit)\s+në\s+shqip[.!?]?$/i},
