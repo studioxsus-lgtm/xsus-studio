@@ -41,3 +41,7 @@ Explicit contextual chains can resolve across up to six earlier user turns in th
 ## Phase 8 — contextual correction explanations
 
 Explicit questions such as `Pse e korrigjove?` resolve to the latest supported proofreading source. Future Core returns verified edits with character offsets and rule codes. The gateway reconstructs the corrected text before presenting localized explanations. This is a bounded grammar explanation, not general generative reasoning.
+
+## Phase 9 — source-relative questions
+
+Explicit bilingual source and question pairs and followup questions resolve to the original supplied text. The core locates a unique passage by exact term matching; ambiguous or missing evidence abstains. The gateway validates literal character offsets before presenting a relevant passage. No external-world truth or unrestricted question-answering claim.

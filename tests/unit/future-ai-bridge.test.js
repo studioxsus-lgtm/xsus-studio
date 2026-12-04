@@ -232,3 +232,23 @@ test('explanation refuses mismatched source evidence',async()=>{
  const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'8.0.0',language:'en',persisted:false,status:'corrected',review_required:false,text:'They write.',edits:[{start:5,end:11,original:'fake',replacement:'write',code:'subject_verb_agreement'}]})})});
  await assert.rejects(bridge({query:'Explain the corrections: They writes.',token:'verified'}),/Invalid edit evidence/);
 });
+test('source question accepts an explicit source and question',async()=>{
+ const text='Takimi bëhet të premten.';
+ const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+  assert.ok(url.endsWith('/v9/language/question'));assert.deepEqual(JSON.parse(opts.body),{text,language:'sq',question:'Kur bëhet takimi?'});
+  return {ok:true,json:async()=>({contractVersion:'9.0.0',language:'sq',persisted:false,status:'located',method:'exact_term_match',external_truth_verified:false,evidence:{start:0,end:Array.from(text).length,text}})};
+ }});
+ assert.match((await bridge({query:`Teksti: ${text}\nPyetja: Kur bëhet takimi?`,token:'verified'})).answer,/Takimi bëhet të premten/);
+});
+test('a followup source question reuses only the explicitly supplied text',()=>{
+ const current=resolveConversationIntent('Sipas tekstit: Kur bëhet takimi?');
+ const result=resolveContextualHistory(current,['Sipas tekstit: Ku është zyra?','Teksti: Takimi bëhet të premten.\nPyetja: Kur bëhet takimi?']);
+ assert.equal(result?.text,'Takimi bëhet të premten.');assert.equal(result?.question,'Kur bëhet takimi?');
+ assert.equal(resolveContextualHistory(current,['Hello','Teksti: Takimi bëhet të premten.\nPyetja: Kur bëhet takimi?']),null);
+});
+test('source evidence must be literal and abstentions are transparent',async()=>{
+ const fake=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'9.0.0',language:'en',persisted:false,status:'located',method:'exact_term_match',external_truth_verified:false,evidence:{start:0,end:4,text:'Fake'}})})});
+ await assert.rejects(fake({query:'Text: Real text.\nQuestion: What text?',token:'verified'}),/Invalid source evidence/);
+ const abstain=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'9.0.0',language:'en',persisted:false,status:'abstained',reason:'missing_evidence'})})});
+ assert.match((await abstain({query:'Text: Real text.\nQuestion: Where is the office?',token:'verified'})).answer,/could not locate/);
+});

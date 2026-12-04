@@ -1,7 +1,7 @@
 /** Bounded conversational intent resolution, no cross-session memory or user profiling. */
 import { resolveFutureIntent } from './future-ai-intent.js';
 
-const SUPPORTED=new Set(['proofread','explain','analyze','summarize','professionalize','calculate','infer','solve_problem']);
+const SUPPORTED=new Set(['proofread','explain','analyze','summarize','professionalize','calculate','infer','solve_problem','ask_source']);
 const semanticForms=[
   ['explain','en','sq',/^(?:më\s+)?(?:shpjego korrigjimet|shpjego gabimet në anglisht)\s*[:—–]\s*/i],
   ['explain','en','en',/^(?:please\s+)?explain (?:the )?corrections\s*[:—–]\s*/i],
@@ -21,6 +21,8 @@ const missingForms=[
   ['solve_problem','en','en',/^(?:please\s+)?solve\s+this\s+math\s+problem[.!?]?$/i]
 ];
 const contextForms=[
+  {mode:'source_question',locale:'sq',pattern:/^(?:sipas tekstit|nga teksti)\s*[:—–]\s*/i},
+  {mode:'source_question',locale:'en',pattern:/^(?:according to the text|based on the text)\s*[:—–]\s*/i},
   {mode:'explain',locale:'sq',pattern:/^(?:pse e korrigjove|pse e ndryshove|shpjego korrigjimin)[.!?]?$/i},
   {mode:'explain',locale:'en',pattern:/^(?:why did you correct it|why did you change it|explain the correction)[.!?]?$/i},
   {mode:'reuse',locale:'sq',pattern:/^(?:bëje|bëj)\s+(?:edhe\s+)?me\s+këtë\s+tekst\s*[:—–]\s*/i},
@@ -37,6 +39,8 @@ const contextForms=[
 export function resolveConversationIntent(query){
   if(typeof query!=='string')return null;
   const clean=query.trim();
+  const sourceQuestion=/^(?<label>teksti|text|source)\s*:\s*(?<source>[\s\S]+?)\s*\n\s*(?:pyetja|question)\s*:\s*(?<question>[\s\S]+)$/i.exec(clean);
+  if(sourceQuestion){const language=sourceQuestion.groups.label.toLowerCase()==='teksti'?'sq':'en';return {intent:'ask_source',language,locale:language,text:sourceQuestion.groups.source.trim(),question:sourceQuestion.groups.question.trim(),previous:false};}
   const base=resolveFutureIntent(clean);
   if(base)return base;
   for(const [intent,language,locale,pattern] of semanticForms){const m=pattern.exec(clean);if(m)return {intent,language,locale,text:clean.slice(m[0].length).trim(),previous:false};}
@@ -52,6 +56,8 @@ export function resolveContextualRequest(command,previous){
 function applyContext(command,prior){
   // Never reuse an earlier conversational pointer or an unrecognized message as a command.
   if(!prior||prior.previous||!SUPPORTED.has(prior.intent)||!['sq','en'].includes(prior.language))return null;
+  if(command.mode==='source_question')return ['ask_source','summarize','analyze'].includes(prior.intent)&&prior.text&&command.text?{intent:'ask_source',language:prior.language,locale:command.locale,text:prior.text,question:command.text,previous:false}:null;
+  if(prior.intent==='ask_source')return null;
   if(command.mode==='explain')return ['proofread','explain'].includes(prior.intent)&&prior.language==='en'&&prior.text?{intent:'explain',language:'en',locale:command.locale,text:prior.text,previous:false}:null;
   if(command.mode==='complete'&&prior.text!=='')return null;
   if(command.mode==='reuse'&&(!prior.text||!command.text))return null;

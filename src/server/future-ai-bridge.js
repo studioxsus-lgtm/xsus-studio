@@ -1,7 +1,18 @@
 // Server-only adapter for explicitly requested, stateless Future XSUS language work.
 import { resolveConversationIntent, resolveContextualRequest, resolveContextualHistory } from './future-ai-conversation.js';
 const ORIGIN = 'https://future-xsus-core-api.onrender.com';
-const PATHS = Object.freeze({ proofread: '/v1/language/proofread', explain:'/v8/language/explain', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem' });
+const PATHS = Object.freeze({ proofread: '/v1/language/proofread', explain:'/v8/language/explain', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem',ask_source:'/v9/language/question' });
+function renderSourceQuestion(data,command,source){
+ const sq=command.locale==='sq';
+ if(data.contractVersion!=='9.0.0'||!['located','abstained'].includes(data.status))throw Error('Invalid source question contract');
+ if(data.status==='abstained'){
+  if(!['missing_evidence','ambiguous_passage','insufficient_question_terms'].includes(data.reason))throw Error('Invalid source abstention');
+  return {answer:sq?'Future XSUS Core — Nuk gjeta një fragment të vetëm që mbështet qartë pyetjen. Jep më shumë kontekst ose një pyetje më specifike.':'Future XSUS Core — I could not locate one passage that clearly matches the question. Please provide more context or a more specific question.'};
+ }
+ const e=data.evidence,chars=Array.from(source);
+ if(data.method!=='exact_term_match'||data.external_truth_verified!==false||!e||!Number.isSafeInteger(e.start)||!Number.isSafeInteger(e.end)||e.start<0||e.end<=e.start||e.end>chars.length||typeof e.text!=='string'||chars.slice(e.start,e.end).join('')!==e.text)throw Error('Invalid source evidence');
+ return {answer:`Future XSUS Core — ${sq?'Fragmenti përkatës nga teksti':'Relevant source passage'}\n\n${e.text}\n\n${sq?'Fragment i identifikuar nga teksti i dhënë; jo verifikim i pavarur i faktit.':'Passage identified in the supplied text; not independently verified fact.'}`};
+}
 const EDIT_EXPLANATIONS=Object.freeze({subject_verb_agreement:['Përputhja e kryefjalës me foljen.','Subject–verb agreement.'],auxiliary_verb_form:['Forma e foljes pas foljes ndihmëse.','Verb form required by the auxiliary.'],pronoun_case:['Trajta gramatikore e përemrit.','Pronoun case.'],determiner_number:['Përputhja e përcaktorit me numrin e emrit.','Determiner–noun number agreement.'],comma_splice:['Ndarja e dy fjalive të pavarura me pikëpresje.','Separation of independent clauses with a semicolon.'],finite_verb_required:['Kërkohet një formë e shtjelluar e foljes.','A finite verb is required.']});
 function renderExplanation(data,command,source){
  const sq=command.locale==='sq';
@@ -90,12 +101,13 @@ export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.
     }
     if(typeof text !== 'string' || !text.trim() || [...text].length > 4096) return {answer:command.locale==='sq'?'Future XSUS Core — Dërgo tekstin që dëshiron të analizoj (1–4096 karaktere).':'Future XSUS Core — Please provide the text (1–4096 characters).'};
     text=text.trim();
+    if(command.intent==='ask_source'&&(typeof command.question!=='string'||!command.question.trim()||[...command.question].length>512))return {answer:command.locale==='sq'?'Future XSUS Core — Jep një pyetje deri në 512 karaktere.':'Future XSUS Core — Provide a question of at most 512 characters.'};
     const textOperation=['summarize','professionalize'].includes(command.intent);
     const reasoning=['calculate','infer'].includes(command.intent);
     const response = await fetchImpl(ORIGIN + PATHS[command.intent], {
       method: 'POST', redirect: 'error', cache: 'no-store',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ text, language: command.language, ...(textOperation||reasoning?{operation:command.intent}:{}) }), signal: AbortSignal.timeout(10000)
+      body: JSON.stringify({ text, language: command.language, ...(textOperation||reasoning?{operation:command.intent}:{}), ...(command.intent==='ask_source'?{question:command.question}:{}) }), signal: AbortSignal.timeout(10000)
     });
     if(reasoning&&response.status===422)return {answer:command.locale==='sq'?'Future XSUS Core — Kërkesa nuk mbështetet. Jep një shprehje aritmetike të vlefshme ose premisa dhe rregulla formale.':'Future XSUS Core — Unsupported input. Provide valid arithmetic or explicit formal facts and rules.'};
     if (!response.ok) throw new Error('Future language service unavailable');
@@ -105,6 +117,7 @@ export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.
     if(reasoning) return renderReasoning(data,command);
     if(command.intent==='solve_problem')return renderProblem(data,command);
     if(command.intent==='explain')return renderExplanation(data,command,text);
+    if(command.intent==='ask_source')return renderSourceQuestion(data,command,text);
     if (command.language === 'en') {
       if (!['corrected', 'unchanged', 'partial', 'review_required'].includes(data.status) || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 16384 || data.review_required !== ['partial', 'review_required'].includes(data.status)) throw new Error('Invalid proofreading response');
       const messages={corrected:'Teksti i korrigjuar',unchanged:'Nuk u gjetën gabime në rregullat e mbështetura',partial:'Korrigjim i pjesshëm',review_required:'Kërkohet shqyrtim'};
