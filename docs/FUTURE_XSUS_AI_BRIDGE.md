@@ -45,3 +45,7 @@ Explicit questions such as `Pse e korrigjove?` resolve to the latest supported p
 ## Phase 9 — source-relative questions
 
 Explicit bilingual source and question pairs and followup questions resolve to the original supplied text. The core locates a unique passage by exact term matching; ambiguous or missing evidence abstains. The gateway validates literal character offsets before presenting a relevant passage. No external-world truth or unrestricted question-answering claim.
+
+## Phase 10 — native checkpoint generation pilot
+
+Explicit English writing lesson requests use the bundled `written-v5` checkpoint. Generation is accepted only when the generated output matches the existing reviewed lesson reference; unsupported topics and mismatches abstain. No reference is passed into generation, no experimental checkpoint is activated, and no open-domain or Albanian generative capability is claimed.

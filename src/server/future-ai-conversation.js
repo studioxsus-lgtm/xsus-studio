@@ -39,6 +39,8 @@ const contextForms=[
 export function resolveConversationIntent(query){
   if(typeof query!=='string')return null;
   const clean=query.trim();
+  const lesson=/^(?:(?<sq>më jep një mësim në anglisht mbi|gjenero një mësim në anglisht mbi)|(?<en>generate an english writing lesson (?:on|about)|give me an english writing lesson (?:on|about)))\s*:?\s*(?<topic>[^\n]+)$/i.exec(clean);
+  if(lesson)return {intent:'lesson',language:'en',locale:lesson.groups.sq?'sq':'en',text:lesson.groups.topic.trim(),previous:false};
   const sourceQuestion=/^(?<label>teksti|text|source)\s*:\s*(?<source>[\s\S]+?)\s*\n\s*(?:pyetja|question)\s*:\s*(?<question>[\s\S]+)$/i.exec(clean);
   if(sourceQuestion){const language=sourceQuestion.groups.label.toLowerCase()==='teksti'?'sq':'en';return {intent:'ask_source',language,locale:language,text:sourceQuestion.groups.source.trim(),question:sourceQuestion.groups.question.trim(),previous:false};}
   const base=resolveFutureIntent(clean);

@@ -252,3 +252,14 @@ test('source evidence must be literal and abstentions are transparent',async()=>
  const abstain=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'9.0.0',language:'en',persisted:false,status:'abstained',reason:'missing_evidence'})})});
  assert.match((await abstain({query:'Text: Real text.\nQuestion: Where is the office?',token:'verified'})).answer,/could not locate/);
 });
+test('native lesson generation is explicit and verifies pinned checkpoint identity',async()=>{
+ const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+  assert.ok(url.endsWith('/v10/language/lesson'));assert.deepEqual(JSON.parse(opts.body),{topic:'defining relative clauses',language:'en'});
+  return {ok:true,json:async()=>({contractVersion:'10.0.0',language:'en',persisted:false,status:'generated',profile:'written-v5',model_revision:'sha256-911134441ed81f2fafb63aba624dc39191095781c9835e826da25e9c8586bad5',quality_gate:'matched_reviewed_lesson_reference',experimental:false,text:'A restrictive clause identifies which person or thing you mean.'})};
+ }});
+ assert.match((await bridge({query:'Më jep një mësim në anglisht mbi: defining relative clauses',token:'verified'})).answer,/Mësim i gjeneruar/);
+});
+test('unverified generation cannot become a reply',async()=>{
+ const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'10.0.0',language:'en',persisted:false,status:'generated',profile:'experimental',text:'wrong'})})});
+ await assert.rejects(bridge({query:'Generate an English writing lesson on defining relative clauses',token:'verified'}),/Invalid verified generation result/);
+});
