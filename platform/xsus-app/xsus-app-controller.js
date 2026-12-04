@@ -1,16 +1,12 @@
 /**
  * XSUS App browser controller. Keeps App Engine and XSUS AI Core separate.
- * The App Engine remains the primary architecture engine; AI is a distinct
- * backend enrichment step, not a replacement for App Engine output.
+ * All architecture and intelligence requests use the App Engine bridge.
  */
 import {processXsusAppRequest,getXsusAppBridgeStatus} from "./xsus-app-bridge.js";
-import {requestXsusAI} from "./xsus-ai-backend-client.js";
 
 export function createXsusAppController({
   documentRef=globalThis.document,
   processApp=processXsusAppRequest,
-  requestAI=requestXsusAI,
-  aiEndpoint=globalThis.XSUS_AI_API_ENDPOINT || "/api/chat",
   getStatus=getXsusAppBridgeStatus
 }={}){
   const find=id=>documentRef.getElementById(id);
@@ -44,25 +40,17 @@ export function createXsusAppController({
       const app=await processApp({
         prompt:text,platform:platform.value,useIntelligence:true,retrieveKnowledge:true
       });
-      if(!app || app.success!==true){
-        result.textContent=JSON.stringify({app},null,2);
+      const intelligence=app?.data?.modules?.intelligence;
+      const ai=intelligence?.success===true
+        ? {status:"completed",response:intelligence}
+        : {status:"unavailable"};
+      result.textContent=JSON.stringify({app,ai},null,2);
+      if(app?.success===true){
+        message.textContent="XSUS App architecture and intelligence completed.";
+      }else if(app?.data?.architecture){
+        message.textContent="Architecture available; one or more App modules failed.";
+      }else{
         message.textContent="XSUS App Engine could not complete the request.";
-        return;
-      }
-      // The AI endpoint is independent. A failure must never discard App output.
-      result.textContent=JSON.stringify({app,ai:{status:"pending"}},null,2);
-      message.textContent="Architecture ready. Requesting XSUS AI analysis...";
-      try{
-        const ai=await requestAI({prompt:
-          "Analyze the following application specification for "+platform.value+
-          ". Provide architecture recommendations, security considerations and implementation steps:\n"+text,
-          language:"en",endpoint:aiEndpoint
-        });
-        result.textContent=JSON.stringify({app,ai:{status:"completed",...ai}},null,2);
-        message.textContent="XSUS App architecture and XSUS AI analysis completed.";
-      }catch{
-        result.textContent=JSON.stringify({app,ai:{status:"unavailable"}},null,2);
-        message.textContent="XSUS App architecture completed; XSUS AI backend is unavailable.";
       }
     }catch{
       result.textContent=JSON.stringify({success:false,error:{code:"APP_REQUEST_FAILED"}},null,2);
