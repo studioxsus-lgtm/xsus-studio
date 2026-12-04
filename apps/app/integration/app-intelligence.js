@@ -22,6 +22,8 @@ import {
 createHyperXsusCoreAdapter
 } from "../adapters/hyper-xsus-core-adapter.js";
 
+import {createRemoteAppIntelligence} from "./app-remote-intelligence.js";
+
 export const APP_INTELLIGENCE_VERSION = "1.2.0";
 
 let activeKnowledgeOwner = null;
@@ -33,6 +35,8 @@ return error;
 }
 
 export function createAppIntelligence(options = {}) {
+  if (options.mode === "remote") return createRemoteAppIntelligence(options.remote);
+  if (options.mode !== undefined && options.mode !== "local") throw new TypeError("Unsupported intelligence mode.");
 if (activeKnowledgeOwner !== null) {
 throw createIntegrationError(
 "APP_INTELLIGENCE_ALREADY_ACTIVE",
