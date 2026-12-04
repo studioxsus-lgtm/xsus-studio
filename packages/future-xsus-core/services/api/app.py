@@ -17,6 +17,7 @@ from dataclasses import asdict
 from core.routing.sq_analysis_contract import analyze_albanian
 from languages.text_operations_v3 import operate as operate_text_v3
 from languages.source_questions_v9 import locate_passage
+from languages.verified_generation_v10 import generate_lesson
 from core.intelligence.reasoning_gateway_v4 import operate_reasoning
 from core.intelligence.problem_solver_v5 import solve_word_problem
 
@@ -473,6 +474,35 @@ def create_app(
     async def explain_proofreading(request: web.Request) -> web.Response:
         return await proofread(request, explain=True)
 
+    async def generation_lesson_v10(request: web.Request) -> web.Response:
+        nonlocal active_language_requests
+        owner = await authenticated_owner(request)
+        if owner is None:
+            return unauthorized()
+        if request.content_type != "application/json":
+            return _error(415, "unsupported_media_type", "Use application/json")
+        try:
+            payload = json.loads((await request.read()).decode("utf-8"), object_pairs_hook=_strict_json_pairs,
+                                 parse_constant=_reject_json_constant)
+            if not isinstance(payload,dict) or set(payload)!={"topic","language"}:
+                raise ValueError("Invalid request")
+            topic,language=payload["topic"],payload["language"]
+            if not isinstance(topic,str) or not topic.strip() or len(topic)>128 or language!="en":
+                raise ValueError("Invalid lesson")
+            topic.encode("utf-8")
+        except (ValueError,TypeError,UnicodeError,RecursionError):
+            return _error(400,"invalid_request","Invalid lesson request")
+        if active_language_requests >= max_concurrent_messages:
+            return _error(503,"language_capacity","The lesson service is busy")
+        active_language_requests+=1
+        try:
+            result=await asyncio.to_thread(generate_lesson,topic)
+        except (OSError,ValueError,RuntimeError):
+            return _error(503,"model_unavailable","The verified model is unavailable")
+        finally:
+            active_language_requests-=1
+        return _json({"contractVersion":"10.0.0","language":"en","persisted":False,**result})
+
     async def source_question_v9(request: web.Request) -> web.Response:
         nonlocal active_language_requests
         owner = await authenticated_owner(request)
@@ -865,6 +895,7 @@ def create_app(
     app.router.add_post("/v4/intelligence/reason", reasoning_gateway_v4)
     app.router.add_post("/v5/intelligence/problem", problem_gateway_v5)
     app.router.add_post("/v9/language/question", source_question_v9)
+    app.router.add_post("/v10/language/lesson", generation_lesson_v10)
     app.router.add_post("/v1/language/analyze/sq", albanian_analyze)
     app.router.add_post("/v1/intelligence/reason", intelligence_reason)
     app.router.add_post("/v2/intelligence/respond", intelligence_respond_v2)
