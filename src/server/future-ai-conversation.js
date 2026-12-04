@@ -1,8 +1,10 @@
 /** Bounded conversational intent resolution, no cross-session memory or user profiling. */
 import { resolveFutureIntent } from './future-ai-intent.js';
 
-const SUPPORTED=new Set(['proofread','analyze','summarize','professionalize','calculate','infer','solve_problem']);
+const SUPPORTED=new Set(['proofread','explain','analyze','summarize','professionalize','calculate','infer','solve_problem']);
 const semanticForms=[
+  ['explain','en','sq',/^(?:më\s+)?(?:shpjego korrigjimet|shpjego gabimet në anglisht)\s*[:—–]\s*/i],
+  ['explain','en','en',/^(?:please\s+)?explain (?:the )?corrections\s*[:—–]\s*/i],
   ['proofread','en','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?(?:korrigjosh|rregullosh)\s+(?:këtë\s+)?(?:fjali|fjalinë|tekst|tekstin)\s+në\s+anglisht\s*[:—–]\s*/i],
   ['analyze','sq','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?(?:analizosh|shpjegosh)\s+(?:këtë\s+)?(?:fjali|fjalinë|tekst|tekstin)\s+në\s+shqip\s*[:—–]\s*/i],
   ['summarize','sq','sq',/^(?:a mund të|a mundesh të|të lutem)\s+(?:ma\s+|më\s+)?përmbledhësh\s+(?:këtë\s+)?(?:tekst|tekstin|dokument|dokumentin)\s*[:—–]\s*/i],
@@ -19,6 +21,8 @@ const missingForms=[
   ['solve_problem','en','en',/^(?:please\s+)?solve\s+this\s+math\s+problem[.!?]?$/i]
 ];
 const contextForms=[
+  {mode:'explain',locale:'sq',pattern:/^(?:pse e korrigjove|pse e ndryshove|shpjego korrigjimin)[.!?]?$/i},
+  {mode:'explain',locale:'en',pattern:/^(?:why did you correct it|why did you change it|explain the correction)[.!?]?$/i},
   {mode:'reuse',locale:'sq',pattern:/^(?:bëje|bëj)\s+(?:edhe\s+)?me\s+këtë\s+tekst\s*[:—–]\s*/i},
   {mode:'reuse',locale:'en',pattern:/^(?:do the same|repeat that operation)\s+(?:with|on)\s+this(?:\s+text)?\s*[:—–]\s*/i},
   {mode:'complete',locale:'sq',pattern:/^(?:ja teksti|ja fjalia|ja problemi)\s*[:—–]\s*/i},
@@ -48,6 +52,7 @@ export function resolveContextualRequest(command,previous){
 function applyContext(command,prior){
   // Never reuse an earlier conversational pointer or an unrecognized message as a command.
   if(!prior||prior.previous||!SUPPORTED.has(prior.intent)||!['sq','en'].includes(prior.language))return null;
+  if(command.mode==='explain')return ['proofread','explain'].includes(prior.intent)&&prior.language==='en'&&prior.text?{intent:'explain',language:'en',locale:command.locale,text:prior.text,previous:false}:null;
   if(command.mode==='complete'&&prior.text!=='')return null;
   if(command.mode==='reuse'&&(!prior.text||!command.text))return null;
   if(command.mode==='refine'){

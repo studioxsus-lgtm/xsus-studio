@@ -37,3 +37,7 @@ Bilingual paraphrases, missing-input clarification and explicit contextual refer
 ## Phase 7 — multi-turn contextual continuity
 
 Explicit contextual chains can resolve across up to six earlier user turns in the same authenticated conversation. The latest explicit supported operation anchors the chain; unrelated messages and unresolved references terminate it. The gateway forwards only the final selected text, never the history. No new memory storage or unrestricted generation.
+
+## Phase 8 — contextual correction explanations
+
+Explicit questions such as `Pse e korrigjove?` resolve to the latest supported proofreading source. Future Core returns verified edits with character offsets and rule codes. The gateway reconstructs the corrected text before presenting localized explanations. This is a bounded grammar explanation, not general generative reasoning.

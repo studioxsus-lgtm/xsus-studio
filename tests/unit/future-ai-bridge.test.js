@@ -220,3 +220,15 @@ test('multi-turn history is not sent upstream wholesale',async()=>{
   assert.equal(reads,0);
   assert.match((await bridge({query:'Bëje edhe me këtë tekst: She write.',token:'verified',getHistory:async()=>['Unrelated note','Proofread: They writes.']})).answer,/Nuk është e qartë/);
 });
+test('contextual explanation refers to latest corrected source',async()=>{
+ const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async(url,opts)=>{
+  assert.ok(url.endsWith('/v8/language/explain'));assert.deepEqual(JSON.parse(opts.body),{text:'She write.',language:'en'});
+  return {ok:true,json:async()=>({contractVersion:'8.0.0',language:'en',persisted:false,status:'corrected',review_required:false,text:'She writes.',edits:[{start:4,end:9,original:'write',replacement:'writes',code:'subject_verb_agreement'}]})};
+ }});
+ const result=await bridge({query:'Pse e korrigjove?',token:'verified',getHistory:async()=>['Bëje edhe me këtë tekst: She write.','Proofread: They writes.']});
+ assert.match(result.answer,/write → writes/);assert.match(result.answer,/Përputhja e kryefjalës/);
+});
+test('explanation refuses mismatched source evidence',async()=>{
+ const bridge=createFutureAIAdapter({enabled:true,fetchImpl:async()=>({ok:true,json:async()=>({contractVersion:'8.0.0',language:'en',persisted:false,status:'corrected',review_required:false,text:'They write.',edits:[{start:5,end:11,original:'fake',replacement:'write',code:'subject_verb_agreement'}]})})});
+ await assert.rejects(bridge({query:'Explain the corrections: They writes.',token:'verified'}),/Invalid edit evidence/);
+});

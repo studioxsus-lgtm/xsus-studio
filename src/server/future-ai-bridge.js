@@ -1,7 +1,16 @@
 // Server-only adapter for explicitly requested, stateless Future XSUS language work.
 import { resolveConversationIntent, resolveContextualRequest, resolveContextualHistory } from './future-ai-conversation.js';
 const ORIGIN = 'https://future-xsus-core-api.onrender.com';
-const PATHS = Object.freeze({ proofread: '/v1/language/proofread', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem' });
+const PATHS = Object.freeze({ proofread: '/v1/language/proofread', explain:'/v8/language/explain', analyze: '/v1/language/analyze/sq', summarize:'/v3/language/text', professionalize:'/v3/language/text', calculate:'/v4/intelligence/reason', infer:'/v4/intelligence/reason', solve_problem:'/v5/intelligence/problem' });
+const EDIT_EXPLANATIONS=Object.freeze({subject_verb_agreement:['Përputhja e kryefjalës me foljen.','Subject–verb agreement.'],auxiliary_verb_form:['Forma e foljes pas foljes ndihmëse.','Verb form required by the auxiliary.'],pronoun_case:['Trajta gramatikore e përemrit.','Pronoun case.'],determiner_number:['Përputhja e përcaktorit me numrin e emrit.','Determiner–noun number agreement.'],comma_splice:['Ndarja e dy fjalive të pavarura me pikëpresje.','Separation of independent clauses with a semicolon.'],finite_verb_required:['Kërkohet një formë e shtjelluar e foljes.','A finite verb is required.']});
+function renderExplanation(data,command,source){
+ const sq=command.locale==='sq';
+ if(data.contractVersion!=='8.0.0'||!['corrected','unchanged','partial','review_required'].includes(data.status)||data.review_required!==['partial','review_required'].includes(data.status)||typeof data.text!=='string'||!Array.isArray(data.edits)||data.edits.length>128)throw Error('Invalid explanation contract');
+ const chars=Array.from(source);let cursor=0,rebuilt='';const lines=[];
+ for(const e of data.edits){if(!e||!Number.isSafeInteger(e.start)||!Number.isSafeInteger(e.end)||e.start<cursor||e.end<=e.start||e.end>chars.length||chars.slice(e.start,e.end).join('')!==e.original||typeof e.replacement!=='string'||!Object.hasOwn(EDIT_EXPLANATIONS,e.code))throw Error('Invalid edit evidence');rebuilt+=chars.slice(cursor,e.start).join('')+e.replacement;cursor=e.end;lines.push(`${e.original} → ${e.replacement}: ${EDIT_EXPLANATIONS[e.code][sq?0:1]}`);}
+ rebuilt+=chars.slice(cursor).join('');if(rebuilt!==data.text||(['corrected','partial'].includes(data.status))!==Boolean(lines.length))throw Error('Explanation reconstruction mismatch');
+ return {answer:`Future XSUS Core — ${sq?'Shpjegimi i korrigjimeve':'Correction explanation'}\n\n${data.text}\n\n${lines.join('\n')|| (sq?'Nuk u gjetën korrigjime të verifikuara.':'No verified edits found.')}${data.review_required?(sq?'\n\nKërkohet shqyrtim njerëzor.':'\n\nHuman review required.'):''}`};
+}
 const POS = Object.freeze({ PRON:['përemër','pronoun'], VERB:['folje','verb'], NOUN:['emër','noun'], ADJ:['mbiemër','adjective'], ADV:['ndajfolje','adverb'], AUX:['folje ndihmëse','auxiliary verb'], ADP:['parafjalë','adposition'], CCONJ:['lidhëz','conjunction'], SCONJ:['lidhëz nënrenditëse','subordinating conjunction'], INTJ:['pasthirrmë','interjection'], DET:['përcaktor','determiner'], NUM:['numëror','numeral'], PART:['pjesëz','particle'] });
 const rational=/^-?\d{1,1235}(?:\/[1-9]\d{0,1234})?$/;
 const atom=/^[a-z][a-z0-9_]{0,63}$/;
@@ -95,6 +104,7 @@ export function createFutureAIAdapter({ enabled = false, fetchImpl = globalThis.
     if(textOperation) return renderTextOperation(data,command,text);
     if(reasoning) return renderReasoning(data,command);
     if(command.intent==='solve_problem')return renderProblem(data,command);
+    if(command.intent==='explain')return renderExplanation(data,command,text);
     if (command.language === 'en') {
       if (!['corrected', 'unchanged', 'partial', 'review_required'].includes(data.status) || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 16384 || data.review_required !== ['partial', 'review_required'].includes(data.status)) throw new Error('Invalid proofreading response');
       const messages={corrected:'Teksti i korrigjuar',unchanged:'Nuk u gjetën gabime në rregullat e mbështetura',partial:'Korrigjim i pjesshëm',review_required:'Kërkohet shqyrtim'};
