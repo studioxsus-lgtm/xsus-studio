@@ -16,6 +16,7 @@ from aiohttp import web
 from dataclasses import asdict
 from core.routing.sq_analysis_contract import analyze_albanian
 from languages.text_operations_v3 import operate as operate_text_v3
+from languages.source_questions_v9 import locate_passage
 from core.intelligence.reasoning_gateway_v4 import operate_reasoning
 from core.intelligence.problem_solver_v5 import solve_word_problem
 
@@ -472,6 +473,35 @@ def create_app(
     async def explain_proofreading(request: web.Request) -> web.Response:
         return await proofread(request, explain=True)
 
+    async def source_question_v9(request: web.Request) -> web.Response:
+        nonlocal active_language_requests
+        owner = await authenticated_owner(request)
+        if owner is None:
+            return unauthorized()
+        if request.content_type != "application/json":
+            return _error(415, "unsupported_media_type", "Use application/json")
+        try:
+            payload = json.loads((await request.read()).decode("utf-8"), object_pairs_hook=_strict_json_pairs,
+                                 parse_constant=_reject_json_constant)
+            if not isinstance(payload, dict) or set(payload) != {"text","question","language"}:
+                raise ValueError("Invalid request")
+            source, question, language = payload["text"],payload["question"],payload["language"]
+            if not isinstance(source,str) or not source.strip() or len(source)>_MAX_TEXT_CHARS or not isinstance(question,str) or not question.strip() or len(question)>512 or not isinstance(language,str):
+                raise ValueError("Invalid input")
+            source.encode("utf-8"); question.encode("utf-8")
+        except (ValueError,TypeError,UnicodeError,RecursionError):
+            return _error(400,"invalid_request","Invalid source question")
+        if language not in {"sq","en"}:
+            return _error(422,"unsupported_language","Unsupported language")
+        if active_language_requests >= max_concurrent_messages:
+            return _error(503,"language_capacity","The source question service is busy")
+        active_language_requests += 1
+        try:
+            result = await asyncio.to_thread(locate_passage,source,question,language)
+        finally:
+            active_language_requests -= 1
+        return _json({"contractVersion":"9.0.0","language":language,"persisted":False,**result})
+
     async def problem_gateway_v5(request: web.Request) -> web.Response:
         nonlocal active_language_requests
         owner = await authenticated_owner(request)
@@ -834,6 +864,7 @@ def create_app(
     app.router.add_post("/v3/language/text", text_operation_v3)
     app.router.add_post("/v4/intelligence/reason", reasoning_gateway_v4)
     app.router.add_post("/v5/intelligence/problem", problem_gateway_v5)
+    app.router.add_post("/v9/language/question", source_question_v9)
     app.router.add_post("/v1/language/analyze/sq", albanian_analyze)
     app.router.add_post("/v1/intelligence/reason", intelligence_reason)
     app.router.add_post("/v2/intelligence/respond", intelligence_respond_v2)
