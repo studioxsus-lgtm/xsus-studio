@@ -16,6 +16,7 @@ from aiohttp import web
 from dataclasses import asdict
 from core.routing.sq_analysis_contract import analyze_albanian
 from languages.text_operations_v3 import operate as operate_text_v3
+from core.intelligence.reasoning_gateway_v4 import operate_reasoning
 
 from core.intelligence.xsus_app_adapter_v1 import XSUSAppIntelligenceAdapter
 from core.intelligence.authorized_gateway_v1 import IntelligencePrincipal
@@ -466,6 +467,40 @@ def create_app(
             "persisted": False,
         })
 
+    async def reasoning_gateway_v4(request: web.Request) -> web.Response:
+        nonlocal active_language_requests
+        owner = await authenticated_owner(request)
+        if owner is None:
+            return unauthorized()
+        if request.content_type != "application/json":
+            return _error(415, "unsupported_media_type", "Use application/json")
+        try:
+            payload = json.loads((await request.read()).decode("utf-8"), object_pairs_hook=_strict_json_pairs,
+                                 parse_constant=_reject_json_constant)
+            if not isinstance(payload, dict) or set(payload) != {"text", "operation", "language"}:
+                raise ValueError("Invalid request")
+            text, operation, language = payload["text"], payload["operation"], payload["language"]
+            if not isinstance(text, str) or not text.strip() or len(text) > _MAX_TEXT_CHARS:
+                raise ValueError("Invalid text")
+            text.encode("utf-8")
+            if not isinstance(operation, str) or not isinstance(language, str):
+                raise ValueError("Invalid fields")
+        except (ValueError, TypeError, UnicodeError, RecursionError):
+            return _error(400, "invalid_request", "Invalid reasoning request")
+        if operation not in {"calculate", "infer"} or language not in {"en", "sq"}:
+            return _error(422, "unsupported_capability", "Unsupported reasoning operation")
+        if active_language_requests >= max_concurrent_messages:
+            return _error(503, "language_capacity", "The reasoning service is busy")
+        active_language_requests += 1
+        try:
+            result = await asyncio.to_thread(operate_reasoning, text, operation)
+        except (ValueError, ArithmeticError, RecursionError):
+            return _error(422, "unsupported_input", "Only bounded arithmetic or explicit formal premises are supported")
+        finally:
+            active_language_requests -= 1
+        return _json({"contractVersion": "4.0.0", "language": language, "operation": operation,
+                      "persisted": False, "execution_authorized": False, **result})
+
     async def text_operation_v3(request: web.Request) -> web.Response:
         nonlocal active_language_requests
         owner = await authenticated_owner(request)
@@ -761,6 +796,7 @@ def create_app(
     app.router.add_post(resource + "/messages", send)
     app.router.add_post("/v1/language/proofread", proofread)
     app.router.add_post("/v3/language/text", text_operation_v3)
+    app.router.add_post("/v4/intelligence/reason", reasoning_gateway_v4)
     app.router.add_post("/v1/language/analyze/sq", albanian_analyze)
     app.router.add_post("/v1/intelligence/reason", intelligence_reason)
     app.router.add_post("/v2/intelligence/respond", intelligence_respond_v2)
