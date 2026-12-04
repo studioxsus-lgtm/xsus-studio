@@ -1,5 +1,10 @@
 """Curated starter lexical expansion; tags are default readings, not disambiguation."""
 LEXICON = {
+    "një": "NUM", "dy": "NUM", "tre": "NUM", "tri": "NUM", "katër": "NUM", "pesë": "NUM",
+    "gjashtë": "NUM", "shtatë": "NUM", "tetë": "NUM", "nëntë": "NUM", "dhjetë": "NUM",
+    "ky": "PRON", "kjo": "PRON", "këta": "PRON", "këto": "PRON", "kush": "PRON", "çfarë": "PRON",
+    "kur": "ADV", "ku": "ADV", "pse": "ADV", "si": "ADV",
+    "as": "PART", "vetëm": "ADV", "edhe": "PART", "gjithashtu": "ADV",
     "aplikacion": "NOUN",
     "program": "NOUN",
     "projekt": "NOUN",

@@ -80,6 +80,9 @@ _ENTRIES = {
     )),
     "libër": ("NOUN", "Masc", (
         ("libër", "Sing", "Nom", "Ind"),
+        ("libër", "Sing", "Acc", "Ind"),
+        ("libra", "Plur", "Acc", "Ind"),
+        ("librat", "Plur", "Acc", "Def"),
         ("libri", "Sing", "Nom", "Def"),
         ("libra", "Plur", "Nom", "Ind"),
         ("librat", "Plur", "Nom", "Def"),
@@ -87,6 +90,9 @@ _ENTRIES = {
     )),
     "shkollë": ("NOUN", "Fem", (
         ("shkollë", "Sing", "Nom", "Ind"),
+        ("shkollë", "Sing", "Acc", "Ind"),
+        ("shkolla", "Plur", "Acc", "Ind"),
+        ("shkollat", "Plur", "Acc", "Def"),
         ("shkolla", "Sing", "Nom", "Def"),
         ("shkolla", "Plur", "Nom", "Ind"),
         ("shkollat", "Plur", "Nom", "Def"),

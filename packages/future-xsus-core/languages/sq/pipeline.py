@@ -26,15 +26,20 @@ def analyze_text(text: str) -> TextAnalysis:
     """Analyze one written text; clause is None if its syntax is unsupported."""
     if not isinstance(text, str):
         raise TypeError("text must be a string")
+    surfaces = tokenize(text)
+    def contextual_pos(i, token):
+        if normalize(token) == 'një' and i + 1 < len(surfaces) and any(r.pos == 'NOUN' and r.number == 'Sing' and r.definite == 'Ind' for r in analyze_nominal(surfaces[i + 1])):
+            return 'DET'
+        return lookup(token)
     tokens = tuple(
         TokenAnalysis(
             token=token,
             normalized=normalize(token),
-            lexical_pos=lookup(token),
+            lexical_pos=contextual_pos(i, token),
             verbs=analyze_verb(token),
             nominals=analyze_nominal(token),
         )
-        for token in tokenize(text)
+        for i, token in enumerate(surfaces)
     )
     return TextAnalysis(
         language=detect_language(text),

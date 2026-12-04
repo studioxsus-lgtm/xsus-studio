@@ -30,7 +30,7 @@ def parse_clause(text: str) -> Clause | None:
     words = [normalize(token) for token in tokenize(text)]
     if words and words[-1] in _PUNCTUATION:
         words.pop()
-    if len(words) not in (2, 3) or words[0] not in _SUBJECTS:
+    if len(words) not in (2, 3, 4) or words[0] not in _SUBJECTS:
         return None
     subject = words[0]
     readings = analyze_verb(words[1])
@@ -38,11 +38,13 @@ def parse_clause(text: str) -> Clause | None:
         return None
     person, number = _SUBJECTS[subject]
     agreeing = any(r.person == person and r.number == number for r in readings)
-    if len(words) == 3 and not any(r.lemma in _TRANSITIVE for r in readings):
+    if len(words) >= 3 and not any(r.lemma in _TRANSITIVE for r in readings):
         return None
     if len(words) == 3 and not any(
         r.pos == "NOUN" and r.case == "Acc" for r in analyze_nominal(words[2])
     ):
         return None
-    return Clause(subject, words[1], words[2] if len(words) == 3 else None,
-                  agreeing, "SVO" if len(words) == 3 else "SV")
+    if len(words) == 4 and (words[2] != "një" or not any(r.pos == "NOUN" and r.case == "Acc" and r.number == "Sing" and r.definite == "Ind" for r in analyze_nominal(words[3]))):
+        return None
+    return Clause(subject, words[1], " ".join(words[2:]) if len(words) >= 3 else None,
+                  agreeing, "SVO" if len(words) >= 3 else "SV")

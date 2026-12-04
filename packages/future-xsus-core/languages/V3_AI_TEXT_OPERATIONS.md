@@ -1,0 +1,3 @@
+# Bilingual XSUS AI text operations
+
+Authenticated, bounded, stateless POST /v3/language/text. Exactly text, language (en/sq), operation (summarize/professionalize). Text <=4096 characters. SQ uses the existing Albanian feature gate. No sessions, learning, external model APIs or active registry changes. Summary selects up to three literal source sentences, preserving offsets and order; it is extractive, not comprehensive factual synthesis. Professionalization is a controlled colloquial-contraction expansion, with protected text requiring review. The Albanian parser recognizes the narrow indefinite-singular object construction and contextualizes një as DET before an attested indefinite singular noun. No broad grammar or generative model claim.
