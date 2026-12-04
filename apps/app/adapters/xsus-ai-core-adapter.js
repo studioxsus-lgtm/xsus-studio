@@ -15,6 +15,7 @@
 
 import {
   processAIRequest,
+  configureAICoreKnowledgeAdapter,
   AI_CORE_VERSION
 } from "../../../src/core/ai-core.js";
 
@@ -162,6 +163,10 @@ export function createXsusAICoreAdapter(options = {}) {
 
   return Object.freeze({
     processRequest,
+
+    configureKnowledgeAdapter(adapter) {
+      return configureAICoreKnowledgeAdapter(adapter);
+    },
 
     getCapabilities() {
       return Object.freeze({
