@@ -26,6 +26,7 @@ import { createHyperAppBackendComposition } from "./src/platform/xsus-app/hyper-
 import { createHyperEvidenceOwnerAuthorizer } from "./src/platform/xsus-app/hyper-evidence-owner-authorizer.js";
 import { processAIRequest } from "./src/core/ai-core.js";
 import { createPrivateChatHandler } from "./src/server/private-chat-handler.js";
+import { createFutureAIAdapter } from "./src/server/future-ai-bridge.js";
 import { createAssistantMessageWriter } from "./src/server/assistant-message-writer.js";
 import { createPrivateChatAuthorization } from "./src/server/private-chat-authorization.js";
 import { createXsusHyperAdapter } from "./src/platform/xsus-app/xsus-hyper-adapter.js";
@@ -84,7 +85,8 @@ const privateChatHandler = process.env.XSUS_PRIVATE_CHAT_ENABLED === "true"
         supabaseUrl: process.env.SUPABASE_URL,
         supabaseKey: process.env.SUPABASE_ANON_KEY,
         generate: privateReplyWriter ? ({ query }) => processAIRequest({ query }) : undefined,
-        writer: privateReplyWriter || undefined
+        writer: privateReplyWriter || undefined,
+        futureGenerate: createFutureAIAdapter({ enabled: process.env.XSUS_FUTURE_AI_BRIDGE_ENABLED === 'true' })
     })
     : null;
 

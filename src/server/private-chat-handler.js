@@ -7,7 +7,7 @@ import { validatePrivateChatRequest } from "./private-chat-persistence-contract.
 import { createPrivateChatAuthorization } from "./private-chat-authorization.js";
 
 export function createPrivateChatHandler({
-  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer
+  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate
 } = {}) {
   const auth = authorize || createPrivateChatAuthorization({
     supabaseUrl, supabaseKey, fetchImpl
@@ -36,7 +36,9 @@ export function createPrivateChatHandler({
     }
     try {
       // Only pass validated query to the independent AI Core.
-      const result = await generate({ query: input.query });
+      const futureResult = typeof futureGenerate === 'function'
+        ? await futureGenerate({ query: input.query, token }) : null;
+      const result = futureResult ?? await generate({ query: input.query });
       if (!result || typeof result.answer !== "string" || !result.answer.trim() || result.error) {
         return { status: 422, data: { error: "AI response unavailable." } };
       }
