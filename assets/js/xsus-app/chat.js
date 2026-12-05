@@ -586,6 +586,40 @@ async function send() {
 }
 
 export function initChat() {
+  // Explicit read-only analysis; never changes the build or review workflow.
+  const analyze = document.createElement('button');
+  analyze.type = 'button';
+  analyze.className = 'app-specification-approve';
+  const output = document.createElement('pre');
+  output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto';
+  output.setAttribute('role','status');
+  output.hidden = true;
+  const labels = () => ({sq:['Analizo me XSUS AI + Hyper','Duke analizuar…','Analiza dështoi. Kontrollo identifikimin dhe provo përsëri.','Njohuri të gjetura'],fr:['Analyser avec XSUS AI + Hyper','Analyse en cours…','Analyse impossible. Vérifiez votre connexion et réessayez.','Connaissances trouvées']}[document.documentElement.lang] || ['Analyze with XSUS AI + Hyper','Analyzing…','Analysis failed. Check sign-in and retry.','Knowledge matches']);
+  analyze.textContent = labels()[0];
+  $('#prompt').insertAdjacentElement('afterend', analyze);
+  analyze.insertAdjacentElement('afterend', output);
+  document.addEventListener('xsus:language-changed',()=>{analyze.textContent=labels()[0];});
+  analyze.addEventListener('click', async () => {
+    if (busy) return;
+    const goal = $('#prompt').value.trim();
+    if (!goal) { $('#prompt').focus(); return; }
+    const controller = new AbortController();
+    requestController = controller; busy = true;
+    analyze.disabled = true; $('#sendBtn').disabled = true;
+    output.hidden = false; output.textContent = labels()[1];
+    try {
+      const {analyzeAppGoal,retrieveAppKnowledge} = await import('./intelligence-gateway-client.js');
+      const language = ['sq','en','fr'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
+      const [ai,knowledge] = await Promise.all([analyzeAppGoal(goal,{language,signal:controller.signal}),retrieveAppKnowledge(goal,{language,signal:controller.signal})]);
+      if (requestController === controller) output.textContent = ai.answer + '\n\n' + labels()[3] + ': ' + knowledge.count + '\n' + knowledge.results.map(item=>item.title).join('\n');
+    } catch {
+      if (requestController === controller) output.textContent = labels()[2];
+    } finally {
+      analyze.disabled = false;
+      if (requestController === controller) {requestController=null;busy=false;$('#sendBtn').disabled=false;}
+      else if (controller.signal.aborted) {output.hidden=true;output.textContent='';}
+    }
+  });
   const apkButton = $('#androidDownload');
   apkButton?.addEventListener('click', async () => {
     const session = current();
