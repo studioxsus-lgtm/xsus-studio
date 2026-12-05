@@ -132,7 +132,16 @@ export function createXsusAICoreAdapter(options = {}) {
     }
 
     try {
-      const response = await coreProcess(normalized);
+      const raw = await coreProcess(normalized);
+      // Native Core v1.2 responses omit the adapter success discriminator.
+      let response = raw;
+      if (isPlainObject(raw) && raw.success === undefined) {
+        if (typeof raw.error === "string" && raw.error.trim()) {
+          response = { ...raw, success: false };
+        } else if (typeof raw.answer === "string" && raw.answer.trim() && typeof raw.requestId === "string" && typeof raw.language === "string" && typeof raw.source === "string" && typeof raw.version === "string" && !raw.error) {
+          response = { ...raw, success: true };
+        }
+      }
 
       if (
         !isPlainObject(response) ||
