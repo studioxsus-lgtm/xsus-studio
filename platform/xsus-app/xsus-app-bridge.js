@@ -49,6 +49,18 @@ export const XSUS_APP_BRIDGE_ERROR_CODES =
   });
 
 let appEngine = null;
+let remoteOptions = null;
+
+/** Explicit opt-in before initialization; token provider must use the current session. */
+export function configureXsusAppRemoteGateway({getAccessToken,origin=globalThis.location?.origin,fetchImpl=globalThis.fetch}={}) {
+  if(appEngine !== null) throw new Error("Close App Bridge before reconfiguration.");
+  if(typeof getAccessToken !== "function") throw new TypeError("Session token provider required.");
+  const url = new URL(origin);
+  if(url.protocol !== "https:" || url.href !== url.origin+"/") throw new TypeError("HTTPS origin required.");
+  const endpoint = {endpoint:new URL("/api/xsus-app/intelligence",url).href,allowedOrigin:url.origin,fetchImpl};
+  remoteOptions = {mode:"remote",remote:{ai:endpoint,hyper:endpoint,getAccessToken}};
+}
+
 let initializationError = null;
 
 function createBridgeError(code, message, cause = null) {
@@ -89,7 +101,7 @@ function getEngine() {
   }
 
   try {
-    appEngine = createAppEngine();
+    appEngine = remoteOptions ? createAppEngine({intelligenceOptions:remoteOptions,config:{maxPromptLength:8000}}) : createAppEngine();
 
     initializationError = null;
 
