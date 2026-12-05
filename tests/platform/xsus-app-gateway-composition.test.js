@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from "vitest";
-import {createAppGatewayComposition,normalizeHyperRetrieval} from "../../src/platform/xsus-app/app-gateway-composition.js";
+import {createAppGatewayComposition,normalizeHyperRetrieval,normalizeAIResponse} from "../../src/platform/xsus-app/app-gateway-composition.js";
 const valid=()=>({source:"hyper-xsus-core",version:"1.1.0",count:1,results:[{id:"a",title:"Example",content:"Knowledge",score:0.8,language:"sq",matchedDirectly:true,metadata:{internal:"private"}}]});
 function setup(){
  const ai={processRequest:vi.fn().mockResolvedValue({success:true})};
@@ -42,5 +42,20 @@ describe("App gateway composition",()=>{
   const f=setup();f.verifyUser.mockRejectedValue(new Error("denied"));
   expect((await f.handle({body:request})).status).toBe(401);
   expect(f.createHyper).not.toHaveBeenCalled();
+ });
+});
+
+describe("AI response security",()=>{
+ it("projects public fields without internal context",()=>{
+  expect(normalizeAIResponse({success:true,answer:"hello",language:"en",confidence:0.8,metadata:{secret:"private"},context:{history:[]},conversationId:"private",integration:{internal:true}})).toEqual({success:true,answer:"hello",language:"en",confidence:0.8});
+ });
+ it.each([null,{}, {success:"true"}])("rejects malformed response",value=>expect(normalizeAIResponse(value)).toBeNull());
+ it("strips upstream error details",()=>expect(normalizeAIResponse({success:false,error:{message:"secret"}})).toEqual({success:false}));
+ it.each([-1,2,NaN,Infinity,"0.5"])("omits invalid confidence",confidence=>expect(normalizeAIResponse({success:true,confidence})).toEqual({success:true}));
+ it("rejects oversized answer",()=>expect(normalizeAIResponse({success:true,answer:"x".repeat(64001)})).toBeNull());
+ it("accepts boundary answer",()=>expect(normalizeAIResponse({success:true,answer:"x".repeat(64000)}).answer.length).toBe(64000));
+ it("filters metadata through authenticated gateway",async()=>{
+  const f=setup();f.ai.processRequest.mockResolvedValue({success:true,answer:"Përshëndetje",metadata:{secret:"private"}});
+  expect(await f.handle({body:{operation:"intelligence.process",input:{query:"hello",language:"sq"}}})).toEqual({status:200,body:{success:true,answer:"Përshëndetje"}});
  });
 });
