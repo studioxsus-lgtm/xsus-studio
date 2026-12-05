@@ -143,14 +143,20 @@ void createHyperApplicationHttpHandler;
 void createHyperApplicationDispatcher;
 
 // App-owned stateless gateway; disabled unless explicitly enabled.
-const appIntelligenceGateway = process.env.XSUS_APP_INTELLIGENCE_GATEWAY_ENABLED === "true"
-    ? createAppGatewayComposition({
-        verifyUser: createPrivateChatAuthorization({
-            supabaseUrl: process.env.SUPABASE_URL,
-            supabaseKey: process.env.SUPABASE_ANON_KEY
-        }).verifyUser
-    })
-    : null;
+let appIntelligenceGateway = null;
+if (process.env.XSUS_APP_INTELLIGENCE_GATEWAY_ENABLED === "true") {
+    try {
+        appIntelligenceGateway = createAppGatewayComposition({
+            verifyUser: createPrivateChatAuthorization({
+                supabaseUrl: process.env.SUPABASE_URL,
+                supabaseKey: process.env.SUPABASE_ANON_KEY
+            }).verifyUser
+        });
+    } catch {
+        // Fail closed without exposing credentials or interrupting other modules.
+        console.error("XSUS App intelligence gateway initialization failed.");
+    }
+}
 
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_QUERY_LENGTH = 8000;
