@@ -17,6 +17,35 @@ import {
   XSUS_AI_KNOWLEDGE_ADAPTER_VERSION,
 } from "../../../src/hyper-xsus-core/index.js";
 
+import { SQ_KNOWLEDGE, SQ_KNOWLEDGE_VERSION } from "../../../src/knowledge/sq-knowledge.js";
+import { EN_KNOWLEDGE, EN_KNOWLEDGE_VERSION } from "../../../src/knowledge/en-knowledge.js";
+import { FR_KNOWLEDGE, FR_KNOWLEDGE_VERSION } from "../../../src/knowledge/fr-knowledge.js";
+import { listJavaScriptKnowledgeTopics, getJavaScriptKnowledgeById, JAVASCRIPT_KNOWLEDGE_VERSION } from "../../../src/knowledge/javascript-master-knowledge.js";
+
+export function createAppCatalogHyperAdapter() {
+  const catalogs = [
+    ["sq", SQ_KNOWLEDGE_VERSION, SQ_KNOWLEDGE],
+    ["en", EN_KNOWLEDGE_VERSION, EN_KNOWLEDGE],
+    ["fr", FR_KNOWLEDGE_VERSION, FR_KNOWLEDGE],
+    ["javascript", JAVASCRIPT_KNOWLEDGE_VERSION, listJavaScriptKnowledgeTopics().map(item=>getJavaScriptKnowledgeById(item.id))]
+  ];
+  const adapter = createXsusAIKnowledgeAdapter({});
+  try {
+    adapter.graph.addNodes(catalogs.flatMap(([catalog,version,entries])=>entries.filter(entry=>entry && typeof entry.content==="string" && entry.content.trim() && typeof entry.id==="string" && typeof entry.title==="string").map(entry=>({
+      id:catalog+":"+entry.id,type:"document",label:entry.title,
+      metadata:{content:entry.content,language:entry.language,domain:entry.domain,keywords:entry.keywords||[],source:"xsus-builtin-"+catalog,version}
+    }))));
+    return Object.freeze({
+      retrieve(query,options={}) {
+        const result=adapter.retrieve(query,options);
+        const matches=result.results.filter(item=>item.metadata.language===(options.language??"en"));
+        return {...result,results:matches,count:matches.length};
+      },
+      close:()=>adapter.close()
+    });
+  } catch(error) {adapter.close();throw error;}
+}
+
 export const HYPER_XSUS_APP_ADAPTER_VERSION = "1.0.0";
 
 export const HYPER_XSUS_APP_ERROR_CODES = Object.freeze({
