@@ -10,10 +10,12 @@ export function createAppGateway({verifyUser,processRequest,retrieveKnowledge}={
   if(!plain(body)) return fail(400,"INVALID_REQUEST");
   let execute;
   if(body.operation==="intelligence.process"){
+   if(Object.keys(body).some(k=>!["operation","input"].includes(k))) return fail(400,"INVALID_REQUEST");
    const input=body.input;
    if(!plain(input)||Object.keys(input).some(k=>!["query","language"].includes(k))||typeof input.query!=="string"||!input.query.trim()||input.query.length>8000||!languages.has(input.language??"en")) return fail(400,"INVALID_REQUEST");
    execute=()=>processRequest({query:input.query.trim(),language:input.language??"en"});
   }else if(body.operation==="knowledge.retrieve"){
+   if(Object.keys(body).some(k=>!["operation","query","options"].includes(k))) return fail(400,"INVALID_REQUEST");
    const options=body.options??{};
    if(typeof body.query!=="string"||!body.query.trim()||body.query.length>8000||!plain(options)||Object.keys(options).some(k=>!["limit","language","includeRelated"].includes(k))||(options.language!==undefined&&!languages.has(options.language))||(options.includeRelated!==undefined&&typeof options.includeRelated!=="boolean")||!Number.isInteger(options.limit??5)||(options.limit??5)<1||(options.limit??5)>20) return fail(400,"INVALID_REQUEST");
    execute=()=>retrieveKnowledge(body.query.trim(),{limit:options.limit??5,...(options.language===undefined?{}:{language:options.language}),...(options.includeRelated===undefined?{}:{includeRelated:options.includeRelated})});
