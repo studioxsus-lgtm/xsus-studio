@@ -676,7 +676,7 @@
   );
   // Build-time opt-in; keep the existing local engine as the default.
   if(import.meta.env?.VITE_XSUS_APP_REMOTE_GATEWAY_ENABLED === "true") {
-    configureXsusAppRemoteGateway({getAccessToken:async()=>{
+    configureXsusAppRemoteGateway({origin:"https://xsus-studio.onrender.com",getAccessToken:async()=>{
       const {data,error}=await supabase.auth.getSession();
       if(error||!data.session?.access_token)throw new Error("Sign in is required.");
       return data.session.access_token;
