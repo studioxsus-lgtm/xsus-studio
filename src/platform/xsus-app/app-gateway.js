@@ -1,12 +1,24 @@
 /** Stateless, authenticated App gateway. No client-supplied identity or memory scope. */
-export function createAppGateway({verifyUser,processRequest,retrieveKnowledge}={}){
+export function createAppGateway({verifyUser,processRequest,retrieveKnowledge,rateLimit=60,windowMs=60000,maxUsers=10000,now=Date.now}={}){
  if([verifyUser,processRequest,retrieveKnowledge].some(fn=>typeof fn!=="function")) throw new TypeError("Gateway dependencies required.");
+ if(![rateLimit,windowMs,maxUsers].every(n=>Number.isSafeInteger(n)&&n>0)||typeof now!=="function") throw new TypeError("Invalid rate limit configuration.");
+ const buckets=new Map();
  const fail=(status,code)=>({status,body:{success:false,error:{code}}});
  const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&[Object.prototype,null].includes(Object.getPrototypeOf(v));
  const languages=new Set(["sq","en","fr","de","es","it","pt","nl","ar","zh","ja","ko","ru"]);
  return async function handle({authorization,body}={}){
-  try{const user=await verifyUser(authorization);if(typeof user?.userId!=="string"||!user.userId) return fail(401,"UNAUTHORIZED");}
+  let user;
+  try{user=await verifyUser(authorization);if(typeof user?.userId!=="string"||!user.userId) return fail(401,"UNAUTHORIZED");}
   catch{return fail(401,"UNAUTHORIZED");}
+  const time=now();
+  let bucket=buckets.get(user.userId);
+  if(!bucket||bucket.until<=time){
+   if(buckets.size>=maxUsers){for(const [id,value] of buckets) if(value.until<=time) buckets.delete(id);}
+   if(buckets.size>=maxUsers&&!buckets.has(user.userId)) return fail(429,"RATE_LIMITED");
+   bucket={count:0,until:time+windowMs};buckets.set(user.userId,bucket);
+  }
+  if(bucket.count>=rateLimit) return fail(429,"RATE_LIMITED");
+  bucket.count++;
   if(!plain(body)) return fail(400,"INVALID_REQUEST");
   let execute;
   if(body.operation==="intelligence.process"){
