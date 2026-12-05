@@ -54,3 +54,24 @@ describe("Authenticated App gateway",()=>{
   expect(await f.handle({body:{operation:"intelligence.process",input:{query:"test"}}})).toEqual({status:503,body:{success:false,error:{code:"UPSTREAM_UNAVAILABLE"}}});
  });
 });
+
+describe("Gateway release security regression",()=>{
+ it.each(["userId","conversationId","projectId","metadata","authorization"])("rejects injected top-level %s for both operations",async key=>{
+  const f=fixture();
+  for(const body of [{operation:"intelligence.process",input:{query:"test"}},{operation:"knowledge.retrieve",query:"test"}]){
+   expect((await f.handle({body:{...body,[key]:"injected"}})).status).toBe(400);
+  }
+  expect(f.processRequest).not.toHaveBeenCalled();
+  expect(f.retrieveKnowledge).not.toHaveBeenCalled();
+ });
+ it.each([{language:"auto"},{includeRelated:"true"},{userId:"other"}])("rejects invalid retrieval options %j",async options=>{
+  const f=fixture();
+  expect((await f.handle({body:{operation:"knowledge.retrieve",query:"test",options}})).status).toBe(400);
+  expect(f.retrieveKnowledge).not.toHaveBeenCalled();
+ });
+ it.each(["sq","en","fr"])("preserves validated retrieval language %s",async language=>{
+  const f=fixture();
+  expect((await f.handle({body:{operation:"knowledge.retrieve",query:"test",options:{language,includeRelated:false}}})).status).toBe(200);
+  expect(f.retrieveKnowledge).toHaveBeenCalledWith("test",{limit:5,language,includeRelated:false});
+ });
+});
