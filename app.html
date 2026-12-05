@@ -653,7 +653,10 @@
 <script type="module">
   // Local mode remains independent of the Supabase CDN.
   if(import.meta.env?.VITE_XSUS_APP_REMOTE_GATEWAY_ENABLED !== "true") {
-    await import("./platform/xsus-app/xsus-app-controller.js");
+    import("./platform/xsus-app/xsus-app-controller.js").catch(()=>{
+      const message=document.getElementById("message");
+      if(message) message.textContent="XSUS App initialization failed.";
+    });
   }
 </script>
 
@@ -679,7 +682,10 @@
       return data.session.access_token;
     }});
     // Initialize the controller only after remote configuration is installed.
-    await import("./platform/xsus-app/xsus-app-controller.js");
+    import("./platform/xsus-app/xsus-app-controller.js").catch(()=>{
+      const message=document.getElementById("message");
+      if(message) message.textContent="XSUS App initialization failed.";
+    });
   }
   const evidenceForm=document.getElementById("xsus-hyper-evidence-form");
   const evidenceStatus=document.getElementById("xsus-hyper-evidence-status");
