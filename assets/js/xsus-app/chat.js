@@ -590,6 +590,7 @@ export function initChat() {
   const analyze = document.createElement('button');
   analyze.type = 'button';
   analyze.className = 'app-specification-approve';
+  analyze.style.cssText = 'display:block;width:100%;margin:8px 0;padding:10px;border:1px solid #347ba0;border-radius:10px;background:#12344b;color:#b9edff;font:inherit;cursor:pointer';
   const output = document.createElement('pre');
   output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto';
   output.setAttribute('role','status');
@@ -610,8 +611,11 @@ export function initChat() {
     try {
       const {analyzeAppGoal,retrieveAppKnowledge} = await import('./intelligence-gateway-client.js');
       const language = ['sq','en','fr'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
-      const [ai,knowledge] = await Promise.all([analyzeAppGoal(goal,{language,signal:controller.signal}),retrieveAppKnowledge(goal,{language,signal:controller.signal})]);
-      if (requestController === controller) output.textContent = ai.answer + '\n\n' + labels()[3] + ': ' + knowledge.count + '\n' + knowledge.results.map(item=>item.title).join('\n');
+      const [ai,knowledge] = await Promise.allSettled([analyzeAppGoal(goal,{language,signal:controller.signal}),retrieveAppKnowledge(goal,{language,signal:controller.signal})]);
+      if (requestController === controller) {
+        const describe = (result, format) => result.status === 'fulfilled' ? format(result.value) : ( /^(gateway_\d{3}|sign_in_required|invalid_gateway_response|official_site_only|invalid_input)$/.test(result.reason?.message) ? result.reason.message : result.reason?.name === 'TimeoutError' ? 'timeout' : 'network_or_client_error');
+        output.textContent = 'XSUS AI: ' + describe(ai,v=>v.answer) + '\n\nHyper: ' + describe(knowledge,v=>labels()[3]+': '+v.count+'\n'+v.results.map(item=>item.title).join('\n'));
+      }
     } catch {
       if (requestController === controller) output.textContent = labels()[2];
     } finally {
