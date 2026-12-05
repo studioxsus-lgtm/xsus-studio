@@ -11,13 +11,25 @@ export function normalizeHyperRetrieval(value,limit){
  return {success:true,source:value.source,version:value.version,count:results.length,results};
 }
 
+export function normalizeAIResponse(value){
+ if(!value||typeof value.success!=="boolean") return null;
+ if(!value.success) return {success:false};
+ const result={success:true};
+ for(const key of ["answer","language","source","version","requestId","timestamp"]){
+  if(typeof value[key]==="string") result[key]=value[key];
+ }
+ if(Number.isFinite(value.confidence)&&value.confidence>=0&&value.confidence<=1) result.confidence=value.confidence;
+ if(typeof result.answer==="string"&&result.answer.length>64000) return null;
+ return result;
+}
+
 /** Server-side composition. Does not mutate global Core configuration. */
 export function createAppGatewayComposition({verifyUser,createAI=createXsusAICoreAdapter,createHyper=createHyperXsusCoreAdapter}={}){
  if(typeof verifyUser!=="function") throw new TypeError("Verified authentication required.");
  const ai=createAI();
  return createAppGateway({
   verifyUser,
-  processRequest:input=>ai.processRequest(input),
+  processRequest:async input=>normalizeAIResponse(await ai.processRequest(input)),
   async retrieveKnowledge(query,options){
    const hyper=createHyper();
    try{return normalizeHyperRetrieval(await hyper.retrieve(query,options),options.limit);}
