@@ -655,6 +655,7 @@
 <!-- HYPER XSUS CORE — SEPARATE AUTHENTICATED STATUS CLIENT -->
 <script type="module">
   import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+  import {configureXsusAppRemoteGateway} from "./platform/xsus-app/xsus-app-bridge.js";
   import {createXsusHyperPanel} from "./platform/xsus-app/xsus-hyper-panel.js";
   import {verifyXsusHyperEvidence} from "./platform/xsus-app/xsus-hyper-evidence-client.js";
 
@@ -665,6 +666,14 @@
     "sb_publishable_v7Pi4OUbk9JkeqXTIfwQzQ_Mxv9KMkr",
     {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}
   );
+  // Build-time opt-in; keep the existing local engine as the default.
+  if(import.meta.env?.VITE_XSUS_APP_REMOTE_GATEWAY_ENABLED === "true") {
+    configureXsusAppRemoteGateway({getAccessToken:async()=>{
+      const {data,error}=await supabase.auth.getSession();
+      if(error||!data.session?.access_token)throw new Error("Sign in is required.");
+      return data.session.access_token;
+    }});
+  }
   const evidenceForm=document.getElementById("xsus-hyper-evidence-form");
   const evidenceStatus=document.getElementById("xsus-hyper-evidence-status");
   const evidenceResult=document.getElementById("xsus-hyper-evidence-result");
