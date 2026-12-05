@@ -16,11 +16,14 @@ export function createRemoteAppIntelligence({ai,hyper,getAccessToken}={}) {
   return Object.freeze({
     processRequest(input={}){
       if(!input || typeof input!=="object" || Array.isArray(input)) throw new TypeError("Invalid AI request.");
-      return send(aiTransport,{operation:"intelligence.process",input});
+      if(typeof input.query!=="string"||!input.query.trim()||input.query.length>8000) throw new TypeError("Invalid AI query.");
+      const language=input.language==="auto"?undefined:input.language;
+      return send(aiTransport,{operation:"intelligence.process",input:{query:input.query,...(language===undefined?{}:{language})}});
     },
     retrieveKnowledge(query,options={}){
       if(typeof query!=="string" || !query.trim()) throw new TypeError("Nonempty query required.");
-      return send(hyperTransport,{operation:"knowledge.retrieve",query:query.trim(),options});
+      if(query.length>8000||!options||typeof options!=="object"||Array.isArray(options)) throw new TypeError("Invalid retrieval request.");
+      return send(hyperTransport,{operation:"knowledge.retrieve",query:query.trim(),options:options.limit===undefined?{}:{limit:options.limit}});
     },
     getStatus(){
       return Object.freeze({mode:"remote",configured:!closed,connected:false,verification:"not_probed",knowledgeIntegration:false});
