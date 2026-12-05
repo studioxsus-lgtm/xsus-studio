@@ -650,7 +650,12 @@
 </div>
 
 <!-- XSUS APP — INDEPENDENT ENGINE AND AI BACKEND CONTROLLER -->
-<script type="module" src="./platform/xsus-app/xsus-app-controller.js"></script>
+<script type="module">
+  // Local mode remains independent of the Supabase CDN.
+  if(import.meta.env?.VITE_XSUS_APP_REMOTE_GATEWAY_ENABLED !== "true") {
+    await import("./platform/xsus-app/xsus-app-controller.js");
+  }
+</script>
 
 <!-- HYPER XSUS CORE — SEPARATE AUTHENTICATED STATUS CLIENT -->
 <script type="module">
@@ -673,6 +678,8 @@
       if(error||!data.session?.access_token)throw new Error("Sign in is required.");
       return data.session.access_token;
     }});
+    // Initialize the controller only after remote configuration is installed.
+    await import("./platform/xsus-app/xsus-app-controller.js");
   }
   const evidenceForm=document.getElementById("xsus-hyper-evidence-form");
   const evidenceStatus=document.getElementById("xsus-hyper-evidence-status");
