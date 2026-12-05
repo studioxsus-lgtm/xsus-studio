@@ -15,8 +15,8 @@ export function createAppGateway({verifyUser,processRequest,retrieveKnowledge}={
    execute=()=>processRequest({query:input.query.trim(),language:input.language??"en"});
   }else if(body.operation==="knowledge.retrieve"){
    const options=body.options??{};
-   if(typeof body.query!=="string"||!body.query.trim()||body.query.length>8000||!plain(options)||Object.keys(options).some(k=>k!=="limit")||!Number.isInteger(options.limit??5)||(options.limit??5)<1||(options.limit??5)>20) return fail(400,"INVALID_REQUEST");
-   execute=()=>retrieveKnowledge(body.query.trim(),{limit:options.limit??5});
+   if(typeof body.query!=="string"||!body.query.trim()||body.query.length>8000||!plain(options)||Object.keys(options).some(k=>!["limit","language","includeRelated"].includes(k))||(options.language!==undefined&&!languages.has(options.language))||(options.includeRelated!==undefined&&typeof options.includeRelated!=="boolean")||!Number.isInteger(options.limit??5)||(options.limit??5)<1||(options.limit??5)>20) return fail(400,"INVALID_REQUEST");
+   execute=()=>retrieveKnowledge(body.query.trim(),{limit:options.limit??5,...(options.language===undefined?{}:{language:options.language}),...(options.includeRelated===undefined?{}:{includeRelated:options.includeRelated})});
   }else return fail(400,"INVALID_OPERATION");
   try{
    const result=await execute();
