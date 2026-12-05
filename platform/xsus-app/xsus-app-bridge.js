@@ -147,6 +147,7 @@ export function getXsusAppBridgeStatus() {
       bridge: "xsus-app-bridge",
       bridgeVersion: XSUS_APP_BRIDGE_VERSION,
       initialized: false,
+      mode: remoteOptions ? "remote" : "local",
       connected: false,
       initializationError:
         initializationError?.message || null
@@ -158,7 +159,9 @@ export function getXsusAppBridgeStatus() {
       bridge: "xsus-app-bridge",
       bridgeVersion: XSUS_APP_BRIDGE_VERSION,
       initialized: true,
-      connected: true,
+      mode: remoteOptions ? "remote" : "local",
+      connected: remoteOptions === null,
+      verification: remoteOptions ? "not_verified" : "local_initialized",
       app: appEngine.getStatus()
     });
   } catch (error) {
