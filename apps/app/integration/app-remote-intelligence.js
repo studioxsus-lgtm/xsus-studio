@@ -23,7 +23,7 @@ export function createRemoteAppIntelligence({ai,hyper,getAccessToken}={}) {
     retrieveKnowledge(query,options={}){
       if(typeof query!=="string" || !query.trim()) throw new TypeError("Nonempty query required.");
       if(query.length>8000||!options||typeof options!=="object"||Array.isArray(options)) throw new TypeError("Invalid retrieval request.");
-      return send(hyperTransport,{operation:"knowledge.retrieve",query:query.trim(),options:options.limit===undefined?{}:{limit:options.limit}});
+      return send(hyperTransport,{operation:"knowledge.retrieve",query:query.trim(),options:{...(options.limit===undefined?{}:{limit:options.limit}),...(options.language===undefined||options.language==="auto"?{}:{language:options.language}),...(options.includeRelated===undefined?{}:{includeRelated:options.includeRelated})}});
     },
     getStatus(){
       return Object.freeze({mode:"remote",configured:!closed,connected:false,verification:"not_probed",knowledgeIntegration:false});
