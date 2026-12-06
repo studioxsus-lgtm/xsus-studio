@@ -1,3 +1,5 @@
+import {createUnifiedProjectStorage} from "./unified-project-storage-composition.js";
+import {createUnifiedProjectDataHandler} from "./unified-project-data-api.js";
 import {validateUnifiedAppSpec} from "../build-worker/unified-app-spec.js";
 // XSUS App deployment validation service. Separate from XSUS AI Core.
 // No provider deployments, no credentials loaded, and no production integrations by default.
@@ -42,6 +44,27 @@ export function createStandaloneDeploymentServer(dependencies={}) {
       if(req.method!=='GET'){res.writeHead(405);res.end(JSON.stringify({error:'method_not_allowed'}));return;}
       if(!workerConnectivity||!connectivityToken||req.headers.authorization!=='Bearer '+connectivityToken){res.writeHead(404);res.end(JSON.stringify({error:'not_found'}));return;}
       void workerConnectivity.check().then(result=>{res.writeHead(result.connected?200:503);res.end(JSON.stringify(result));}).catch(()=>{res.writeHead(503);res.end(JSON.stringify({connected:false}));});return;
+    }
+    if(req.url?.split("?")[0]==="/api/projects/data"){
+      const origin=req.headers.origin;
+      const allowed=typeof origin==="string"&&dependencies.allowedOrigins?.includes(origin);
+      const headers={"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff",...(allowed?{"access-control-allow-origin":origin,"vary":"Origin"}:{})};
+      const reply=(status,body)=>{if(!res.writableEnded){res.writeHead(status,headers);res.end(JSON.stringify(body));}};
+      if(!allowed){reply(403,{error:"origin_denied"});return;}
+      if(req.method==="OPTIONS"){res.writeHead(204,{...headers,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization, content-type"});res.end();return;}
+      if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
+      if(typeof dependencies.projectDataHandler!=="function"){reply(503,{error:"data_unavailable"});return;}
+      if(!/^Bearer [A-Za-z0-9._~+/-]+=*$/.test(req.headers.authorization??"")||req.headers.authorization.length>8199){reply(401,{error:"authentication_required"});return;}
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"]??"")){reply(415,{error:"json_required"});return;}
+      void (async()=>{
+       try{
+        const chunks=[];let size=0;
+        for await(const chunk of req){size+=chunk.length;if(size>65536){reply(413,{error:"body_too_large"});return;}chunks.push(chunk);}
+        let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
+        const result=await dependencies.projectDataHandler({authorization:req.headers.authorization,body});
+        reply(result.status,result.body);
+       }catch{reply(503,{error:"data_unavailable"});}
+      })();return;
     }
     if(req.url?.split("?")[0]==="/api/build/from-goal"){
       const origin=req.headers.origin;
@@ -232,7 +255,9 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
   const androidRoot=androidEnabled?mkdtempSync(join(tmpdir(),'xsus-private-apk-')):null;
   const androidStore=androidRoot?createAndroidArtifactStore({root:androidRoot}):null;
   const androidJobs=androidStore?createAndroidBuildJobs({env,store:androidStore}):null;
-  const server=createStandaloneDeploymentServer({...dependencies,androidJobs,androidStore,...integration,...restIntegration,workerConnectivity,connectivityToken:workerConfigured?env.XSUS_BUILD_STATUS_TOKEN:undefined,previewProxyEnabled,previewProxy,
+  const projectDataEnabled=restConfigured&&env.XSUS_PROJECT_DATA_ENABLED==="true"&&typeof env.XSUS_PROJECT_DATA_ROOT==="string"&&env.XSUS_PROJECT_DATA_ROOT.startsWith("/");
+  const projectDataHandler=projectDataEnabled?createUnifiedProjectDataHandler({forRequest:createUnifiedProjectStorage({url:supabaseUrl,publishableKey,root:env.XSUS_PROJECT_DATA_ROOT})}):undefined;
+  const server=createStandaloneDeploymentServer({...dependencies,projectDataHandler,androidJobs,androidStore,...integration,...restIntegration,workerConnectivity,connectivityToken:workerConfigured?env.XSUS_BUILD_STATUS_TOKEN:undefined,previewProxyEnabled,previewProxy,
     userPreviewEnabled:previewProxyEnabled&&restConfigured&&env.XSUS_USER_PROJECT_PREVIEW_ENABLED==='true',
     createUserPreviewClient:restConfigured?(token)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken:token}):undefined,
     allowedOrigins:typeof env.XSUS_APP_ALLOWED_ORIGINS==='string'?env.XSUS_APP_ALLOWED_ORIGINS.split(',').map(x=>x.trim()).filter(x=>/^https:\/\//.test(x)):[]});
