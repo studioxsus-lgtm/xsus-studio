@@ -1,3 +1,4 @@
+import {resolveRequirements} from "../adapters/requirement-resolution.js";
 import {reviewIntentContext} from "../adapters/intent-context-review.js";
 import {reviewRequestEvidence} from "../adapters/request-semantic-review.js";
 import {assertLanguageAdapter} from "../adapters/contracts.js";
@@ -20,7 +21,8 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   if(languageAdapter && (!interpreted?.specification || typeof interpreted.specification.intent!=="string" || !Array.isArray(interpreted.specification.features)))throw new TypeError("Invalid interpreted project specification");
   const requestEvidence=interpreted ? reviewRequestEvidence(prompt,interpreted.specification.language??"en") : null;
   const intentReview=interpreted ? reviewIntentContext(interpreted.specification,requestEvidence) : null;
-  const proposal=await planner({ownerId,projectId,prompt,signal,...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview}:{})});
+  const requirementResolution=interpreted ? resolveRequirements(interpreted.specification,requestEvidence,intentReview) : null;
+  const proposal=await planner({ownerId,projectId,prompt,signal,...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
