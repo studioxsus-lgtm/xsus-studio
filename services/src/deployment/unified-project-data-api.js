@@ -14,6 +14,10 @@ export function createUnifiedProjectDataHandler({forRequest}){
     const ok=await storage.initialize({authorization,snapshot:{artifactId:id,revision:1,fields,rows:[]}});
     return {status:ok?201:409,body:{status:ok?"created":"conflict"}};
    }
+   if(body.operation==="latest"){
+    const record=await storage.latest({authorization,artifactId:id});
+    return record?{status:200,body:{snapshot:record.snapshot}}:{status:404,body:{error:"revision_not_found"}};
+   }
    if(!Number.isSafeInteger(body.revision)||body.revision<1)return {status:400,body:{error:"invalid_revision"}};
    if(!["read","migration.preview","migration.commit","records.commit"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
    const record=await storage.read({authorization,artifactId:id,revision:body.revision});
