@@ -10,6 +10,13 @@ function validateDetails(spec) {
     if(!Array.isArray(values)||values.length>200||!values.every(v=>typeof v==="string"&&v.trim()&&v.length<=2000)) throw new TypeError("Invalid language specification field: "+field);
     details[field]=Object.freeze([...new Set(values.map(v=>v.trim()))]);
   }
+  if(Object.hasOwn(spec,"dependencies")){
+    if(!Array.isArray(spec.dependencies)||spec.dependencies.length>1000)throw new TypeError("Invalid dependencies");
+    details.dependencies=Object.freeze(spec.dependencies.map(edge=>{
+      if(!edge||!["feature","requires"].every(k=>typeof edge[k]==="string"&&edge[k].trim()&&edge[k].length<=2000))throw new TypeError("Invalid dependency edge");
+      return Object.freeze({feature:edge.feature,requires:edge.requires});
+    }));
+  }
   return details;
 }
 function validateSpec(spec) {
