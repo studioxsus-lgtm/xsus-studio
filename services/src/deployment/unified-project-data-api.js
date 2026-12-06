@@ -1,0 +1,26 @@
+import {prepareDataRevision} from "../build-worker/unified-app-data-lifecycle.js";
+import {migrateApplicationRows} from "../build-worker/unified-app-data-migration.js";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function createUnifiedProjectDataHandler({forRequest}){
+ if(typeof forRequest!=="function")throw new TypeError("Storage composition required");
+ return async function handle({authorization,body}){
+  if(!body||typeof body.projectId!=="string"||!uuid.test(body.projectId))return {status:400,body:{error:"invalid_project"}};
+  const id=body.projectId.toLowerCase();
+  try{
+   const storage=forRequest(authorization);
+   if(body.operation==="initialize"){
+    const fields=body.fields;
+    migrateApplicationRows({previousFields:fields,nextFields:fields,rows:[]});
+    const ok=await storage.initialize({authorization,snapshot:{artifactId:id,revision:1,fields,rows:[]}});
+    return {status:ok?201:409,body:{status:ok?"created":"conflict"}};
+   }
+   if(!Number.isSafeInteger(body.revision)||body.revision<1)return {status:400,body:{error:"invalid_revision"}};
+   if(!["read","migration.preview"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
+   const record=await storage.read({authorization,artifactId:id,revision:body.revision});
+   if(!record)return {status:404,body:{error:"revision_not_found"}};
+   if(body.operation==="read")return {status:200,body:{snapshot:record.snapshot}};
+   const proposal=prepareDataRevision({snapshot:record.snapshot,nextFields:body.fields,expectedRevision:body.revision});
+   return {status:200,body:{status:"draft",requiresReview:proposal.requiresReview,next:proposal.next,archived:proposal.archived}};
+  }catch(e){const status=[401,403].includes(e?.statusCode)?e.statusCode:e instanceof TypeError?400:503;return {status,body:{error:status===503?"storage_unavailable":status===400?"invalid_request":"access_denied"}};}
+ };
+}
