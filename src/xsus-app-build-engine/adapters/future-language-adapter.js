@@ -1,11 +1,22 @@
 import {assertLanguageAdapter} from "./contracts.js";
 export const LANGUAGE_SPEC_VERSION="1.0.0";
 const SUPPORTED_LANGUAGES=Object.freeze(["en","sq","fr"]);
+const DETAIL_FIELDS=Object.freeze(["goals","requirements","constraints","entities","relationships","userRoles","workflows","ambiguities","assumptions","acceptanceCriteria"]);
+function validateDetails(spec) {
+  const details={};
+  for(const field of DETAIL_FIELDS){
+    if(!Object.hasOwn(spec,field)) continue;
+    const values=spec[field];
+    if(!Array.isArray(values)||values.length>200||!values.every(v=>typeof v==="string"&&v.trim()&&v.length<=2000)) throw new TypeError("Invalid language specification field: "+field);
+    details[field]=Object.freeze([...new Set(values.map(v=>v.trim()))]);
+  }
+  return details;
+}
 function validateSpec(spec) {
   if (!spec || typeof spec!=="object" || Array.isArray(spec)) throw new TypeError("Language engine must return an object");
-  if (typeof spec.intent!=="string" || !spec.intent.trim()) throw new TypeError("Language spec requires intent");
-  if (!Array.isArray(spec.features) || !spec.features.every(x=>typeof x==="string" && x.trim().length>0)) throw new TypeError("Language spec requires string features");
-  return Object.freeze({version:LANGUAGE_SPEC_VERSION,intent:spec.intent.trim(),features:Object.freeze([...spec.features]),language:spec.language??"en"});
+  if (typeof spec.intent!=="string" || !spec.intent.trim() || spec.intent.length>4000) throw new TypeError("Language spec requires intent");
+  if (!Array.isArray(spec.features) || spec.features.length>200 || !spec.features.every(x=>typeof x==="string" && x.trim().length>0 && x.length<=2000)) throw new TypeError("Language spec requires string features");
+  return Object.freeze({version:LANGUAGE_SPEC_VERSION,intent:spec.intent.trim(),features:Object.freeze([...spec.features]),language:spec.language??"en",...validateDetails(spec)});
 }
 export function createFutureLanguageAdapter({engine,timeoutMs=10000}={}) {
   if (!engine || typeof engine.interpret!=="function") throw new TypeError("Future XSUS language engine must implement interpret");
