@@ -25,3 +25,23 @@ export function compileApplicationSpec(goal,{language="en"}={}){
  }
  return pages.length?{version:"1.0",title,language,pages}:null;
 }
+
+const entities=[
+ ["clients",/\b(client[s]?|customers?|klient[ëe]t?|klient[ëe]?|clients?)\b/iu,["Clients","Klientët","Clients"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Phone","Telefoni","Téléphone","text"]]],
+ ["invoices",/\b(invoices?|fatur[aë]|factures?)\b/iu,["Invoices","Faturat","Factures"],[["Reference","Referenca","Référence","text"],["Amount","Shuma","Montant","number"],["Date","Data","Date","date"]]],
+ ["products",/\b(products?|produkt[e]?|produits?)\b/iu,["Products","Produktet","Produits"],[["Name","Emri","Nom","text"],["Price","Çmimi","Prix","number"],["Quantity","Sasia","Quantité","number"]]],
+ ["employees",/\b(employees?|staff|punonj[ëe]s(?:it)?|employés?)\b/iu,["Employees","Punonjësit","Employés"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Role","Roli","Rôle","text"]]],
+ ["tasks",/\b(tasks?|detyr[aë]|tâches?)\b/iu,["Tasks","Detyrat","Tâches"],[["Name","Emri","Nom","text"],["Due date","Afati","Échéance","date"],["Completed","Përfunduar","Terminée","checkbox"]]]
+];
+export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
+ const explicit=compileApplicationSpec(goal,{language});
+ if(explicit)return explicit;
+ if(typeof goal!=="string"||goal.length>2000||!["en","sq","fr"].includes(language)||plan?.plan?.dependencyGraphValid!==true||plan?.safety?.executable!==false||plan?.safety?.sideEffects!==false)return null;
+ const normalized=goal.normalize("NFC");
+ // Only explicit multi-entity requests qualify; preserve specialized legacy flows.
+ if(/\b(?:restaurant|restorant|reservation|rezervim|booking|appointment|rendez-vous)\w*/iu.test(normalized))return null;
+ const index=["en","sq","fr"].indexOf(language);
+ const selected=entities.filter(([,pattern])=>pattern.test(normalized));
+ if(selected.length<2)return null;
+ return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:"field-"+(i+1),label:f[index],type:f[3],required:i===0}))}))};
+}
