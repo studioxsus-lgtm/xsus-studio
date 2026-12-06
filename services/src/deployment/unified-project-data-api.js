@@ -15,10 +15,24 @@ export function createUnifiedProjectDataHandler({forRequest}){
     return {status:ok?201:409,body:{status:ok?"created":"conflict"}};
    }
    if(!Number.isSafeInteger(body.revision)||body.revision<1)return {status:400,body:{error:"invalid_revision"}};
-   if(!["read","migration.preview","migration.commit"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
+   if(!["read","migration.preview","migration.commit","records.commit"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
    const record=await storage.read({authorization,artifactId:id,revision:body.revision});
    if(!record)return {status:404,body:{error:"revision_not_found"}};
    if(body.operation==="read")return {status:200,body:{snapshot:record.snapshot}};
+   if(body.operation==="records.commit"){
+    const previous=record.snapshot;
+    if(previous.revision!==body.revision||previous.artifactId!==id||previous.revision>=Number.MAX_SAFE_INTEGER)throw new TypeError("Invalid snapshot");
+    migrateApplicationRows({previousFields:previous.fields,nextFields:previous.fields,rows:body.rows});
+    for(const row of body.rows)for(let i=0;i<previous.fields.length;i++){
+     const field=previous.fields[i],value=row[i];
+     if(field.required===true&&!value.trim())throw new TypeError("Required field");
+     if(field.type==="checkbox"&&!["true","false"].includes(value))throw new TypeError("Invalid checkbox");
+     if(field.type==="number"&&value!==""&&(!value.trim()||!Number.isFinite(Number(value))))throw new TypeError("Invalid number");
+    }
+    const next={...previous,revision:previous.revision+1,rows:body.rows};
+    const committed=await storage.compareAndSwap({authorization,transition:{artifactId:id,expectedRevision:body.revision,previous,next,archived:[]}});
+    return {status:committed?200:409,body:{status:committed?"committed":"conflict",...(committed?{revision:next.revision}:{})}};
+   }
    const proposal=prepareDataRevision({snapshot:record.snapshot,nextFields:body.fields,expectedRevision:body.revision});
    if(body.operation==="migration.commit"){
     if(proposal.requiresReview)return {status:409,body:{error:"review_required"}};
