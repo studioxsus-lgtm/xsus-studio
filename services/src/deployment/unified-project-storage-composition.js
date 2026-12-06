@@ -3,8 +3,8 @@ import {createApplicationFileStorage} from "../build-worker/unified-app-file-sto
 import {createOwnerScopedStorage} from "../build-worker/unified-app-owner-storage.js";
 // Project UUID is the storage identity; never accept an independent artifact ID from a browser.
 export function createUnifiedProjectStorage({url,publishableKey,root,fetchImpl=fetch}){
- const storage=createApplicationFileStorage(root);
- return function forRequest(authorization){
+ return function forRequest(authorization,pageId){
+  const storage=createApplicationFileStorage(root,{pageId});
   const token=typeof authorization==="string"?/^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(authorization)?.[1]:null;
   if(!token||token.length<16||token.length>8192)throw Object.assign(new Error("Authentication required"),{statusCode:401});
   const client=createSupabaseRestReviewClient({url,publishableKey,accessToken:token,fetchImpl});
