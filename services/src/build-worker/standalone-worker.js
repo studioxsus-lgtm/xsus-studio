@@ -35,11 +35,11 @@ export function createBuildWorkerServer({sharedSecret,previewEnabled=false,andro
    void (async()=>{
     try{
      const length=req.headers["content-length"];
-     if(length!==undefined&&(!/^\d+$/.test(String(length))||Number(length)>2048)){res.writeHead(413);res.end(JSON.stringify({error:"payload_too_large"}));return;}
+     if(length!==undefined&&(!/^\d+$/.test(String(length))||Number(length)>65536)){res.writeHead(413);res.end(JSON.stringify({error:"payload_too_large"}));return;}
      const chunks=[];let size=0;
-     for await(const chunk of req){size+=chunk.length;if(size>2048){res.writeHead(413);res.end(JSON.stringify({error:"payload_too_large"}));return;}chunks.push(chunk);}
+     for await(const chunk of req){size+=chunk.length;if(size>65536){res.writeHead(413);res.end(JSON.stringify({error:"payload_too_large"}));return;}chunks.push(chunk);}
      let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{res.writeHead(400);res.end(JSON.stringify({error:"invalid_json"}));return;}
-     if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>k!=="name"&&k!=="appSpec")){res.writeHead(400);res.end(JSON.stringify({error:"invalid_request"}));return;}
+     if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>k!=="name"&&k!=="appSpec"&&k!=="unifiedSpec")){res.writeHead(400);res.end(JSON.stringify({error:"invalid_request"}));return;}
      let preview;try{preview=generateWorkerStaticPreview(body);}catch{res.writeHead(400);res.end(JSON.stringify({error:"invalid_request"}));return;}
      res.writeHead(200);res.end(JSON.stringify(preview));
     }catch{if(!res.writableEnded){res.writeHead(503);res.end(JSON.stringify({error:"preview_unavailable"}));}}
