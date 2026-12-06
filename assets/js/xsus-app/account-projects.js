@@ -37,7 +37,7 @@ export function captureProject() {
   const reviews = builder.reviews.filter(([id]) => ids.has(id));
   const boards = new Set([session.generatedHtml, ...reviews.map(([,r]) => r.builtHtml)].map(boardId).filter(Boolean));
   const {accountProject, ...content} = session;
-  return {version:1, session:content, goal:builder.goal, steps:builder.steps, reviews, boards:readWorkspacePart('boards').filter(([id]) => boards.has(id))};
+  return {version:1, runtimeDataEnabled:accountProject?.runtimeDataEnabled===true, session:content, goal:builder.goal, steps:builder.steps, reviews, boards:readWorkspacePart('boards').filter(([id]) => boards.has(id))};
 }
 
 export function openProject(project, accountProject = null) {
@@ -46,6 +46,7 @@ export function openProject(project, accountProject = null) {
   const id = builder.nextId;
   // Give each imported copy its own review and board IDs.
   const copy = structuredClone(project);
+  if(accountProject) accountProject={...accountProject,runtimeDataEnabled:copy.runtimeDataEnabled===true};
   const ids = new Map();
   for (const [old] of copy.reviews) ids.set(old, crypto.randomUUID());
   const boards = new Map(copy.boards.map(([old]) => [old,crypto.randomUUID()]));
@@ -161,6 +162,12 @@ export function initAccountProjects() {
     const link = event.submitter === copyButton ? null : session.accountProject;
     const id = link?.id ?? crypto.randomUUID();
     snapshot.saveToken = crypto.randomUUID();
+    // Only opt in explicitly, never migrate existing local records on save.
+    if(!link && !session.accountProject && session.generatedFiles?.['main.js']?.includes('xsus-page-data-v1')){
+      const lang=document.documentElement.lang;
+      const prompt={en:'Enable server record storage for this new project? Existing local preview records will not be imported.',sq:'Të aktivizohet ruajtja në server për këtë projekt të ri? Regjistrimet lokale ekzistuese nuk do të importohen.',fr:'Activer le stockage serveur pour ce nouveau projet ? Les enregistrements locaux existants ne seront pas importés.'};
+      snapshot.runtimeDataEnabled=window.confirm(prompt[lang]||prompt.en);
+    }else if(!link)snapshot.runtimeDataEnabled=false;
     saving=true; submit.disabled=true; copyButton.disabled=true; status.textContent=words()[9];
     try {
       const client=await getSupabaseClient();
@@ -177,11 +184,12 @@ export function initAccountProjects() {
         if (error) throw error;
       }
       if (currentWorkspaceOwner() === owner && readWorkspacePart('builder').sessions.includes(session)) {
-        session.accountProject={id,name,token:snapshot.saveToken};
+        session.accountProject={id,name,token:snapshot.saveToken,runtimeDataEnabled:snapshot.runtimeDataEnabled===true};
         autosaveConflict = null;
         autosaveFailures = 0;
         lastAutosaved = '';
         saveRefreshState('builder');
+        document.dispatchEvent(new CustomEvent('xsus:runtime-project-linked'));
       }
       if (!current(token,owner)) return;
       translate(); status.textContent=words()[4]; generation++; await fetchPage(true);
