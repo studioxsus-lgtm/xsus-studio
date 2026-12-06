@@ -137,6 +137,7 @@ window.addEventListener('message', event => {
 
 export function showGeneratedHtml(html, openPreview = false) {
   if (html !== generatedHtml) {
+    generatedFiles = null;
     generatedHtml = html;
     currentFile = html === null ? 'App.jsx' : 'index.html';
     renderEditor();
