@@ -121,7 +121,7 @@ const generatedCsp = "default-src 'none'; script-src 'unsafe-inline'; style-src 
 function assembleGeneratedPreview(){
  if(!generatedFiles)return generatedHtml;
  const doc=new DOMParser().parseFromString(generatedFiles['index.html'],'text/html');
- doc.querySelectorAll('script,link,iframe,object,embed,base,meta[http-equiv]').forEach(node=>node.remove());
+ doc.querySelectorAll('script,link,iframe,object,embed,base,meta[http-equiv],meta[name="xsus-page-channel"]').forEach(node=>node.remove());
  doc.querySelectorAll('*').forEach(node=>{for(const attr of [...node.attributes])if(/^on/i.test(attr.name)||['src','srcset','srcdoc','formaction','target'].includes(attr.name.toLowerCase())||(node.localName==='a'&&attr.name.toLowerCase()==='href'))node.removeAttribute(attr.name);});
  const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content=generatedCsp;doc.head.prepend(csp);
  const style=doc.createElement('style');style.textContent=generatedFiles['styles.css'];doc.head.append(style);
@@ -320,4 +320,5 @@ export function initEditor() {
 }
 
 document.addEventListener('xsus:language-changed', () => renderEditor());
+document.addEventListener('xsus:runtime-project-linked',()=>renderEditor());
 document.addEventListener('xsus:workspace-owner',()=>{activeDataBridge?.close();activeDataBridge=null;});
