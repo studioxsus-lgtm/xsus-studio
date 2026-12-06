@@ -1,4 +1,4 @@
-import {mkdir,readFile,writeFile,link,unlink} from "node:fs/promises";
+import {mkdir,readdir,readFile,writeFile,link,unlink} from "node:fs/promises";
 import {resolve,join} from "node:path";
 import {randomUUID} from "node:crypto";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +19,20 @@ export function createApplicationFileStorage(root){
  }
  return {
   read,
+  async latest(id){
+   let names;
+   try{names=await readdir(directory(id));}catch(e){if(e.code==="ENOENT")return null;throw e;}
+   let revision=0;
+   for(const name of names){
+    if(!/^[1-9][0-9]*\.json$/.test(name))continue;
+    const n=Number(name.slice(0,-5));
+    if(Number.isSafeInteger(n)&&n>revision)revision=n;
+   }
+   if(!revision)return null;
+   const record=await read(id,revision);
+   if(!record||record.snapshot?.artifactId!==id.toLowerCase()||record.snapshot?.revision!==revision)throw new Error("Invalid stored revision");
+   return record;
+  },
   async initialize(snapshot){if(snapshot?.revision!==1)throw new TypeError("Initial revision must be one");return publish(snapshot.artifactId,1,{snapshot,archived:[]});},
   async compareAndSwap({artifactId,expectedRevision,previous,next,archived}){
    if(previous?.artifactId!==artifactId||next?.artifactId!==artifactId||previous.revision!==expectedRevision||next.revision!==expectedRevision+1)throw new TypeError("Invalid revision transition");
