@@ -45,3 +45,18 @@ export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  if(selected.length<2)return null;
  return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:"field-"+(i+1),label:f[index],type:f[3],required:i===0}))}))};
 }
+
+ // Advisory evidence never adds entities or grants authorization.
+export function compileUnifiedApplication(goal,{language="en",plan,intelligence}={}){
+ const spec=compileNaturalApplicationSpec(goal,{language,plan});
+ if(!spec)return null;
+ const reviewed=typeof plan?.language?.text==="string"?plan.language.text.slice(0,8000):"";
+ const tasks=Array.isArray(plan?.plan?.steps)?plan.plan.steps.slice(0,100).map(s=>typeof s?.task==="string"?s.task.slice(0,1000):"").join(" "):"";
+ const ai=typeof intelligence?.ai?.answer==="string"?intelligence.ai.answer.slice(0,8000):"";
+ const knowledge=Array.isArray(intelligence?.hyper?.results)?intelligence.hyper.results.slice(0,5).map(x=>typeof x?.title==="string"?x.title.slice(0,200):"").join(" "):"";
+ const evidence=spec.pages.map(page=>{
+  const pattern=entities.find(e=>e[0]===page.id)?.[1];
+  return {pageId:page.id,future:!!pattern?.test(reviewed),hyperPlan:!!pattern?.test(tasks),ai:!!pattern?.test(ai),hyperKnowledge:!!pattern?.test(knowledge)};
+ });
+ return {spec,evidence};
+}
