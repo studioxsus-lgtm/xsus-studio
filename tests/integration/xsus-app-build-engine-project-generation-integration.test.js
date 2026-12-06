@@ -52,3 +52,26 @@ describe("V6.1 interpreted project generation",()=>{
   const x=setup();expect(()=>createProjectGenerationIntegration({...x,languageAdapter:{}})).toThrow("normalize");
  });
 });
+
+describe("V6.1 original request evidence integration",()=>{
+ it.each([["en","Must save notes; without payments"],["sq","Duhet të ruajë shënime; pa pagesa"],["fr","Doit enregistrer les notes; sans paiement"]])("forwards original %s evidence",async(language,prompt)=>{
+  const x=setup();
+  const languageAdapter={normalize:vi.fn(async input=>({...input,specification:{intent:"create_app",features:["notes"],language}}))};
+  const api=createProjectGenerationIntegration({...x,languageAdapter});
+  await api.build({...args,prompt});
+  const evidence=x.planner.mock.calls[0][0].requestEvidence;
+  expect(evidence.language).toBe(language);
+  expect(evidence.evidence.map(x=>x.signals)).toEqual([["mandatory"],["exclusion"]]);
+  expect(evidence.reviewRequired).toBe(true);
+ });
+ it("preserves legacy planner input without adapter",async()=>{
+  const x=setup();await x.api.build(args);
+  expect(x.planner.mock.calls[0][0]).not.toHaveProperty("requestEvidence");
+ });
+ it("rejects unsupported interpretation language before planning",async()=>{
+  const x=setup();
+  const api=createProjectGenerationIntegration({...x,languageAdapter:{normalize:async()=>({specification:{intent:"create_app",features:[],language:"xx"}})}});
+  await expect(api.build(args)).rejects.toThrow("Unsupported semantic review language");
+  expect(x.planner).not.toHaveBeenCalled();expect(x.runtime.execute).not.toHaveBeenCalled();
+ });
+});
