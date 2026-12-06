@@ -39,13 +39,27 @@ function plannedBuildGoal(goal, result) {
   }
   return brief;
 }
+// Read-only intelligence enrichment; never grants build authorization.
+import {analyzeAppGoal,retrieveAppKnowledge} from './intelligence-gateway-client.js';
+export async function collectBuildIntelligence(goal,{language="en",signal}={}){
+ const [ai,hyper]=await Promise.allSettled([
+  analyzeAppGoal(goal,{language,signal}),
+  retrieveAppKnowledge(goal,{language,limit:5,signal})
+ ]);
+ signal?.throwIfAborted();
+ return {ai:ai.status==="fulfilled"?ai.value:null,hyper:hyper.status==="fulfilled"?hyper.value:null};
+}
 const ENDPOINT='https://xsus-app-build-api-staging.onrender.com/api/build/from-goal';
 export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   if(typeof goal!=='string'||!goal.trim()||goal.length>2000)throw new TypeError('Invalid application goal');
-  const plan = await createDraftPlan({goal, steps, signal});
+  const language=["sq","en","fr"].includes(document.documentElement.lang)?document.documentElement.lang:"en";
+  const [plan,intelligence] = await Promise.all([
+    createDraftPlan({goal, steps, signal}),
+    collectBuildIntelligence(goal,{language,signal})
+  ]);
   signal?.throwIfAborted();
   const buildGoal = plannedBuildGoal(goal, plan);
-  onPlan?.(plan);
+  onPlan?.(plan,intelligence);
   if (plan.status === 'review_required' || plan.language?.review_required || plan.plan.requiresHumanReview) {
     const labels = {sq:'Të krijohet parapamja sipas këtij plani?', fr:'Créer l’aperçu à partir de ce plan ?', en:'Build a preview from this plan?'};
     const question = labels[document.documentElement.lang] || labels.en;
@@ -83,7 +97,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence};
 }
 
 
