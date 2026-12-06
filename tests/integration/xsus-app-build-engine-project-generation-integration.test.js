@@ -17,3 +17,38 @@ describe("XSUS phase 64 project generation integration",()=>{
  it("does not expose generated files in response",async()=>{const x=setup();const result=await x.api.build(args);expect(result).not.toHaveProperty("manifest");expect(result).not.toHaveProperty("files");});
  it("does not execute when cancelled before start",async()=>{const x=setup(),controller=new AbortController();controller.abort();await expect(x.api.build({...args,signal:controller.signal})).rejects.toThrow("cancelled");expect(x.planner).not.toHaveBeenCalled();});
 });
+
+describe("V6.1 interpreted project generation",()=>{
+ function setupInterpreted(){
+  const x=setup();
+  const specification=Object.freeze({intent:"create_app",features:["notes"],language:"en",entities:["Note"],requirements:["Persistent notes"]});
+  const languageAdapter={normalize:vi.fn(async input=>({...input,specification}))};
+  const api=createProjectGenerationIntegration({...x,languageAdapter});
+  return {...x,api,languageAdapter,specification};
+ }
+ it("passes interpreted requirements to planner before runtime",async()=>{
+  const x=setupInterpreted();
+  expect((await x.api.build(args)).status).toBe("succeeded");
+  expect(x.languageAdapter.normalize).toHaveBeenCalledWith({projectId:args.projectId,prompt:args.prompt},expect.any(Object));
+  expect(x.planner).toHaveBeenCalledWith(expect.objectContaining({specification:x.specification}));
+  expect(x.languageAdapter.normalize.mock.invocationCallOrder[0]).toBeLessThan(x.planner.mock.invocationCallOrder[0]);
+ });
+ it("never interprets unauthorized requests",async()=>{
+  const x=setupInterpreted();x.authorize.mockResolvedValue(false);
+  await expect(x.api.build(args)).rejects.toThrow("unauthorized");
+  expect(x.languageAdapter.normalize).not.toHaveBeenCalled();
+ });
+ it("fails closed on interpretation failure",async()=>{
+  const x=setupInterpreted();x.languageAdapter.normalize.mockRejectedValue(new Error("interpretation unavailable"));
+  await expect(x.api.build(args)).rejects.toThrow("interpretation unavailable");
+  expect(x.planner).not.toHaveBeenCalled();expect(x.runtime.execute).not.toHaveBeenCalled();
+ });
+ it.each([null,{}, {specification:{intent:"create_app"}},{specification:{features:[]}}])("rejects malformed interpretation %#",async response=>{
+  const x=setupInterpreted();x.languageAdapter.normalize.mockResolvedValue(response);
+  await expect(x.api.build(args)).rejects.toThrow("Invalid interpreted project specification");
+  expect(x.planner).not.toHaveBeenCalled();expect(x.runtime.execute).not.toHaveBeenCalled();
+ });
+ it("rejects invalid adapter at construction",()=>{
+  const x=setup();expect(()=>createProjectGenerationIntegration({...x,languageAdapter:{}})).toThrow("normalize");
+ });
+});
