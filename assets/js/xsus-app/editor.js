@@ -1,4 +1,7 @@
-import { registerRefreshState, saveRefreshState } from './refresh-state.js?v=20261122-unified2';
+import {createProjectPageDataSync} from './project-page-data-sync.js';
+import {attachProjectPageRuntimeBridge} from './project-page-runtime-bridge.js';
+import {createPreviewDataChannel} from './project-data-preview-session.js';
+import { registerRefreshState, saveRefreshState, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { t } from './i18n/language-manager.js?v=20261119-r2';
 import { renderVisualDesign, handleVisualDesignClick, handleVisualDesignInput } from './visual-editor.js';
 import { $, $$, state, refreshIcons } from './state.js';
@@ -13,6 +16,19 @@ const samples = {
 };
 let generatedHtml = null;
 let generatedFiles = null;
+let activeDataBridge=null;
+// Explicit opt-in; do not migrate existing preview records silently.
+function runtimeContext(){
+ if(!generatedFiles||!generatedFiles['main.js'].includes('xsus-page-data-v1'))return null;
+ const builder=readWorkspacePart('builder');
+ const session=builder?.sessions?.find(s=>s.id===builder.activeId);
+ if(!currentWorkspaceOwner()||!session?.accountProject?.id||session.accountProject.runtimeDataEnabled!==true)return null;
+ if(!['index.html','styles.css','main.js'].every(k=>session.generatedFiles?.[k]===generatedFiles[k]))return null;
+ const doc=new DOMParser().parseFromString(generatedFiles['index.html'],'text/html');
+ const pages=[...doc.querySelectorAll('section[data-section]')].map(s=>({id:s.dataset.section,fields:[...s.querySelectorAll('form input[name],form textarea[name]')].map(f=>({id:f.name,type:f.localName==='textarea'?'textarea':f.type,required:f.required}))}));
+ return {projectId:session.accountProject.id,pages};
+}
+
 // Isolated preview data store. It never modifies generated source files or account projects.
 function previewDataKey(){
  if(!generatedFiles)return null;
@@ -184,6 +200,7 @@ function modeContent() {
 export function renderEditor() {
   const target = $('#editorBody');
   if(!target) return;
+  activeDataBridge?.close();activeDataBridge=null;
   target.innerHTML = modeContent();
   // Bind to the newly rendered button itself; the editor subtree is replaced on each mode change.
   const applyButton=target.querySelector('[data-editor-action="apply-generated"]');
@@ -201,7 +218,18 @@ export function renderEditor() {
     const id = generatedHtml.match(/<html lang="en" data-board="([a-f0-9-]+)"/)?.[1];
     if (id) preview.dataset.board = id;
     const saved = previewTasks.get(id);
-    preview.srcdoc = saved ? generatedHtml.replace('<html lang="en"', () =>
+    const runtime=runtimeContext();
+    if(runtime){
+      const channel=createPreviewDataChannel();
+      const doc=new DOMParser().parseFromString(generatedHtml,'text/html');
+      const meta=doc.createElement('meta');meta.name='xsus-page-channel';meta.content=channel;doc.head.prepend(meta);
+      const sync=createProjectPageDataSync(runtime);
+      preview.addEventListener('load',()=>{
+        if(!preview.isConnected){sync.close();return;}
+        activeDataBridge=attachProjectPageRuntimeBridge({frame:preview,sync,channel});
+      },{once:true});
+      preview.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;
+    }else preview.srcdoc = saved ? generatedHtml.replace('<html lang="en"', () =>
       '<html lang="en" data-tasks="' + encodeURIComponent(JSON.stringify(saved)) + '"') : generatedHtml;
   }
   refreshIcons();
@@ -292,3 +320,4 @@ export function initEditor() {
 }
 
 document.addEventListener('xsus:language-changed', () => renderEditor());
+document.addEventListener('xsus:workspace-owner',()=>{activeDataBridge?.close();activeDataBridge=null;});
