@@ -1,3 +1,4 @@
+import {assertLanguageAdapter} from "../adapters/contracts.js";
 import {createProjectArchitecture} from "../architecture/project-architect.js";
 import {generateStaticApp} from "../generator/code-generator.js";
 import {validateBuildManifest} from "../build/build-manifest.js";
@@ -7,11 +8,15 @@ export const PROJECT_GENERATION_INTEGRATION_VERSION="0.1.0";
  * The planner is a trusted injected architecture producer, not a remote AI call.
  * Future and Hyper XSUS cores remain separate and are accessed only through adapters.
  */
-export function createProjectGenerationIntegration({planner,authorize,runtime,recordResult}={}){
+export function createProjectGenerationIntegration({planner,authorize,runtime,recordResult,languageAdapter}={}){
  if(typeof planner!=="function")throw new TypeError("Trusted architecture planner required");
+ if(languageAdapter!==undefined)assertLanguageAdapter(languageAdapter);
  const generateProject=async({ownerId,projectId,prompt,signal})=>{
   if(signal?.aborted)throw new Error("Generation cancelled");
-  const proposal=await planner({ownerId,projectId,prompt,signal});
+  const interpreted=languageAdapter ? await languageAdapter.normalize({projectId,prompt},{signal}) : null;
+  if(signal?.aborted)throw new Error("Generation cancelled");
+  if(languageAdapter && (!interpreted?.specification || typeof interpreted.specification.intent!=="string" || !Array.isArray(interpreted.specification.features)))throw new TypeError("Invalid interpreted project specification");
+  const proposal=await planner({ownerId,projectId,prompt,signal,...(interpreted?{specification:interpreted.specification}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
