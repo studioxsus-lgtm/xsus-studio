@@ -28,3 +28,41 @@ describe("Future XSUS language adapter contract",()=>{
     expect(interpret).not.toHaveBeenCalled();
   });
 });
+
+describe("V6.1 advanced interpretation contract",()=>{
+  const make=(spec,timeoutMs=1000)=>createFutureLanguageAdapter({engine:{interpret:async()=>spec},timeoutMs});
+  const base={intent:"create_app",features:["inventory"],language:"en"};
+  it.each([["en","Build an inventory app"],["sq","Krijo aplikacion inventari"],["fr","Créer une application de stock"]])("preserves %s interpretation",async(language,prompt)=>{
+    const result=await make({...base,language,goals:[" Track stock ","Track stock"],entities:["Product"],relationships:["Product belongs to category"],userRoles:["Manager"],workflows:["Receive stock"],requirements:["Audit changes"],constraints:["Offline"],ambiguities:["Tax rules"],assumptions:["Single warehouse"],acceptanceCriteria:["Stock survives reload"]}).normalize({prompt});
+    expect(result.specification.language).toBe(language);
+    expect(result.specification.goals).toEqual(["Track stock"]);
+    expect(result.specification.entities).toEqual(["Product"]);
+    expect(result.specification.acceptanceCriteria).toEqual(["Stock survives reload"]);
+    expect(Object.isFrozen(result.specification.goals)).toBe(true);
+    expect(Object.isFrozen(result.specification)).toBe(true);
+  });
+  it.each([null,"invalid",[42],[" "],Array(201).fill("x"),["x".repeat(2001)]])("rejects malformed technical details %#",async goals=>{
+    await expect(make({...base,goals}).normalize({prompt:"Build app"})).rejects.toThrow("goals");
+  });
+  it("rejects oversized prompts before calling engine",async()=>{
+    const interpret=vi.fn();
+    await expect(createFutureLanguageAdapter({engine:{interpret}}).normalize({prompt:"x".repeat(50001)})).rejects.toThrow();
+    expect(interpret).not.toHaveBeenCalled();
+  });
+  it("enforces deadline even when engine ignores abort",async()=>{
+    const adapter=createFutureLanguageAdapter({engine:{interpret:()=>new Promise(()=>{})},timeoutMs:10});
+    await expect(adapter.normalize({prompt:"Build app"})).rejects.toThrow("timed out");
+  });
+  it("honors caller cancellation while engine is pending",async()=>{
+    const controller=new AbortController();
+    const adapter=createFutureLanguageAdapter({engine:{interpret:()=>new Promise(()=>{})}});
+    const pending=adapter.normalize({prompt:"Build app"},{signal:controller.signal});
+    controller.abort();
+    await expect(pending).rejects.toThrow("aborted");
+  });
+  it("does not invent optional semantic information",async()=>{
+    const result=await make(base).normalize({prompt:"Build app"});
+    expect(result.specification).not.toHaveProperty("goals");
+    expect(result.specification).not.toHaveProperty("entities");
+  });
+});
