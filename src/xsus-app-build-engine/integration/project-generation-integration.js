@@ -1,3 +1,4 @@
+import {reviewFeatureDependencies} from "../adapters/feature-dependencies.js";
 import {resolveRequirements} from "../adapters/requirement-resolution.js";
 import {reviewIntentContext} from "../adapters/intent-context-review.js";
 import {reviewRequestEvidence} from "../adapters/request-semantic-review.js";
@@ -22,7 +23,8 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   const requestEvidence=interpreted ? reviewRequestEvidence(prompt,interpreted.specification.language??"en") : null;
   const intentReview=interpreted ? reviewIntentContext(interpreted.specification,requestEvidence) : null;
   const requirementResolution=interpreted ? resolveRequirements(interpreted.specification,requestEvidence,intentReview) : null;
-  const proposal=await planner({ownerId,projectId,prompt,signal,...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution}:{})});
+  const dependencyReview=interpreted ? reviewFeatureDependencies(interpreted.specification.features,interpreted.specification.dependencies) : null;
+  const proposal=await planner({ownerId,projectId,prompt,signal,...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution,dependencyReview}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
