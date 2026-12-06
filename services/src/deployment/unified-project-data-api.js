@@ -15,11 +15,16 @@ export function createUnifiedProjectDataHandler({forRequest}){
     return {status:ok?201:409,body:{status:ok?"created":"conflict"}};
    }
    if(!Number.isSafeInteger(body.revision)||body.revision<1)return {status:400,body:{error:"invalid_revision"}};
-   if(!["read","migration.preview"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
+   if(!["read","migration.preview","migration.commit"].includes(body.operation))return {status:400,body:{error:"unsupported_operation"}};
    const record=await storage.read({authorization,artifactId:id,revision:body.revision});
    if(!record)return {status:404,body:{error:"revision_not_found"}};
    if(body.operation==="read")return {status:200,body:{snapshot:record.snapshot}};
    const proposal=prepareDataRevision({snapshot:record.snapshot,nextFields:body.fields,expectedRevision:body.revision});
+   if(body.operation==="migration.commit"){
+    if(proposal.requiresReview)return {status:409,body:{error:"review_required"}};
+    const committed=await storage.compareAndSwap({authorization,transition:{artifactId:id,expectedRevision:body.revision,previous:proposal.previous,next:proposal.next,archived:proposal.archived}});
+    return {status:committed?200:409,body:{status:committed?"committed":"conflict",...(committed?{revision:proposal.next.revision}:{})}};
+   }
    return {status:200,body:{status:"draft",requiresReview:proposal.requiresReview,next:proposal.next,archived:proposal.archived}};
   }catch(e){const status=[401,403].includes(e?.statusCode)?e.statusCode:e instanceof TypeError?400:503;return {status,body:{error:status===503?"storage_unavailable":status===400?"invalid_request":"access_denied"}};}
  };
