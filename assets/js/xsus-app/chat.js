@@ -1,6 +1,6 @@
 import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
 import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
-import { buildFromChatGoal } from './build-engine-chat-client.js?v=reservation2';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=unified20261206';
 import { appendSourceRevision } from './code-generation/source-history.js';
 import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
@@ -450,7 +450,7 @@ function requestedBoardEdit(goal) {
 async function send() {
   if (busy) return;
   const input = $('#prompt'); const goal = input.value.trim();
-  if (!goal) { toast(t('Enter an English goal and at least one plan step.')); input.focus(); return; }
+  if (!goal) { toast(({sq:'Shkruaj kërkesën për aplikacionin.',fr:'Décrivez votre application.',en:'Describe your application.'})[document.documentElement.lang] || 'Describe your application.'); input.focus(); return; }
   const session = current();
   const original = session.generatedHtml;
   const rawSteps = $('#planSteps').value;
@@ -499,10 +499,12 @@ async function send() {
     try {
       const generated = await buildFromChatGoal(goal, {
         steps, signal: controller.signal,
-        onPlan(result) {
+        onPlan(result, intelligence) {
           if (requestController !== controller || sessionId !== activeId) return;
           const steps = result.plan.steps.map((step, index) => (index + 1) + '. ' + step.task);
-          session.messages.push({role:'assistant', text:[result.language.text, ...steps].join('\n')});
+          const summary = {sq:'Njohuri mbështetëse',fr:'Connaissances complémentaires',en:'Supporting knowledge'}[lang] || 'Supporting knowledge';
+          const matches = intelligence?.hyper?.results?.map(item=>item.title) || [];
+          session.messages.push({role:'assistant', text:[result.language.text, ...steps, ...(matches.length?[summary+': '+matches.join(', ')]:[])].join('\n')});
           renderMessages();
         }
       });
@@ -586,44 +588,6 @@ async function send() {
 }
 
 export function initChat() {
-  // Explicit read-only analysis; never changes the build or review workflow.
-  const analyze = document.createElement('button');
-  analyze.type = 'button';
-  analyze.className = 'app-specification-approve';
-  analyze.style.cssText = 'display:block;width:100%;margin:8px 0;padding:10px;border:1px solid #347ba0;border-radius:10px;background:#12344b;color:#b9edff;font:inherit;cursor:pointer';
-  const output = document.createElement('pre');
-  output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto';
-  output.setAttribute('role','status');
-  output.hidden = true;
-  const labels = () => ({sq:['Analizo me XSUS AI + Hyper','Duke analizuar…','Analiza dështoi. Kontrollo identifikimin dhe provo përsëri.','Njohuri të gjetura'],fr:['Analyser avec XSUS AI + Hyper','Analyse en cours…','Analyse impossible. Vérifiez votre connexion et réessayez.','Connaissances trouvées']}[document.documentElement.lang] || ['Analyze with XSUS AI + Hyper','Analyzing…','Analysis failed. Check sign-in and retry.','Knowledge matches']);
-  analyze.textContent = labels()[0];
-  $('#prompt').insertAdjacentElement('afterend', analyze);
-  analyze.insertAdjacentElement('afterend', output);
-  document.addEventListener('xsus:language-changed',()=>{analyze.textContent=labels()[0];});
-  analyze.addEventListener('click', async () => {
-    if (busy) return;
-    const goal = $('#prompt').value.trim();
-    if (!goal) { $('#prompt').focus(); return; }
-    const controller = new AbortController();
-    requestController = controller; busy = true;
-    analyze.disabled = true; $('#sendBtn').disabled = true;
-    output.hidden = false; output.textContent = labels()[1];
-    try {
-      const {analyzeAppGoal,retrieveAppKnowledge} = await import('./intelligence-gateway-client.js');
-      const language = ['sq','en','fr'].includes(document.documentElement.lang) ? document.documentElement.lang : 'en';
-      const [ai,knowledge] = await Promise.allSettled([analyzeAppGoal(goal,{language,signal:controller.signal}),retrieveAppKnowledge(goal,{language,signal:controller.signal})]);
-      if (requestController === controller) {
-        const describe = (result, format) => result.status === 'fulfilled' ? format(result.value) : ( /^(gateway_\d{3}|sign_in_required|invalid_gateway_response|official_site_only|invalid_input)$/.test(result.reason?.message) ? result.reason.message : result.reason?.name === 'TimeoutError' ? 'timeout' : 'network_or_client_error');
-        output.textContent = 'XSUS AI: ' + describe(ai,v=>v.answer) + '\n\nHyper: ' + describe(knowledge,v=>labels()[3]+': '+v.count+'\n'+v.results.map(item=>item.title).join('\n'));
-      }
-    } catch {
-      if (requestController === controller) output.textContent = labels()[2];
-    } finally {
-      analyze.disabled = false;
-      if (requestController === controller) {requestController=null;busy=false;$('#sendBtn').disabled=false;}
-      else if (controller.signal.aborted) {output.hidden=true;output.textContent='';}
-    }
-  });
   const apkButton = $('#androidDownload');
   apkButton?.addEventListener('click', async () => {
     const session = current();
