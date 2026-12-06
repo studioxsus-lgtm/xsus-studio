@@ -6,8 +6,10 @@ export function createUnifiedProjectDataHandler({forRequest}){
  return async function handle({authorization,body}){
   if(!body||typeof body.projectId!=="string"||!uuid.test(body.projectId))return {status:400,body:{error:"invalid_project"}};
   const id=body.projectId.toLowerCase();
+  const pageId=body.pageId;
+  if(pageId!==undefined&&(typeof pageId!=="string"||!/^[a-z][a-z0-9-]{0,39}$/.test(pageId)))return {status:400,body:{error:"invalid_page"}};
   try{
-   const storage=forRequest(authorization);
+   const storage=forRequest(authorization,pageId);
    if(body.operation==="initialize"){
     const fields=body.fields;
     migrateApplicationRows({previousFields:fields,nextFields:fields,rows:[]});
