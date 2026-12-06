@@ -1,5 +1,13 @@
 // Deterministic compiler for explicit requirements, not a generative model.
 const types={text:"text",number:"number",date:"date",email:"email",textarea:"textarea",checkbox:"checkbox",tekst:"text",numër:"number",datë:"date",texte:"text",nombre:"number",courriel:"email"};
+// Stable label-derived identifiers; collisions fail closed instead of reusing positional IDs.
+function stableId(prefix,label){
+ const normalized=label.normalize("NFC").trim().toLowerCase();
+ let hash=2166136261;
+ for(const ch of normalized){hash=Math.imul(hash^ch.codePointAt(0),16777619);}
+ const slug=normalized.normalize("NFKD").replace(/\p{M}/gu,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,22)||"item";
+ return prefix+"-"+slug+"-"+(hash>>>0).toString(16).padStart(8,"0");
+}
 export function compileApplicationSpec(goal,{language="en"}={}){
  if(typeof goal!=="string"||goal.length>2000||!["en","sq","fr"].includes(language))return null;
  const lines=goal.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -19,9 +27,13 @@ export function compileApplicationSpec(goal,{language="en"}={}){
    if(!f||!Object.hasOwn(types,f[2].trim().toLowerCase())||fields.length>=20)return null;
    const label=f[1].trim();
    if(!label||label.length>80)return null;
-   fields.push({id:"field-"+(fields.length+1),label,type:types[f[2].trim().toLowerCase()],required:!!f[3]});
+   const id=stableId("field",label);
+   if(fields.some(f=>f.id===id))return null;
+   fields.push({id,label,type:types[f[2].trim().toLowerCase()],required:!!f[3]});
   }
-  pages.push({id:"page-"+(pages.length+1),title:name,fields});
+  const id=stableId("page",name);
+  if(pages.some(p=>p.id===id))return null;
+  pages.push({id,title:name,fields});
  }
  return pages.length?{version:"1.0",title,language,pages}:null;
 }
@@ -43,7 +55,7 @@ export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  const index=["en","sq","fr"].indexOf(language);
  const selected=entities.filter(([,pattern])=>pattern.test(normalized));
  if(selected.length<2)return null;
- return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:"field-"+(i+1),label:f[index],type:f[3],required:i===0}))}))};
+ return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))}))};
 }
 
  // Advisory evidence never adds entities or grants authorization.
