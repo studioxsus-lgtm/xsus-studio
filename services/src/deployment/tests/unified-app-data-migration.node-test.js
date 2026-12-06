@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {migrateApplicationRows as migrate} from "../../build-worker/unified-app-data-migration.js";
+const a={id:"name",type:"text"},b={id:"amount",type:"number"},c={id:"done",type:"checkbox"};
+test("reorders by stable identity",()=>assert.deepEqual(migrate({previousFields:[a,b],nextFields:[b,a],rows:[["Ada","10"]]}).rows,[["10","Ada"]]));
+test("adds fields without losing existing values",()=>assert.deepEqual(migrate({previousFields:[a],nextFields:[a,c],rows:[["Ada"]]}).rows,[["Ada","false"]]));
+test("archives removed values without mutating input",()=>{const rows=[["Ada","10"]];const result=migrate({previousFields:[a,b],nextFields:[a],rows});assert.deepEqual(result.archived,[[{fieldId:"amount",type:"number",value:"10"}]]);assert.equal(result.requiresReview,true);assert.deepEqual(rows,[["Ada","10"]]);});
+test("archives incompatible types",()=>{const result=migrate({previousFields:[a],nextFields:[{...a,type:"number"}],rows:[["Ada"]]});assert.deepEqual(result.rows,[[""]]);assert.equal(result.requiresReview,true);});
+test("required additions require review",()=>assert.equal(migrate({previousFields:[a],nextFields:[a,{...b,required:true}],rows:[]}).requiresReview,true));
+test("rejects duplicate ids and malformed rows",()=>{assert.throws(()=>migrate({previousFields:[a,a],nextFields:[a],rows:[]}));assert.throws(()=>migrate({previousFields:[a],nextFields:[a],rows:[[]]}));});
