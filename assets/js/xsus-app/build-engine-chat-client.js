@@ -1,4 +1,4 @@
-import {compileNaturalApplicationSpec} from "./application-spec-compiler.js?v=20261206-v2";
+import {compileUnifiedApplication} from "./application-spec-compiler.js?v=20261206-v3";
 import {getUserAccessToken} from './auth-session.js';
 import {reservationAppSpec} from './app-specification/reservations.js?v=reservation2';
 import {createDraftPlan} from './hyper-future-bridge-client.js?v=20261122-goalplan1';
@@ -69,7 +69,8 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
     }
   }
   const appSpec = buildGoal.startsWith("[XSUS restaurant orders]") ? null : reservationAppSpec(goal, plan);
-  const unifiedSpec = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileNaturalApplicationSpec(goal,{language,plan}) : null;
+  const compiled = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
+  const unifiedSpec = compiled?.spec ?? null;
   const payload = unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
   const token=await getUserAccessToken();
   if(!token)throw new Error('Sign in to XSUS Studio to generate an application.');
@@ -100,7 +101,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, specificationEvidence:compiled?.evidence ?? []};
 }
 
 
