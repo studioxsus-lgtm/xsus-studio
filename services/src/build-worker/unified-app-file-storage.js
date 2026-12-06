@@ -3,10 +3,11 @@ import {resolve,join} from "node:path";
 import {randomUUID} from "node:crypto";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Internal adapter only. Caller must authorize artifact ownership.
-export function createApplicationFileStorage(root){
+export function createApplicationFileStorage(root,{pageId}={}){
+ if(pageId!==undefined&&(typeof pageId!=="string"||!/^[a-z][a-z0-9-]{0,39}$/.test(pageId)))throw new TypeError("Invalid page identity");
  if(typeof root!=="string"||!root.trim())throw new TypeError("Storage root required");
  const base=resolve(root);
- function directory(id){if(typeof id!=="string"||!uuid.test(id))throw new TypeError("Invalid artifact identity");return join(base,id.toLowerCase());}
+ function directory(id){if(typeof id!=="string"||!uuid.test(id))throw new TypeError("Invalid artifact identity");return pageId===undefined?join(base,id.toLowerCase()):join(base,id.toLowerCase(),"pages",pageId);}
  function revisionPath(dir,n){if(!Number.isSafeInteger(n)||n<1)throw new TypeError("Invalid revision");return join(dir,n+".json");}
  async function read(id,n){try{return JSON.parse(await readFile(revisionPath(directory(id),n),"utf8"));}catch(e){if(e.code==="ENOENT")return null;throw e;}}
  async function publish(id,n,record){
