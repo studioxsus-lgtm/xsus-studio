@@ -1,13 +1,14 @@
 import {getUserAccessToken} from "./auth-session.js";
 const endpoint="https://xsus-app-build-api-staging.onrender.com/api/projects/data";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function request(projectId,operation,{revision,fields,signal}={}){
+async function request(projectId,operation,{revision,fields,rows,signal}={}){
  if(typeof projectId!=="string"||!uuid.test(projectId))throw new TypeError("Invalid project identity");
  if(operation!=="initialize"&&(!Number.isSafeInteger(revision)||revision<1))throw new TypeError("Invalid revision");
- if(operation!=="read"&&(!Array.isArray(fields)||fields.length<1||fields.length>20))throw new TypeError("Invalid fields");
+ if(!["read","records.commit"].includes(operation)&&(!Array.isArray(fields)||fields.length<1||fields.length>20))throw new TypeError("Invalid fields");
+ if(operation==="records.commit"&&(!Array.isArray(rows)||rows.length>1000||!rows.every(row=>Array.isArray(row)&&row.length<=20&&row.every(value=>typeof value==="string"&&value.length<=2000))))throw new TypeError("Invalid records");
  const token=await getUserAccessToken();
  if(!token)throw new Error("Authentication required");
- const body=JSON.stringify({projectId,operation,...(operation!=="initialize"?{revision}:{}),...(operation!=="read"?{fields}:{})});
+ const body=JSON.stringify({projectId,operation,...(operation!=="initialize"?{revision}:{}),...(!["read","records.commit"].includes(operation)?{fields}:{}),...(operation==="records.commit"?{rows}:{})});
  if(new TextEncoder().encode(body).length>65536)throw new RangeError("Request too large");
  const response=await fetch(endpoint,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",redirect:"error",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body,signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
  const result=await response.json();
@@ -20,3 +21,5 @@ export const initializeProjectData=(projectId,fields,signal)=>request(projectId,
 export const readProjectData=(projectId,revision,signal)=>request(projectId,"read",{revision,signal});
 export const previewProjectMigration=(projectId,revision,fields,signal)=>request(projectId,"migration.preview",{revision,fields,signal});
 export const commitProjectMigration=(projectId,revision,fields,signal)=>request(projectId,"migration.commit",{revision,fields,signal});
+
+export const commitProjectRecords=(projectId,revision,rows,signal)=>request(projectId,"records.commit",{revision,rows,signal});
