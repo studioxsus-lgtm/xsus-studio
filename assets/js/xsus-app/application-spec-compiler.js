@@ -27,11 +27,11 @@ export function compileApplicationSpec(goal,{language="en"}={}){
 }
 
 const entities=[
- ["clients",/\b(client[s]?|customers?|klient[ëe]t?|klient[ëe]?|clients?)\b/iu,["Clients","Klientët","Clients"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Phone","Telefoni","Téléphone","text"]]],
- ["invoices",/\b(invoices?|fatur[aë]|factures?)\b/iu,["Invoices","Faturat","Factures"],[["Reference","Referenca","Référence","text"],["Amount","Shuma","Montant","number"],["Date","Data","Date","date"]]],
- ["products",/\b(products?|produkt[e]?|produits?)\b/iu,["Products","Produktet","Produits"],[["Name","Emri","Nom","text"],["Price","Çmimi","Prix","number"],["Quantity","Sasia","Quantité","number"]]],
- ["employees",/\b(employees?|staff|punonj[ëe]s(?:it)?|employés?)\b/iu,["Employees","Punonjësit","Employés"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Role","Roli","Rôle","text"]]],
- ["tasks",/\b(tasks?|detyr[aë]|tâches?)\b/iu,["Tasks","Detyrat","Tâches"],[["Name","Emri","Nom","text"],["Due date","Afati","Échéance","date"],["Completed","Përfunduar","Terminée","checkbox"]]]
+ ["clients",/(?<![\p{L}\p{N}])(clients?|customers?|klient(?:ë|e|ët|et|ëve|eve|in|it|i)?)(?![\p{L}\p{N}])/iu,["Clients","Klientët","Clients"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Phone","Telefoni","Téléphone","text"]]],
+ ["invoices",/(?<![\p{L}\p{N}])(invoices?|fatur(?:a|ë|at|ave|ën|ës)|factures?)(?![\p{L}\p{N}])/iu,["Invoices","Faturat","Factures"],[["Reference","Referenca","Référence","text"],["Amount","Shuma","Montant","number"],["Date","Data","Date","date"]]],
+ ["products",/(?<![\p{L}\p{N}])(products?|produkt(?:e|et|eve|in|it|i)?|produits?)(?![\p{L}\p{N}])/iu,["Products","Produktet","Produits"],[["Name","Emri","Nom","text"],["Price","Çmimi","Prix","number"],["Quantity","Sasia","Quantité","number"]]],
+ ["employees",/(?<![\p{L}\p{N}])(employees?|staff|punonj[ëe]s(?:it|ve|i)?|punonjësve|employés?)(?![\p{L}\p{N}])/iu,["Employees","Punonjësit","Employés"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Role","Roli","Rôle","text"]]],
+ ["tasks",/(?<![\p{L}\p{N}])(tasks?|detyr(?:a|ë|at|ave|ën|ës)|tâches?)(?![\p{L}\p{N}])/iu,["Tasks","Detyrat","Tâches"],[["Name","Emri","Nom","text"],["Due date","Afati","Échéance","date"],["Completed","Përfunduar","Terminée","checkbox"]]]
 ];
 export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  const explicit=compileApplicationSpec(goal,{language});
