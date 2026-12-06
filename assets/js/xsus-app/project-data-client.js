@@ -1,0 +1,22 @@
+import {getUserAccessToken} from "./auth-session.js";
+const endpoint="https://xsus-app-build-api-staging.onrender.com/api/projects/data";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function request(projectId,operation,{revision,fields,signal}={}){
+ if(typeof projectId!=="string"||!uuid.test(projectId))throw new TypeError("Invalid project identity");
+ if(operation!=="initialize"&&(!Number.isSafeInteger(revision)||revision<1))throw new TypeError("Invalid revision");
+ if(operation!=="read"&&(!Array.isArray(fields)||fields.length<1||fields.length>20))throw new TypeError("Invalid fields");
+ const token=await getUserAccessToken();
+ if(!token)throw new Error("Authentication required");
+ const body=JSON.stringify({projectId,operation,...(operation!=="initialize"?{revision}:{}),...(operation!=="read"?{fields}:{})});
+ if(new TextEncoder().encode(body).length>65536)throw new RangeError("Request too large");
+ const response=await fetch(endpoint,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",redirect:"error",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body,signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
+ const result=await response.json();
+ if(!response.ok)throw Object.assign(new Error("Project data request failed"),{status:response.status,code:typeof result?.error==="string"?result.error:"request_failed"});
+ if(!result||typeof result!=="object"||Array.isArray(result))throw new Error("Invalid project data response");
+ if(operation==="read"&&(result.snapshot?.artifactId!==projectId.toLowerCase()||result.snapshot?.revision!==revision))throw new Error("Unexpected snapshot identity");
+ return result;
+}
+export const initializeProjectData=(projectId,fields,signal)=>request(projectId,"initialize",{fields,signal});
+export const readProjectData=(projectId,revision,signal)=>request(projectId,"read",{revision,signal});
+export const previewProjectMigration=(projectId,revision,fields,signal)=>request(projectId,"migration.preview",{revision,fields,signal});
+export const commitProjectMigration=(projectId,revision,fields,signal)=>request(projectId,"migration.commit",{revision,fields,signal});
