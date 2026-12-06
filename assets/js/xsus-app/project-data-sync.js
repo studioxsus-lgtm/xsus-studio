@@ -1,11 +1,11 @@
-import {readProjectData,commitProjectRecords} from "./project-data-client.js";
-export function createProjectDataSync({projectId,read=readProjectData,commit=commitProjectRecords,onState=()=>{}}){
+import {readProjectData,readLatestProjectData,commitProjectRecords} from "./project-data-client.js";
+export function createProjectDataSync({projectId,read=readProjectData,latest=readLatestProjectData,commit=commitProjectRecords,onState=()=>{}}){
  let snapshot=null,pending=null,running=null,conflict=false,closed=false;
  const controller=new AbortController();
  const notify=(status)=>{try{onState({status,revision:snapshot?.revision??null,pending:pending!==null});}catch{}};
  async function load(revision){
   if(closed||running||pending)throw new Error("Synchronization busy");
-  const result=await read(projectId,revision,controller.signal);
+  const result=revision==null?await latest(projectId,controller.signal):await read(projectId,revision,controller.signal);
   if(closed)throw new Error("Synchronization closed");
   snapshot=structuredClone(result.snapshot);conflict=false;notify("ready");return structuredClone(snapshot);
  }
