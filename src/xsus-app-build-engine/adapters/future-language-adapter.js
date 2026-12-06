@@ -1,3 +1,4 @@
+import {validateProjectContext} from "./project-context.js";
 import {assertLanguageAdapter} from "./contracts.js";
 export const LANGUAGE_SPEC_VERSION="1.0.0";
 const SUPPORTED_LANGUAGES=Object.freeze(["en","sq","fr"]);
@@ -32,6 +33,7 @@ export function createFutureLanguageAdapter({engine,timeoutMs=10000}={}) {
     async normalize(input,{signal}={}) {
       if (!input || typeof input.prompt!=="string" || !input.prompt.trim() || input.prompt.length>50000) throw new TypeError("Valid prompt required");
       if (signal?.aborted) throw new Error("Language normalization cancelled");
+      const projectContext=input.projectContext===undefined?null:validateProjectContext(input.projectContext,input.projectId);
       const controller=new AbortController();
       const onAbort=()=>controller.abort();
       signal?.addEventListener?.("abort",onAbort,{once:true});
@@ -40,7 +42,7 @@ export function createFutureLanguageAdapter({engine,timeoutMs=10000}={}) {
         const spec=await new Promise((resolve,reject)=>{
           const abort=()=>reject(new Error("Language normalization aborted or timed out"));
           controller.signal.addEventListener("abort",abort,{once:true});
-          Promise.resolve().then(()=>engine.interpret({text:input.prompt,allowedLanguages:SUPPORTED_LANGUAGES},{signal:controller.signal})).then(resolve,reject).finally(()=>controller.signal.removeEventListener("abort",abort));
+          Promise.resolve().then(()=>engine.interpret({text:input.prompt,allowedLanguages:SUPPORTED_LANGUAGES,...(projectContext?{projectContext}:{})},{signal:controller.signal})).then(resolve,reject).finally(()=>controller.signal.removeEventListener("abort",abort));
           if(controller.signal.aborted) abort();
         });
         if (controller.signal.aborted) throw new Error("Language normalization aborted or timed out");
