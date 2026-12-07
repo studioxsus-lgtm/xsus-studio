@@ -11,7 +11,7 @@ export function validateUnifiedAppSpec(spec){
   pageIds.add(page.id);
   const fieldIds=new Set();
   const fields=page.fields.map(field=>{
-   if(!keys(field,["id","label","type","required"])||!id(field.id)||fieldIds.has(field.id)||!label(field.label)||!["text","number","date","email","textarea","checkbox"].includes(field.type)||typeof field.required!=="boolean")throw new TypeError("Invalid field specification");
+   if(!keys(field,["id","label","type","required"])||!id(field.id)||fieldIds.has(field.id)||!label(field.label)||!["text","number","date","datetime-local","email","textarea","checkbox"].includes(field.type)||typeof field.required!=="boolean")throw new TypeError("Invalid field specification");
    fieldIds.add(field.id);
    return Object.freeze({id:field.id,label:field.label.trim(),type:field.type,required:field.required});
   });
