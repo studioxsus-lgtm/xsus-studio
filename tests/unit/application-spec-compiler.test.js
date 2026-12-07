@@ -48,3 +48,17 @@ describe("stable schema identity",()=>{
   for(const id of [spec.pages[0].id,spec.pages[0].fields[0].id])expect(id).toMatch(/^[a-z][a-z0-9-]{0,39}$/);
  });
 });
+
+describe("menu and order entity coverage",()=>{
+ it.each([["en","Manage menu, orders and customers"],["sq","Menaxho menunë, porositë dhe klientët"],["fr","Gérer le menu, les commandes et les clients"]])("recognizes %s modules", (language,goal)=>{
+  const spec=compileNaturalApplicationSpec(goal,{language,plan});
+  expect(spec.pages.map(p=>p.id)).toEqual(["menu","orders","clients"]);
+  expect(spec.pages[0].fields.map(f=>f.type)).toEqual(["text","number","textarea"]);
+  expect(spec.pages[1].fields.map(f=>f.type)).toEqual(["text","number","checkbox"]);
+ });
+ it("does not bypass specialized reservation handling",()=>expect(compileNaturalApplicationSpec("restaurant menu and orders with reservations",{plan})).toBeNull());
+ it("does not infer menu or orders from advisory evidence",()=>{
+  const result=compileUnifiedApplication("clients and invoices",{plan,intelligence:{ai:{answer:"menu and orders"}}});
+  expect(result.spec.pages.map(p=>p.id)).toEqual(["clients","invoices"]);
+ });
+});
