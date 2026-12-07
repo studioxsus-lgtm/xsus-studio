@@ -1,5 +1,5 @@
 // Deterministic compiler for explicit requirements, not a generative model.
-const types={text:"text",number:"number",date:"date",email:"email",textarea:"textarea",checkbox:"checkbox",tekst:"text",numër:"number",datë:"date",texte:"text",nombre:"number",courriel:"email"};
+const types={"datetime-local":"datetime-local",datetime:"datetime-local","datë dhe orë":"datetime-local","date et heure":"datetime-local",text:"text",number:"number",date:"date",email:"email",textarea:"textarea",checkbox:"checkbox",tekst:"text",numër:"number",datë:"date",texte:"text",nombre:"number",courriel:"email"};
 // Stable label-derived identifiers; collisions fail closed instead of reusing positional IDs.
 function stableId(prefix,label){
  const normalized=label.normalize("NFC").trim().toLowerCase();
