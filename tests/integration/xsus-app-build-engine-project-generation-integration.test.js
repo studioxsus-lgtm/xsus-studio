@@ -75,3 +75,21 @@ describe("V6.1 original request evidence integration",()=>{
   expect(x.planner).not.toHaveBeenCalled();expect(x.runtime.execute).not.toHaveBeenCalled();
  });
 });
+
+describe("V6.1 project context integration",()=>{
+ const snapshot={projectId:args.projectId,revision:2,existingFeatures:["Notes"]};
+ function contextSetup(){
+ const x=setup(),loadProjectContext=vi.fn(async()=>snapshot),languageAdapter={normalize:vi.fn(async input=>({...input,specification:{intent:"edit_app",features:["notes"],language:"en"}}))};
+ return {...x,loadProjectContext,languageAdapter,api:createProjectGenerationIntegration({...x,loadProjectContext,languageAdapter})};
+ }
+ it("passes scoped context to interpretation and planning",async()=>{
+ const x=contextSetup();await x.api.build(args);
+ expect(x.loadProjectContext).toHaveBeenCalledWith(expect.objectContaining({ownerId:args.ownerId,projectId:args.projectId}));
+ expect(x.languageAdapter.normalize).toHaveBeenCalledWith(expect.objectContaining({projectContext:expect.objectContaining({revision:2})}),expect.any(Object));
+ expect(x.planner).toHaveBeenCalledWith(expect.objectContaining({projectContext:expect.objectContaining({existingFeatures:["Notes"]})}));
+ });
+ it("never loads context for unauthorized requests",async()=>{const x=contextSetup();x.authorize.mockResolvedValue(false);await expect(x.api.build(args)).rejects.toThrow("unauthorized");expect(x.loadProjectContext).not.toHaveBeenCalled();});
+ it("rejects foreign context before interpretation",async()=>{const x=contextSetup();x.loadProjectContext.mockResolvedValue({...snapshot,projectId:"other"});await expect(x.api.build(args)).rejects.toThrow("identity");expect(x.languageAdapter.normalize).not.toHaveBeenCalled();expect(x.runtime.execute).not.toHaveBeenCalled();});
+ it("fails closed on context provider error",async()=>{const x=contextSetup();x.loadProjectContext.mockRejectedValue(new Error("context unavailable"));await expect(x.api.build(args)).rejects.toThrow("context unavailable");expect(x.planner).not.toHaveBeenCalled();});
+ it("supports new projects without prior context",async()=>{const x=contextSetup();x.loadProjectContext.mockResolvedValue(null);await x.api.build(args);expect(x.planner.mock.calls[0][0]).not.toHaveProperty("projectContext");});
+});
