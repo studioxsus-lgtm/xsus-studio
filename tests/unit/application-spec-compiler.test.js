@@ -62,3 +62,14 @@ describe("menu and order entity coverage",()=>{
   expect(result.spec.pages.map(p=>p.id)).toEqual(["clients","invoices"]);
  });
 });
+
+describe("explicit scheduling fields",()=>{
+ it.each([["en","datetime"],["sq","datë dhe orë"],["fr","date et heure"],["en","datetime-local"]])("normalizes %s scheduling type %s",(language,type)=>{
+  const spec=compileApplicationSpec("Title: Studio\nPage: Calendar: Start("+type+")!",{language});
+  expect(spec.pages[0].fields[0]).toMatchObject({type:"datetime-local",required:true});
+ });
+ it("keeps date-only fields distinct",()=>{
+  const spec=compileApplicationSpec("Title: Studio\nPage: Calendar: Day(date), Start(datetime)");
+  expect(spec.pages[0].fields.map(f=>f.type)).toEqual(["date","datetime-local"]);
+ });
+});
