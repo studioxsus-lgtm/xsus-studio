@@ -29,14 +29,27 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
   })) : [{label:'Barber 1'},{label:'Barber 2'}];
   const key = storageKey || 'xsus-reservations-v1:' + JSON.stringify(spec);
   let bookings = [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if (Array.isArray(saved)) bookings = saved.filter(b => b && typeof b.customer === 'string' &&
-      resources[b.resource] && Number.isFinite(b.start) && Number.isFinite(b.end));
-  } catch {}
-  function save() {
-    try { localStorage.setItem(key, JSON.stringify(bookings)); }
-    catch { status.textContent += ' Browser storage unavailable.'; }
+  function readBookings() {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    if (raw.length > 2000000) throw new Error('Storage limit');
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || saved.length > 1000 || !saved.every(b => b &&
+      typeof b.customer === 'string' && b.customer.length <= 120 &&
+      Number.isInteger(b.resource) && resources[b.resource] &&
+      Number.isSafeInteger(b.start) && Number.isSafeInteger(b.end) && b.start < b.end &&
+      typeof b.time === 'string' && typeof b.detail === 'string')) throw new Error('Invalid stored reservations');
+    return saved;
+  }
+  let storageReady = true;
+  try { bookings = readBookings(); } catch { storageReady = false; status.textContent = 'Reservation storage unavailable or invalid.'; }
+  function save(next) {
+    try {
+      if (!storageReady || next.length > 1000) throw new Error('Storage unavailable');
+      localStorage.setItem(key, JSON.stringify(next));
+      bookings = next;
+      return true;
+    } catch { status.textContent = 'Reservation change was not saved.'; return false; }
   }
   function slot() {
     // Treat entries as local wall-clock slots in a single business calendar.
@@ -47,7 +60,7 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
   function available(index) {
     const {start,end} = slot();
     const party = isTable ? Number(fields.party.value) : 1;
-    if (!resources[index]) return false;
+    if (!storageReady || !resources[index]) return false;
     try {
       return availableResources(resources.map((r,i)=>({id:String(i),capacity:isTable?r.seats:1})),
         bookings.map(b=>({resourceId:String(b.resource),start:b.start,end:b.end})),
@@ -76,9 +89,7 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
       remove.type = 'button';
       remove.textContent = 'Cancel';
       remove.addEventListener('click', () => {
-        bookings = bookings.filter(item => item !== booking);
-        status.textContent = 'Booking cancelled.';
-        save(); render();
+        if (save(bookings.filter(item => item !== booking))) { status.textContent = 'Booking cancelled.'; render(); }
       });
       row.append(label,remove);
       list.append(row);
@@ -96,9 +107,9 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
       choices(); return;
     }
     const detail = isTable ? fields.party.value + ' guests' : fields.service.value;
-    bookings.push({customer,resource:index,time:fields.time.value,detail,...slot()});
-    status.textContent = 'Booking confirmed.';
-    save(); form.reset(); render();
+    if (save([...bookings,{customer,resource:index,time:fields.time.value,detail,...slot()}])) {
+      status.textContent = 'Booking confirmed.'; form.reset(); render();
+    }
   });
   render();
 }
