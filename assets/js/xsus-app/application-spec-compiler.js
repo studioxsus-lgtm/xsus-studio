@@ -74,3 +74,16 @@ export function compileUnifiedApplication(goal,{language="en",plan,intelligence}
  });
  return {spec,evidence};
 }
+
+ // Composite compilation is explicit and opt-in; legacy routing is unchanged.
+ export function compileCompositeApplication(goal,{language="en",plan,reservation}={}){
+  if(typeof goal!=="string"||goal.length>2000||!["en","sq","fr"].includes(language)||plan?.plan?.dependencyGraphValid!==true||plan?.safety?.executable!==false||plan?.safety?.sideEffects!==false)return null;
+  if(reservation?.version!==1||reservation.rule!=="exclusive-time-range"||!["table","barber"].includes(reservation.resource))return null;
+  const normalized=goal.normalize("NFC");
+  if(!/(?<![\p{L}\p{N}])(?:reservations?|réservations?|rezervim(?:e|et|eve|in|i)?|bookings?|appointments?|rendez-vous)(?![\p{L}\p{N}])/iu.test(normalized))return null;
+  const selected=entities.filter(([,pattern])=>pattern.test(normalized));
+  if(!selected.length)return null;
+  const index=["en","sq","fr"].indexOf(language);
+  const title=(reservation.resource==="table"?["Restaurant management","Menaxhimi i restorantit","Gestion du restaurant"]:["Business management","Menaxhimi i biznesit","Gestion de l’entreprise"])[index];
+  return {version:"1.0",application:{version:"1.0",title,language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))}))},reservation};
+ }
