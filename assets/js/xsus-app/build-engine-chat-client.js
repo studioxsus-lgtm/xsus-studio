@@ -1,4 +1,4 @@
-import {compileUnifiedApplication} from "./application-spec-compiler.js?v=20261206-v3";
+import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite1";
 import {getUserAccessToken} from './auth-session.js';
 import {reservationAppSpec} from './app-specification/reservations.js?v=reservation2';
 import {createDraftPlan} from './hyper-future-bridge-client.js?v=20261122-goalplan1';
@@ -70,8 +70,9 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   }
   const appSpec = buildGoal.startsWith("[XSUS restaurant orders]") ? null : reservationAppSpec(goal, plan);
   const compiled = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
+  const compositeSpec = appSpec && window.XSUS_COMPOSITE_BUILD_ENABLED === true ? compileCompositeApplication(goal,{language,plan,reservation:appSpec}) : null;
   const unifiedSpec = compiled?.spec ?? null;
-  const payload = unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
+  const payload = compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
   const token=await getUserAccessToken();
   if(!token)throw new Error('Sign in to XSUS Studio to generate an application.');
   const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',cache:'no-store',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(payload),signal});
@@ -81,13 +82,14 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const files=new Map(result.files.map(file=>[file.path,file.content]));
   if(files.size!==3||!['index.html','styles.css','main.js'].every(p=>typeof files.get(p)==='string'&&files.get(p).length>0&&files.get(p).length<=250000))throw new Error('Invalid generated files');
   const doc=new DOMParser().parseFromString(files.get('index.html'),'text/html');
-  if (unifiedSpec && !unifiedSpec.pages.every(page=>{const section=doc.querySelector('[data-section="'+page.id+'"]');return section && page.fields.every(field=>section.querySelector('[name="'+field.id+'"]'));})) throw new Error("Build Engine did not return the requested application structure.");
+  const expectedApplication = compositeSpec?.application ?? unifiedSpec;
+  if (expectedApplication && !expectedApplication.pages.every(page=>{const section=doc.querySelector('[data-section="'+page.id+'"]');return section && page.fields.every(field=>section.querySelector('[name="'+field.id+'"]'));})) throw new Error("Build Engine did not return the requested application structure.");
   if (appSpec) {
     const requiredControls = [
       'select[name="resource"]', 'input[name="time"][type="datetime-local"]',
       appSpec.resource === 'table' ? 'input[name="party"][type="number"]' : 'select[name="service"]'
     ];
-    if (!requiredControls.every(selector => doc.querySelector('form ' + selector))) {
+    if (!requiredControls.every(selector => doc.querySelector((compositeSpec ? '#xsus-reservation-module form ' : 'form ') + selector))) {
       const messages = {
         sq: 'Motori ktheu një formular rezervimi pa opsionet e kërkuara. Provo përsëri.',
         fr: 'Le moteur a renvoyé un formulaire sans les options de réservation demandées. Réessayez.',
