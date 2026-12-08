@@ -30,3 +30,13 @@ test("six-module composite preview preserves report navigation and valid runtime
  assert.doesNotThrow(()=>new Function(result.files.find(f=>f.path==="main.js").content));
  assert.equal(result.requiresReview,true);
 });
+
+test("relation contract preserves valid endpoints and rejects invalid references",async()=>{
+ const {validateUnifiedAppSpec}=await import("../../build-worker/unified-app-spec.js");
+ const relation={sourcePage:"orders",sourceField:"name",targetPage:"clients",targetField:"name"};
+ const input={...spec.application,relations:[relation]};
+ assert.deepEqual(validateUnifiedAppSpec(input).relations,[relation]);
+ for(const invalid of [{...relation,targetPage:"missing"},{...relation,targetField:"missing"},{...relation,targetPage:"orders"},{...relation,extra:true}])assert.throws(()=>validateUnifiedAppSpec({...input,relations:[invalid]}));
+ assert.throws(()=>validateUnifiedAppSpec({...input,relations:[relation,relation]}));
+ assert.equal(validateUnifiedAppSpec(spec.application).relations,undefined);
+});
