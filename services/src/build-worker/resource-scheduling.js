@@ -1,8 +1,9 @@
 // Pure scheduling primitives. All times are integer epoch milliseconds.
+export function availableResources(resources,bookings,request){
 const validId=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(v);
 const positive=v=>Number.isSafeInteger(v)&&v>0;
 const interval=(start,end)=>Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start<end;
-export function availableResources(resources,bookings,request){
+
  if(!Array.isArray(resources)||!Array.isArray(bookings)||!request||!interval(request.start,request.end)||!positive(request.party))throw new TypeError("Invalid scheduling request");
  const ids=new Set();
  for(const r of resources){
