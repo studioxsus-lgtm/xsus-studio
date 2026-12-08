@@ -19,3 +19,14 @@ test("worker routes composite specifications",()=>{
 test("worker rejects conflicting specifications",()=>{
  assert.throws(()=>generateWorkerStaticPreview({name:"Restaurant",compositeSpec:spec,unifiedSpec:spec.application}));
 });
+
+test("six-module composite preview preserves report navigation and valid runtime",()=>{
+ const expanded={...spec,application:{...spec.application,pages:[{id:"dashboard",title:"Dashboard",kind:"dashboard",fields:[]},...spec.application.pages,{id:"analytics",title:"Analytics",kind:"analytics",fields:[]}]}};
+ const result=generateWorkerStaticPreview({name:"Restaurant",compositeSpec:expanded});
+ const html=result.files.find(f=>f.path==="index.html").content;
+ for(const id of ["dashboard","menu","orders","clients","analytics","reservations"])assert.ok(html.includes('data-page="'+id+'"'),id);
+ for(const kind of ["dashboard","analytics"])assert.ok(html.includes('data-report="'+kind+'"'),kind);
+ assert.ok(html.includes('id="xsus-reservation-module"'));
+ assert.doesNotThrow(()=>new Function(result.files.find(f=>f.path==="main.js").content));
+ assert.equal(result.requiresReview,true);
+});
