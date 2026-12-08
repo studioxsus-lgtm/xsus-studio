@@ -52,8 +52,8 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
     } catch { status.textContent = 'Reservation change was not saved.'; return false; }
   }
   function slot() {
-    // Treat entries as local wall-clock slots in a single business calendar.
-    const start = Date.parse(fields.time.value + 'Z');
+    // Convert local date and time to an absolute instant for storage.
+    const start = Date.parse(fields.time.value);
     const duration = isTable ? spec.durationMinutes : spec.serviceMinutes[fields.service.value];
     return {start, end:start + duration * 60000};
   }
