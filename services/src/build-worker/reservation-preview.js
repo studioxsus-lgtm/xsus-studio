@@ -1,3 +1,4 @@
+import {availableResources} from "./resource-scheduling.js";
 const minutes = value => Number.isInteger(value) && value > 0 && value <= 1440;
 const exactKeys = (value, names) => value && typeof value === 'object' &&
   !Array.isArray(value) && Object.keys(value).length === names.length &&
@@ -17,7 +18,7 @@ export function validReservationSpec(spec) {
 }
 
 // This function becomes main.js in the standalone app. Keep dependencies inside it.
-function reservationApp(spec) {
+function reservationApp(spec, availableResources) {
   const form = document.querySelector('form');
   const fields = form.elements;
   const list = document.querySelector('#bookings');
@@ -46,9 +47,12 @@ function reservationApp(spec) {
   function available(index) {
     const {start,end} = slot();
     const party = isTable ? Number(fields.party.value) : 1;
-    return Number.isFinite(start) && Number.isFinite(end) && resources[index] &&
-      Number.isInteger(party) && party > 0 && (!isTable || party <= resources[index].seats) &&
-      !bookings.some(b => b.resource === index && b.start < end && start < b.end);
+    if (!resources[index]) return false;
+    try {
+      return availableResources(resources.map((r,i)=>({id:String(i),capacity:isTable?r.seats:1})),
+        bookings.map(b=>({resourceId:String(b.resource),start:b.start,end:b.end})),
+        {start,end,party}).includes(String(index));
+    } catch { return false; }
   }
   function choices() {
     const previous = fields.resource.value;
@@ -111,5 +115,5 @@ export function reservationFiles(spec) {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="./styles.css"></head><body><main><h1>${title}</h1><p>${description}</p><form><label>Customer name<input name="customer" required maxlength="120"></label>${details}<label>Date and time<input name="time" type="datetime-local" required></label><label>${isTable?'Available table':'Available barber'}<select name="resource" required></select></label><button type="submit">Book</button></form><p id="status" role="status"></p><h2>Bookings</h2><ul id="bookings"></ul></main><script src="./main.js"></script></body></html>`;
   const css = 'body{margin:0;background:#f5f7fb;color:#17243b;font:16px system-ui}main{max-width:46rem;margin:auto;padding:1.25rem}form,li{background:white;border:1px solid #cbd5df;border-radius:.6rem;padding:1rem}form{display:grid;gap:1rem}label{display:grid;gap:.3rem}input,select,button{box-sizing:border-box;min-width:0;padding:.65rem;font:inherit}button{cursor:pointer}ul{padding:0}li{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:.5rem 0}li span{overflow-wrap:anywhere}';
   return [{path:'index.html',content:html},{path:'styles.css',content:css},
-    {path:'main.js',content:'('+reservationApp.toString()+')('+JSON.stringify(spec)+');'}];
+    {path:'main.js',content:'('+reservationApp.toString()+')('+JSON.stringify(spec)+',('+availableResources.toString()+'));'}];
 }
