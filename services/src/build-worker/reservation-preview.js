@@ -94,6 +94,7 @@ function reservationApp(spec, availableResources, root = document, storageKey = 
       row.append(label,remove);
       list.append(row);
     }
+    root.dispatchEvent(new CustomEvent('xsus-record-count',{bubbles:true,detail:{pageId:'reservations',count:bookings.length,metrics:[]}}));
     choices();
   }
   form.addEventListener('input', choices);
