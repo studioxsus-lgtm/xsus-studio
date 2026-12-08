@@ -38,6 +38,10 @@ export function compileApplicationSpec(goal,{language="en"}={}){
  return pages.length?{version:"1.0",title,language,pages}:null;
 }
 
+const reportPages=[
+ ["dashboard",/(?<![\p{L}\p{N}])(?:dashboard|dashboards|paneli|panel|tableau de bord)(?![\p{L}\p{N}])/iu,["Dashboard","Paneli","Tableau de bord"]],
+ ["analytics",/(?<![\p{L}\p{N}])(?:analytics|analitik[ëa]|statistika|statistiques|analytique)(?![\p{L}\p{N}])/iu,["Analytics","Analitika","Analytique"]]
+];
 const entities=[
  ["menu",/(?<![\p{L}\p{N}])(?:menus?|menuja|menunë|menutë)(?![\p{L}\p{N}])/iu,["Menu","Menuja","Menu"],[["Item","Artikulli","Article","text"],["Price","Çmimi","Prix","number"],["Description","Përshkrimi","Description","textarea"]]],
  ["orders",/(?<![\p{L}\p{N}])(?:orders?|porosi(?:të|ve|në)?|commandes?)(?![\p{L}\p{N}])/iu,["Orders","Porositë","Commandes"],[["Reference","Referenca","Référence","text"],["Amount","Shuma","Montant","number"],["Completed","Përfunduar","Terminée","checkbox"]]],
@@ -85,5 +89,5 @@ export function compileUnifiedApplication(goal,{language="en",plan,intelligence}
   if(!selected.length)return null;
   const index=["en","sq","fr"].indexOf(language);
   const title=(reservation.resource==="table"?["Restaurant management","Menaxhimi i restorantit","Gestion du restaurant"]:["Business management","Menaxhimi i biznesit","Gestion de l’entreprise"])[index];
-  return {version:"1.0",application:{version:"1.0",title,language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))}))},reservation};
+  return {version:"1.0",application:{version:"1.0",title,language,pages:[...reportPages.filter(([id,pattern])=>id==="dashboard"&&pattern.test(normalized)).map(([id,,titles])=>({id,title:titles[index],kind:id,fields:[]})),...selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))})),...reportPages.filter(([id,pattern])=>id==="analytics"&&pattern.test(normalized)).map(([id,,titles])=>({id,title:titles[index],kind:id,fields:[]}))]},reservation};
  }
