@@ -15,3 +15,14 @@ describe("composite application compiler",()=>{
  it("does not add unrequested reservation module",()=>expect(compileCompositeApplication("menu and orders",{plan,reservation})).toBeNull());
  it("preserves standalone reservation routing",()=>expect(compileCompositeApplication("restaurant reservations",{plan,reservation})).toBeNull());
 });
+
+describe("six-module restaurant specification",()=>{
+ for(const [language,goal] of [["en","Restaurant with Dashboard, Menu, Orders, Reservations, Customers and Analytics"],["sq","Restorant me panel, menu, porosi, rezervime, klientë dhe statistika"],["fr","Restaurant avec tableau de bord, menu, commandes, réservations, clients et statistiques"]]){
+  it("preserves report and record modules in "+language,()=>{
+   const result=compileCompositeApplication(goal,{language,plan,reservation});
+   expect(result.application.pages.map(p=>p.id)).toEqual(["dashboard","menu","orders","clients","analytics"]);
+   expect(result.application.pages.filter(p=>p.kind).map(p=>[p.kind,p.fields])).toEqual([["dashboard",[]],["analytics",[]]]);
+   expect(result.reservation).toEqual(reservation);
+  });
+ }
+});
