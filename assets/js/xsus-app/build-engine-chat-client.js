@@ -1,4 +1,4 @@
-import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite1";
+import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite2";
 import {getUserAccessToken} from './auth-session.js';
 import {reservationAppSpec} from './app-specification/reservations.js?v=reservation2';
 import {createDraftPlan} from './hyper-future-bridge-client.js?v=20261122-goalplan1';
