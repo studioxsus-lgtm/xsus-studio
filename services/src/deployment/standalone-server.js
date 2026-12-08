@@ -1,6 +1,7 @@
 import {createUnifiedProjectStorage} from "./unified-project-storage-composition.js";
 import {createUnifiedProjectDataHandler} from "./unified-project-data-api.js";
 import {validateUnifiedAppSpec} from "../build-worker/unified-app-spec.js";
+import {validateCompositeReservationSpec} from "../build-worker/composite-reservation-spec.js";
 // XSUS App deployment validation service. Separate from XSUS AI Core.
 // No provider deployments, no credentials loaded, and no production integrations by default.
 import http from 'node:http';
@@ -86,13 +87,14 @@ export function createStandaloneDeploymentServer(dependencies={}) {
           if(Number(req.headers["content-length"]??0)>65536){reply(413,{error:"payload_too_large"});return;}
           for await(const chunk of req){size+=chunk.length;if(size>65536){reply(413,{error:"payload_too_large"});return;}chunks.push(chunk);}
           let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
-          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(key=>key!=="goal"&&key!=="appSpec"&&key!=="unifiedSpec")||(body.appSpec!==undefined&&!validReservationSpec(body.appSpec))||typeof body.goal!=="string"||!body.goal.trim()||body.goal.length>2000){reply(400,{error:"invalid_goal"});return;}
-          let unifiedSpec;
+          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(key=>key!=="goal"&&key!=="appSpec"&&key!=="unifiedSpec"&&key!=="compositeSpec")||(body.appSpec!==undefined&&!validReservationSpec(body.appSpec))||typeof body.goal!=="string"||!body.goal.trim()||body.goal.length>2000){reply(400,{error:"invalid_goal"});return;}
+          let unifiedSpec, compositeSpec;
+          if(body.compositeSpec!==undefined){try{if(body.appSpec!==undefined||body.unifiedSpec!==undefined)throw new TypeError("conflict");compositeSpec=validateCompositeReservationSpec(body.compositeSpec);}catch{reply(400,{error:"invalid_specification"});return;}}
           if(body.unifiedSpec!==undefined){try{if(body.appSpec!==undefined)throw new TypeError("conflict");unifiedSpec=validateUnifiedAppSpec(body.unifiedSpec);}catch{reply(400,{error:"invalid_specification"});return;}}
           const client=dependencies.createUserPreviewClient(token.slice(7));
           const verified=await client.auth.getUser(token.slice(7));
           if(verified?.error||!verified?.data?.user?.id){reply(401,{error:"authentication_required"});return;}
-          const result=await dependencies.previewProxy({name:body.goal.trim().slice(0,100), ...(body.appSpec && {appSpec:body.appSpec}), ...(unifiedSpec && {unifiedSpec})});
+          const result=await dependencies.previewProxy({name:body.goal.trim().slice(0,100), ...(body.appSpec && {appSpec:body.appSpec}), ...(unifiedSpec && {unifiedSpec}), ...(compositeSpec && {compositeSpec})});
           if(result?.kind!=="static-preview"||result?.requiresReview!==true||!Array.isArray(result.files)||result.files.length!==3||!["index.html","styles.css","main.js"].every(path=>result.files.some(file=>file?.path===path&&typeof file.content==="string"&&file.content.length>0&&file.content.length<=250000))){reply(503,{error:"invalid_build_result"});return;}
           reply(200,{kind:"static-preview",requiresReview:true,files:result.files});
         }catch(error){console.warn("[xsus-goal-build-failure]",JSON.stringify({type:error?.name||"Error"}));reply(503,{error:"build_unavailable"});}
