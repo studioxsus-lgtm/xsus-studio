@@ -71,9 +71,6 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const appSpec = buildGoal.startsWith("[XSUS restaurant orders]") ? null : reservationAppSpec(goal, plan);
   const compiled = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
   const requestedComposite = appSpec ? compileCompositeApplication(goal,{language,plan,reservation:appSpec}) : null;
-  if (requestedComposite && window.XSUS_COMPOSITE_BUILD_ENABLED === false) {
-    throw new Error(({sq:"Gjenerimi i kombinuar nuk është aktiv; kërkesa nuk mund të reduktohet vetëm në rezervime.",fr:"La génération composite est inactive ; la demande ne peut pas être réduite aux réservations.",en:"Composite generation is disabled; the request cannot be reduced to reservations."})[language]);
-  }
   const compositeSpec = requestedComposite;
   const unifiedSpec = compiled?.spec ?? null;
   const payload = compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
