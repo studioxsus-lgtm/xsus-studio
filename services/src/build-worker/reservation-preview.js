@@ -18,16 +18,16 @@ export function validReservationSpec(spec) {
 }
 
 // This function becomes main.js in the standalone app. Keep dependencies inside it.
-function reservationApp(spec, availableResources) {
-  const form = document.querySelector('form');
+function reservationApp(spec, availableResources, root = document, storageKey = null) {
+  const form = root.querySelector('form');
   const fields = form.elements;
-  const list = document.querySelector('#bookings');
-  const status = document.querySelector('#status');
+  const list = root.querySelector('#bookings');
+  const status = root.querySelector('#status');
   const isTable = spec.resource === 'table';
   const resources = isTable ? spec.seats.map((seats,i) => ({
     label:'Table ' + (i+1) + ' · ' + seats + ' seats', seats
   })) : [{label:'Barber 1'},{label:'Barber 2'}];
-  const key = 'xsus-reservations-v1:' + JSON.stringify(spec);
+  const key = storageKey || 'xsus-reservations-v1:' + JSON.stringify(spec);
   let bookings = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -103,6 +103,10 @@ function reservationApp(spec, availableResources) {
   render();
 }
 
+export function reservationRuntimeSource(spec, rootExpression, storageKey) {
+  if (!validReservationSpec(spec) || rootExpression !== 'document.getElementById("xsus-reservation-module")' || typeof storageKey !== 'string' || !/^xsus-reservations-v2:[a-f0-9-]{36}$/i.test(storageKey)) throw new TypeError('Invalid embedded reservation runtime');
+  return '('+reservationApp.toString()+')('+JSON.stringify(spec)+',('+availableResources.toString()+'),'+rootExpression+','+JSON.stringify(storageKey)+');';
+}
 export function reservationFiles(spec) {
   if (!validReservationSpec(spec)) throw new TypeError('Invalid reservation AppSpec');
   const isTable = spec.resource === 'table';
