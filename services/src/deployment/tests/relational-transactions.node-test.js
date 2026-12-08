@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {applyRelationalTransaction} from "../../build-worker/relational-transactions.js";
+import {resolveRelationOptions} from "../../build-worker/relational-options.js";
+const a="11111111-1111-4111-8111-111111111111",b="22222222-2222-4222-8222-222222222222";
+const field=id=>({id,label:id,type:"text",required:true});
+const spec={version:"1.0",title:"Restaurant",language:"en",pages:[{id:"clients",title:"Clients",fields:[field("name")]},{id:"orders",title:"Orders",fields:[field("client")]}],relations:[{sourcePage:"orders",sourceField:"client",targetPage:"clients",targetField:"name"}]};
+test("relational lifecycle preserves references across renames and rejects unsafe changes",()=>{
+ const initial={revision:0,records:{clients:[],orders:[]}};
+ const insert=(state,pageId,values,id)=>applyRelationalTransaction(spec,state,{operation:"insert",pageId,values,expectedRevision:state.revision},{makeId:()=>id});
+ const first=insert(initial,"clients",["Alice"],a);
+ assert.throws(()=>insert(first,"orders",[b],b));
+ const second=insert(first,"orders",[a],b);
+ const third=applyRelationalTransaction(spec,second,{operation:"update",pageId:"clients",recordId:a,values:["Alicia"],expectedRevision:2});
+ assert.deepEqual(resolveRelationOptions(spec,third.records,"orders","client"),[{value:a,label:"Alicia"}]);
+ assert.equal(third.records.orders[0].values[0],a);
+ assert.throws(()=>applyRelationalTransaction(spec,third,{operation:"delete",pageId:"clients",recordId:a,expectedRevision:3}),/referenced/);
+ assert.throws(()=>applyRelationalTransaction(spec,third,{operation:"delete",pageId:"orders",recordId:b,expectedRevision:2}),/conflict/);
+ const fourth=applyRelationalTransaction(spec,third,{operation:"delete",pageId:"orders",recordId:b,expectedRevision:3});
+ const fifth=applyRelationalTransaction(spec,fourth,{operation:"delete",pageId:"clients",recordId:a,expectedRevision:4});
+ assert.deepEqual(fifth.records,{clients:[],orders:[]});
+ assert.equal(initial.records.clients.length,0);
+ assert.equal(second.records.clients[0].values[0],"Alice");
+});
