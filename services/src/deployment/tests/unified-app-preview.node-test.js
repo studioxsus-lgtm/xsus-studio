@@ -8,3 +8,16 @@ test("rejects executable and duplicate inputs",()=>{assert.throws(()=>validateUn
 test("generates distinct pages and escapes labels",()=>{const result=generateWorkerStaticPreview({name:"Business",unifiedSpec:spec});const html=result.files.find(f=>f.path==="index.html").content;assert.match(html,/Business &amp; clients/);assert.match(html,/data-section="clients"/);assert.match(html,/data-section="invoices"/);assert.equal(result.requiresReview,true);assert.equal(result.files.length,3);});
 test("rejects conflicting specifications",()=>assert.throws(()=>generateWorkerStaticPreview({name:"Business",unifiedSpec:spec,appSpec:{}})));
 test("preserves legacy generation",()=>assert.equal(generateWorkerStaticPreview({name:"Task manager"}).files.length,3));
+
+test("generates scheduling fields alongside business modules",()=>{
+ const combined={...spec,pages:[...spec.pages,{id:"calendar",title:"Kalendari",fields:[{id:"start",label:"Data dhe ora",type:"datetime-local",required:true}]}]};
+ const result=generateWorkerStaticPreview({name:"Business",unifiedSpec:combined});
+ const html=result.files.find(f=>f.path==="index.html").content;
+ assert.match(html,/data-section="calendar"/);
+ assert.match(html,/name="start" type="datetime-local" required/);
+ assert.match(html,/data-section="clients"/);
+ assert.match(html,/data-section="invoices"/);
+ const js=result.files.find(f=>f.path==="main.js").content;
+ assert.doesNotThrow(()=>new Function(js));
+ assert.match(js,/xsus-record-count/);
+});
