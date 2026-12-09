@@ -46,7 +46,8 @@ export function createStandaloneDeploymentServer(dependencies={}) {
       if(!workerConnectivity||!connectivityToken||req.headers.authorization!=='Bearer '+connectivityToken){res.writeHead(404);res.end(JSON.stringify({error:'not_found'}));return;}
       void workerConnectivity.check().then(result=>{res.writeHead(result.connected?200:503);res.end(JSON.stringify(result));}).catch(()=>{res.writeHead(503);res.end(JSON.stringify({connected:false}));});return;
     }
-    if(req.url?.split("?")[0]==="/api/projects/data"){
+    if(["/api/projects/data","/api/projects/relational-data"].includes(req.url?.split("?")[0])){
+      const dataHandler=req.url?.split("?")[0]==="/api/projects/relational-data"?dependencies.relationalDataHandler:dependencies.projectDataHandler;
       const origin=req.headers.origin;
       const allowed=typeof origin==="string"&&dependencies.allowedOrigins?.includes(origin);
       const headers={"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff",...(allowed?{"access-control-allow-origin":origin,"vary":"Origin"}:{})};
@@ -54,7 +55,7 @@ export function createStandaloneDeploymentServer(dependencies={}) {
       if(!allowed){reply(403,{error:"origin_denied"});return;}
       if(req.method==="OPTIONS"){res.writeHead(204,{...headers,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization, content-type"});res.end();return;}
       if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
-      if(typeof dependencies.projectDataHandler!=="function"){reply(503,{error:"data_unavailable"});return;}
+      if(typeof dataHandler!=="function"){reply(503,{error:"data_unavailable"});return;}
       if(!/^Bearer [A-Za-z0-9._~+/-]+=*$/.test(req.headers.authorization??"")||req.headers.authorization.length>8199){reply(401,{error:"authentication_required"});return;}
       if(!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"]??"")){reply(415,{error:"json_required"});return;}
       void (async()=>{
@@ -62,7 +63,7 @@ export function createStandaloneDeploymentServer(dependencies={}) {
         const chunks=[];let size=0;
         for await(const chunk of req){size+=chunk.length;if(size>65536){reply(413,{error:"body_too_large"});return;}chunks.push(chunk);}
         let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
-        const result=await dependencies.projectDataHandler({authorization:req.headers.authorization,body});
+        const result=await dataHandler({authorization:req.headers.authorization,body});
         reply(result.status,result.body);
        }catch{reply(503,{error:"data_unavailable"});}
       })();return;
