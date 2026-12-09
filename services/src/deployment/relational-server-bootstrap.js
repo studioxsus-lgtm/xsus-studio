@@ -1,3 +1,4 @@
+import {assertRelationalDatabaseReady} from "./relational-database-readiness.js";
 import {createRelationalProjectResolver} from "./relational-project-resolver.js";
 import {createReviewedSpecRepository} from "./relational-reviewed-spec-repository.js";
 import {createSupabaseRestReviewClient} from "./supabase-rest-review-client.js";
@@ -10,6 +11,7 @@ export async function startRelationalDeploymentServer({env=process.env,dependenc
  if(!createUserClient&&(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(env.XSUS_APP_SUPABASE_URL??"")||!env.XSUS_APP_SUPABASE_PUBLISHABLE_KEY?.startsWith("sb_publishable_")))throw new TypeError("Trusted authentication configuration required");
  const database=await createRelationalPostgresPool({connectionString:config.connectionString,Pool});
  try{
+  await assertRelationalDatabaseReady(database.query);
   const reviewed=createReviewedSpecRepository({query:database.query});
   const resolver=resolveOwnedProject??createRelationalProjectResolver({
    async readOwnedProject({ownerId,projectId},client){
