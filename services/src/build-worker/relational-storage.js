@@ -10,7 +10,7 @@ export function createRelationalStorage(spec,{read,compareAndSwap}){
  async function transact(command){
   const current=await load();
   const next=applyRelationalTransaction(spec,current,command);
-  if(await compareAndSwap(current.revision,next)!==true)throw new Error("Revision conflict");
+  if(await compareAndSwap(current.revision,next)!==true)throw Object.assign(new Error("Revision conflict"),{code:"relational_revision_conflict"});
   return next;
  }
  return Object.freeze({load,transact});
