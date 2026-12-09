@@ -7,8 +7,8 @@ export function composeRelationalDataHandler({query,resolveOwnedProject,createUs
  if(typeof resolveOwnedProject!=="function"||typeof createUserClient!=="function")throw new TypeError("Ownership and authentication dependencies required");
  const repository=createRelationalPostgresRepository({query});
  const execute=createRelationalSnapshotService({
-  async resolveOwnedProject(identity){
-   const project=await resolveOwnedProject(identity);
+  async resolveOwnedProject(identity,requestClient){
+   const project=await resolveOwnedProject(identity,requestClient);
    if(!project||project.ownerId!==identity.ownerId||project.projectId!==identity.projectId)return null;
    const spec=validateUnifiedAppSpec(project.spec);
    if(!spec.relations?.length)throw new Error("Relational specification required");
