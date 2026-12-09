@@ -1,3 +1,4 @@
+import {composeRelationalDataHandler} from "./relational-data-composition.js";
 import {createUnifiedProjectStorage} from "./unified-project-storage-composition.js";
 import {createUnifiedProjectDataHandler} from "./unified-project-data-api.js";
 import {validateUnifiedAppSpec} from "../build-worker/unified-app-spec.js";
@@ -260,7 +261,10 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
   const androidJobs=androidStore?createAndroidBuildJobs({env,store:androidStore}):null;
   const projectDataEnabled=restConfigured&&env.XSUS_PROJECT_DATA_ENABLED==="true"&&typeof env.XSUS_PROJECT_DATA_ROOT==="string"&&env.XSUS_PROJECT_DATA_ROOT.startsWith("/");
   const projectDataHandler=projectDataEnabled?createUnifiedProjectDataHandler({forRequest:createUnifiedProjectStorage({url:supabaseUrl,publishableKey,root:env.XSUS_PROJECT_DATA_ROOT})}):undefined;
-  const server=createStandaloneDeploymentServer({...dependencies,projectDataHandler,androidJobs,androidStore,...integration,...restIntegration,workerConnectivity,connectivityToken:workerConfigured?env.XSUS_BUILD_STATUS_TOKEN:undefined,previewProxyEnabled,previewProxy,
+  const relationalEnabled=env.XSUS_RELATIONAL_DATA_ENABLED==="true";
+  if(relationalEnabled&&(!dependencies.relationalDatabase||typeof dependencies.relationalDatabase.query!=="function"||typeof dependencies.relationalDatabase.resolveOwnedProject!=="function"||typeof dependencies.relationalDatabase.createUserClient!=="function"))throw new TypeError("Relational database dependencies required");
+  const relationalDataHandler=relationalEnabled?composeRelationalDataHandler(dependencies.relationalDatabase):undefined;
+  const server=createStandaloneDeploymentServer({...dependencies,relationalDataHandler,projectDataHandler,androidJobs,androidStore,...integration,...restIntegration,workerConnectivity,connectivityToken:workerConfigured?env.XSUS_BUILD_STATUS_TOKEN:undefined,previewProxyEnabled,previewProxy,
     userPreviewEnabled:previewProxyEnabled&&restConfigured&&env.XSUS_USER_PROJECT_PREVIEW_ENABLED==='true',
     createUserPreviewClient:restConfigured?(token)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken:token}):undefined,
     allowedOrigins:typeof env.XSUS_APP_ALLOWED_ORIGINS==='string'?env.XSUS_APP_ALLOWED_ORIGINS.split(',').map(x=>x.trim()).filter(x=>/^https:\/\//.test(x)):[]});
