@@ -11,7 +11,7 @@ export function createRelationalDataHandler({createUserClient,execute}){
    const verified=await client.auth.getUser(token);
    const ownerId=verified?.data?.user?.id;
    if(verified?.error||!ownerId)return reply(401,{error:"authentication_required"});
-   const snapshot=await execute({ownerId,projectId:body.projectId.toLowerCase(),operation:body.operation,command:body.command});
+   const snapshot=await execute({ownerId,projectId:body.projectId.toLowerCase(),operation:body.operation,command:body.command,requestClient:client});
    return reply(200,{snapshot});
   }catch(error){
    if(error?.code==="relational_revision_conflict")return reply(409,{error:"revision_conflict"});
