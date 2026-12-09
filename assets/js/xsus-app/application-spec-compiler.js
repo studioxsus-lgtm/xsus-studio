@@ -49,7 +49,13 @@ const entities=[
  ["invoices",/(?<![\p{L}\p{N}])(invoices?|fatur(?:a|ë|at|ave|ën|ës)|factures?)(?![\p{L}\p{N}])/iu,["Invoices","Faturat","Factures"],[["Reference","Referenca","Référence","text"],["Amount","Shuma","Montant","number"],["Date","Data","Date","date"]]],
  ["products",/(?<![\p{L}\p{N}])(products?|produkt(?:e|et|eve|in|it|i)?|produits?)(?![\p{L}\p{N}])/iu,["Products","Produktet","Produits"],[["Name","Emri","Nom","text"],["Price","Çmimi","Prix","number"],["Quantity","Sasia","Quantité","number"]]],
  ["employees",/(?<![\p{L}\p{N}])(employees?|staff|punonj[ëe]s(?:it|ve|i)?|punonjësve|employés?)(?![\p{L}\p{N}])/iu,["Employees","Punonjësit","Employés"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Role","Roli","Rôle","text"]]],
- ["tasks",/(?<![\p{L}\p{N}])(tasks?|detyr(?:a|ë|at|ave|ën|ës)|tâches?)(?![\p{L}\p{N}])/iu,["Tasks","Detyrat","Tâches"],[["Name","Emri","Nom","text"],["Due date","Afati","Échéance","date"],["Completed","Përfunduar","Terminée","checkbox"]]]
+ ["tasks",/(?<![\p{L}\p{N}])(tasks?|detyr(?:a|ë|at|ave|ën|ës)|tâches?)(?![\p{L}\p{N}])/iu,["Tasks","Detyrat","Tâches"],[["Name","Emri","Nom","text"],["Due date","Afati","Échéance","date"],["Completed","Përfunduar","Terminée","checkbox"]]],
+ ["students",/(?<![\p{L}\p{N}])(?:students?|nxënës(?:it|ve)?|étudiants?|élèves?)(?![\p{L}\p{N}])/iu,["Students","Nxënësit","Étudiants"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Enrollment date","Data e regjistrimit","Date d’inscription","date"]]],
+ ["courses",/(?<![\p{L}\p{N}])(?:courses?|kurse(?:t|ve)?|cours)(?![\p{L}\p{N}])/iu,["Courses","Kurset","Cours"],[["Name","Emri","Nom","text"],["Description","Përshkrimi","Description","textarea"],["Start date","Data e fillimit","Date de début","date"]]],
+ ["suppliers",/(?<![\p{L}\p{N}])(?:suppliers?|furnitor(?:ët|ëve|ë)?|fournisseurs?)(?![\p{L}\p{N}])/iu,["Suppliers","Furnitorët","Fournisseurs"],[["Name","Emri","Nom","text"],["Email","Email","Courriel","email"],["Phone","Telefoni","Téléphone","text"]]],
+ ["shipments",/(?<![\p{L}\p{N}])(?:shipments?|dërges(?:a|at|ave|ë)|expéditions?)(?![\p{L}\p{N}])/iu,["Shipments","Dërgesat","Expéditions"],[["Reference","Referenca","Référence","text"],["Destination","Destinacioni","Destination","text"],["Delivery date","Data e dorëzimit","Date de livraison","date"],["Delivered","Dorëzuar","Livrée","checkbox"]]],
+ ["expenses",/(?<![\p{L}\p{N}])(?:expenses?|shpenzim(?:e|et|eve)?|dépenses?)(?![\p{L}\p{N}])/iu,["Expenses","Shpenzimet","Dépenses"],[["Description","Përshkrimi","Description","text"],["Amount","Shuma","Montant","number"],["Date","Data","Date","date"]]],
+ ["projects",/(?<![\p{L}\p{N}])(?:projects?|projekt(?:e|et|eve)?|projets?)(?![\p{L}\p{N}])/iu,["Projects","Projektet","Projets"],[["Name","Emri","Nom","text"],["Deadline","Afati","Échéance","date"],["Completed","Përfunduar","Terminé","checkbox"]]]
 ];
 export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  const explicit=compileApplicationSpec(goal,{language});
@@ -60,8 +66,9 @@ export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  if(/\b(?:restaurant|restorant|reservation|rezervim|booking|appointment|rendez-vous)\w*/iu.test(normalized))return null;
  const index=["en","sq","fr"].indexOf(language);
  const selected=entities.filter(([,pattern])=>pattern.test(normalized));
- if(selected.length<2)return null;
- return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))}))};
+ const reports=reportPages.filter(([,pattern])=>pattern.test(normalized));
+ if(selected.length<1||selected.length+reports.length<2||selected.length+reports.length>12)return null;
+ return {version:"1.0",title:["Management workspace","Hapësira e menaxhimit","Espace de gestion"][index],language,pages:[...reports.filter(([id])=>id==="dashboard").map(([id,,titles])=>({id,title:titles[index],kind:id,fields:[]})),...selected.map(([id,,titles,fields])=>({id,title:titles[index],fields:fields.map((f,i)=>({id:stableId("field",f[0]),label:f[index],type:f[3],required:i===0}))})),...reports.filter(([id])=>id==="analytics").map(([id,,titles])=>({id,title:titles[index],kind:id,fields:[]}))]};
 }
 
  // Advisory evidence never adds entities or grants authorization.
