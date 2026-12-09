@@ -1,13 +1,37 @@
 import {relationalBrowserBundle} from "./relational-browser-bundle.js";
 export function relationalPreviewRuntime(spec,namespace){
- return relationalBrowserBundle()+"\n("+function boot(spec,key){
+ return relationalBrowserBundle()+"\n("+async function boot(spec,key){
   const sections=[...document.querySelectorAll("[data-section]")];
   const initial={revision:0,records:Object.fromEntries(spec.pages.filter(p=>p.fields.length).map(p=>[p.id,[]]))};
   const read=()=>{const raw=localStorage.getItem(key);return raw===null?structuredClone(initial):JSON.parse(raw)};
-  const runtime=createRelationalRuntime(spec,{read,compareAndSwap:async(revision,next)=>{
+  const localRuntime=()=>createRelationalRuntime(spec,{read,compareAndSwap:async(revision,next)=>{
    if(!navigator.locks)throw new Error("Atomic storage unavailable");
    return navigator.locks.request(key,()=>{if(read().revision!==revision)return false;localStorage.setItem(key,JSON.stringify(next));return true});
   }});
+  let runtime;
+  if(window.parent===window){runtime=localRuntime();}
+  else{
+   const port=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{window.removeEventListener("message",receive);reject(new Error("Relational channel unavailable"));},10000);
+    function receive(event){
+     if(event.source!==window.parent||event.data?.protocol!=="xsus-relational-v1"||event.data?.operation!=="connect"||event.ports.length!==1)return;
+     clearTimeout(timer);window.removeEventListener("message",receive);resolve(event.ports[0]);
+    }
+    window.addEventListener("message",receive);
+   }).catch(()=>null);
+   if(!port){for(const form of document.forms){for(const field of form.elements)field.disabled=true;}return;}
+   const client=createRelationalPreviewPortClient(port),listeners=new Set();
+   let queue=Promise.resolve();
+   const serial=fn=>{const task=queue.then(fn);queue=task.catch(()=>{});return task;};
+   const load=()=>serial(async()=>{const state=await client.load();return {revision:state.revision,records:validateRelationalSnapshot(spec,state.records)};});
+   runtime={load,readOptions:async(page,field)=>resolveRelationOptions(spec,(await load()).records,page,field),subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},async transact(command){
+    const state=await serial(()=>client.transact(command));
+    validateRelationalSnapshot(spec,state.records);
+    for(const fn of listeners){try{Promise.resolve(fn()).catch(()=>{});}catch{}}
+    return state;
+   }};
+   window.addEventListener("pagehide",()=>client.close(),{once:true});
+  }
   const messages={en:["Edit","Remove","Unable to save or load records"],sq:["Modifiko","Fshi","Nuk mund të ruhen ose ngarkohen rekordet"],fr:["Modifier","Supprimer","Impossible de sauvegarder ou charger les données"]}[spec.language];
   for(const section of sections){
    const form=section.querySelector("form");if(!form)continue;
