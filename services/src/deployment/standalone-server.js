@@ -325,13 +325,12 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   if(process.env.XSUS_RELATIONAL_DATA_ENABLED==="true"){
-    try {
-      const {startRelationalDeploymentServer}=await import("./relational-server-bootstrap.js");
-      await startRelationalDeploymentServer({env:process.env});
-    } catch {
-      console.error("[xsus-relational-startup-failed]");
-      process.exitCode=1;
-    }
+    void import("./relational-server-bootstrap.js")
+      .then(({startRelationalDeploymentServer})=>startRelationalDeploymentServer({env:process.env}))
+      .catch(()=>{
+        console.error("[xsus-relational-startup-failed]");
+        process.exitCode=1;
+      });
   } else {
     startStandaloneDeploymentServer({env:process.env});
   }
