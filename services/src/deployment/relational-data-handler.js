@@ -14,6 +14,7 @@ export function createRelationalDataHandler({createUserClient,execute}){
    const snapshot=await execute({ownerId,projectId:body.projectId.toLowerCase(),operation:body.operation,command:body.command});
    return reply(200,{snapshot});
   }catch(error){
+   if(error?.code==="relational_revision_conflict")return reply(409,{error:"revision_conflict"});
    if(error instanceof TypeError)return reply(400,{error:"invalid_request"});
    return reply(503,{error:"relational_data_unavailable"});
   }
