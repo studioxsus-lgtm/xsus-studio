@@ -3,7 +3,7 @@ import {validateRelationalSnapshot,deleteRelationalRecord} from "./relational-in
 import {updateRecord} from "./relational-records.js";
 export function applyRelationalTransaction(spec,state,command,{makeId=randomUUID}={}){
  if(!state||!Number.isSafeInteger(state.revision)||state.revision<0||state.revision>=Number.MAX_SAFE_INTEGER)throw new TypeError("Invalid revision");
- if(!command||command.expectedRevision!==state.revision)throw new Error("Revision conflict");
+ if(!command||command.expectedRevision!==state.revision)throw Object.assign(new Error("Revision conflict"),{code:"relational_revision_conflict"});
  const records=validateRelationalSnapshot(spec,state.records);
  const {pageId,operation}=command;
  if(!Object.hasOwn(records,pageId))throw new TypeError("Unknown page");
