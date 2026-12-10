@@ -31,7 +31,7 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   const requirementResolution=interpreted ? resolveRequirements(interpreted.specification,requestEvidence,intentReview) : null;
   const dependencyReview=interpreted ? reviewFeatureDependencies(interpreted.specification.features,interpreted.specification.dependencies) : null;
   const specificationQuality=interpreted ? assessSpecificationQuality(interpreted.specification,{intentReview,requirementResolution,dependencyReview}) : null;
-  const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution,dependencyReview}:{})});
+  const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution,dependencyReview,specificationQuality}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
