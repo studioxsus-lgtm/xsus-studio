@@ -1,3 +1,4 @@
+import {reviewIndustry} from "./industry-intelligence.js";
 import {reviewRequestEvidence} from "./request-semantic-review.js";
 import {reviewApplicationIntent} from "./application-intent-evidence.js";
 import {reviewModuleFeatures} from "./module-feature-review.js";
@@ -9,6 +10,7 @@ import {reviewFeatureDependencies} from "./feature-dependencies.js";
 import {assessSpecificationQuality} from "./specification-quality.js";
 export function analyzeApplicationRequest(prompt,specification){
  const requestEvidence=reviewRequestEvidence(prompt,specification.language??"en");
+ const industryReview=reviewIndustry(requestEvidence);
  const applicationIntent=reviewApplicationIntent(requestEvidence);
  const moduleReview=reviewModuleFeatures(specification,requestEvidence);
  const workflowReview=reviewWorkflowEvidence(requestEvidence,applicationIntent,moduleReview);
@@ -17,6 +19,6 @@ export function analyzeApplicationRequest(prompt,specification){
  const requirementResolution=resolveRequirements(specification,requestEvidence,intentReview);
  const dependencyReview=reviewFeatureDependencies(specification.features,specification.dependencies);
  const specificationQuality=assessSpecificationQuality(specification,{intentReview,requirementResolution,dependencyReview});
- const reviewReasons=Object.freeze(Object.entries({quality:specificationQuality.status==="review-required",intent:intentReview.reviewRequired,requirements:requirementResolution.reviewRequired,dependencies:dependencyReview.reviewRequired,businessRules:businessRuleReview.reviewRequired,relationships:moduleReview.suggestedRelationships.length>0,workflows:workflowReview.steps.length>0}).filter(([,required])=>required).map(([reason])=>reason));
- return Object.freeze({version:"1.0.0",advisory:true,verified:false,reviewRequired:reviewReasons.length>0,reviewReasons,requestEvidence,applicationIntent,moduleReview,workflowReview,businessRuleReview,intentReview,requirementResolution,dependencyReview,specificationQuality});
+ const reviewReasons=Object.freeze(Object.entries({industry:industryReview.reviewRequired,quality:specificationQuality.status==="review-required",intent:intentReview.reviewRequired,requirements:requirementResolution.reviewRequired,dependencies:dependencyReview.reviewRequired,businessRules:businessRuleReview.reviewRequired,relationships:moduleReview.suggestedRelationships.length>0,workflows:workflowReview.steps.length>0}).filter(([,required])=>required).map(([reason])=>reason));
+ return Object.freeze({version:"1.0.0",advisory:true,verified:false,reviewRequired:reviewReasons.length>0,reviewReasons,industryReview,requestEvidence,applicationIntent,moduleReview,workflowReview,businessRuleReview,intentReview,requirementResolution,dependencyReview,specificationQuality});
 }
