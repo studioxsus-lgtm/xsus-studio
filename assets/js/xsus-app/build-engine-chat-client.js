@@ -1,4 +1,5 @@
 import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite3";
+import {compileUniversalApplicationDraft} from "./universal-application-pipeline.js?v=20261210-v6";
 import {getUserAccessToken} from './auth-session.js';
 import {reservationAppSpec} from './app-specification/reservations.js?v=reservation2';
 import {createDraftPlan} from './hyper-future-bridge-client.js?v=20261122-goalplan1';
@@ -72,7 +73,12 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const compiled = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
   const requestedComposite = appSpec ? compileCompositeApplication(goal,{language,plan,reservation:appSpec}) : null;
   const compositeSpec = requestedComposite;
-  const unifiedSpec = compiled?.spec ?? null;
+  const explicitAdvanced = /^\s*(?:relation|lidhje|workflow|rrjedhë|processus|navigation|navigim|home|kreu|accueil)\s*:/imu.test(goal);
+  const explicitModule = /^\s*(?:title|titulli|titre|page|faqe|module|modul)\s*:/imu.test(goal);
+  const universal = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUniversalApplicationDraft(goal,{language,plan}) : null;
+  if ((explicitAdvanced || explicitModule) && universal?.status !== "draft_ready") throw new Error("Application specification requires review; requested modules cannot be silently discarded.");
+  if (universal?.status === "draft_ready" && (universal.draft.spec.relations?.length || universal.draft.workflow || explicitAdvanced)) throw new Error("Advanced application draft requires a verified runtime before build.");
+  const unifiedSpec = universal?.status === "draft_ready" ? universal.draft.spec : compiled?.spec ?? null;
   const payload = compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
   const token=await getUserAccessToken();
   if(!token)throw new Error('Sign in to XSUS Studio to generate an application.');
