@@ -8,6 +8,8 @@ export function resolveRequirements(specification,evidence,intentReview){
   groups[kind].push(Object.freeze({text,index}));
  }
  for(const kind of Object.keys(groups))Object.freeze(groups[kind]);
- const reviewRequired=intentReview.reviewRequired===true||groups.mixed.length>0||groups.uncertain.length>0;
- return Object.freeze({version:"1.0.0",status:reviewRequired?"review-required":"no-explicit-review-signal",groups:Object.freeze(groups),proposedFeatures:Object.freeze([...specification.features]),reviewRequired});
+ const inferredSuggestions=Object.freeze([...(specification.assumptions??[])].map(text=>Object.freeze({text,source:"language-engine-assumption",requiresApproval:true})));
+ const explicitRequirements=Object.freeze([...(specification.requirements??[])]);
+ const reviewRequired=inferredSuggestions.length>0||intentReview.reviewRequired===true||groups.mixed.length>0||groups.uncertain.length>0;
+ return Object.freeze({version:"1.0.0",status:reviewRequired?"review-required":"no-explicit-review-signal",groups:Object.freeze(groups),explicitRequirements,inferredSuggestions,proposedFeatures:Object.freeze([...specification.features]),reviewRequired});
 }
