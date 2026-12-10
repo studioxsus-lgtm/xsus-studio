@@ -17,6 +17,6 @@ export function analyzeApplicationRequest(prompt,specification){
  const requirementResolution=resolveRequirements(specification,requestEvidence,intentReview);
  const dependencyReview=reviewFeatureDependencies(specification.features,specification.dependencies);
  const specificationQuality=assessSpecificationQuality(specification,{intentReview,requirementResolution,dependencyReview});
- const reviewReasons=Object.freeze(Object.entries({intent:intentReview.reviewRequired,requirements:requirementResolution.reviewRequired,dependencies:dependencyReview.reviewRequired,businessRules:businessRuleReview.reviewRequired,relationships:moduleReview.suggestedRelationships.length>0,workflows:workflowReview.steps.length>0}).filter(([,required])=>required).map(([reason])=>reason));
+ const reviewReasons=Object.freeze(Object.entries({quality:specificationQuality.status==="review-required",intent:intentReview.reviewRequired,requirements:requirementResolution.reviewRequired,dependencies:dependencyReview.reviewRequired,businessRules:businessRuleReview.reviewRequired,relationships:moduleReview.suggestedRelationships.length>0,workflows:workflowReview.steps.length>0}).filter(([,required])=>required).map(([reason])=>reason));
  return Object.freeze({version:"1.0.0",advisory:true,verified:false,reviewRequired:reviewReasons.length>0,reviewReasons,requestEvidence,applicationIntent,moduleReview,workflowReview,businessRuleReview,intentReview,requirementResolution,dependencyReview,specificationQuality});
 }
