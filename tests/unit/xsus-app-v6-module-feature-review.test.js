@@ -16,3 +16,16 @@ describe("V6.1 module recognition",()=>{
   expect(reviewModuleFeatures({features:[]},reviewRequestEvidence("disorders","en")).matches).toEqual([]);
  });
 });
+
+describe("V6.1 expanded module catalog",()=>{
+ it.each([["en","menu products invoices employees notifications calendar analytics messages documents appointments"],["sq","menyja produktet faturat punonjësit njoftimet kalendari analitika mesazhet dokumentet takimet"],["fr","menu produits factures employés notifications calendrier analytique messagerie documents rendez-vous"]])("recognizes expanded catalog in %s",(language,prompt)=>{
+  const result=reviewModuleFeatures({features:[]},reviewRequestEvidence(prompt,language));
+  expect(result.matches.map(x=>x.module)).toEqual(["menu","products","invoices","appointments","employees","notifications","calendar","analytics","messaging","documents"]);
+ });
+ it("does not mutate the supplied feature list",()=>{
+  const features=Object.freeze(["custom"]);
+  const result=reviewModuleFeatures({features},reviewRequestEvidence("products and invoices","en"));
+  expect(result.proposedFeatures).toEqual(["custom"]);
+  expect(features).toEqual(["custom"]);
+ });
+});
