@@ -1,3 +1,4 @@
+import {verifyGeneratedPreview} from "./preview-verification.js";
 import {compositeReservationFiles} from "./composite-reservation-preview.js";
 import {unifiedAppFiles} from "./unified-app-preview.js";
 import {restaurantPreview} from "./restaurant-app.js";
@@ -38,6 +39,7 @@ export function generateWorkerStaticPreview({name,appSpec,unifiedSpec,compositeS
  if([appSpec,unifiedSpec,compositeSpec].filter(value=>value!==undefined).length>1)throw new TypeError('Conflicting application specifications');
  const files=compositeSpec!==undefined ? compositeReservationFiles(compositeSpec) : unifiedSpec!==undefined ? unifiedAppFiles(unifiedSpec) : appSpec===undefined ? makeGoalFiles(name) : reservationFiles(appSpec);
  const manifest=validateBuildManifest({...baseline,files});
+ verifyGeneratedPreview(manifest.files,{unifiedSpec,compositeSpec});
  return Object.freeze({project:manifest.project,files:manifest.files.map(({path,content})=>({path,content})),kind:"static-preview",requiresReview:true});
 }
 
