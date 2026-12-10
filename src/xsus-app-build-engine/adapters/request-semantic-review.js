@@ -1,6 +1,6 @@
 // Conservative evidence extraction, not a generative language model.
 const RULES=Object.freeze({
- en:{negative:/\b(?:do not|don[’\']t|without|no need for|exclude|must not|never include)\b/iu,question:/\b(?:maybe|not sure|undecided|optional|if possible|preferably)\b/iu,required:/\b(?:must|required|mandatory|shall)\b/iu},
+ en:{negative:/\b(?:do not|don[’']t|without|no need for|exclude|must not|never include)\b/iu,question:/\b(?:maybe|not sure|undecided|optional|if possible|preferably)\b/iu,required:/\b(?:must|required|mandatory|shall)\b/iu},
  sq:{negative:/\b(?:mos|pa|nuk dua|përjashto|nuk duhet)\b/iu,question:/\b(?:ndoshta|opsionale|e paqartë|nëse është e mundur|mundësisht)\b/iu,required:/\b(?:duhet|detyrimisht|patjetër)\b/iu},
  fr:{negative:/\b(?:sans|ne pas|exclure|pas de|ne doit pas|ne faut pas)\b/iu,question:/\b(?:peut-être|facultatif|incertain|si possible|de préférence)\b/iu,required:/\b(?:doit|obligatoire|impératif)\b/iu}
 });
