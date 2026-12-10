@@ -29,3 +29,14 @@ describe("V6.1 expanded module catalog",()=>{
   expect(features).toEqual(["custom"]);
  });
 });
+
+describe("V6.1 advisory module relationships",()=>{
+ it.each([["en","customers and orders"],["sq","klientët dhe porositë"],["fr","clients et commandes"]])("suggests customer orders in %s",(language,prompt)=>{
+  const result=reviewModuleFeatures({features:[]},reviewRequestEvidence(prompt,language));
+  expect(result.suggestedRelationships).toContainEqual({from:"customers",to:"orders",kind:"customer-orders",requiresApproval:true,source:"catalog-cooccurrence"});
+  expect(result.proposedFeatures).toEqual([]);
+ });
+ it.each(["customers; without orders","customers; maybe orders","customers and orders; without orders","customers"])("does not suggest unsupported relationship: %s",prompt=>{
+  expect(reviewModuleFeatures({features:[]},reviewRequestEvidence(prompt,"en")).suggestedRelationships).toEqual([]);
+ });
+});
