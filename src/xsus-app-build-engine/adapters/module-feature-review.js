@@ -19,6 +19,13 @@ const catalog=Object.freeze({
  documents:["documents","dokumente","dokumentet"],
  authentication:["authentication","login","identifikim","hyrje","connexion","authentification"]
 });
+const relationships=Object.freeze([
+ ["customers","orders","customer-orders"],["orders","invoices","order-invoicing"],
+ ["products","inventory","stock-tracking"],["products","orders","order-items"],
+ ["reservations","calendar","reservation-scheduling"],["reservations","notifications","reservation-reminders"],
+ ["employees","tasks","task-assignment"],["tasks","reports","task-reporting"],
+ ["invoices","payments","invoice-settlement"]
+]);
 const normalize=value=>value.normalize("NFKC").toLowerCase();
 const tokens=value=>normalize(value).match(/[\p{L}\p{N}]+/gu)??[];
 export function reviewModuleFeatures(specification,evidence){
@@ -32,5 +39,8 @@ export function reviewModuleFeatures(specification,evidence){
    if(alias)matches.push(Object.freeze({module,alias,clauseIndex:clause.index,status:clause.signals.includes("exclusion")?"excluded-or-conflicting":clause.signals.includes("uncertainty")?"uncertain":"mentioned"}));
   }
  }
- return Object.freeze({version:"1.0.0",method:"lexical-catalog",matches:Object.freeze(matches),proposedFeatures:Object.freeze([...specification.features]),advisory:true});
+ const candidates=new Set(matches.filter(x=>x.status==="mentioned").map(x=>x.module));
+ for(const match of matches)if(match.status!=="mentioned")candidates.delete(match.module);
+ const suggestedRelationships=Object.freeze(relationships.filter(([from,to])=>candidates.has(from)&&candidates.has(to)).map(([from,to,kind])=>Object.freeze({from,to,kind,requiresApproval:true,source:"catalog-cooccurrence"})));
+ return Object.freeze({suggestedRelationships,version:"1.0.0",method:"lexical-catalog",matches:Object.freeze(matches),proposedFeatures:Object.freeze([...specification.features]),advisory:true});
 }
