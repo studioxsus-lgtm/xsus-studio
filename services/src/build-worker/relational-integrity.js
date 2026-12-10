@@ -1,3 +1,4 @@
+import {validateBackendRecord} from "./dynamic-backend-contract.js";
 import {validateUnifiedAppSpec} from "./unified-app-spec.js";
 import {normalizeRecords,removeRecord} from "./relational-records.js";
 import {resolveRelationOptions,validateRelationSelection} from "./relational-options.js";
@@ -12,6 +13,7 @@ export function validateRelationalSnapshot(input,snapshot){
   if(!Array.isArray(rows)||rows.some(Array.isArray))throw new TypeError("Stable records required");
   normalized[page.id]=normalizeRecords(rows);
   if(normalized[page.id].some(r=>r.values.length!==page.fields.length))throw new TypeError("Record schema mismatch");
+  for(const record of normalized[page.id])validateBackendRecord(spec,page.id,Object.fromEntries(page.fields.map((f,i)=>[f.id,record.values[i]])));
  }
  for(const relation of spec.relations??[]){
   const page=pages.find(p=>p.id===relation.sourcePage);
