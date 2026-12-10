@@ -18,3 +18,26 @@ export function compileRelationshipDraft(goal,spec){
  }
  return relations.length?{...spec,pages,relations}:null;
 }
+
+ // Explicit custom relationships: Relation: Source.Field -> Target.Field
+ export function compileCustomRelationshipDraft(goal,spec){
+  if(typeof goal!=="string"||goal.length>2000||!Array.isArray(spec?.pages)||!["en","sq","fr"].includes(spec.language))return null;
+  const lines=goal.split(/\r?\n/).filter(line=>/^\s*(?:relation|lidhje)\s*:/iu.test(line));
+  if(!lines.length||lines.length>40)return null;
+  const norm=value=>value.normalize("NFC").trim().toLowerCase();
+  const find=(items,value,key)=>{const matches=items.filter(item=>norm(item[key])===norm(value));return matches.length===1?matches[0]:null;};
+  const relations=[],used=new Set();
+  for(const line of lines){
+   const match=/^\s*(?:relation|lidhje)\s*:\s*([^.:]+)\.([^.:]+?)\s*->\s*([^.:]+)\.([^.:]+)\s*$/iu.exec(line);
+   if(!match)return null;
+   const source=find(spec.pages,match[1],"title"),target=find(spec.pages,match[3],"title");
+   if(!source||!target||source.id===target.id)return null;
+   const sf=find(source.fields,match[2],"label"),tf=find(target.fields,match[4],"label");
+   if(!sf||!tf||sf.type!=="text"||tf.type!=="text"||!tf.required)return null;
+   const key=source.id+":"+sf.id;
+   if(used.has(key))return null;
+   used.add(key);
+   relations.push({sourcePage:source.id,sourceField:sf.id,targetPage:target.id,targetField:tf.id});
+  }
+  return {...spec,pages:spec.pages.map(p=>({...p,fields:p.fields.map(f=>({...f}))})),relations};
+ }
