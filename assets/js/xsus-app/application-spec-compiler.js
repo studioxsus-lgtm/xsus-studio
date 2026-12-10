@@ -1,5 +1,5 @@
 // Deterministic compiler for explicit requirements, not a generative model.
-const types={"datetime-local":"datetime-local",datetime:"datetime-local","datë dhe orë":"datetime-local","date et heure":"datetime-local",text:"text",number:"number",date:"date",email:"email",textarea:"textarea",checkbox:"checkbox",tekst:"text",numër:"number",datë:"date",texte:"text",nombre:"number",courriel:"email"};
+const types={"email address":"email","adresë emaili":"email","adresse e-mail":"email","long text":"textarea","tekst i gjatë":"textarea","texte long":"textarea","boolean":"checkbox","po/jo":"checkbox","oui/non":"checkbox","integer":"number","numër i plotë":"number","entier":"number","datetime-local":"datetime-local",datetime:"datetime-local","datë dhe orë":"datetime-local","date et heure":"datetime-local",text:"text",number:"number",date:"date",email:"email",textarea:"textarea",checkbox:"checkbox",tekst:"text",numër:"number",datë:"date",texte:"text",nombre:"number",courriel:"email"};
 // Stable label-derived identifiers; collisions fail closed instead of reusing positional IDs.
 function stableId(prefix,label){
  const normalized=label.normalize("NFC").trim().toLowerCase();
@@ -17,8 +17,8 @@ export function compileApplicationSpec(goal,{language="en"}={}){
  if(!title||title.length>80)return null;
  const pages=[];
  for(const line of lines){
-  const match=/^(?:page|faqe)\s*:\s*([^:]+)\s*:\s*(.+)$/i.exec(line);
-  if(!match)continue;
+  const match=/^(?:page|faqe|module|modul)\s*:\s*([^:]+)\s*:\s*(.+)$/i.exec(line);
+  if(!match){if(/^(?:page|faqe|module|modul)\s*:/i.test(line))return null;continue;}
   const name=match[1].trim();
   if(!name||name.length>80||pages.length>=12)return null;
   const fields=[];
@@ -60,6 +60,7 @@ const entities=[
 export function compileNaturalApplicationSpec(goal,{language="en",plan}={}){
  const explicit=compileApplicationSpec(goal,{language});
  if(explicit)return explicit;
+ if(typeof goal==="string"&&/^(?:title|titulli|titre|page|faqe|module|modul)\s*:/im.test(goal))return null;
  if(typeof goal!=="string"||goal.length>2000||!["en","sq","fr"].includes(language)||plan?.plan?.dependencyGraphValid!==true||plan?.safety?.executable!==false||plan?.safety?.sideEffects!==false)return null;
  const normalized=goal.normalize("NFC");
  // Only explicit multi-entity requests qualify; preserve specialized legacy flows.
