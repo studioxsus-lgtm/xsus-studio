@@ -5,7 +5,7 @@ const RULES=Object.freeze({
  fr:{negative:/\b(?:sans|ne pas|exclure|pas de|ne doit pas|ne faut pas)\b/iu,question:/\b(?:peut-être|facultatif|incertain|si possible|de préférence)\b/iu,required:/\b(?:doit|obligatoire|impératif)\b/iu}
 });
 export function reviewRequestEvidence(prompt,language){
- if(typeof prompt!=="string"||!prompt.trim()||prompt.length>50000)throw new TypeError("Invalid semantic review prompt");
+ if(typeof prompt!=="string"||!prompt.trim()||prompt.length>20000)throw new TypeError("Invalid semantic review prompt");
  if(!Object.hasOwn(RULES,language))throw new TypeError("Unsupported semantic review language");
  const rules=RULES[language];
  const clauses=prompt.split(/[;\n]+|[.!?]+(?=\s|$)/u).map(x=>x.trim()).filter(Boolean);
