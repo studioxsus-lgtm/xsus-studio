@@ -1,3 +1,4 @@
+import {reviewModuleFeatures} from "../adapters/module-feature-review.js";
 import {assessSpecificationQuality} from "../adapters/specification-quality.js";
 import {validateProjectContext} from "../adapters/project-context.js";
 import {reviewFeatureDependencies} from "../adapters/feature-dependencies.js";
@@ -27,11 +28,12 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   if(signal?.aborted)throw new Error("Generation cancelled");
   if(languageAdapter && (!interpreted?.specification || typeof interpreted.specification.intent!=="string" || !Array.isArray(interpreted.specification.features)))throw new TypeError("Invalid interpreted project specification");
   const requestEvidence=interpreted ? reviewRequestEvidence(prompt,interpreted.specification.language??"en") : null;
+  const moduleReview=interpreted ? reviewModuleFeatures(interpreted.specification,requestEvidence) : null;
   const intentReview=interpreted ? reviewIntentContext(interpreted.specification,requestEvidence) : null;
   const requirementResolution=interpreted ? resolveRequirements(interpreted.specification,requestEvidence,intentReview) : null;
   const dependencyReview=interpreted ? reviewFeatureDependencies(interpreted.specification.features,interpreted.specification.dependencies) : null;
   const specificationQuality=interpreted ? assessSpecificationQuality(interpreted.specification,{intentReview,requirementResolution,dependencyReview}) : null;
-  const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution,dependencyReview,specificationQuality}:{})});
+  const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,requestEvidence,intentReview,requirementResolution,dependencyReview,specificationQuality,moduleReview}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
