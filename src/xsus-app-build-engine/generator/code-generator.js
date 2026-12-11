@@ -18,9 +18,18 @@ export function generateStaticApp(architecture) {
     makeFile("main.js",`const routes=${JSON.stringify(project.routes.map(route=>({path:route.path,moduleId:route.moduleId})))};
 const list=document.getElementById("routes");
 const page=document.getElementById("page");
-for(const route of routes){const li=document.createElement("li");const a=document.createElement("a");a.href=route.path;a.textContent=route.moduleId;li.append(a);list.append(li);}
-const current=routes.find(route=>route.path===location.pathname)||routes.find(route=>route.path==="/")||routes[0];
-page.textContent=current?"Page: "+current.moduleId:"No route configured";
+for(const route of routes){const li=document.createElement("li");const a=document.createElement("a");a.href="#"+route.path;a.textContent=route.moduleId;li.append(a);list.append(li);}
+function renderPage(){
+ const path=location.hash.slice(1)||location.pathname;
+ const current=routes.find(route=>route.path===path)||routes.find(route=>route.path==="/")||routes[0];
+ page.textContent=current?"Page: "+current.moduleId:"No route configured";
+ for(const link of list.querySelectorAll("a")){
+  if(current&&link.getAttribute("href")==="#"+current.path)link.setAttribute("aria-current","page");
+  else link.removeAttribute("aria-current");
+ }
+}
+window.addEventListener("hashchange",renderPage);
+renderPage();
 `)
   ];
   return Object.freeze({version:CODE_GENERATOR_VERSION,project:project.slug,files:Object.freeze(files),requiresReview:true});
