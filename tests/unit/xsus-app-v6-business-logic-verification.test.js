@@ -1,0 +1,20 @@
+import {describe,it,expect} from "vitest";
+import {verifyBusinessLogic as verify} from "../../src/xsus-app-build-engine/architecture/business-logic-verification.js";
+const rules=[{id:"activeRule",effect:"allow",conditions:[{field:"active",operator:"eq",value:true}]}];
+const record={active:true};
+const workflow={initial:"created",states:["created","confirmed"],transitions:[{from:"created",to:"confirmed",event:"confirm",rules}]};
+const eventBindings=[{event:"submit",rules,actions:[{id:"save",kind:"createRecord",target:"orders"}]}];
+const scenarios=[{kind:"rule",record,expectedAllowed:true},{kind:"workflow",state:"created",event:"confirm",record,expectedAllowed:true,expectedState:"confirmed"},{kind:"event",event:"submit",record,expectedAllowed:true},{kind:"calculation",record,expression:{kind:"literal",value:5},expectedAllowed:true,expectedResult:5}];
+const input={rules,workflow,eventBindings,targets:{createRecord:["orders"]},scenarios};
+describe("V6.5 business logic verification",()=>{
+ it("coordinates four scenario types",()=>{const r=verify(input);expect(r.scenarioValidationPassed).toBe(true);expect(r.coverage).toEqual(["rule","workflow","event","calculation"]);});
+ it("blocks unknown targets",()=>expect(verify({...input,targets:{}}).blockers[0].code).toBe("unknown-action-target"));
+ it("detects decision mismatch",()=>expect(verify({...input,scenarios:[{...scenarios[0],expectedAllowed:false}]}).scenarioValidationPassed).toBe(false));
+ it("detects state mismatch",()=>expect(verify({...input,scenarios:[{...scenarios[1],expectedState:"created"}]}).scenarioValidationPassed).toBe(false));
+ it("detects calculation mismatch",()=>expect(verify({...input,scenarios:[{...scenarios[3],expectedResult:6}]}).scenarioValidationPassed).toBe(false));
+ it("does not pass empty scenarios",()=>expect(verify({...input,scenarios:[]}).scenarioValidationPassed).toBe(false));
+ it("reports partial coverage",()=>expect(verify({...input,scenarios:[scenarios[0]]}).coverage).toEqual(["rule"]));
+ it("rejects unknown scenario kind",()=>expect(()=>verify({...input,scenarios:[{kind:"unknown",expectedAllowed:true}]})).toThrow());
+ it("rejects excessive scenarios",()=>expect(()=>verify({...input,scenarios:Array(201).fill(scenarios[0])})).toThrow());
+ it("never certifies production",()=>expect(verify(input)).toMatchObject({productionReady:false,authorizationVerified:false,executed:false,requiresApproval:true}));
+});
