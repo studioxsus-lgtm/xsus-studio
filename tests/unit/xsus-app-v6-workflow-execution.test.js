@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {compileWorkflow,evaluateWorkflowTransition as evaluate} from "../../src/xsus-app-build-engine/architecture/workflow-execution.js";
+const transition={from:"created",to:"confirmed",event:"confirm",rules:[{id:"stockRule",effect:"allow",conditions:[{field:"stock",operator:"gte",value:1}]}]};
+const workflow={initial:"created",states:["created","confirmed","shipped"],transitions:[transition]};
+const run=(state="created",event="confirm",record={stock:1})=>evaluate(workflow,{state,event,record});
+describe("V6.5 workflow execution",()=>{
+ it("allows guarded transition",()=>expect(run()).toMatchObject({allowed:true,nextState:"confirmed"}));
+ it("preserves state on denial",()=>expect(run("created","confirm",{stock:0})).toMatchObject({allowed:false,nextState:"created"}));
+ it("blocks missing data",()=>expect(run("created","confirm",{}).allowed).toBe(false));
+ it("rejects unconfigured event",()=>expect(run("created","ship").reason).toBe("transition-not-found"));
+ it("prevents repeated transition",()=>expect(run("confirmed").allowed).toBe(false));
+ it("rejects unknown state",()=>expect(()=>run("unknown")).toThrow());
+ it("rejects duplicate states",()=>expect(()=>compileWorkflow({...workflow,states:["created","created"]})).toThrow());
+ it("rejects unknown initial state",()=>expect(()=>compileWorkflow({...workflow,initial:"unknown"})).toThrow());
+ it("rejects ambiguous transitions",()=>expect(()=>compileWorkflow({...workflow,transitions:[transition,{...transition,to:"shipped"}]})).toThrow());
+ it("rejects unknown target",()=>expect(()=>compileWorkflow({...workflow,transitions:[{...transition,to:"unknown"}]})).toThrow());
+ it("rejects self transition",()=>expect(()=>compileWorkflow({...workflow,transitions:[{...transition,to:"created"}]})).toThrow());
+ it("denies empty rules",()=>expect(evaluate({...workflow,transitions:[{...transition,rules:[]}]},{state:"created",event:"confirm",record:{}}).allowed).toBe(false));
+ it("never claims persistence or authorization",()=>expect(run()).toMatchObject({persisted:false,executed:false,authorizationVerified:false}));
+ it("freezes compiled transitions",()=>expect(Object.isFrozen(compileWorkflow(workflow).transitions[0])).toBe(true));
+});
