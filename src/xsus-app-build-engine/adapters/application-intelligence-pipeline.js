@@ -10,9 +10,9 @@ import {reviewFeatureDependencies} from "./feature-dependencies.js";
 import {assessSpecificationQuality} from "./specification-quality.js";
 export function analyzeApplicationRequest(prompt,specification){
  const requestEvidence=reviewRequestEvidence(prompt,specification.language??"en");
- const industryReview=reviewIndustry(requestEvidence);
  const applicationIntent=reviewApplicationIntent(requestEvidence);
  const moduleReview=reviewModuleFeatures(specification,requestEvidence);
+ const industryReview=reviewIndustry(requestEvidence,moduleReview);
  const workflowReview=reviewWorkflowEvidence(requestEvidence,applicationIntent,moduleReview);
  const businessRuleReview=reviewBusinessRules(requestEvidence,moduleReview);
  const intentReview=reviewIntentContext(specification,requestEvidence);
