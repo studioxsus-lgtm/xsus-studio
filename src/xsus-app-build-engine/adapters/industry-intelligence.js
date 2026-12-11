@@ -60,5 +60,17 @@ export function reviewIndustry(evidence,moduleReview){
   const uncertain=clauses.some(c=>c.signals.includes("exclusion")||c.signals.includes("uncertainty"));
   matches.push(Object.freeze({industry,clauseIndices:Object.freeze(clauses.map(c=>c.index)),status:uncertain?"review-required":"candidate",suggestedModules:Object.freeze(uncertain?[]:profile.modules.filter(module=>!blocked.has(module))),featureRecommendations:uncertain?Object.freeze([]):featureRecommendations(profile),workflowRecommendations:Object.freeze(uncertain?[]:workflows[industry].filter(([from,to])=>!blocked.has(from)&&!blocked.has(to)).map(([from,to,id])=>Object.freeze({id,modules:Object.freeze([from,to]),status:explicit.has(from)&&explicit.has(to)?"modules-proposed":"modules-needed",requiresApproval:true,executionOrderVerified:false}))),knowledgeTopics:Object.freeze(uncertain?[]:[...knowledge[industry]]),requiresApproval:true}));
  }
- return Object.freeze({version:"1.0.0",advisory:true,matches:Object.freeze(matches),reviewRequired:matches.length>0,selectedIndustry:null});
+ const combined=new Map();
+ for(const match of matches){
+  for(const recommendation of match.featureRecommendations){
+   const existing=combined.get(recommendation.module);
+   if(existing){
+    existing.industries.push(match.industry);
+    if(recommendation.priority==="core-candidate")existing.priority="core-candidate";
+   }else combined.set(recommendation.module,{...recommendation,industries:[match.industry]});
+  }
+ }
+ const combinedRecommendations=Object.freeze([...combined.values()].map(item=>Object.freeze({...item,industries:Object.freeze(item.industries)})));
+ const adaptation=Object.freeze({mode:matches.length>1?"multi-industry-candidate":matches.length===1?"single-industry-candidate":"unclassified",combinedRecommendations,blockedModules:Object.freeze([...blocked]),requiresApproval:matches.length>0,verified:false});
+ return Object.freeze({adaptation,version:"1.0.0",advisory:true,matches:Object.freeze(matches),reviewRequired:matches.length>0,selectedIndustry:null});
 }
