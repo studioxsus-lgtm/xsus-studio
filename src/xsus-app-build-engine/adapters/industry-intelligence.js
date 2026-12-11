@@ -31,14 +31,18 @@ const knowledge={
  events:["venue-capacity","booking-overlap","task-assignment"]
 };
 const tokenize=s=>s.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
-export function reviewIndustry(evidence){
+export function reviewIndustry(evidence,moduleReview){
+ const explicit=new Set(moduleReview?.proposedFeatures??[]);
+ const blocked=new Set((moduleReview?.matches??[]).filter(m=>m.status!=="mentioned").map(m=>m.module));
+ const featureRecommendations=profile=>Object.freeze(profile.modules.filter(module=>!blocked.has(module)).map((module)=>Object.freeze({module,priority:profile.modules.indexOf(module)<2?"core-candidate":"optional-candidate",status:explicit.has(module)?"already-proposed":"suggested",requiresApproval:true})));
+
  if(!Array.isArray(evidence?.evidence))throw new TypeError("Invalid industry evidence");
  const matches=[];
  for(const [industry,profile] of Object.entries(profiles)){
   const clauses=evidence.evidence.filter(c=>profile.aliases.some(a=>(" "+tokenize(c.text).join(" ")+" ").includes(" "+tokenize(a).join(" ")+" ")));
   if(!clauses.length)continue;
   const uncertain=clauses.some(c=>c.signals.includes("exclusion")||c.signals.includes("uncertainty"));
-  matches.push(Object.freeze({industry,clauseIndices:Object.freeze(clauses.map(c=>c.index)),status:uncertain?"review-required":"candidate",suggestedModules:Object.freeze(uncertain?[]:[...profile.modules]),knowledgeTopics:Object.freeze(uncertain?[]:[...knowledge[industry]]),requiresApproval:true}));
+  matches.push(Object.freeze({industry,clauseIndices:Object.freeze(clauses.map(c=>c.index)),status:uncertain?"review-required":"candidate",suggestedModules:Object.freeze(uncertain?[]:profile.modules.filter(module=>!blocked.has(module))),featureRecommendations:uncertain?Object.freeze([]):featureRecommendations(profile),knowledgeTopics:Object.freeze(uncertain?[]:[...knowledge[industry]]),requiresApproval:true}));
  }
  return Object.freeze({version:"1.0.0",advisory:true,matches:Object.freeze(matches),reviewRequired:matches.length>0,selectedIndustry:null});
 }
