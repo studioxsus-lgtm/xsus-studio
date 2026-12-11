@@ -30,6 +30,22 @@ const knowledge={
  automotive:["service-scheduling","parts-availability","repair-status"],
  events:["venue-capacity","booking-overlap","task-assignment"]
 };
+const workflows={
+ restaurant:[["menu","orders","order-fulfillment"],["reservations","orders","guest-service"]],
+ retail:[["products","orders","purchase"],["orders","inventory","stock-reconciliation"]],
+ hotel:[["customers","reservations","guest-booking"],["reservations","invoices","guest-billing"]],
+ healthcare:[["calendar","appointments","appointment-scheduling"],["appointments","documents","documentation-review"]],
+ construction:[["employees","tasks","work-assignment"],["tasks","reports","progress-reporting"]],
+ education:[["calendar","notifications","schedule-notification"],["tasks","documents","learning-materials"]],
+ logistics:[["orders","inventory","dispatch-preparation"],["tasks","reports","delivery-reporting"]],
+ manufacturing:[["products","inventory","production-stock"],["employees","reports","production-reporting"]],
+ realEstate:[["customers","appointments","property-viewing"],["appointments","documents","viewing-documentation"]],
+ fitness:[["customers","appointments","class-booking"],["customers","payments","membership-billing"]],
+ agriculture:[["products","inventory","harvest-stock"],["tasks","reports","field-reporting"]],
+ automotive:[["customers","appointments","service-booking"],["inventory","invoices","parts-billing"]],
+ events:[["customers","reservations","event-booking"],["calendar","tasks","event-coordination"]],
+ services:[["customers","appointments","service-booking"],["appointments","invoices","service-billing"]]
+};
 const tokenize=s=>s.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 export function reviewIndustry(evidence,moduleReview){
  const explicit=new Set(moduleReview?.proposedFeatures??[]);
@@ -42,7 +58,7 @@ export function reviewIndustry(evidence,moduleReview){
   const clauses=evidence.evidence.filter(c=>profile.aliases.some(a=>(" "+tokenize(c.text).join(" ")+" ").includes(" "+tokenize(a).join(" ")+" ")));
   if(!clauses.length)continue;
   const uncertain=clauses.some(c=>c.signals.includes("exclusion")||c.signals.includes("uncertainty"));
-  matches.push(Object.freeze({industry,clauseIndices:Object.freeze(clauses.map(c=>c.index)),status:uncertain?"review-required":"candidate",suggestedModules:Object.freeze(uncertain?[]:profile.modules.filter(module=>!blocked.has(module))),featureRecommendations:uncertain?Object.freeze([]):featureRecommendations(profile),knowledgeTopics:Object.freeze(uncertain?[]:[...knowledge[industry]]),requiresApproval:true}));
+  matches.push(Object.freeze({industry,clauseIndices:Object.freeze(clauses.map(c=>c.index)),status:uncertain?"review-required":"candidate",suggestedModules:Object.freeze(uncertain?[]:profile.modules.filter(module=>!blocked.has(module))),featureRecommendations:uncertain?Object.freeze([]):featureRecommendations(profile),workflowRecommendations:Object.freeze(uncertain?[]:workflows[industry].filter(([from,to])=>!blocked.has(from)&&!blocked.has(to)).map(([from,to,id])=>Object.freeze({id,modules:Object.freeze([from,to]),status:explicit.has(from)&&explicit.has(to)?"modules-proposed":"modules-needed",requiresApproval:true,executionOrderVerified:false}))),knowledgeTopics:Object.freeze(uncertain?[]:[...knowledge[industry]]),requiresApproval:true}));
  }
  return Object.freeze({version:"1.0.0",advisory:true,matches:Object.freeze(matches),reviewRequired:matches.length>0,selectedIndustry:null});
 }
