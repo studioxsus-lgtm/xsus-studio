@@ -1,6 +1,7 @@
 import {analyzeApplicationRequest} from "../adapters/application-intelligence-pipeline.js";
 import {validateProjectContext} from "../adapters/project-context.js";
 import {assertLanguageAdapter} from "../adapters/contracts.js";
+import {verifyApplicationArchitecture} from "../architecture/architecture-verification.js";
 import {createProjectArchitecture} from "../architecture/project-architect.js";
 import {generateStaticApp} from "../generator/code-generator.js";
 import {validateBuildManifest} from "../build/build-manifest.js";
@@ -25,6 +26,7 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   const applicationIntelligence=interpreted ? analyzeApplicationRequest(prompt,interpreted.specification) : null;
   const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,...applicationIntelligence,applicationIntelligence}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
+  if(proposal?.architectureMode==="multi-page-v6")return verifyApplicationArchitecture(proposal,proposal.dependencies??[]).manifest;
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
   return validateBuildManifest(generated);
