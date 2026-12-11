@@ -1,0 +1,6 @@
+const labels=Object.freeze({en:["Pages","Skip to content"],sq:["Faqet","Kalo te përmbajtja"],fr:["Pages","Aller au contenu"]});
+export function createAccessibilityPlan({language="en"}={}){
+ if(typeof language!=="string"||!Object.hasOwn(labels,language))throw new TypeError("Unsupported accessibility language");
+ const [navigationLabel,skipLabel]=labels[language];
+ return Object.freeze({language,navigationLabel,skipLabel,css:"*{box-sizing:border-box}main,nav,section,article{min-width:0;overflow-wrap:anywhere}body{padding:clamp(.75rem,3vw,2rem)}nav ul{display:flex;flex-wrap:wrap;gap:.25rem;padding:0;list-style:none}nav a{min-height:44px;display:inline-flex;align-items:center}img,svg{max-width:100%;height:auto}.table-scroll{max-width:100%;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:.5rem;text-align:start}summary{cursor:pointer;min-height:44px;padding:.5rem}:focus-visible{outline:3px solid currentColor;outline-offset:3px}.skip-link{position:absolute;inset-inline-start:1rem;top:-100px}.skip-link:focus{top:1rem;background:Canvas;color:CanvasText;padding:.75rem;z-index:10}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}",browserVerified:false,wcagCertified:false});
+}
