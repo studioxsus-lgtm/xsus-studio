@@ -1,0 +1,20 @@
+import {describe,it,expect} from "vitest";
+import {reviewFunctionalQuality as review} from "../../src/xsus-app-build-engine/architecture/functional-quality-intelligence.js";
+const app=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"},{id:"orders",kind:"page"}],routes:[{id:"home",moduleId:"home",path:"/"},{id:"orders",moduleId:"orders",path:"/orders"}]},options:{components:{orders:[{id:"info",kind:"card",title:"Orders",text:"Overview"}]}}});
+describe("functional quality intelligence",()=>{
+ it("passes valid structure",()=>expect(review(app()).structuralValidationPassed).toBe(true));
+ it("checks required page",()=>expect(review(app(),{requiredPages:["orders"]}).structuralValidationPassed).toBe(true));
+ it("detects missing page",()=>expect(review(app(),{requiredPages:["clients"]}).issues).toContainEqual({code:"required-page",id:"clients"}));
+ it("checks required component",()=>expect(review(app(),{requiredComponents:[{pageId:"orders",componentId:"info"}]}).structuralValidationPassed).toBe(true));
+ it("detects missing component",()=>expect(review(app(),{requiredComponents:[{pageId:"orders",componentId:"missing"}]}).artifact).toBeNull());
+ it("detects missing root",()=>{const p=app();p.architecture.routes[0].path="/home";expect(review(p).issues).toContainEqual({code:"root-page",id:"/"});});
+ it("detects missing route",()=>{const p=app();p.architecture.routes.pop();expect(review(p).issues).toContainEqual({code:"page-route",id:"orders"});});
+ it("detects multiple routes per page",()=>{const p=app();p.architecture.routes.push({id:"extra",moduleId:"orders",path:"/extra"});expect(review(p).issues).toContainEqual({code:"page-route",id:"orders"});});
+ it("detects nonpage route",()=>{const p=app();p.architecture.modules.push({id:"storage",kind:"service"});p.architecture.routes.push({id:"storage",moduleId:"storage",path:"/storage"});expect(review(p).issues).toContainEqual({code:"route-page",id:"storage"});});
+ it("reports unverified service",()=>{const p=app();p.architecture.modules.push({id:"storage",kind:"service"});expect(review(p).unsupportedModules).toContainEqual({id:"storage",kind:"service",implementationVerified:false});});
+ it("detects generation failure",()=>{const p=app();p.options.components.orders[0].kind="unknown";expect(review(p).issues).toContainEqual({code:"artifact-generation",id:"demo"});});
+ it("returns generated artifact",()=>expect(review(app()).artifact.files.map(f=>f.path)).toEqual(["index.html","styles.css","main.js"]));
+ it("rejects malformed requirements",()=>expect(()=>review(app(),{requiredPages:[null]})).toThrow());
+ it("preserves input",()=>{const p=app(),before=structuredClone(p);review(p);expect(p).toEqual(before);});
+ it("does not claim runtime verification",()=>expect(review(app())).toMatchObject({runtimeVerified:false,functionalVerificationPassed:false,productionReady:false,requiresReview:true}));
+});
