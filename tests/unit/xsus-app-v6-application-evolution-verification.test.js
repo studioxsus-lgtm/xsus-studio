@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {verifyApplicationEvolution as verify} from "../../src/xsus-app-build-engine/architecture/application-evolution-verification.js";
+const app=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"}],routes:[{id:"home",path:"/",moduleId:"home"}]}});
+const entity={name:"orders",fields:[{name:"title",type:"text",nullable:false}]};
+const edit={kind:"addComponent",pageId:"orders",componentId:"info",component:{id:"info",kind:"card",title:"Orders",text:"Overview"}};
+describe("application evolution verification",()=>{
+ it("verifies unchanged application",()=>expect(verify(app()).structuralValidationPassed).toBe(true));
+ it("expands pages",()=>expect(verify(app(),{features:["orders"]}).preview.architecture.modules.map(m=>m.id)).toEqual(["home","orders"]));
+ it("adds architecture dependencies",()=>expect(verify(app(),{features:["orders"],expansion:{modules:[{id:"storage",kind:"service"}],dependencies:[{from:"orders",to:"storage"}]}}).preview.dependencies).toEqual([{from:"orders",to:"storage"}]));
+ it("adds components to expanded page",()=>expect(verify(app(),{features:["orders"],edits:[edit]}).preview.options.components.orders).toEqual([edit.component]));
+ it("coordinates all stages",()=>expect(verify(app(),{features:["orders"],expansion:{modules:[{id:"storage",kind:"service"}]},edits:[edit]}).stages).toEqual(["expansion","architecture","features","compatibility"]));
+ it("plans additive database migration",()=>expect(verify(app(),{nextEntities:[entity]}).migration.status).toBe("draft"));
+ it("requires backup",()=>expect(verify(app(),{nextEntities:[entity]}).backupRequired).toBe(true));
+ it("blocks destructive migration",()=>expect(verify(app(),{features:["orders"],previousEntities:[entity],nextEntities:[]}).preview).toBeNull());
+ it("blocks invalid feature edit",()=>expect(verify(app(),{edits:[edit]}).structuralValidationPassed).toBe(false));
+ it("blocks invalid dependency",()=>expect(verify(app(),{expansion:{dependencies:[{from:"home",to:"missing"}]}}).preview).toBeNull());
+ it("preserves original on success",()=>{const p=app(),before=structuredClone(p);verify(p,{features:["orders"],edits:[edit]});expect(p).toEqual(before);});
+ it("preserves original on failure",()=>{const p=app(),before=structuredClone(p);verify(p,{features:["orders"],edits:[edit,edit]});expect(p).toEqual(before);});
+ it("generates final artifact",()=>expect(verify(app(),{features:["orders"],edits:[edit]}).preview.artifact.files.find(f=>f.path==="main.js").content).toContain("Overview"));
+ it("requires approval and does not claim production readiness",()=>expect(verify(app())).toMatchObject({requiresApproval:true,persisted:false,published:false,dataPreservationVerified:false,productionReady:false}));
+});
