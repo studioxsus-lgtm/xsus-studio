@@ -1,0 +1,20 @@
+import {describe,it,expect} from "vitest";
+import {reviewApplicationPerformance as review} from "../../src/xsus-app-build-engine/architecture/performance-quality-review.js";
+const app=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"},{id:"orders",kind:"page"}],routes:[{id:"home",moduleId:"home",path:"/"},{id:"orders",moduleId:"orders",path:"/orders"}]},options:{components:{orders:[{id:"info",kind:"card",title:"Orders",text:"Overview"},{id:"summary",kind:"card",title:"Summary",text:"Details"}]}}});
+describe("performance quality review",()=>{
+ it("passes default budgets",()=>expect(review(app()).budgetPassed).toBe(true));
+ it("measures three files",()=>expect(review(app()).files).toHaveLength(3));
+ it("sums file bytes",()=>{const r=review(app());expect(r.totalBytes).toBe(r.files.reduce((s,f)=>s+f.bytes,0));});
+ it("measures UTF-8 bytes",()=>{const p=app();const a=review(p).totalBytes;p.options.components.orders[0].text="éverview";expect(review(p).totalBytes).toBe(a+1);});
+ it("counts routes",()=>expect(review(app()).routeCount).toBe(2));
+ it("counts components",()=>expect(review(app()).componentCount).toBe(2));
+ it("detects total size budget",()=>expect(review(app(),{maxTotalBytes:1}).issues.some(i=>i.code==="total-size")).toBe(true));
+ it("detects file size budget",()=>expect(review(app(),{maxFileBytes:1}).issues.filter(i=>i.code==="file-size")).toHaveLength(3));
+ it("detects route budget",()=>expect(review(app(),{maxRoutes:1}).budgetPassed).toBe(false));
+ it("detects component budget",()=>expect(review(app(),{maxComponents:1}).issues.some(i=>i.code==="component-count")).toBe(true));
+ it("accepts exact budget",()=>expect(review(app(),{maxTotalBytes:review(app()).totalBytes}).budgetPassed).toBe(true));
+ it("deduplicates recommendations",()=>expect(review(app(),{maxFileBytes:1}).recommendations).toHaveLength(1));
+ it("rejects invalid budget",()=>expect(()=>review(app(),{maxRoutes:0})).toThrow());
+ it("preserves input",()=>{const p=app(),before=structuredClone(p);review(p);expect(p).toEqual(before);});
+ it("does not claim runtime optimization",()=>expect(review(app())).toMatchObject({runtimeMeasured:false,optimizationApplied:false,productionReady:false}));
+});
