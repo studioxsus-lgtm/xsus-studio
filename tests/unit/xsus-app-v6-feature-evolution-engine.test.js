@@ -1,0 +1,23 @@
+import {describe,it,expect} from "vitest";
+import {evolveApplicationFeatures as evolve} from "../../src/xsus-app-build-engine/architecture/feature-evolution-engine.js";
+const card={id:"info",kind:"card",title:"Info",text:"Original"};
+const extra={id:"summary",kind:"details",title:"Summary",text:"New"};
+const input=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"},{id:"orders",kind:"page"}],routes:[{id:"home",path:"/",moduleId:"home"},{id:"orders",path:"/orders",moduleId:"orders"}]},options:{components:{home:[card],orders:[card]}}});
+const add={kind:"addComponent",pageId:"orders",componentId:"summary",component:extra};
+const update={kind:"updateComponent",pageId:"orders",componentId:"info",component:{...card,text:"Updated"}};
+describe("feature evolution",()=>{
+ it("adds component",()=>expect(evolve(input(),[add]).preview.options.components.orders).toEqual([card,extra]));
+ it("updates component",()=>expect(evolve(input(),[update]).preview.options.components.orders[0].text).toBe("Updated"));
+ it("preserves unrelated page",()=>expect(evolve(input(),[update]).preview.options.components.home).toEqual([card]));
+ it("combines edits",()=>expect(evolve(input(),[add,update]).preview.options.components.orders).toEqual([update.component,extra]));
+ it("supports multiple pages",()=>expect(evolve(input(),[add,{...add,pageId:"home"}]).changes).toHaveLength(2));
+ it("rejects duplicate component",()=>expect(()=>evolve(input(),[add,add])).toThrow());
+ it("rejects unknown page",()=>expect(()=>evolve(input(),[{...add,pageId:"missing"}])).toThrow());
+ it("rejects unknown update target",()=>expect(()=>evolve(input(),[{...update,componentId:"missing"}])).toThrow());
+ it("rejects component kind change",()=>expect(()=>evolve(input(),[{...update,component:{...extra,id:"info"}}])).toThrow());
+ it("rejects invalid component",()=>expect(()=>evolve(input(),[{...add,component:{...extra,title:""}}])).toThrow());
+ it("preserves original on failure",()=>{const p=input(),before=structuredClone(p);expect(()=>evolve(p,[add,add])).toThrow();expect(p).toEqual(before);});
+ it("preserves original on success",()=>{const p=input(),before=structuredClone(p);evolve(p,[add]);expect(p).toEqual(before);});
+ it("regenerates artifact",()=>expect(evolve(input(),[update]).preview.artifact.files.find(f=>f.path==="main.js").content).toContain("Updated"));
+ it("requires approval",()=>expect(evolve(input(),[add])).toMatchObject({requiresApproval:true,persisted:false,published:false,structuralValidationPassed:true}));
+});
