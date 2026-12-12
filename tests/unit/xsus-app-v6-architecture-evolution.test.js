@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {evolveArchitecture as evolve} from "../../src/xsus-app-build-engine/architecture/architecture-evolution.js";
+const input=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"}],routes:[{id:"home",path:"/",moduleId:"home"}]},options:{design:{palette:"ocean"}}});
+const expansion={modules:[{id:"orders",kind:"page"},{id:"storage",kind:"service"}],routes:[{id:"orders",path:"/orders",moduleId:"orders"}],dependencies:[{from:"orders",to:"storage"}]};
+describe("architecture evolution",()=>{
+ it("adds modules",()=>expect(evolve(input(),expansion).addedModuleIds).toEqual(["orders","storage"]));
+ it("preserves root",()=>expect(evolve(input(),expansion).architecture.routes[0].path).toBe("/"));
+ it("orders dependencies first",()=>expect(evolve(input(),expansion).integrationOrder).toEqual(["home","storage","orders"]));
+ it("rejects cycles",()=>expect(()=>evolve(input(),{...expansion,dependencies:[...expansion.dependencies,{from:"storage",to:"orders"}]})).toThrow());
+ it("rejects unknown dependency",()=>expect(()=>evolve(input(),{...expansion,dependencies:[{from:"orders",to:"missing"}]})).toThrow());
+ it("rejects duplicate dependency",()=>expect(()=>evolve(input(),{...expansion,dependencies:[...expansion.dependencies,...expansion.dependencies]})).toThrow());
+ it("protects existing module",()=>expect(()=>evolve(input(),{modules:[{id:"home",kind:"service"}]})).toThrow());
+ it("rejects missing page route",()=>expect(()=>evolve(input(),{modules:[{id:"orders",kind:"page"}]})).toThrow());
+ it("rejects route to existing page",()=>expect(()=>evolve(input(),{routes:[{id:"extra",path:"/extra",moduleId:"home"}]})).toThrow());
+ it("rejects route to service",()=>expect(()=>evolve(input(),{modules:[{id:"storage",kind:"service"}],routes:[{id:"storage",path:"/storage",moduleId:"storage"}]})).toThrow());
+ it("rejects empty expansion",()=>expect(()=>evolve(input(),{})).toThrow());
+ it("preserves design",()=>expect(evolve(input(),expansion).options.design.palette).toBe("ocean"));
+ it("preserves original input",()=>{const p=input(),before=structuredClone(p);evolve(p,expansion);expect(p).toEqual(before);});
+ it("generates navigation",()=>expect(evolve(input(),expansion).artifact.files.find(f=>f.path==="main.js").content).toContain("/orders"));
+ it("requires approval",()=>expect(evolve(input(),expansion)).toMatchObject({requiresApproval:true,persisted:false,published:false,structuralValidationPassed:true}));
+});
