@@ -1,3 +1,4 @@
+import {generateQualityControlledProject} from "./quality-controlled-generation.js";
 import {analyzeApplicationRequest} from "../adapters/application-intelligence-pipeline.js";
 import {validateProjectContext} from "../adapters/project-context.js";
 import {assertLanguageAdapter} from "../adapters/contracts.js";
@@ -26,6 +27,7 @@ export function createProjectGenerationIntegration({planner,authorize,runtime,re
   const applicationIntelligence=interpreted ? analyzeApplicationRequest(prompt,interpreted.specification) : null;
   const proposal=await planner({ownerId,projectId,prompt,signal,...(projectContext?{projectContext}:{}),...(interpreted?{specification:interpreted.specification,...applicationIntelligence,applicationIntelligence}:{})});
   if(signal?.aborted)throw new Error("Generation cancelled");
+  if(proposal?.architectureMode==="quality-controlled-v6")return generateQualityControlledProject(proposal).manifest;
   if(proposal?.architectureMode==="multi-page-v6")return verifyApplicationArchitecture(proposal,proposal.dependencies??[]).manifest;
   const architecture=createProjectArchitecture(proposal);
   const generated=generateStaticApp(architecture);
