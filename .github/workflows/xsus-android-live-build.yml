@@ -1,6 +1,9 @@
 name: XSUS Android Live Build
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/xsus-app-build-engine]
+    paths: ['scripts/check-android-triple-core-build.mjs']
 permissions:
   contents: read
 concurrency:
@@ -8,13 +11,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   live-build:
-    if: github.ref == 'refs/heads/main'
+    # An explicit staging commit marker runs the bounded, one-app live probe.
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[xsus-live-probe]'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 97cfb34c505ae8d0e040e00e8e942c2eceb6eca4
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -34,13 +38,21 @@ jobs:
         run: |
           set -euo pipefail
           sdk="${ANDROID_HOME:?Android SDK missing}"
-          "$sdk/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          if [[ ! -x "$sdk/build-tools/35.0.0/apksigner" ]]; then "$sdk/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"; fi
           tools="$sdk/build-tools/35.0.0"
           apk=android-live-artifacts/connectivity-debug.apk
           "$tools/apksigner" verify "$apk"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
           grep -q "^package: name='com.xsus.connectivity'" "$RUNNER_TEMP/apk-badging.txt"
           grep -q "^launchable-activity:" "$RUNNER_TEMP/apk-badging.txt"
+          python3 - "$apk" <<'PYAPK'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              dex = b"".join(apk.read(n) for n in apk.namelist() if n.startswith("classes") and n.endswith(".dex"))
+          for marker in (b"Task overview", b"View tasks", b"Save task", b"Search tasks"):
+              if marker not in dex:
+                  raise SystemExit("Missing compiled multi-page UI marker")
+          PYAPK
           node --input-type=module <<'JS'
           import {readFileSync,writeFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
@@ -48,7 +60,7 @@ jobs:
           const receipt=JSON.parse(readFileSync(path,'utf8'));
           const bytes=readFileSync('android-live-artifacts/connectivity-debug.apk');
           if(receipt.size!==bytes.length||receipt.sha256!==createHash('sha256').update(bytes).digest('hex'))throw Error('Integrity mismatch');
-          writeFileSync(path,JSON.stringify({...receipt,status:'verified_debug_apk',signatureVerified:true,applicationIdVerified:true,launcherVerified:true,installationVerified:false},null,2));
+          writeFileSync(path,JSON.stringify({...receipt,status:'verified_debug_apk',compiledMultiPageMarkersVerified:true,signatureVerified:true,applicationIdVerified:true,launcherVerified:true,installationVerified:false},null,2));
           JS
       - uses: actions/upload-artifact@v4
         with:

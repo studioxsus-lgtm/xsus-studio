@@ -15,7 +15,7 @@ async function fixture(test,{enabled=true,owner="owner-a",authenticated=true,loo
  try{await test({request,submit,get,client,eq});}finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 }
 describe("Android jobs HTTP integration",()=>{
- it("accepts an authenticated owned saved project",()=>fixture(async({request,submit,eq})=>{const r=await request();expect(r.status).toBe(202);expect((await r.json()).id).toBe(id);expect(eq).toHaveBeenCalledWith("owner_id","owner-a");expect(submit).toHaveBeenCalledWith({...payload,owner:"owner-a",goal:"Krijo aplikacion Android me menaxhim detyrash"});}));
+ it("accepts an authenticated owned saved project",()=>fixture(async({request,submit,eq})=>{const r=await request();expect(r.status).toBe(202);expect((await r.json()).id).toBe(id);expect(eq).toHaveBeenCalledWith("owner_id","owner-a");expect(submit).toHaveBeenCalledWith({...payload,owner:"owner-a",goal:"Krijo aplikacion Android me menaxhim detyrash",authorizeCurrentRevision:expect.any(Function)});expect(await submit.mock.calls[0][0].authorizeCurrentRevision()).toBe(true);}));
  it("denies foreign origins",()=>fixture(async({request,submit})=>{expect((await request(undefined,{headers:{...headers,origin:"https://evil.example"}})).status).toBe(403);expect(submit).not.toHaveBeenCalled();}));
  it("denies missing credentials",()=>fixture(async({request,submit})=>{expect((await request(undefined,{headers:{origin,"content-type":"application/json"}})).status).toBe(401);expect(submit).not.toHaveBeenCalled();}));
  it("denies invalid sessions",()=>fixture(async({request,submit})=>{expect((await request()).status).toBe(401);expect(submit).not.toHaveBeenCalled();},{authenticated:false}));

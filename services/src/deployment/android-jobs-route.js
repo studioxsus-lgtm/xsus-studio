@@ -1,3 +1,5 @@
+import {readSavedProjectGoal} from "./production-core-orchestrator.js";
+import {digestPersistedSnapshot} from "./snapshot-revision-digest.js";
 import {isPersistedBuilderProjectId} from "./project-id-contract.js";
 
 // Server-owned dependencies. The caller supplies neither owner identity nor project goal.
@@ -37,27 +39,15 @@ export function createAndroidJobsRoute({jobs,createUserClient,allowedOrigins=[]}
    const {data,error}=await client.from("xsus_builder_projects").select("id,owner_id,snapshot").eq("id",body.projectId).eq("owner_id",owner).maybeSingle();
    if(error)return send(503,{error:"project_unavailable"});
    if(!data||data.id!==body.projectId||data.owner_id!==owner)return send(404,{error:"not_found"});
-   // Older account snapshots may contain an empty composer after submission.
-   // Recover only the original user request from the owner-verified saved session.
-   const snapshot=data.snapshot;
-   let goal=snapshot?.goal;
-   if(snapshot?.version===1&&typeof goal==="string"&&!goal.trim()&&Array.isArray(snapshot.session?.messages)){
-    // Match the preview to its latest successful generation, including older saved chats.
-    let firstRequest, currentRequest, generatedRequest;
-    for(const message of snapshot.session.messages){
-     if(message?.role==="user"){
-      currentRequest=message;
-      firstRequest??=message;
-     }else if(message?.role==="assistant" && message.text==="Application generated. Open Code or Preview to inspect index.html, styles.css and main.js."){
-      generatedRequest=currentRequest;
-     }
-    }
-    const request=generatedRequest??firstRequest;
-    if(typeof request?.text==="string")goal=request.text.split(/\r?\n\r?\n/,1)[0].trim();
-   }
-   if(typeof goal!=="string"||!goal.trim()||goal.length>2000)return send(422,{error:"invalid_saved_project"});
+   const goal=readSavedProjectGoal(data.snapshot);
+   const revision=digestPersistedSnapshot(data.snapshot);
+   if(!goal||!revision)return send(422,{error:"invalid_saved_project"});
+   const authorizeCurrentRevision=async()=>{
+    const current=await client.from("xsus_builder_projects").select("id,owner_id,snapshot").eq("id",body.projectId).eq("owner_id",owner).maybeSingle();
+    return !current.error&&current.data?.id===body.projectId&&current.data?.owner_id===owner&&digestPersistedSnapshot(current.data.snapshot)===revision;
+   };
    let job;
-   try{job=jobs.submit({owner,projectId:body.projectId,goal,applicationId:body.applicationId,displayName:body.displayName,approved:true});}
+   try{job=jobs.submit({owner,projectId:body.projectId,goal,applicationId:body.applicationId,displayName:body.displayName.trim(),approved:true,authorizeCurrentRevision});}
    catch(e){return e?.message==="Build capacity unavailable"?send(429,{error:"build_capacity_unavailable"}):send(503,{error:"android_build_unavailable"});}
    return send(202,job);
   }catch{return send(503,{error:"android_build_unavailable"});}

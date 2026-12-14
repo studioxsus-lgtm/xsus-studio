@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import {createProductionCoreOrchestrator,productionAllowedOrigins} from "./production-core-orchestrator.js";
 import {validReservationSpec} from "../build-worker/reservation-preview.js";
 import {isPersistedBuilderProjectId} from './project-id-contract.js';
 import {composeRelationalDataHandler} from "./relational-data-composition.js";
@@ -181,23 +183,25 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
   if (restConfigured && (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(supabaseUrl) ||
       !publishableKey.startsWith('sb_publishable_')))
     throw new TypeError('Invalid XSUS App Supabase configuration');
-  // Read-only connection: no trusted application builder is enabled by default.
-  // Authentication and owner-scoped reads work; review remains denied at build preflight.
+  const allowedOrigins=productionAllowedOrigins(env.XSUS_APP_ALLOWED_ORIGINS,dependencies.allowedOrigins);
+  const cores=createProductionCoreOrchestrator({env});
+  const previewEnabled=typeof cores.preview==="function"&&env.XSUS_BUILD_PREVIEW_PROXY_ENABLED==="true";
+  const userPreviewEnabled=restConfigured&&previewEnabled&&env.XSUS_USER_PROJECT_PREVIEW_ENABLED==="true";
+  const createUserClient=(accessToken)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken});
   const restIntegration=restConfigured ? {
     createProjectReviewer(accessToken) {
-      const client=createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken});
-      // Production remains validation-only. Experimental builder lives
-      // exclusively on feature/xsus-app-build-engine.
+      const client=createUserClient(accessToken);
       return createSupabaseProjectReviewIntegration({supabaseClient:client,
-        buildFromSavedProject:async()=>null}).projectReviewer;
+        buildFromSavedProject:cores.createSavedProjectBuilder(client)}).projectReviewer;
     }
   } : {};
   const androidEnabled=restConfigured&&env.XSUS_ANDROID_ORCHESTRATION_ENABLED==='true'&&env.XSUS_ANDROID_ARTIFACT_DELIVERY_ENABLED==='true';
   const androidRoot=androidEnabled?mkdtempSync(join(tmpdir(),'xsus-private-apk-')):null;
   const androidStore=androidRoot?createAndroidArtifactStore({root:androidRoot}):null;
-  const androidJobs=androidStore?createAndroidBuildJobs({env,store:androidStore}):null;
-  const server=createStandaloneDeploymentServer({...dependencies,...integration,...restIntegration,androidJobs,androidStore,
-    createUserPreviewClient:androidEnabled?(accessToken)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken}):undefined});
+  const androidJobs=androidStore?createAndroidBuildJobs({env,store:androidStore,orchestratorFactory:cores.createAndroidRun}):null;
+  const server=createStandaloneDeploymentServer({...dependencies,...integration,...restIntegration,androidJobs,androidStore,allowedOrigins,
+    ...(userPreviewEnabled?{userPreviewEnabled,previewProxy:cores.preview}:{}),
+    createUserPreviewClient:(androidEnabled||userPreviewEnabled)?createUserClient:dependencies.createUserPreviewClient});
   if(androidStore){
     const cleanup=setInterval(()=>{void androidStore.prune().catch(()=>console.warn('[xsus-android-storage-cleanup-failed]'));},60000);
     cleanup.unref();

@@ -10,7 +10,7 @@ export function inspectServerBuild(files) {
  if(!/<html(?:\s|>)/i.test(html)||!/<head(?:\s|>)/i.test(html)||
     !/<body(?:\s|>)/i.test(html)||!/<\/head\s*>/i.test(html)||
     !/<\/body\s*>/i.test(html)||!/<\/html\s*>/i.test(html)) issues.push('INVALID_HTML_STRUCTURE');
- for(const name of ['index.html','styles.css','app.js'])
+ for(const {name} of manifest.files)
   if(!files[name].trim()) issues.push('EMPTY_ARTIFACT');
  // A passing preflight is not authorization, provenance, or deployment approval.
  return Object.freeze({ok:issues.length===0,deployable:false,manifest,

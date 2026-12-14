@@ -1,14 +1,14 @@
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {createCoreTransport} from "./android-core-transport.js";
 import {orchestrateAndroidBuild} from "./android-triple-core-orchestrator.js";
 export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=globalThis.fetch,timeoutMs=660000}={}){
  const url=new URL(endpoint);
  if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||typeof token!=="string"||!/^[A-Za-z0-9._~-]{32,256}$/.test(token)||!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>900000)throw Error("Invalid worker configuration");
- return async (input,options)=>{
+ return async (input,options,context)=>{
   if(!["single_screen","bottom_bar"].includes(options.navigation))throw Error("Unsupported navigation");
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
-   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({...input,...(options.profile==="restaurant_orders"?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
+   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(typeof context?.requestId==="string"&&/^[a-f0-9-]{36}$/.test(context.requestId)?{"X-Request-ID":context.requestId}:{})},body:JSON.stringify({...input,...(options.profile==="restaurant_orders"?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
    console.info("[android-remote] worker_http",response.status);
    const digest=response.headers.get("x-xsus-sha256");
    if(!response.ok||response.headers.get("content-type")!=="application/octet-stream"||response.headers.get("x-xsus-artifact-status")!=="compiled_pending_verification"||!/^[a-f0-9]{64}$/.test(digest??"")||!response.body){await response.body?.cancel();throw Error("Invalid worker response");}
@@ -26,15 +26,38 @@ export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetch
  const planning=createCoreTransport({endpoint:env.XSUS_ANDROID_PLANNING_URL,token:env.XSUS_ANDROID_PLANNING_TOKEN,fetchImpl});
  const reviewTransport=createCoreTransport({endpoint:env.XSUS_ANDROID_REVIEW_URL,token:env.XSUS_ANDROID_REVIEW_TOKEN,fetchImpl});
  const compiler=createRemoteAndroidCompiler({endpoint:env.XSUS_ANDROID_BUILD_URL,token:env.XSUS_ANDROID_BUILD_TOKEN,fetchImpl});
- return async input=>{
-  console.info("[android-remote] planning_started");
-  const draft=await planning(input);
-  console.info("[android-remote] planning_completed");
+ return async (input,{requestId=randomUUID()}={})=>{
+  const context={requestId:typeof requestId==="string"&&/^[a-f0-9-]{36}$/.test(requestId)?requestId:randomUUID()};
+  const trace=(stage,operation)=>async (...args)=>{
+   const start=Date.now();
+   try{
+    const result=await operation(...args);
+    console.info("[xsus-core] completed",context.requestId,stage,Date.now()-start);
+    return result;
+   }catch(error){
+    console.warn("[xsus-core] failed",context.requestId,stage,Date.now()-start);
+    throw error;
+   }
+  };
+  const draft=await trace("future_plan",v=>planning(v,context))(input);
   if(draft.execution_authorized!==false)throw Error("Invalid planning authorization");
   if(draft.status!=="draft_ready")return {status:"review_required",issues:["planning_not_ready"]};
-  if(draft.plan?.functional?.ui?.android?.project_id!==input.project_id)throw Error("Project mismatch");
-  return orchestrateAndroidBuild(input,{planProject:async()=>draft,reviewTransport:async (...args)=>{console.info("[android-remote] review_started");const result=await reviewTransport(...args);console.info("[android-remote] review_completed");return result;},authorize,compiler:async (...args)=>{console.info("[android-remote] compiler_started");const result=await compiler(...args);console.info("[android-remote] compiler_completed");return result;}});
+  const proposed=draft.plan?.functional?.ui?.android;
+  if(proposed?.project_id!==input.project_id||proposed?.application_id!==input.application_id||
+     proposed?.display_name!==input.display_name.trim()||proposed?.min_sdk!==input.min_sdk)
+   throw Error("Plan does not match the approved Android target");
+  const reviewedSpec=draft.reviewRequest?.specification;
+  const reviewedFeatures=reviewedSpec?.application?.features;
+  const plannedFeatures=proposed?.features;
+  if(!Array.isArray(reviewedFeatures)||!Array.isArray(plannedFeatures)||
+     JSON.stringify([...reviewedFeatures].sort())!==JSON.stringify([...plannedFeatures].sort())||
+     (draft.plan.functional.ui.navigation==="bottom_bar")!==(reviewedSpec.design?.options?.includes("bottom_navigation")===true))
+   throw Error("Build options do not match the Hyper review snapshot");
+  return orchestrateAndroidBuild(input,{
+   planProject:async()=>draft,
+   reviewTransport:trace("hyper_review",request=>reviewTransport(request,context)),
+   authorize,
+   compiler:trace("android_build",(target,options)=>compiler(target,options,context))
+  });
  };
 }
-
-
