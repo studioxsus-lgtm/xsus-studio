@@ -11,6 +11,8 @@
  * - Ruajtja e gabimeve origjinale të fallback.
  */
 
+import { selectKnowledgeEvidence } from "../knowledge/knowledge-intelligence.js";
+
 function isPlainObject(value) {
   if (value === null || typeof value !== "object") {
     return false;
@@ -64,7 +66,8 @@ function createRetrievalResult({
   source,
   success = true,
   fallbackUsed = false,
-  error = null
+  error = null,
+  evidence = null
 }) {
   return {
     success,
@@ -72,7 +75,8 @@ function createRetrievalResult({
     count: results.length,
     source,
     fallbackUsed,
-    error
+    error,
+    ...(evidence ? {evidence} : {})
   };
 }
 
@@ -117,7 +121,8 @@ export function createKnowledgeRetrievalRouter({
       language = "en",
       limit = 5,
       minimumScore = 0.1,
-      metadata = {}
+      metadata = {},
+      evidencePolicy = null
     } = {}
   ) {
     assertOpen();
@@ -167,6 +172,10 @@ export function createKnowledgeRetrievalRouter({
     }
 
     let hyperError = null;
+    const applyEvidence = results => evidencePolicy && typeof evidencePolicy.query === "string"
+      ? selectKnowledgeEvidence({query: evidencePolicy.query, language, results, limit, independent: evidencePolicy.independent === true})
+      : {results: results.slice(0, limit), diagnostics: null};
+    let lastEvidence = null;
 
     // --------------------------------------------------
     // 1. Primary Retrieval — Hyper XSUS Core
@@ -192,7 +201,9 @@ export function createKnowledgeRetrievalRouter({
           );
         }
 
-        const results = normalizeResults(hyperResult);
+        const assessed = applyEvidence(normalizeResults(hyperResult));
+        lastEvidence = assessed.diagnostics;
+        const results = assessed.results;
 
         if (results.length > 0) {
           return createRetrievalResult({
@@ -200,7 +211,8 @@ export function createKnowledgeRetrievalRouter({
             source: "hyper-xsus-core",
             success: true,
             fallbackUsed: false,
-            error: null
+            error: null,
+            evidence: assessed.diagnostics
           });
         }
       } catch {
@@ -239,13 +251,14 @@ export function createKnowledgeRetrievalRouter({
           });
         }
 
+        const assessed = applyEvidence(normalizeResults(fallbackResult));
         return createRetrievalResult({
-          results: normalizeResults(fallbackResult)
-            .slice(0, limit),
+          results: assessed.results,
           source: "xsus-knowledge-service",
           success: true,
           fallbackUsed: true,
-          error: hyperError
+          error: hyperError,
+          evidence: assessed.diagnostics
         });
       } catch (error) {
         return createRetrievalResult({
@@ -270,7 +283,8 @@ export function createKnowledgeRetrievalRouter({
       source: "none",
       success: hyperError === null,
       fallbackUsed: false,
-      error: hyperError
+      error: hyperError,
+      evidence: lastEvidence
     });
   }
 
