@@ -1,4 +1,5 @@
 import {createRemoteAndroidOrchestrator} from "../services/src/build-worker/android-remote-orchestrator.js";
+import {requestAndroidWorkerHttps} from "../services/src/build-worker/android-worker-https.js";
 import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 try {
@@ -6,7 +7,7 @@ try {
  const projectId="connectivity-probe";
  let approvals=0, navigation;
  const stages=new Map([[process.env.XSUS_ANDROID_PLANNING_URL,'planning'],[process.env.XSUS_ANDROID_REVIEW_URL,'review'],[process.env.XSUS_ANDROID_BUILD_URL,'build']]);
- const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){navigation=JSON.parse(options.body).navigation;if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await fetch(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=response.clone().body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{console.error(stage+' transport failed');throw Error('Transport failed');}};
+ const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){navigation=JSON.parse(options.body).navigation;if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
  const run=createRemoteAndroidOrchestrator({env:{...process.env,XSUS_ANDROID_ORCHESTRATION_ENABLED:"true"},fetchImpl,authorize:async binding=>{
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;

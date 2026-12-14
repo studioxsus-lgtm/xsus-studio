@@ -34,7 +34,7 @@ export function productionAllowedOrigins(value, fallback=[]){
 // Existing independent Core protocols are kept intact; all credentials stay in
 // the deployment service. Static review and approved Android compilation are
 // deliberately separate: reviewing a Web project never starts an APK build.
-export function createProductionCoreOrchestrator({env=process.env,fetchImpl=globalThis.fetch}={}){
+export function createProductionCoreOrchestrator({env=process.env,fetchImpl}={}){
  const workerUrl=env.XSUS_BUILD_WORKER_URL;
  const previewEnabled=Boolean(workerUrl&&env.XSUS_BUILD_WORKER_SHARED_SECRET);
  let sendPreview;

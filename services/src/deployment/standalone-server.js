@@ -165,7 +165,7 @@ export function createStandaloneDeploymentServer(dependencies={}) {
   });
 }
 
-export function startStandaloneDeploymentServer({env=process.env,dependencies={},supabaseClient,buildFromSavedProject}={}) {
+export function startStandaloneDeploymentServer({env=process.env,dependencies={},supabaseClient,buildFromSavedProject,fetchImpl}={}) {
   const port=Number(env.PORT??3001);
   if (!Number.isInteger(port)||port<0||port>65535) throw new TypeError('Invalid PORT');
   // A trusted server bootstrap may inject Supabase and a server-only builder.
@@ -184,10 +184,10 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
       !publishableKey.startsWith('sb_publishable_')))
     throw new TypeError('Invalid XSUS App Supabase configuration');
   const allowedOrigins=productionAllowedOrigins(env.XSUS_APP_ALLOWED_ORIGINS,dependencies.allowedOrigins);
-  const cores=createProductionCoreOrchestrator({env});
+  const cores=createProductionCoreOrchestrator({env,fetchImpl});
   const previewEnabled=typeof cores.preview==="function"&&env.XSUS_BUILD_PREVIEW_PROXY_ENABLED==="true";
   const userPreviewEnabled=restConfigured&&previewEnabled&&env.XSUS_USER_PROJECT_PREVIEW_ENABLED==="true";
-  const createUserClient=(accessToken)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken});
+  const createUserClient=(accessToken)=>createSupabaseRestReviewClient({url:supabaseUrl,publishableKey,accessToken,fetchImpl});
   const restIntegration=restConfigured ? {
     createProjectReviewer(accessToken) {
       const client=createUserClient(accessToken);

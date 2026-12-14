@@ -1,7 +1,8 @@
 import {createHash,randomUUID} from "node:crypto";
+import {requestAndroidWorkerHttps} from "./android-worker-https.js";
 import {createCoreTransport} from "./android-core-transport.js";
 import {orchestrateAndroidBuild} from "./android-triple-core-orchestrator.js";
-export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=globalThis.fetch,timeoutMs=660000}={}){
+export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=requestAndroidWorkerHttps,timeoutMs=660000}={}){
  const url=new URL(endpoint);
  if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||typeof token!=="string"||!/^[A-Za-z0-9._~-]{32,256}$/.test(token)||!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>900000)throw Error("Invalid worker configuration");
  return async (input,options,context)=>{
@@ -20,12 +21,12 @@ export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=globalThis
   }finally{clearTimeout(timer);}
  };
 }
-export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetchImpl=globalThis.fetch}={}){
+export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetchImpl,compilerFetchImpl=fetchImpl??requestAndroidWorkerHttps}={}){
  if(env.XSUS_ANDROID_ORCHESTRATION_ENABLED!=="true")return null;
  if(typeof authorize!=="function")throw Error("Trusted authorization required");
  const planning=createCoreTransport({endpoint:env.XSUS_ANDROID_PLANNING_URL,token:env.XSUS_ANDROID_PLANNING_TOKEN,fetchImpl});
  const reviewTransport=createCoreTransport({endpoint:env.XSUS_ANDROID_REVIEW_URL,token:env.XSUS_ANDROID_REVIEW_TOKEN,fetchImpl});
- const compiler=createRemoteAndroidCompiler({endpoint:env.XSUS_ANDROID_BUILD_URL,token:env.XSUS_ANDROID_BUILD_TOKEN,fetchImpl});
+ const compiler=createRemoteAndroidCompiler({endpoint:env.XSUS_ANDROID_BUILD_URL,token:env.XSUS_ANDROID_BUILD_TOKEN,fetchImpl:compilerFetchImpl});
  return async (input,{requestId=randomUUID()}={})=>{
   const context={requestId:typeof requestId==="string"&&/^[a-f0-9-]{36}$/.test(requestId)?requestId:randomUUID()};
   const trace=(stage,operation)=>async (...args)=>{

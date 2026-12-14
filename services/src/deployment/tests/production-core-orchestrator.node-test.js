@@ -61,7 +61,7 @@ async function fixture(use,{stale=false,wrongTarget=false,reject=false}={}){
   if(!target)throw Error("Unexpected origin in isolated test");
   return nativeFetch(target+url.pathname+url.search,init);
  };
- const api=startStandaloneDeploymentServer({env});
+ const api=startStandaloneDeploymentServer({env,fetchImpl:globalThis.fetch});
  await once(api,"listening");
  const request=(path,{method="POST",body,auth=access,override=origin}={})=>nativeFetch("http://127.0.0.1:"+api.address().port+path,{method,headers:{origin:override,"content-type":"application/json",...(auth?{authorization:"Bearer "+auth}:{}),...(method==="OPTIONS"?{"access-control-request-method":"POST","access-control-request-headers":"authorization,content-type"}:{})},body:body===undefined?undefined:JSON.stringify(body)});
  try{await use({request,stages,trace});}
