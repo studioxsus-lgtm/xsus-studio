@@ -39,6 +39,7 @@ import {
 } from "./request-context.js";
 
 import { createContext } from "./context-engine.js";
+import { analyzeCognitiveRequest, cognitiveClarification, COGNITIVE_REQUEST_VERSION } from "./cognitive-request-engine.js";
 
 import {
   createMemorySession,
@@ -910,6 +911,7 @@ function buildMetadata({
     engine: "xsus-ai-core",
     version: AI_CORE_VERSION,
 
+    cognitive: analyzeCognitiveRequest({query: context?.userMessage, language, history: context?.history}),
     modelConnected: Boolean(modelResult),
 
     model: modelResult
@@ -1367,6 +1369,7 @@ export async function processAIRequest(input = {}) {
       conversationId: conversationId || null
     });
 
+    const cognitive = analyzeCognitiveRequest({query: requestContext.query, language, history: context.history});
     const contextualQuery = buildContextualQuery(context);
 
     if (!contextualQuery) {
@@ -1411,7 +1414,14 @@ export async function processAIRequest(input = {}) {
     // Conversation Response Engine
     // --------------------------------------------------
 
-    const conversationResponse = createConversationResponse({
+    const clarification = cognitiveClarification({analysis: cognitive, language});
+    const conversationResponse = clarification ? {
+      handled: true,
+      answer: clarification,
+      source: "xsus-cognitive-request-engine",
+      version: COGNITIVE_REQUEST_VERSION,
+      metadata: {previousQuestionFound: false}
+    } : createConversationResponse({
       query: requestContext.query,
       language,
       history,
@@ -1558,7 +1568,7 @@ export async function processAIRequest(input = {}) {
 
     try {
       retrieval = await getKnowledgeRetrievalRouter().retrieve(
-        contextualQuery,
+        cognitive.retrievalMode === "current_query" ? requestContext.query : contextualQuery,
         {
           language: requestContext.language,
           limit: 5,
