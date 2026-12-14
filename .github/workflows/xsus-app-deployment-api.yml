@@ -26,9 +26,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify isolated package has no external dependencies
+      - name: Verify isolated package dependency allowlist
         run: |
-          node --input-type=module -e "import p from './package.json' with {type:'json'}; if (Object.keys(p.dependencies||{}).length || Object.keys(p.devDependencies||{}).length) process.exit(1)"
+          node --input-type=module -e "import p from './package.json' with {type:'json'}; const d=p.dependencies||{}; if (Object.keys(d).some(k=>k!=='pg') || (d.pg!==undefined && d.pg!=='8.16.3') || Object.keys(p.devDependencies||{}).length || Object.keys(p.optionalDependencies||{}).length) process.exit(1)"
+      - name: Install approved deployment dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
       - name: Check JavaScript syntax
         run: |
           shopt -s nullglob
