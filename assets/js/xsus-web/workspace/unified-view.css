@@ -1,0 +1,35 @@
+@import './workspace-view.css';
+.xsus-web-unified{color:#e2e8f0;background:#101827;padding:16px;border-radius:12px;display:grid;gap:12px;min-width:0}
+.xsus-web-unified>div:first-child{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
+.xsus-web-unified>div:first-child :is(input,select,textarea,button){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid #475569;border-radius:8px;background:#172235;color:#e2e8f0;font:inherit}
+.xsus-web-unified>div:first-child textarea{grid-column:1/-1;min-height:120px;resize:vertical}
+.xsus-web-unified>div:first-child button{cursor:pointer}
+.xsus-web-unified>div:first-child button:first-of-type{background:#075985;border-color:#38bdf8}
+.xsus-web-unified button:disabled{opacity:.5;cursor:not-allowed}
+.xsus-web-unified :is(button,input,select,textarea):focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.xsus-web-unified>pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:240px;overflow:auto}
+.xsus-web-unified>pre:empty{display:none}
+.xsus-web-unified>p{margin:0}
+@media(max-width:800px){.xsus-web-unified>div:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.xsus-web-unified{padding:8px}.xsus-web-unified>div:first-child{grid-template-columns:minmax(0,1fr)}}
+
+.studio-v2{display:grid;grid-template-columns:minmax(155px,.7fr) minmax(215px,1fr) minmax(0,2.3fr);background:#101122;align-items:start}
+.studio-v2>.studio-tabs{display:none}
+.studio-v2>p{grid-column:1/-1}
+.studio-panel{display:grid;gap:.65rem;min-width:0;background:#18192d;border:1px solid #393950;border-radius:12px;padding:12px}
+.studio-panel>h2{margin:0;font-size:1.1rem}
+.studio-v2 :is(button,input,select,textarea){font:inherit;color:inherit;background:#202138;border:1px solid #535473;border-radius:8px;padding:.55rem;min-height:44px;min-width:0}
+.studio-v2 textarea{resize:vertical}
+.studio-panel>pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.studio-panel>pre:empty,.studio-v2 [hidden]{display:none}
+.studio-panel .xsus-web-workspace{display:flex;flex-direction:column;padding:0;background:transparent}
+.studio-panel .xsus-web-workspace textarea{min-height:180px}
+@media(max-width:850px){
+ .studio-v2{grid-template-columns:minmax(0,1fr)}
+ .studio-v2>.studio-tabs{display:flex;gap:4px}
+ .studio-tabs button{flex:1}
+ .studio-tabs [aria-pressed=true]{background:#41418a;color:white}
+ .studio-panel[data-active=false]{display:none}
+}
+body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
+#xsus-ai-workspace{scroll-margin-top:84px;max-width:1680px;margin:auto;padding:clamp(8px,2vw,28px)}

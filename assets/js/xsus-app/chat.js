@@ -1,6 +1,9 @@
+import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
+import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=unified20261206';
 import { appendSourceRevision } from './code-generation/source-history.js';
-import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart } from './refresh-state.js?v=20261122-unified2';
-import { showGeneratedHtml } from './editor.js?v=20261120-account1';
+import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
+import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
 import { appendScaffoldControls, upgradeTaskBoard, enableTaskAssignments, enableMemberFilter } from './scaffold/index.js?v=20261122-authgate1';
 import { t } from './i18n/language-manager.js?v=20261120-scaffold1';
 import { $, $$ } from './state.js';
@@ -12,6 +15,37 @@ import { approveSpecificationReviewDraft, createSpecificationReviewDraft, parseS
 // Conversation drafts stay in memory on this page. Credentials and prompts are never persisted here.
 const sessions = [{ id: 1, name: 'New conversation', messages: [] }];
 const specificationReviews = new Map();
+function sourceKey(id){
+  const owner=currentWorkspaceOwner();
+  return owner ? 'xsus-app:source:v1:'+owner+':'+id : null;
+}
+const validSourceFiles=validProjectSource;
+function storeSourceFiles(session){
+  if(!session || !validSourceFiles(session.generatedFiles))return false;
+  const key=sourceKey(session.id);
+  if(!key)return false;
+  try{
+    localStorage.setItem(key,JSON.stringify(copyProjectSource(session.generatedFiles)));
+    return true;
+  }catch(error){
+    console.warn('[xsus-source-save-failed]',error?.name||'Error');
+    toast('Source files could not be saved. Check browser storage.');
+    return false;
+  }
+}
+function restoreSourceFiles(session){
+  const key=sourceKey(session.id);
+  if(!key)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    // The workspace snapshot is authoritative when it already contains source files.
+    // In particular, never overwrite a freshly imported account project with an
+    // unrelated local source cache that happens to reuse the same numeric session id.
+    const restored=restoreProjectSource(session.generatedFiles,saved);
+    if(restored)session.generatedFiles=restored;
+  }catch(error){console.warn('[xsus-source-restore-failed]',error?.name||'Error');}
+}
+
 let activeId = 1;
 let nextId = 2;
 let busy = false;
@@ -300,7 +334,13 @@ function renderBoardActions(html) {
 function renderMessages() {
   const target = $('#chatMessages'); target.replaceChildren();
   const session = current();
-  showGeneratedHtml(session.generatedHtml ?? null);
+  const apkButton = $('#androidDownload');
+  if (apkButton) {
+    apkButton.hidden = !validSourceFiles(session.generatedFiles);
+    apkButton.textContent = ({sq:'Shkarko APK', fr:'Télécharger APK'})[document.documentElement.lang] || 'Download APK';
+  }
+  if(session.generatedFiles && ['index.html','styles.css','main.js'].every(p=>typeof session.generatedFiles[p]==='string')) showGeneratedFiles(session.generatedFiles,false);
+  else showGeneratedHtml(session.generatedHtml ?? null);
   if (!session.messages.length) {
     const welcome = document.createElement('div'); welcome.className = 'chat-welcome';
     const welcomeTitle = document.createElement('h2'); welcomeTitle.textContent = t('What will you build today?');
@@ -410,7 +450,7 @@ function requestedBoardEdit(goal) {
 async function send() {
   if (busy) return;
   const input = $('#prompt'); const goal = input.value.trim();
-  if (!goal) { toast(t('Enter an English goal and at least one plan step.')); input.focus(); return; }
+  if (!goal) { toast(({sq:'Shkruaj kërkesën për aplikacionin.',fr:'Décrivez votre application.',en:'Describe your application.'})[document.documentElement.lang] || 'Describe your application.'); input.focus(); return; }
   const session = current();
   const original = session.generatedHtml;
   const rawSteps = $('#planSteps').value;
@@ -455,6 +495,43 @@ async function send() {
   requestController = controller;
   $('#chatProgress').classList.remove('hidden'); $('#sendBtn').disabled = true;
   const sessionId = activeId;
+  if (!edit) {
+    try {
+      const generated = await buildFromChatGoal(goal, {
+        steps, signal: controller.signal,
+        onPlan(result, intelligence) {
+          if (requestController !== controller || sessionId !== activeId) return;
+          const steps = result.plan.steps.map((step, index) => (index + 1) + '. ' + step.task);
+          const summary = {sq:'Njohuri mbështetëse',fr:'Connaissances complémentaires',en:'Supporting knowledge'}[lang] || 'Supporting knowledge';
+          const matches = intelligence?.hyper?.results?.map(item=>item.title) || [];
+          session.messages.push({role:'assistant', text:[result.language.text, ...steps, ...(matches.length?[summary+': '+matches.join(', ')]:[])].join('\n')});
+          renderMessages();
+        }
+      });
+      if(requestController===controller && sessionId===activeId){
+        session.generatedHtml=generated.html;
+        session.generatedFiles=generated.files;
+        session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,generated.files);
+        storeSourceFiles(session);
+        showGeneratedFiles(generated.files,true);
+        session.messages.push({role:'assistant',text:'Application generated. Open Code or Preview to inspect index.html, styles.css and main.js.'});
+        renderMessages();
+        saveRefreshState('builder');
+      }
+    } catch(error) {
+      if(error?.name!=='AbortError' && requestController===controller && sessionId===activeId){
+        input.value = goal; $('#planSteps').value = rawSteps; updateCount();
+        session.messages.push({role:'assistant',text:'Application generation failed: '+(error?.message||'Build Engine unavailable')});
+        renderMessages();
+        saveRefreshState('builder');
+      }
+    } finally {
+      if(requestController===controller){
+        requestController=null;busy=false;$('#chatProgress').classList.add('hidden');$('#sendBtn').disabled=false;
+      }
+    }
+    return;
+  }
   try {
     const result = await createDraftPlan({ goal: edit ? editGoal : goal, steps, signal: controller.signal });
     if (requestController === controller && sessionId === activeId) {
@@ -492,7 +569,7 @@ async function send() {
         session.messages.push({role:'assistant', text:showError('review_required')});
         input.value = goal;
         updateCount();
-      } else session.messages.push(result.plan ? { role: 'plan', result } : { role: 'review', result });
+      }
       renderMessages();
     }
   } catch (error) {
@@ -511,6 +588,54 @@ async function send() {
 }
 
 export function initChat() {
+  const apkButton = $('#androidDownload');
+  apkButton?.addEventListener('click', async () => {
+    const session = current();
+    if (!validSourceFiles(session?.generatedFiles) || apkButton.disabled) return;
+    const files = copyProjectSource(session.generatedFiles);
+    if (!session.androidProjectId) {
+      session.androidProjectId = crypto.randomUUID().replaceAll('-', '');
+      saveRefreshState('builder');
+    }
+    apkButton.disabled = true;
+    try {
+      const {downloadProjectApk} = await import('./android/download.js?v=2');
+      await downloadProjectApk(files, session.androidProjectId);
+    } catch (error) {
+      console.error('[xsus-android-export]', error?.name);
+      const messages = {sq:'Eksporti APK dështoi. Kontrollo hapësirën e shfletuesit dhe provo përsëri.',
+        fr:'Échec de l’export APK. Vérifiez le stockage du navigateur et réessayez.'};
+      toast(messages[document.documentElement.lang] || 'APK export failed. Check browser storage and retry.');
+    } finally { apkButton.disabled = false; }
+  });
+  document.addEventListener('xsus:restore-generated-revision',event=>{
+    const session=current();
+    const files=findGeneratedSourceRevision(session?.generatedSourceHistory,event.detail?.id);
+    if(!session||!files)return;
+    // A restore is itself a new checkpoint; users can undo it using History.
+    if(validSourceFiles(session.generatedFiles))
+      session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,session.generatedFiles);
+    session.generatedFiles=files;
+    showGeneratedFiles(files,true);
+    session.generatedHtml=getGeneratedPreviewHtml();
+    session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,files);
+    storeSourceFiles(session);
+    saveRefreshState('builder');
+    document.dispatchEvent(new Event('xsus:generated-revision-restored'));
+  });
+
+  // Persist source edits on the active conversation, not only in the transient editor.
+  document.addEventListener('xsus:generated-files-updated',event=>{
+    const files=event.detail?.files;
+    if(!files || !['index.html','styles.css','main.js'].every(path=>typeof files[path]==='string'&&files[path].length<=250000))return;
+    const session=current();
+    if(!session)return;
+    session.generatedFiles=Object.fromEntries(['index.html','styles.css','main.js'].map(path=>[path,files[path]]));
+    session.generatedHtml=event.detail.html;
+    if(event.detail.checkpoint)session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,files);
+    storeSourceFiles(session);
+    saveRefreshState('builder');
+  });
   registerRefreshState('builder', () => ({
     sessions, reviews: [...specificationReviews], activeId, nextId,
     goal: $('#prompt').value, steps: $('#planSteps').value
@@ -519,7 +644,10 @@ export function initChat() {
     sessions.splice(0, sessions.length, ...(saved?.sessions || [{id:1, name:'New conversation', messages:[]}]));
     activeId = saved?.activeId || 1;
     nextId = saved?.nextId || 2;
-    for (const session of sessions) if (session.generatedHtml) session.generatedHtml = upgradeTaskBoard(session.generatedHtml);
+    for(const session of sessions){
+      restoreSourceFiles(session);
+      if(session.generatedHtml && !validSourceFiles(session.generatedFiles))session.generatedHtml=upgradeTaskBoard(session.generatedHtml);
+    }
     specificationReviews.clear();
     for (const [id, draft] of saved?.reviews || []) {
       if (draft.builtHtml) draft.builtHtml = upgradeTaskBoard(draft.builtHtml);
@@ -535,6 +663,7 @@ export function initChat() {
       if (event.target.closest('#chatPanel, [data-app-template], #chatHistory, #newConversationBtn')) saveRefreshState('builder');
     });
   }
+  window.__xsusChatReady = true;
   $('#sendBtn').addEventListener('click', send);
   $('#prompt').addEventListener('input', updateCount);
   for (const id of ['prompt', 'planSteps']) $( `#${id}`).addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send(); } });

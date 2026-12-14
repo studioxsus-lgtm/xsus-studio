@@ -1,3 +1,8 @@
+import {inspectAccountProjectSnapshot} from './project-snapshot-integrity.js';
+import {updateLinkedAccountProject} from './account-save-operation.js';
+import {nextAccountRetryDelay,shouldRetryAccountSave,isCurrentAccountSaveTarget} from './account-retry-policy.js';
+import {hasProjectWork,canCaptureProject} from './project-recovery-policy.js';
+import {classifyAccountSaveResult} from './account-autosave-policy.js';
 import { getSupabaseClient } from './auth-session.js';
 import { currentWorkspaceOwner, readWorkspacePart, restoreWorkspacePart, saveRefreshState } from './refresh-state.js?v=20261122-unified2';
 
@@ -27,20 +32,21 @@ const boardId = html => html?.match(/<html lang="en" data-board="([a-f0-9-]+)"/)
 export function captureProject() {
   const builder = readWorkspacePart('builder');
   const session = builder.sessions.find(item => item.id === builder.activeId);
-  if (!session.messages.length && !builder.goal.trim() && !builder.steps.trim() && !session.generatedHtml) return null;
+  if (!canCaptureProject(builder,session)) return null;
   const ids = new Set(session.messages.map(m => m.reviewKey ?? m.result?.requestId).filter(Boolean));
   const reviews = builder.reviews.filter(([id]) => ids.has(id));
   const boards = new Set([session.generatedHtml, ...reviews.map(([,r]) => r.builtHtml)].map(boardId).filter(Boolean));
   const {accountProject, ...content} = session;
-  return {version:1, session:content, goal:builder.goal, steps:builder.steps, reviews, boards:readWorkspacePart('boards').filter(([id]) => boards.has(id))};
+  return {version:1, runtimeDataEnabled:accountProject?.runtimeDataEnabled===true, session:content, goal:builder.goal, steps:builder.steps, reviews, boards:readWorkspacePart('boards').filter(([id]) => boards.has(id))};
 }
 
 export function openProject(project, accountProject = null) {
-  if (project?.version !== 1 || !Array.isArray(project.session?.messages) || !Array.isArray(project.reviews) || !Array.isArray(project.boards)) throw Error('Unsupported project');
+  if (!inspectAccountProjectSnapshot(project).ok) throw Error('Unsupported or corrupted project snapshot');
   const builder = readWorkspacePart('builder');
   const id = builder.nextId;
   // Give each imported copy its own review and board IDs.
   const copy = structuredClone(project);
+  if(accountProject) accountProject={...accountProject,runtimeDataEnabled:copy.runtimeDataEnabled===true};
   const ids = new Map();
   for (const [old] of copy.reviews) ids.set(old, crypto.randomUUID());
   const boards = new Map(copy.boards.map(([old]) => [old,crypto.randomUUID()]));
@@ -156,17 +162,21 @@ export function initAccountProjects() {
     const link = event.submitter === copyButton ? null : session.accountProject;
     const id = link?.id ?? crypto.randomUUID();
     snapshot.saveToken = crypto.randomUUID();
+    // Only opt in explicitly, never migrate existing local records on save.
+    if(!link && !session.accountProject && session.generatedFiles?.['main.js']?.includes('xsus-page-data-v1')){
+      const lang=document.documentElement.lang;
+      const prompt={en:'Enable server record storage for this new project? Existing local preview records will not be imported.',sq:'Të aktivizohet ruajtja në server për këtë projekt të ri? Regjistrimet lokale ekzistuese nuk do të importohen.',fr:'Activer le stockage serveur pour ce nouveau projet ? Les enregistrements locaux existants ne seront pas importés.'};
+      snapshot.runtimeDataEnabled=window.confirm(prompt[lang]||prompt.en);
+    }else if(!link)snapshot.runtimeDataEnabled=false;
     saving=true; submit.disabled=true; copyButton.disabled=true; status.textContent=words()[9];
     try {
       const client=await getSupabaseClient();
       if (!current(token,owner)) return;
       if (link) {
-        let query = client.from(table).update({name,snapshot}).eq('owner_id',owner).eq('id',id);
-        query = link.token == null ? query.is('snapshot->>saveToken',null) : query.eq('snapshot->>saveToken',link.token);
-        const {data,error} = await query.select('id').maybeSingle();
-        if (error) throw error;
-        if (data?.id !== id) {
-          if (current(token,owner)) status.textContent=(saveLabels[document.documentElement.lang] || saveLabels.en)[2];
+        const result = await updateLinkedAccountProject(client,{table,owner,id,token:link.token,snapshot,name});
+        if (result !== 'saved') {
+          if (current(token,owner)) status.textContent=result==='revision-conflict'
+            ? (saveLabels[document.documentElement.lang] || saveLabels.en)[2] : words()[6];
           return;
         }
       } else {
@@ -174,25 +184,42 @@ export function initAccountProjects() {
         if (error) throw error;
       }
       if (currentWorkspaceOwner() === owner && readWorkspacePart('builder').sessions.includes(session)) {
-        session.accountProject={id,name,token:snapshot.saveToken};
+        session.accountProject={id,name,token:snapshot.saveToken,runtimeDataEnabled:snapshot.runtimeDataEnabled===true};
+        autosaveConflict = null;
+        autosaveFailures = 0;
+        lastAutosaved = '';
         saveRefreshState('builder');
+        document.dispatchEvent(new CustomEvent('xsus:runtime-project-linked'));
       }
       if (!current(token,owner)) return;
       translate(); status.textContent=words()[4]; generation++; await fetchPage(true);
     } catch { if(current(token,owner)) status.textContent=words()[6]; }
-    finally { saving=false; submit.disabled=!currentWorkspaceOwner(); copyButton.disabled=submit.disabled; }
+    finally {
+      saving=false;
+      submit.disabled=!currentWorkspaceOwner();copyButton.disabled=submit.disabled;
+      // A workspace edit during manual save must not be silently stranded.
+      if(autosavePending){
+        autosavePending=false;
+        clearTimeout(autosaveTimer);
+        autosaveTimer=setTimeout(()=>{void autosaveLinkedProject();},1600);
+      }
+    }
   };
   // Autosave only projects that the user explicitly saved to their account first.
   // Keep optimistic revision checks to avoid overwriting a newer remote copy.
   let autosaveTimer = null;
   let autosaveBusy = false;
   let lastAutosaved = '';
+  let autosavePending = false;
+  let autosaveConflict = null;
+  let autosaveFailures = 0;
   async function autosaveLinkedProject() {
-    if (autosaveBusy || saving) return;
+    if (autosaveBusy || saving) { autosavePending = true; return; }
     const owner = currentWorkspaceOwner();
     const session = activeSession();
     const link = session?.accountProject;
     if (!owner || !link?.id) return;
+    if (autosaveConflict === link.id) return;
     const snapshot = captureProject();
     if (!snapshot) return;
     const fingerprint = JSON.stringify({ id: link.id, content: snapshot });
@@ -203,31 +230,63 @@ export function initAccountProjects() {
       if (currentWorkspaceOwner() !== owner || activeSession() !== session ||
           session.accountProject?.token !== link.token) return;
       snapshot.saveToken = crypto.randomUUID();
-      let query = client.from(table).update({ snapshot })
-        .eq('owner_id', owner).eq('id', link.id);
-      query = link.token == null ? query.is('snapshot->>saveToken', null)
-        : query.eq('snapshot->>saveToken', link.token);
-      const { data, error } = await query.select('id').maybeSingle();
-      if (error || data?.id !== link.id) {
+      const result=await updateLinkedAccountProject(client,{
+        table,owner,id:link.id,token:link.token,snapshot
+      });
+      if(result==='retryable-error')throw Error('Transient account save failure');
+      if(result==='revision-conflict') {
         // Do not overwrite conflicting remote edits or deleted projects.
-        lastAutosaved = fingerprint;
+        autosaveConflict = link.id;
+        autosaveFailures = 0;
+        if (currentWorkspaceOwner() === owner) {
+          status.textContent = (saveLabels[document.documentElement.lang] || saveLabels.en)[2];
+          document.dispatchEvent(new CustomEvent('xsus:project-autosave-conflict',{detail:{projectId:link.id}}));
+        }
         return;
       }
       if (currentWorkspaceOwner() === owner && session.accountProject?.token === link.token) {
         session.accountProject = { ...link, token: snapshot.saveToken };
         lastAutosaved = fingerprint;
+        autosaveConflict = null;
+        autosaveFailures = 0;
         saveRefreshState('builder');
       }
     } catch {
-      // Keep the local session intact. The account copy can still be saved manually.
+      // Keep the draft intact. Network/storage failures are not revision conflicts.
+      if(shouldRetryAccountSave({
+        result:'retryable-error',
+        ownerMatches:isCurrentAccountSaveTarget({
+          owner,activeOwner:currentWorkspaceOwner(),session,activeSession:activeSession(),
+          projectId:link.id,token:link.token
+        }),
+        linked:true,
+        conflicted:autosaveConflict===link.id
+      })) {
+        autosaveFailures++;
+        autosavePending = true;
+      }
     } finally {
       autosaveBusy = false;
+      if (autosavePending) {
+        autosavePending = false;
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => { void autosaveLinkedProject(); },
+          autosaveFailures ? nextAccountRetryDelay(autosaveFailures) : 1600);
+      }
     }
   }
   document.addEventListener('xsus:workspace-saved', event => {
     if (event.detail?.section !== 'builder' || !event.detail.owner) return;
+    if (autosaveBusy || saving) { autosavePending = true; return; }
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(() => { void autosaveLinkedProject(); }, 1600);
+  });
+  // Reconnects should resume pending account saves promptly without losing the draft.
+  window.addEventListener('online',()=>{
+    if(!currentWorkspaceOwner() || !activeSession()?.accountProject?.id)return;
+    if(autosaveBusy || saving){autosavePending=true;return;}
+    clearTimeout(autosaveTimer);
+    autosaveTimer=setTimeout(()=>{void autosaveLinkedProject();},250);
   });
   // Restore the most recently saved account project after refresh, but never
   // replace an existing local draft or a project already restored from this tab.
@@ -237,8 +296,7 @@ export function initAccountProjects() {
     const owner = currentWorkspaceOwner();
     if (!owner) return;
     const builder = readWorkspacePart('builder');
-    if (builder.sessions.some(item => item.messages?.length || item.generatedHtml || item.accountProject) ||
-        builder.goal?.trim() || builder.steps?.trim()) return;
+    if (hasProjectWork(builder)) return;
     try {
       const client = await getSupabaseClient();
       const { data, error } = await client.from(table)
@@ -247,8 +305,7 @@ export function initAccountProjects() {
       if (error || !data?.snapshot || generation !== restoreGeneration ||
           currentWorkspaceOwner() !== owner) return;
       const latest = readWorkspacePart('builder');
-      if (latest.sessions.some(item => item.messages?.length || item.generatedHtml || item.accountProject) ||
-          latest.goal?.trim() || latest.steps?.trim()) return;
+      if (hasProjectWork(latest)) return;
       openProject(data.snapshot, { id:data.id, name:data.name, token:data.snapshot.saveToken ?? null });
       const toast = document.querySelector('#toast');
       if (toast) {
