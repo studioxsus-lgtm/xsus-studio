@@ -60,6 +60,7 @@ import {
 } from "./language/normalization.js";
 
 import { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION } from "./language/linguistic-intelligence.js";
+import { analyzeSemanticRequest, summarizeSemanticRequest, SEMANTIC_ENGINE_VERSION } from "./core/semantic-request-engine.js";
 
 // ============================================================
 // KNOWLEDGE SERVICE
@@ -256,6 +257,9 @@ export const XSUSAI = Object.freeze({
   getLanguageInfo,
   getSupportedLanguages: getPublicSupportedLanguages,
   analyzeLinguisticText,
+  analyzeSemanticRequest,
+  summarizeSemanticRequest,
+  SEMANTIC_ENGINE_VERSION,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -622,3 +626,5 @@ export {
 };
 
 export { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION };
+
+export { analyzeSemanticRequest, summarizeSemanticRequest, SEMANTIC_ENGINE_VERSION };
