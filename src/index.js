@@ -61,6 +61,7 @@ import {
 
 import { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION } from "./language/linguistic-intelligence.js";
 import { analyzeSemanticRequest, summarizeSemanticRequest, SEMANTIC_ENGINE_VERSION } from "./core/semantic-request-engine.js";
+import { selectConversationContext, summarizeContextSelection, CONTEXTUAL_INTELLIGENCE_VERSION } from "./core/contextual-intelligence.js";
 
 // ============================================================
 // KNOWLEDGE SERVICE
@@ -260,6 +261,9 @@ export const XSUSAI = Object.freeze({
   analyzeSemanticRequest,
   summarizeSemanticRequest,
   SEMANTIC_ENGINE_VERSION,
+  selectConversationContext,
+  summarizeContextSelection,
+  CONTEXTUAL_INTELLIGENCE_VERSION,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -628,3 +632,5 @@ export {
 export { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION };
 
 export { analyzeSemanticRequest, summarizeSemanticRequest, SEMANTIC_ENGINE_VERSION };
+
+export { selectConversationContext, summarizeContextSelection, CONTEXTUAL_INTELLIGENCE_VERSION };

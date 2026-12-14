@@ -39,6 +39,7 @@ import {
 } from "./request-context.js";
 
 import { createContext } from "./context-engine.js";
+import { selectConversationContext, summarizeContextSelection } from "./contextual-intelligence.js";
 import { summarizeSemanticRequest } from "./semantic-request-engine.js";
 import { resolveLinguisticLanguage, summarizeLinguisticText } from "../language/linguistic-intelligence.js";
 import { analyzeCognitiveRequest, cognitiveClarification, COGNITIVE_REQUEST_VERSION } from "./cognitive-request-engine.js";
@@ -610,13 +611,13 @@ function buildMemoryAwareContext(context) {
     .join("\n\n");
 
   const sections = [
+    `Current user request:\n${context.currentQuery}`,
     historyText
       ? `Recent conversation:\n${historyText}`
       : "",
     memoryText
       ? `Retrieved conversation memories:\n${memoryText}`
-      : "",
-    `Current user request:\n${context.currentQuery}`
+      : ""
   ].filter(Boolean);
 
   return {
@@ -890,6 +891,7 @@ function buildMetadata({
     cognitive: analyzeCognitiveRequest({query: context?.userMessage, language, history: context?.history}),
     linguistic: summarizeLinguisticText(context?.userMessage, {language}),
     semantic: summarizeSemanticRequest({query: context?.userMessage, language}),
+    contextual: context?.contextSelection ?? null,
     modelConnected: Boolean(modelResult),
 
     model: modelResult
@@ -1166,6 +1168,7 @@ async function generateWithModel({
       ...callerContext,
       conversationId: conversationId || null,
       messages: history,
+      ...(Object.hasOwn(callerContext, "history") ? {history} : {}),
       knowledgeResults: Array.isArray(results)
         ? results.length
         : 0
@@ -1352,7 +1355,9 @@ export async function processAIRequest(input = {}) {
 
     const cognitive = analyzeCognitiveRequest({query: requestContext.query, language, history: context.history});
     const semantic = summarizeSemanticRequest({query: requestContext.query, language});
-    const contextualQuery = buildContextualQuery(context);
+    const selection = selectConversationContext({query: requestContext.query, language, history: context.history, cognitive});
+    const contextSelection = summarizeContextSelection(selection);
+    const contextualQuery = buildContextualQuery({...context, messages: selection.messages});
 
     if (!contextualQuery) {
       return createErrorResponse({
@@ -1376,10 +1381,12 @@ export async function processAIRequest(input = {}) {
       memoryEnabled
     );
 
+    // A visible topic boundary suppresses retrieved memories without deleting them.
+    const modelMemory = selection.topicBoundary ? {...retrievedMemory, memories: [], count: 0} : retrievedMemory;
     const modelContextualQuery = buildModelContextualQuery(
-      contextualQuery,
-      retrievedMemory,
-      history
+      requestContext.query,
+      modelMemory,
+      selection.messages
     );
 
     if (memoryEnabled) {
@@ -1488,6 +1495,7 @@ export async function processAIRequest(input = {}) {
         },
         context: {
           ...context,
+          contextSelection,
           messages: history
         },
         history,
@@ -1660,10 +1668,10 @@ export async function processAIRequest(input = {}) {
           language,
           requestId,
           conversationId,
-          history,
+          history: selection.messages,
           results,
           input,
-          memoryMetadata: retrievedMemory,
+          memoryMetadata: modelMemory,
           semantic
         });
 
@@ -1781,6 +1789,7 @@ export async function processAIRequest(input = {}) {
       knowledge,
       context: {
         ...context,
+        contextSelection,
         messages: history
       },
       history,

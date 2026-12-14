@@ -85,7 +85,8 @@ const privateChatHandler = process.env.XSUS_PRIVATE_CHAT_ENABLED === "true"
     ? createPrivateChatHandler({
         supabaseUrl: process.env.SUPABASE_URL,
         supabaseKey: process.env.SUPABASE_ANON_KEY,
-        generate: privateReplyWriter ? ({ query }) => processAIRequest({ query }) : undefined,
+        generate: privateReplyWriter ? ({ query, messages }) => processAIRequest({ query, messages }) : undefined,
+        contextualHistoryEnabled: true,
         writer: privateReplyWriter || undefined,
         futureGenerate: createFutureAIAdapter({ enabled: process.env.XSUS_FUTURE_AI_BRIDGE_ENABLED === 'true' })
     })

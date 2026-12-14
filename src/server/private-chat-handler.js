@@ -7,7 +7,7 @@ import { validatePrivateChatRequest } from "./private-chat-persistence-contract.
 import { createPrivateChatAuthorization } from "./private-chat-authorization.js";
 
 export function createPrivateChatHandler({
-  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate
+  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate, contextualHistoryEnabled = false
 } = {}) {
   const auth = authorize || createPrivateChatAuthorization({
     supabaseUrl, supabaseKey, fetchImpl
@@ -35,7 +35,8 @@ export function createPrivateChatHandler({
       return { status: 501, data: { error: "Private reply persistence is not enabled." } };
     }
     try {
-      // Only pass validated query to the independent AI Core.
+      // Only pass the validated query and optional server-verified history to AI Core.
+      // Never pass a browser conversation ID or browser-supplied messages.
       const futureResult = typeof futureGenerate === 'function'
         ? await futureGenerate({ query: input.query, token,
           getPrevious: typeof auth.readPreviousUserText === 'function'
@@ -44,7 +45,17 @@ export function createPrivateChatHandler({
           getHistory: typeof auth.readRecentUserTexts === 'function'
             ? () => auth.readRecentUserTexts({ token, userId, conversationId: input.conversationId, operationId: input.operationId })
             : undefined }) : null;
-      const result = futureResult ?? await generate({ query: input.query });
+      let result = futureResult;
+      if (result == null) {
+        let messages;
+        if (contextualHistoryEnabled) {
+          if (typeof auth.readRecentUserTexts !== "function") throw new Error("Scoped context reader unavailable.");
+          const texts = await auth.readRecentUserTexts({ token, userId, conversationId: input.conversationId, operationId: input.operationId });
+          if (!Array.isArray(texts) || texts.length > 6 || texts.some(text => typeof text !== "string" || !text.trim() || text.length > 8000)) throw new Error("Invalid scoped context.");
+          messages = texts.slice().reverse().map(content => ({role: "user", content}));
+        }
+        result = await generate({query: input.query, ...(messages ? {messages} : {})});
+      }
       if (!result || typeof result.answer !== "string" || !result.answer.trim() || result.error) {
         return { status: 422, data: { error: "AI response unavailable." } };
       }
