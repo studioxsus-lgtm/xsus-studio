@@ -21,13 +21,15 @@ import { createSupabaseProjectReviewIntegration } from './supabase-project-revie
 import { createSupabaseRestReviewClient } from './supabase-rest-review-client.js';
 
 export function createStandaloneDeploymentServer(dependencies={}) {
+  const workerConnectivity=dependencies.workerConnectivity;
+  const connectivityToken=dependencies.connectivityToken;
   const route=createDeploymentNodeHandler(dependencies);
   const androidRoute=createAndroidJobsRoute({jobs:dependencies.androidJobs,createUserClient:dependencies.createUserPreviewClient,allowedOrigins:dependencies.allowedOrigins});
   const androidDownload=createAndroidDownloadRoute({store:dependencies.androidStore,createUserClient:dependencies.createUserPreviewClient,allowedOrigins:dependencies.allowedOrigins});
   return http.createServer((req,res)=>{
     const androidPath=req.url?.split('?')[0];
-    if(dependencies.androidJobs&&androidPath?.startsWith('/api/android/artifacts/')){void androidDownload(req,res);return;}
-    if(dependencies.androidJobs&&(androidPath==='/api/android/jobs'||androidPath?.startsWith('/api/android/jobs/'))){void androidRoute(req,res);return;}
+    if(androidPath?.startsWith('/api/android/artifacts/')){void androidDownload(req,res);return;}
+    if(androidPath==='/api/android/jobs'||androidPath?.startsWith('/api/android/jobs/')){void androidRoute(req,res);return;}
     if (req.url?.split('?')[0]==='/healthz' && req.method==='GET') {
       res.writeHead(200,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});
       res.end(JSON.stringify({ok:true,service:'xsus-app-deployment-validation',deploymentEnabled:false}));
