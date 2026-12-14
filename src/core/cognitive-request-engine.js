@@ -8,7 +8,7 @@ const MAX_QUERY = 8000;
 const MAX_HISTORY = 20;
 const RULES = Object.freeze({
   sq: {
-    followup: /^(?:vazhdo(?:je)?|më shumë|me shume|shpjegoje më shumë|shpjegoje me shume|përsërite|perserite|më jep më shumë detaje|me jep me shume detaje)$/,
+    followup: /^(?:vazhdo(?:je)?|sukses vazhdo|më shumë|me shume|shpjegoje më shumë|shpjegoje me shume|përsërite|perserite|më jep më shumë detaje|me jep me shume detaje)$/,
     definition: /^(?:çfarë është|cfare eshte|çfarë janë|cfare jane|ç'është|c'eshte|çka është|cka eshte)\s+(.+)$/u,
     reference: /(?:^|[\s,])(?:ai|ajo|ata|ato|ky|kjo|këto|keto|këtë|kete|atë|ate|i mëparshëm|e mëparshme|më sipër|me siper)(?:$|[\s,])/u,
     operations: [[/^(?:përmblidh|permblidh)\b/u,"summarize"],[/^(?:përkthe|perkthe)\b/u,"translate"],[/^(?:llogarit|zgjidh)\b/u,"reason"],[/^(?:shkruaj|krijo)\b/u,"compose"],[/^(?:analizo|shpjego)\b/u,"explain"]],
@@ -46,7 +46,7 @@ export function analyzeCognitiveRequest({query,language,history=[]}={}) {
     Object.freeze({version:COGNITIVE_REQUEST_VERSION,intent,retrievalMode,requiresClarification,hasContext:contextual});
   if (!key || typeof query !== "string" || query.length > MAX_QUERY || !query.trim()) return result("unknown");
   const rules = RULES[key];
-  const text = query.normalize("NFC").trim().toLowerCase().replace(/’/g,"'");
+  const text = query.normalize("NFC").trim().toLowerCase().replace(/’/g,"'").replace(/[^\S\r\n]+/gu," ");
   const short = text.replace(/[.!?…]+$/u,"").trim();
   if (rules.followup.test(short)) return result("follow_up", "contextual", !contextual);
   // Only short, explicit definition requests with an independent subject use isolated retrieval.
