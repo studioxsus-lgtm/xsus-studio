@@ -40,7 +40,7 @@ export function compileApplicationSpec(goal,{language="en"}={}){
 
 const reportPages=[
  ["dashboard",/(?<![\p{L}\p{N}])(?:dashboard|dashboards|paneli|panel|tableau de bord)(?![\p{L}\p{N}])/iu,["Dashboard","Paneli","Tableau de bord"]],
- ["analytics",/(?<![\p{L}\p{N}])(?:analytics|analitik[ëa]|statistika|statistiques|analytique)(?![\p{L}\p{N}])/iu,["Analytics","Analitika","Analytique"]]
+ ["analytics",/(?<![\p{L}\p{N}])(?:analytics|analitik[ëa]|statistik(?:a|at|ave|ën|ë)|statistiques|analytique)(?![\p{L}\p{N}])/iu,["Analytics","Statistikat","Analytique"]]
 ];
 const entities=[
  ["menu",/(?<![\p{L}\p{N}])(?:menus?|menuja|menunë|menutë)(?![\p{L}\p{N}])/iu,["Menu","Menuja","Menu"],[["Item","Artikulli","Article","text"],["Price","Çmimi","Prix","number"],["Description","Përshkrimi","Description","textarea"]]],
