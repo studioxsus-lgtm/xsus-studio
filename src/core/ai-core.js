@@ -39,6 +39,7 @@ import {
 } from "./request-context.js";
 
 import { createContext } from "./context-engine.js";
+import { resolveLinguisticLanguage, summarizeLinguisticText } from "../language/linguistic-intelligence.js";
 import { analyzeCognitiveRequest, cognitiveClarification, COGNITIVE_REQUEST_VERSION } from "./cognitive-request-engine.js";
 
 import {
@@ -222,32 +223,6 @@ function normalizeLanguage(value) {
   }
 
   return null;
-}
-
-function detectRequestLanguage(query, requestedLanguage) {
-  const requested = normalizeLanguage(requestedLanguage);
-
-  if (requested) {
-    return requested;
-  }
-
-  try {
-    const detected = detectLanguage(query);
-
-    const candidate = typeof detected === "string"
-      ? detected
-      : detected?.language;
-
-    const normalized = normalizeLanguage(candidate);
-
-    if (normalized) {
-      return normalized;
-    }
-  } catch {
-    // Fallback.
-  }
-
-  return "sq";
 }
 
 function createRequestIdFallback() {
@@ -912,6 +887,7 @@ function buildMetadata({
     version: AI_CORE_VERSION,
 
     cognitive: analyzeCognitiveRequest({query: context?.userMessage, language, history: context?.history}),
+    linguistic: summarizeLinguisticText(context?.userMessage, {language}),
     modelConnected: Boolean(modelResult),
 
     model: modelResult
@@ -1316,12 +1292,12 @@ export async function processAIRequest(input = {}) {
 
     requestId = request.id || createRequestIdFallback();
 
-    language = detectRequestLanguage(
+    language = resolveLinguisticLanguage({
       query,
-      input.language ??
-      input.requestedLanguage ??
-      request.language
-    );
+      requestedLanguage: input.language ?? input.requestedLanguage ?? request.language,
+      history: suppliedMessages,
+      detect: detectLanguage
+    }).language;
 
     const requestContext = createRequestContext({
       id: requestId,
