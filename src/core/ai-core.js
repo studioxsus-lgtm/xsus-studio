@@ -39,6 +39,7 @@ import {
 } from "./request-context.js";
 
 import { createContext } from "./context-engine.js";
+import { createReasoningResponse } from "./reasoning-engine.js";
 import { reconcileMemoryEvidence } from "./memory-intelligence.js";
 import { selectConversationContext, summarizeContextSelection } from "./contextual-intelligence.js";
 import { summarizeSemanticRequest } from "./semantic-request-engine.js";
@@ -1363,7 +1364,8 @@ export async function processAIRequest(input = {}) {
     // --------------------------------------------------
 
     const clarification = cognitiveClarification({analysis: cognitive, language});
-    const conversationResponse = clarification ? {
+    const reasoningResponse = createReasoningResponse({query: requestContext.query, language});
+    const conversationResponse = reasoningResponse ?? (clarification ? {
       handled: true,
       answer: clarification,
       source: "xsus-cognitive-request-engine",
@@ -1375,7 +1377,7 @@ export async function processAIRequest(input = {}) {
       history,
       requestId,
       conversationId: conversationId || null
-    });
+    }));
 
     if (conversationResponse.handled) {
       const answer =
@@ -1467,6 +1469,7 @@ export async function processAIRequest(input = {}) {
         modelResult: null
       });
 
+      if (conversationResponse.metadata?.reasoning) metadata.reasoning = conversationResponse.metadata.reasoning;
       metadata.conversationResponse = {
         handled: true,
         version: conversationResponse.version,

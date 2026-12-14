@@ -64,6 +64,7 @@ import { analyzeSemanticRequest, summarizeSemanticRequest, SEMANTIC_ENGINE_VERSI
 import { selectConversationContext, summarizeContextSelection, CONTEXTUAL_INTELLIGENCE_VERSION } from "./core/contextual-intelligence.js";
 import { reconcileMemoryEvidence, selectScopedMemoryHistory, MEMORY_INTELLIGENCE_VERSION } from "./core/memory-intelligence.js";
 import { selectKnowledgeEvidence, KNOWLEDGE_INTELLIGENCE_VERSION } from "./knowledge/knowledge-intelligence.js";
+import { reasonLocally, analyzeReasoningRequest, REASONING_ENGINE_VERSION } from "./core/reasoning-engine.js";
 
 // ============================================================
 // KNOWLEDGE SERVICE
@@ -271,6 +272,9 @@ export const XSUSAI = Object.freeze({
   MEMORY_INTELLIGENCE_VERSION,
   selectKnowledgeEvidence,
   KNOWLEDGE_INTELLIGENCE_VERSION,
+  reasonLocally,
+  analyzeReasoningRequest,
+  REASONING_ENGINE_VERSION,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -645,3 +649,5 @@ export { selectConversationContext, summarizeContextSelection, CONTEXTUAL_INTELL
 export { reconcileMemoryEvidence, selectScopedMemoryHistory, MEMORY_INTELLIGENCE_VERSION };
 
 export { selectKnowledgeEvidence, KNOWLEDGE_INTELLIGENCE_VERSION };
+
+export { reasonLocally, analyzeReasoningRequest, REASONING_ENGINE_VERSION };
