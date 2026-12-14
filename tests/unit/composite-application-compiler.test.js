@@ -26,3 +26,11 @@ describe("six-module restaurant specification",()=>{
   });
  }
 });
+
+it("preserves all six modules from the public Albanian restaurant request",()=>{
+ const goal="Krijo një aplikacion modern Android për menaxhimin e një restoranti me gjashtë faqe: Dashboard, Menu, Porositë, Rezervimet, Klientët dhe Statistikat.";
+ const result=compileCompositeApplication(goal,{language:"sq",plan,reservation});
+ expect(result.application.pages.map(p=>p.id)).toEqual(["dashboard","menu","orders","clients","analytics"]);
+ expect(result.application.pages.find(p=>p.id==="analytics").title).toBe("Statistikat");
+ expect(result.reservation).toEqual(reservation);
+});
