@@ -5,6 +5,7 @@
  */
 import { validatePrivateChatRequest } from "./private-chat-persistence-contract.js";
 import { createPrivateChatAuthorization } from "./private-chat-authorization.js";
+import { selectScopedMemoryHistory, MAX_PRIVATE_MEMORY_HISTORY } from "../core/memory-intelligence.js";
 
 export function createPrivateChatHandler({
   supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate, contextualHistoryEnabled = false
@@ -49,10 +50,12 @@ export function createPrivateChatHandler({
       if (result == null) {
         let messages;
         if (contextualHistoryEnabled) {
-          if (typeof auth.readRecentUserTexts !== "function") throw new Error("Scoped context reader unavailable.");
-          const texts = await auth.readRecentUserTexts({ token, userId, conversationId: input.conversationId, operationId: input.operationId });
-          if (!Array.isArray(texts) || texts.length > 6 || texts.some(text => typeof text !== "string" || !text.trim() || text.length > 8000)) throw new Error("Invalid scoped context.");
-          messages = texts.slice().reverse().map(content => ({role: "user", content}));
+          const extended = typeof auth.readMemoryUserTexts === "function";
+          const read = extended ? auth.readMemoryUserTexts : auth.readRecentUserTexts;
+          if (typeof read !== "function") throw new Error("Scoped context reader unavailable.");
+          const texts = await read({ token, userId, conversationId: input.conversationId, operationId: input.operationId });
+          if (!Array.isArray(texts) || texts.length > (extended ? MAX_PRIVATE_MEMORY_HISTORY : 6) || texts.some(text => typeof text !== "string" || !text.trim() || text.length > 8000)) throw new Error("Invalid scoped context.");
+          messages = extended ? selectScopedMemoryHistory({query: input.query, texts}) : texts.slice().reverse().map(content => ({role: "user", content}));
         }
         result = await generate({query: input.query, ...(messages ? {messages} : {})});
       }

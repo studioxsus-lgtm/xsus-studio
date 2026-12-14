@@ -39,6 +39,7 @@ import {
 } from "./request-context.js";
 
 import { createContext } from "./context-engine.js";
+import { reconcileMemoryEvidence } from "./memory-intelligence.js";
 import { selectConversationContext, summarizeContextSelection } from "./contextual-intelligence.js";
 import { summarizeSemanticRequest } from "./semantic-request-engine.js";
 import { resolveLinguisticLanguage, summarizeLinguisticText } from "../language/linguistic-intelligence.js";
@@ -457,62 +458,6 @@ function truncateText(value, maxLength) {
     : value.slice(0, maxLength);
 }
 
-function evaluateRetrievedMemories(memories) {
-  if (!Array.isArray(memories)) {
-    return [];
-  }
-
-  return memories
-    .filter(memory =>
-      isPlainObject(memory) &&
-      typeof memory.content === "string" &&
-      memory.content.trim().length > 0
-    )
-    .map(memory => {
-      const score = Number.isFinite(memory.score)
-        ? Math.max(0, Math.min(1, memory.score))
-        : 0;
-
-      return {
-        ...memory,
-        content: truncateText(
-          memory.content.trim(),
-          MAX_MEMORY_ITEM_LENGTH
-        ),
-        score,
-        eligible: score >= MIN_MEMORY_SCORE
-      };
-    })
-    .filter(memory => memory.eligible)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MAX_MEMORY_ITEMS);
-}
-
-function detectMemoryConflicts(memories) {
-  const conflicts = [];
-
-  for (let i = 0; i < memories.length; i += 1) {
-    for (let j = i + 1; j < memories.length; j += 1) {
-      const first = memories[i];
-      const second = memories[j];
-
-      if (
-        first.role === second.role &&
-        first.content.toLowerCase() !==
-          second.content.toLowerCase()
-      ) {
-        conflicts.push({
-          firstMessageId: first.messageId ?? null,
-          secondMessageId: second.messageId ?? null,
-          type: "potential-content-conflict"
-        });
-      }
-    }
-  }
-
-  return conflicts;
-}
-
 function prioritizeContext({
   currentQuery,
   history,
@@ -589,7 +534,8 @@ function buildMemoryAwareContext(context) {
     };
   }
 
-  const conflicts = detectMemoryConflicts(context.memories);
+  // Explicit preference revisions are reconciled before prompt construction.
+  const conflicts = [];
 
   const historyText = context.history
     .map(message => {
@@ -655,7 +601,7 @@ function retrieveConversationMemory(
       query,
       {
         sessionId: conversationId,
-        limit: MAX_MEMORY_ITEMS,
+        limit: 20,
         minScore: MIN_MEMORY_SCORE
       }
     );
@@ -667,13 +613,23 @@ function retrieveConversationMemory(
       };
     }
 
-    const memories = evaluateRetrievedMemories(
-      result.memories
-    );
+    const reconciled = reconcileMemoryEvidence({
+      candidates: result.memories,
+      history: getMemoryHistory(conversationId),
+      query,
+      sessionId: conversationId,
+      limit: MAX_MEMORY_ITEMS
+    });
+    const memories = reconciled.memories.map(memory => ({
+      ...memory,
+      content: truncateText(memory.content.trim(), MAX_MEMORY_ITEM_LENGTH)
+    }));
 
     return {
       memories,
       count: memories.length,
+      memoryIntelligence: reconciled.diagnostics,
+      conflictCount: reconciled.diagnostics.explicitRevisionCount,
       contextText: memories
         .map(memory => memory.content)
         .join("\n\n"),
@@ -933,6 +889,7 @@ function buildMetadata({
     memoryDiagnostics: buildMemoryDiagnostics(
       retrievedMemory
     ),
+    memoryIntelligence: retrievedMemory.memoryIntelligence ?? null,
 
     context: buildContextMetadata({
       conversationId,

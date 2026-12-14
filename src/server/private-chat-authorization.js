@@ -91,6 +91,7 @@ export function createPrivateChatAuthorization({ supabaseUrl, supabaseKey, fetch
   }
   async function readPreviousUserText(args){return (await readScopedUserTexts(args,1))[0]??null;}
   async function readRecentUserTexts(args){return readScopedUserTexts(args,6);}
-  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage, readPreviousUserText, readRecentUserTexts });
+  async function readMemoryUserTexts(args){return readScopedUserTexts(args,40);}
+  return Object.freeze({ verifyUser, verifyConversation, verifyUserMessage, readPreviousUserText, readRecentUserTexts, readMemoryUserTexts });
 }
 
