@@ -6,6 +6,7 @@ import {
 } from "./normalization.js";
 
 import { analyzeGrammar } from "./grammar-engine.js";
+import { identifyShortCommandLanguage } from "./linguistic-intelligence.js";
 
 export const ENGINE_VERSION = "1.4.2";
 
@@ -224,6 +225,9 @@ export function detectLanguage(input) {
 
   const scriptLanguage = detectScript(text);
   if (scriptLanguage) return scriptLanguage;
+
+  const shortCommandLanguage = identifyShortCommandLanguage(text);
+  if (shortCommandLanguage) return shortCommandLanguage;
 
   // Përputhje specifike për fjali të shkurtra.
   if (detectAlbanian(text)) return "sq";
