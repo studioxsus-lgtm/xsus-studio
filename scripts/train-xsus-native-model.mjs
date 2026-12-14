@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {trainNativeModel,loadNativeModel,evaluateNativeModel} from "../src/runtime/native/native-language-model.js";
+const corpus=JSON.parse(readFileSync(new URL("../data/xsus-native-corpus.json",import.meta.url),"utf8"));
+const trainKeys=new Set(corpus.training.map(d=>d.language+"\0"+d.text.normalize("NFC").trim()));
+if(corpus.evaluation.some(d=>trainKeys.has(d.language+"\0"+d.text.normalize("NFC").trim())))throw new Error("Training/evaluation leakage.");
+const checkpoint=trainNativeModel(corpus.training);
+const metrics=evaluateNativeModel(loadNativeModel(checkpoint),corpus.evaluation);
+const payload=JSON.stringify(checkpoint);
+const report={experimental:true,productionReady:false,architecture:checkpoint.architecture,training:checkpoint.training,vocabulary:checkpoint.vocab.length,sha256:createHash("sha256").update(payload).digest("hex"),evaluation:metrics};
+const destination=resolve(process.argv[2]??"artifacts/native-model");
+mkdirSync(destination,{recursive:true});
+writeFileSync(resolve(destination,"checkpoint.json"),payload+"\n");
+writeFileSync(resolve(destination,"report.json"),JSON.stringify(report,null,2)+"\n");
+console.log(JSON.stringify(report,null,2));

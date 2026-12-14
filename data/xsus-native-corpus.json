@@ -1,0 +1,188 @@
+{
+  "license": "CC0-1.0",
+  "provenance": "Original synthetic educational sentences authored for this experimental XSUS baseline. No user chats or external datasets.",
+  "training": [
+    {
+      "language": "en",
+      "text": "A clear plan starts with a precise goal. A good plan records each decision."
+    },
+    {
+      "language": "en",
+      "text": "A program solves a defined problem. A test checks the result."
+    },
+    {
+      "language": "en",
+      "text": "A useful explanation begins with the question and describes the evidence."
+    },
+    {
+      "language": "en",
+      "text": "The system stores information and retrieves relevant records."
+    },
+    {
+      "language": "en",
+      "text": "A careful answer separates facts from assumptions."
+    },
+    {
+      "language": "en",
+      "text": "A model learns patterns from examples. Training changes the model."
+    },
+    {
+      "language": "en",
+      "text": "A secure application validates data before saving it."
+    },
+    {
+      "language": "en",
+      "text": "A project grows through small changes and reliable tests."
+    },
+    {
+      "language": "en",
+      "text": "A computer executes instructions in a defined order."
+    },
+    {
+      "language": "en",
+      "text": "A calculation uses numbers and rules to reach a result."
+    },
+    {
+      "language": "en",
+      "text": "A source provides evidence for a claim."
+    },
+    {
+      "language": "en",
+      "text": "A clear message uses simple words and a logical structure."
+    },
+    {
+      "language": "sq",
+      "text": "Një plan i qartë fillon me një qëllim të saktë. Plani ruan çdo vendim."
+    },
+    {
+      "language": "sq",
+      "text": "Një program zgjidh një problem të përcaktuar. Testi kontrollon rezultatin."
+    },
+    {
+      "language": "sq",
+      "text": "Një shpjegim i dobishëm fillon me pyetjen dhe paraqet provat."
+    },
+    {
+      "language": "sq",
+      "text": "Sistemi ruan informacionin dhe rikthen të dhënat përkatëse."
+    },
+    {
+      "language": "sq",
+      "text": "Një përgjigje e kujdesshme dallon faktet nga supozimet."
+    },
+    {
+      "language": "sq",
+      "text": "Modeli mëson modele nga shembujt. Trajnimi ndryshon modelin."
+    },
+    {
+      "language": "sq",
+      "text": "Një aplikacion i sigurt kontrollon të dhënat para ruajtjes."
+    },
+    {
+      "language": "sq",
+      "text": "Projekti zhvillohet me ndryshime të vogla dhe teste të besueshme."
+    },
+    {
+      "language": "sq",
+      "text": "Kompjuteri ekzekuton udhëzime sipas një rendi të përcaktuar."
+    },
+    {
+      "language": "sq",
+      "text": "Një llogaritje përdor numra dhe rregulla për të arritur një rezultat."
+    },
+    {
+      "language": "sq",
+      "text": "Burimi paraqet prova për një pohim."
+    },
+    {
+      "language": "sq",
+      "text": "Një mesazh i qartë përdor fjalë të thjeshta dhe strukturë logjike."
+    },
+    {
+      "language": "fr",
+      "text": "Un plan clair commence par un objectif précis. Le plan conserve chaque décision."
+    },
+    {
+      "language": "fr",
+      "text": "Un programme résout un problème défini. Un test contrôle le résultat."
+    },
+    {
+      "language": "fr",
+      "text": "Une explication utile commence par la question et présente les preuves."
+    },
+    {
+      "language": "fr",
+      "text": "Le système conserve les informations et retrouve les données pertinentes."
+    },
+    {
+      "language": "fr",
+      "text": "Une réponse prudente distingue les faits des hypothèses."
+    },
+    {
+      "language": "fr",
+      "text": "Un modèle apprend des régularités à partir des exemples. La formation modifie le modèle."
+    },
+    {
+      "language": "fr",
+      "text": "Une application sûre vérifie les données avant de les enregistrer."
+    },
+    {
+      "language": "fr",
+      "text": "Un projet évolue par de petits changements et des tests fiables."
+    },
+    {
+      "language": "fr",
+      "text": "Un ordinateur exécute des instructions dans un ordre défini."
+    },
+    {
+      "language": "fr",
+      "text": "Un calcul utilise des nombres et des règles pour obtenir un résultat."
+    },
+    {
+      "language": "fr",
+      "text": "Une source fournit des preuves pour une affirmation."
+    },
+    {
+      "language": "fr",
+      "text": "Un message clair utilise des mots simples et une structure logique."
+    }
+  ],
+  "evaluation": [
+    {
+      "language": "en",
+      "text": "A precise question helps the system find relevant information."
+    },
+    {
+      "language": "en",
+      "text": "A good test checks a program before deployment."
+    },
+    {
+      "language": "en",
+      "text": "The model uses examples to learn patterns."
+    },
+    {
+      "language": "sq",
+      "text": "Një pyetje e saktë ndihmon sistemin të gjejë informacionin përkatës."
+    },
+    {
+      "language": "sq",
+      "text": "Një test i mirë kontrollon programin para publikimit."
+    },
+    {
+      "language": "sq",
+      "text": "Modeli përdor shembuj për të mësuar modele."
+    },
+    {
+      "language": "fr",
+      "text": "Une question précise aide le système à retrouver les informations pertinentes."
+    },
+    {
+      "language": "fr",
+      "text": "Un bon test vérifie un programme avant sa publication."
+    },
+    {
+      "language": "fr",
+      "text": "Le modèle utilise des exemples pour apprendre des régularités."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "architecture": "character-ngram-interpolation",
+  "training": {
+    "documents": 36,
+    "transitions": 2284,
+    "contexts": 2094
+  },
+  "vocabulary": 45,
+  "evaluation": {
+    "tokens": 518,
+    "crossEntropy": 1.5643733020403823,
+    "perplexity": 4.779678582273847,
+    "unigramPerplexity": 20.809597496174007,
+    "unknownTokens": 0,
+    "languages": {
+      "en": {
+        "tokens": 154,
+        "crossEntropy": 1.5184028136396561,
+        "perplexity": 4.564928328203426,
+        "unigramPerplexity": 20.8466755684041,
+        "unknownTokens": 0
+      },
+      "sq": {
+        "tokens": 167,
+        "crossEntropy": 1.7634314303800902,
+        "perplexity": 5.832416627730076,
+        "unigramPerplexity": 21.873518113305337,
+        "unknownTokens": 0
+      },
+      "fr": {
+        "tokens": 197,
+        "crossEntropy": 1.4315649151418095,
+        "perplexity": 4.185243620964218,
+        "unigramPerplexity": 19.920583523951166,
+        "unknownTokens": 0
+      }
+    }
+  },
+  "notes": "Small synthetic held-out evaluation; not a benchmark of general conversational ability."
+}

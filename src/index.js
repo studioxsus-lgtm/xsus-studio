@@ -1,3 +1,5 @@
+import { trainNativeModel, loadNativeModel, evaluateNativeModel, generateNativeText, NATIVE_MODEL_VERSION } from "./runtime/native/native-language-model.js";
+import { createNativeModelAdapter, NATIVE_MODEL_ID } from "./runtime/native/native-model-adapter.js";
 /**
  * XSUS AI Core — Public API
  * Version: 1.4.0
@@ -275,6 +277,13 @@ export const XSUSAI = Object.freeze({
   reasonLocally,
   analyzeReasoningRequest,
   REASONING_ENGINE_VERSION,
+  trainNativeModel,
+  loadNativeModel,
+  evaluateNativeModel,
+  generateNativeText,
+  createNativeModelAdapter,
+  NATIVE_MODEL_VERSION,
+  NATIVE_MODEL_ID,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -651,3 +660,5 @@ export { reconcileMemoryEvidence, selectScopedMemoryHistory, MEMORY_INTELLIGENCE
 export { selectKnowledgeEvidence, KNOWLEDGE_INTELLIGENCE_VERSION };
 
 export { reasonLocally, analyzeReasoningRequest, REASONING_ENGINE_VERSION };
+
+export { trainNativeModel, loadNativeModel, evaluateNativeModel, generateNativeText, createNativeModelAdapter, NATIVE_MODEL_VERSION, NATIVE_MODEL_ID };
