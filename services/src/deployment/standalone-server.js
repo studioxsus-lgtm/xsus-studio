@@ -1,3 +1,4 @@
+import {validReservationSpec} from "../build-worker/reservation-preview.js";
 import {isPersistedBuilderProjectId} from './project-id-contract.js';
 import {composeRelationalDataHandler} from "./relational-data-composition.js";
 import {createUnifiedProjectStorage} from "./unified-project-storage-composition.js";
