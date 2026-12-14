@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {reviewApplicationEdit as review} from "../../src/xsus-app-build-engine/architecture/contextual-application-understanding.js";
+const project={name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"},{id:"orders",kind:"page"}],routes:[{id:"home",path:"/",moduleId:"home"},{id:"orders",path:"/orders",moduleId:"orders"}]};
+const card={id:"info",kind:"card",title:"Info",text:"Hello"};
+const run=(prompt,options)=>review(project,prompt,options);
+describe("contextual application understanding",()=>{
+ it("resolves existing page",()=>expect(run("Update page orders").allTargetsResolved).toBe(true));
+ it("resolves Albanian request",()=>expect(run("Ndrysho faqen orders",{language:"sq"}).allTargetsResolved).toBe(true));
+ it("resolves French request",()=>expect(run("Modifier la page orders",{language:"fr"}).allTargetsResolved).toBe(true));
+ it("blocks unknown page",()=>expect(run("Remove page unknown").operations[0].blockers).toContain("unknown-target"));
+ it("protects root page",()=>expect(run("Remove page home").operations[0].blockers).toContain("root-page"));
+ it("protects dependencies",()=>expect(run("Remove page orders",{dependencies:[{from:"home",to:"orders"}]}).operations[0].blockers).toContain("dependent-modules"));
+ it("resolves component",()=>expect(run("Update component info",{components:{home:[card]}}).operations[0].matches).toEqual([{id:"info",pageId:"home"}]));
+ it("blocks ambiguous components",()=>expect(run("Remove component info",{components:{home:[card],orders:[card]}}).operations[0].blockers).toContain("ambiguous-target"));
+ it("blocks duplicate page addition",()=>expect(run("Add page orders").operations[0].blockers).toContain("target-already-exists"));
+ it("requires new page specification",()=>expect(run("Add page clients").operations[0].blockers).toContain("new-target-specification-required"));
+ it("requires design selection",()=>expect(run("Update design midnight").operations[0].blockers).toContain("design-selection-required"));
+ it("rejects unknown dependency",()=>expect(()=>run("Remove page orders",{dependencies:[{from:"unknown",to:"orders"}]})).toThrow());
+ it("rejects unknown component page",()=>expect(()=>run("Update component info",{components:{unknown:[card]}})).toThrow());
+ it("does not execute or persist",()=>expect(run("Update page orders")).toMatchObject({requiresApproval:true,executed:false,persisted:false}));
+});

@@ -1,8 +1,18 @@
+import { taskPages } from "./task-pages.js";
+import { restaurantScreen } from "./restaurant-app.js";
+import { generateAndroidUI } from "./android-ui-generator.js";
 import { generateAndroidTasks } from "./android-task-generator.js";
 
 // Separate opt-in generator preserves the existing in-memory template.
 export function generatePersistentAndroidTasks(input, options = {}) {
-  const files = generateAndroidTasks(input, options);
+  if (options.profile === "restaurant_orders") {
+    if (options.navigation !== "bottom_bar") throw new Error("Restaurant requires bottom navigation");
+    const files = generateAndroidUI(input, options);
+    files[2].content = restaurantScreen(input.applicationId);
+    return files;
+  }
+  const multiPage = options.navigation === "bottom_bar";
+  const files = generateAndroidTasks(input, multiPage ? {...options, navigation:"single_screen"} : options);
   const pkg = input.applicationId;
   const root = "app/src/main/java/" + pkg.replaceAll(".", "/");
   files.push({path:root+"/data/TaskStore.kt",content:`package ${pkg}.data
@@ -61,6 +71,10 @@ private fun java.io.InputStream.readBytesBounded(): ByteArray {
     return output.toByteArray()
 }
 `});
+  if (multiPage) {
+    files[2].content = taskPages(pkg);
+    return files;
+  }
   let screen = files[2].content;
   const replace = (from,to) => {
     if (!screen.includes(from)) throw new Error("Task template contract changed");

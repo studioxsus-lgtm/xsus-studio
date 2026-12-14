@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createBusinessWorkflowRuntime} from "../../build-worker/business-workflow-runtime.js";
+const spec={version:"1.0",title:"Orders",language:"en",pages:[{id:"orders",title:"Orders",fields:[{id:"status",label:"Status",type:"text",required:true}]}]};
+const contract={version:"1.0",executable:false,sideEffects:false,workflows:[{pageId:"orders",fieldId:"status",initial:"New",states:["New","Paid","Shipped"],transitions:[{from:"New",to:"Paid"},{from:"Paid",to:"Shipped"}]}]};
+const runtime=createBusinessWorkflowRuntime(spec,contract),empty={revision:0,records:{orders:[]}},id="12345678-1234-4234-8234-123456789abc";
+const insert=value=>runtime.apply(empty,{operation:"insert",pageId:"orders",expectedRevision:0,values:[value]},{makeId:()=>id});
+test("initial state and forward transitions",()=>{const state=insert("New");const next=runtime.apply(state,{operation:"update",pageId:"orders",recordId:id,expectedRevision:1,values:["Paid"]});assert.equal(next.records.orders[0].values[0],"Paid");assert.equal(state.records.orders[0].values[0],"New");});
+test("rejects initial skip and later skip",()=>{assert.throws(()=>insert("Paid"),/workflow transition/);assert.throws(()=>runtime.apply(insert("New"),{operation:"update",pageId:"orders",recordId:id,expectedRevision:1,values:["Shipped"]}),/workflow transition/);});
+test("rejects invalid contract",()=>assert.throws(()=>createBusinessWorkflowRuntime(spec,{...contract,executable:true}),TypeError));

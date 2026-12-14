@@ -9,5 +9,8 @@
   "scripts": {
     "start": "node standalone-server.js",
     "test": "node --test tests/*.node-test.js"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
   }
 }

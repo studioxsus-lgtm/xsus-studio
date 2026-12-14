@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createRelationalRuntime} from "../../build-worker/relational-runtime.js";
+const field=id=>({id,label:id,type:"text",required:true});
+const spec={version:"1.0",title:"Management",language:"en",pages:[{id:"clients",title:"Clients",fields:[field("name")]},{id:"orders",title:"Orders",fields:[field("client")]}],relations:[{sourcePage:"orders",sourceField:"client",targetPage:"clients",targetField:"name"}]};
+test("runtime refreshes options only after successful commits",async()=>{
+ let state={revision:0,records:{clients:[],orders:[]}};
+ const runtime=createRelationalRuntime(spec,{read:async()=>structuredClone(state),compareAndSwap:async(revision,next)=>{if(state.revision!==revision)return false;state=structuredClone(next);return true}});
+ const events=[];
+ const unsubscribe=runtime.subscribe(next=>events.push(next.revision));
+ runtime.subscribe(()=>{throw new Error("listener failure")});
+ assert.deepEqual(await runtime.readOptions("orders","client"),[]);
+ const next=await runtime.transact({operation:"insert",pageId:"clients",values:["Alice"],expectedRevision:0});
+ const id=next.records.clients[0].id;
+ assert.deepEqual(await runtime.readOptions("orders","client"),[{value:id,label:"Alice"}]);
+ await runtime.transact({operation:"insert",pageId:"orders",values:[id],expectedRevision:1});
+ await assert.rejects(runtime.transact({operation:"delete",pageId:"clients",recordId:id,expectedRevision:2}),/referenced/);
+ assert.deepEqual(events,[1,2]);
+ unsubscribe();
+ await runtime.transact({operation:"update",pageId:"clients",recordId:id,values:["Alicia"],expectedRevision:2});
+ assert.deepEqual(events,[1,2]);
+ assert.deepEqual(await runtime.readOptions("orders","client"),[{value:id,label:"Alicia"}]);
+ runtime.close();
+ await assert.rejects(runtime.readOptions("orders","client"),/closed/);
+});

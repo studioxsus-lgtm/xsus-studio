@@ -1,3 +1,10 @@
+import {validReservationSpec} from "../build-worker/reservation-preview.js";
+import {isPersistedBuilderProjectId} from './project-id-contract.js';
+import {composeRelationalDataHandler} from "./relational-data-composition.js";
+import {createUnifiedProjectStorage} from "./unified-project-storage-composition.js";
+import {createUnifiedProjectDataHandler} from "./unified-project-data-api.js";
+import {validateUnifiedAppSpec} from "../build-worker/unified-app-spec.js";
+import {validateCompositeReservationSpec} from "../build-worker/composite-reservation-spec.js";
 // XSUS App deployment validation service. Separate from XSUS AI Core.
 // No provider deployments, no credentials loaded, and no production integrations by default.
 import http from 'node:http';
@@ -15,17 +22,142 @@ import { createSupabaseProjectReviewIntegration } from './supabase-project-revie
 import { createSupabaseRestReviewClient } from './supabase-rest-review-client.js';
 
 export function createStandaloneDeploymentServer(dependencies={}) {
+  const workerConnectivity=dependencies.workerConnectivity;
+  const connectivityToken=dependencies.connectivityToken;
   const route=createDeploymentNodeHandler(dependencies);
   const androidRoute=createAndroidJobsRoute({jobs:dependencies.androidJobs,createUserClient:dependencies.createUserPreviewClient,allowedOrigins:dependencies.allowedOrigins});
   const androidDownload=createAndroidDownloadRoute({store:dependencies.androidStore,createUserClient:dependencies.createUserPreviewClient,allowedOrigins:dependencies.allowedOrigins});
   return http.createServer((req,res)=>{
     const androidPath=req.url?.split('?')[0];
-    if(dependencies.androidJobs&&androidPath?.startsWith('/api/android/artifacts/')){void androidDownload(req,res);return;}
-    if(dependencies.androidJobs&&(androidPath==='/api/android/jobs'||androidPath?.startsWith('/api/android/jobs/'))){void androidRoute(req,res);return;}
+    if(androidPath?.startsWith('/api/android/artifacts/')){void androidDownload(req,res);return;}
+    if(androidPath==='/api/android/jobs'||androidPath?.startsWith('/api/android/jobs/')){void androidRoute(req,res);return;}
     if (req.url?.split('?')[0]==='/healthz' && req.method==='GET') {
       res.writeHead(200,{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'});
       res.end(JSON.stringify({ok:true,service:'xsus-app-deployment-validation',deploymentEnabled:false}));
       return;
+    }
+    if(req.url?.split('?')[0]==='/internal/build-worker/status'){
+      res.setHeader('content-type','application/json');res.setHeader('cache-control','no-store');
+      if(req.method!=='GET'){res.writeHead(405);res.end(JSON.stringify({error:'method_not_allowed'}));return;}
+      if(!workerConnectivity||!connectivityToken||req.headers.authorization!=='Bearer '+connectivityToken){res.writeHead(404);res.end(JSON.stringify({error:'not_found'}));return;}
+      void workerConnectivity.check().then(result=>{res.writeHead(result.connected?200:503);res.end(JSON.stringify(result));}).catch(()=>{res.writeHead(503);res.end(JSON.stringify({connected:false}));});return;
+    }
+    if(["/api/projects/data","/api/projects/relational-data"].includes(req.url?.split("?")[0])){
+      const dataHandler=req.url?.split("?")[0]==="/api/projects/relational-data"?dependencies.relationalDataHandler:dependencies.projectDataHandler;
+      const origin=req.headers.origin;
+      const allowed=typeof origin==="string"&&dependencies.allowedOrigins?.includes(origin);
+      const headers={"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff",...(allowed?{"access-control-allow-origin":origin,"vary":"Origin"}:{})};
+      const reply=(status,body)=>{if(!res.writableEnded){res.writeHead(status,headers);res.end(JSON.stringify(body));}};
+      if(!allowed){reply(403,{error:"origin_denied"});return;}
+      if(req.method==="OPTIONS"){res.writeHead(204,{...headers,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization, content-type"});res.end();return;}
+      if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
+      if(typeof dataHandler!=="function"){reply(503,{error:"data_unavailable"});return;}
+      if(!/^Bearer [A-Za-z0-9._~+/-]+=*$/.test(req.headers.authorization??"")||req.headers.authorization.length>8199){reply(401,{error:"authentication_required"});return;}
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"]??"")){reply(415,{error:"json_required"});return;}
+      void (async()=>{
+       try{
+        const chunks=[];let size=0;
+        for await(const chunk of req){size+=chunk.length;if(size>65536){reply(413,{error:"body_too_large"});return;}chunks.push(chunk);}
+        let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
+        const result=await dataHandler({authorization:req.headers.authorization,body});
+        reply(result.status,result.body);
+       }catch{reply(503,{error:"data_unavailable"});}
+      })();return;
+    }
+    if(req.url?.split("?")[0]==="/api/build/from-goal"){
+      const origin=req.headers.origin;
+      const allowed=typeof origin==="string"&&dependencies.allowedOrigins?.includes(origin);
+      const reply=(status,body)=>{if(res.writableEnded)return;res.writeHead(status,{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff",...(allowed?{"access-control-allow-origin":origin,"vary":"Origin"}:{})});res.end(JSON.stringify(body));};
+      if(req.method==="OPTIONS"){
+        if(!allowed||req.headers["access-control-request-method"]!=="POST"){reply(403,{error:"preflight_denied"});return;}
+        res.writeHead(204,{"access-control-allow-origin":origin,"access-control-allow-methods":"POST","access-control-allow-headers":"authorization, content-type","vary":"Origin"});res.end();return;
+      }
+      if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
+      if(!allowed){reply(403,{error:"origin_not_allowed"});return;}
+      if(!dependencies.userPreviewEnabled||typeof dependencies.createUserPreviewClient!=="function"||typeof dependencies.previewProxy!=="function"){reply(503,{error:"build_unavailable"});return;}
+      const token=req.headers.authorization;
+      if(typeof token!=="string"||token.length<23||token.length>8200||!/^Bearer [A-Za-z0-9._~+/-]+=*$/.test(token)){reply(401,{error:"authentication_required"});return;}
+      if(!/^application\/json(?:\s*;|\s*$)/i.test(String(req.headers["content-type"]??""))){reply(415,{error:"unsupported_media_type"});return;}
+      void (async()=>{
+        try{
+          const chunks=[];let size=0;
+          if(Number(req.headers["content-length"]??0)>65536){reply(413,{error:"payload_too_large"});return;}
+          for await(const chunk of req){size+=chunk.length;if(size>65536){reply(413,{error:"payload_too_large"});return;}chunks.push(chunk);}
+          let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
+          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(key=>key!=="goal"&&key!=="appSpec"&&key!=="unifiedSpec"&&key!=="compositeSpec")||(body.appSpec!==undefined&&!validReservationSpec(body.appSpec))||typeof body.goal!=="string"||!body.goal.trim()||body.goal.length>2000){reply(400,{error:"invalid_goal"});return;}
+          let unifiedSpec, compositeSpec;
+          if(body.compositeSpec!==undefined){try{if(body.appSpec!==undefined||body.unifiedSpec!==undefined)throw new TypeError("conflict");compositeSpec=validateCompositeReservationSpec(body.compositeSpec);}catch{reply(400,{error:"invalid_specification"});return;}}
+          if(body.unifiedSpec!==undefined){try{if(body.appSpec!==undefined)throw new TypeError("conflict");unifiedSpec=validateUnifiedAppSpec(body.unifiedSpec);}catch{reply(400,{error:"invalid_specification"});return;}}
+          const client=dependencies.createUserPreviewClient(token.slice(7));
+          const verified=await client.auth.getUser(token.slice(7));
+          if(verified?.error||!verified?.data?.user?.id){reply(401,{error:"authentication_required"});return;}
+          const result=await dependencies.previewProxy({name:body.goal.trim().slice(0,100), ...(body.appSpec && {appSpec:body.appSpec}), ...(unifiedSpec && {unifiedSpec}), ...(compositeSpec && {compositeSpec})});
+          if(result?.kind!=="static-preview"||result?.requiresReview!==true||!Array.isArray(result.files)||result.files.length!==3||!["index.html","styles.css","main.js"].every(path=>result.files.some(file=>file?.path===path&&typeof file.content==="string"&&file.content.length>0&&file.content.length<=250000))){reply(503,{error:"invalid_build_result"});return;}
+          reply(200,{kind:"static-preview",requiresReview:true,files:result.files});
+        }catch(error){console.warn("[xsus-goal-build-failure]",JSON.stringify({type:error?.name||"Error"}));reply(503,{error:"build_unavailable"});}
+      })();return;
+    }
+    if(req.url?.split("?")[0]==="/api/projects/build-preview"){
+      const origin=req.headers.origin;
+      const allowed=typeof origin==="string"&&dependencies.allowedOrigins?.includes(origin);
+      const reply=(status,body)=>{if(res.writableEnded)return;res.writeHead(status,{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff",...(allowed?{"access-control-allow-origin":origin,"vary":"Origin"}:{})});res.end(JSON.stringify(body));};
+      if(req.method==="OPTIONS"){
+        if(!allowed){reply(403,{error:"origin_not_allowed"});return;}
+        if(req.headers["access-control-request-method"]!=="POST"||
+           String(req.headers["access-control-request-headers"]??"").toLowerCase().split(",").some(h=>h.trim()&&!["authorization","content-type"].includes(h.trim()))){reply(403,{error:"preflight_denied"});return;}
+        res.writeHead(204,{"access-control-allow-origin":origin,"access-control-allow-methods":"POST","access-control-allow-headers":"authorization, content-type","access-control-max-age":"300","vary":"Origin"});res.end();return;
+      }
+      if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
+      if(!allowed){reply(403,{error:"origin_not_allowed"});return;}
+      if(!dependencies.userPreviewEnabled||typeof dependencies.createUserPreviewClient!=="function"||typeof dependencies.previewProxy!=="function"){reply(503,{error:"preview_not_configured"});return;}
+      const token=req.headers.authorization;
+      if(typeof token!=="string"||token.length<23||token.length>8200||!/^Bearer [A-Za-z0-9._~+/-]+=*$/.test(token)){reply(401,{error:"authentication_required"});return;}
+      if(!/^application\/json(?:\s*;|\s*$)/i.test(String(req.headers["content-type"]??""))){reply(415,{error:"unsupported_media_type"});return;}
+      void (async()=>{
+        try{
+          const chunks=[];let size=0;
+          const declared=req.headers["content-length"];
+          if(declared!==undefined&&(!/^\d+$/.test(String(declared))||!Number.isSafeInteger(Number(declared))||Number(declared)>2048)){reply(413,{error:"payload_too_large"});return;}
+          for await(const chunk of req){size+=chunk.length;if(size>2048){reply(413,{error:"payload_too_large"});return;}chunks.push(chunk);}
+          let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
+          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==1||!isPersistedBuilderProjectId(body.projectId)){reply(400,{error:"invalid_project_id"});return;}
+          const client=dependencies.createUserPreviewClient(token.slice(7));
+          const verified=await client.auth.getUser(token.slice(7));
+          const ownerId=verified?.data?.user?.id;
+          if(verified?.error||typeof ownerId!=="string"||!ownerId){reply(401,{error:"authentication_required"});return;}
+          const {data,error}=await client.from("xsus_builder_projects").select("id,owner_id,name,snapshot").eq("id",body.projectId).eq("owner_id",ownerId).maybeSingle();
+          if(error){console.warn("[xsus-user-preview-failure]",JSON.stringify({stage:"project_lookup",code:typeof error.code==="string"?error.code:"unknown"}));reply(503,{error:"project_unavailable"});return;}
+          if(!data||data.id!==body.projectId||data.owner_id!==ownerId){reply(404,{error:"project_not_found"});return;}
+          // Older saved projects may have a name but no snapshot.goal. Keep the owner check mandatory.
+          const goal=[data.snapshot?.goal,data.name].find(value=>typeof value==="string"&&value.trim().length>0);
+          if(!goal){reply(422,{error:"invalid_saved_project"});return;}
+          const result=await dependencies.previewProxy({name:goal.trim().slice(0,100)});
+          if(result?.kind!=="static-preview"||result?.requiresReview!==true||!Array.isArray(result.files)||result.files.length!==3||new Set(result.files.map(file=>file?.path)).size!==3||!["index.html","styles.css","main.js"].every(path=>result.files.some(file=>file?.path===path&&typeof file.content==="string"&&file.content.length>0&&file.content.length<=250000))){console.warn("[xsus-user-preview-failure]",JSON.stringify({stage:"manifest_validation"}));reply(503,{error:"preview_unavailable"});return;}
+          reply(200,{projectId:body.projectId,kind:result.kind,requiresReview:true,files:result.files});
+        }catch(error){console.warn("[xsus-user-preview-failure]",JSON.stringify({stage:"preview_proxy",reason:error?.name==="TimeoutError"?"timeout":error?.message==="Invalid preview manifest"?"invalid_worker_manifest":error?.message==="Worker preview failed"?"worker_http_failure":error?.message==="Worker preview network unavailable"?"worker_network_failure":"unexpected_proxy_error"}));reply(503,{error:"preview_unavailable"});}
+      })();return;
+    }
+    if(req.url?.split("?")[0]==="/internal/build-preview"){
+      const reply=(status,body)=>{if(res.writableEnded)return;res.writeHead(status,{"content-type":"application/json","cache-control":"no-store","x-content-type-options":"nosniff"});res.end(JSON.stringify(body));};
+      if(req.method!=="POST"){reply(405,{error:"method_not_allowed"});return;}
+      if(!dependencies.previewProxyEnabled||!dependencies.previewProxy||!connectivityToken){reply(404,{error:"not_found"});return;}
+      const supplied=req.headers.authorization;
+      const expected="Bearer "+connectivityToken;
+      if(typeof supplied!=="string"||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||
+         !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected))){reply(404,{error:"not_found"});return;}
+      void (async()=>{
+        try{
+          const chunks=[];let size=0;
+          const len=req.headers["content-length"];
+          if(len!==undefined&&(!/^\d+$/.test(String(len))||Number(len)>2048)){reply(413,{error:"payload_too_large"});return;}
+          for await(const chunk of req){size+=chunk.length;if(size>2048){reply(413,{error:"payload_too_large"});return;}chunks.push(chunk);}
+          let body;try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{reply(400,{error:"invalid_json"});return;}
+          if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>k!=="name")||typeof body.name!=="string"||!body.name.trim()||body.name.length>100){reply(400,{error:"invalid_request"});return;}
+          const result=await dependencies.previewProxy({name:body.name});
+          if(!result||result.kind!=="static-preview"||!Array.isArray(result.files)){reply(503,{error:"preview_unavailable"});return;}
+          reply(200,result);
+        }catch{reply(503,{error:"preview_unavailable"});}
+      })();return;
     }
     void route(req,res);
   });
@@ -75,8 +207,15 @@ export function startStandaloneDeploymentServer({env=process.env,dependencies={}
   return server;
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)
-  startStandaloneDeploymentServer({
-    env:process.env,
-    dependencies:{allowedOrigins:(process.env.XSUS_APP_ALLOWED_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean)}
-  });
+if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
+  if(process.env.XSUS_RELATIONAL_DATA_ENABLED==="true"){
+    void import("./relational-server-bootstrap.js")
+      .then(({startRelationalDeploymentServer})=>startRelationalDeploymentServer({env:process.env}))
+      .catch(()=>{
+        console.error("[xsus-relational-startup-failed]");
+        process.exitCode=1;
+      });
+  } else {
+    startStandaloneDeploymentServer({env:process.env});
+  }
+}

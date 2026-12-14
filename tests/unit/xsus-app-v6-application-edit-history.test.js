@@ -1,0 +1,21 @@
+import {describe,it,expect} from "vitest";
+import {createApplicationEditHistory as history} from "../../src/xsus-app-build-engine/architecture/application-edit-history.js";
+const input=()=>({architecture:{name:"Demo",slug:"demo",modules:[{id:"home",kind:"page"}],routes:[{id:"home",path:"/",moduleId:"home"}]}});
+const add={kind:"addPage",id:"orders",path:"/orders"};
+const design={kind:"updateDesign",design:{palette:"midnight"}};
+describe("application edit history",()=>{
+ it("starts at version zero",()=>expect(history(input()).current().id).toBe(0));
+ it("creates a version",()=>expect(history(input()).commit([add]).id).toBe(1));
+ it("undo restores original",()=>{const h=history(input());h.commit([add]);expect(h.undo().state.architecture.modules).toHaveLength(1);});
+ it("redo restores edit",()=>{const h=history(input());h.commit([add]);h.undo();expect(h.redo().state.architecture.modules).toHaveLength(2);});
+ it("rejects undo boundary",()=>expect(()=>history(input()).undo()).toThrow());
+ it("rejects redo boundary",()=>expect(()=>history(input()).redo()).toThrow());
+ it("discards redo branch after new edit",()=>{const h=history(input());h.commit([add]);h.undo();expect(h.commit([design]).id).toBe(2);expect(()=>h.redo()).toThrow();});
+ it("compares changed generated files",()=>{const h=history(input());h.commit([design]);expect(h.compare(0,1).changed).toEqual(["styles.css"]);});
+ it("rejects unknown versions",()=>expect(()=>history(input()).compare(0,99)).toThrow());
+ it("isolates returned snapshots",()=>{const h=history(input());h.current().state.architecture.modules.length=0;expect(h.current().state.architecture.modules).toHaveLength(1);});
+ it("preserves history on failed edit",()=>{const h=history(input());expect(()=>h.commit([{kind:"removePage",id:"home"}])).toThrow();expect(h.list()).toEqual([{id:0,current:true}]);});
+ it("bounds history",()=>{const h=history(input(),{limit:2});h.commit([add]);h.commit([design]);expect(h.list().map(v=>v.id)).toEqual([1,2]);});
+ it("rejects invalid limit",()=>expect(()=>history(input(),{limit:51})).toThrow());
+ it("does not claim persistence",()=>expect(history(input()).persisted).toBe(false));
+});
