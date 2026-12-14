@@ -14,6 +14,10 @@ describe("XSUS App branch-only preview browser safety contract",()=>{
   expect(source).toContain("https://xsus-app-build-preview-staging.onrender.com");
   expect(authSource).toContain("ALLOWED_ORIGINS.has(window.location.origin)");
  });
+ it("never activates staging preview on public production origins",()=>{
+  expect(source).toContain("const ORIGINS=new Set(['https://xsus-app-build-preview-staging.onrender.com']);");
+  expect(source).toContain("if(ORIGINS.has(location.origin))");
+ });
  it("keeps generated JavaScript in an opaque-origin iframe",()=>{
   expect(source).toContain("setAttribute('sandbox','allow-scripts')");
   expect(source).not.toContain("allow-same-origin");
