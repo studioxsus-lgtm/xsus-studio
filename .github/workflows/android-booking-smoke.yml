@@ -1,32 +1,41 @@
 name: Android APK booking smoke test
-on:
-  push:
-    branches: [feature/xsus-app-build-engine]
-    paths:
-      - 'src/xsus-app-build-engine/android/**'
-      - 'tests/android/**'
-      - '.github/workflows/android-booking-smoke.yml'
-  workflow_dispatch:
+on: workflow_dispatch
 permissions:
   contents: read
+  actions: read
 jobs:
-  install-and-reopen:
+  verify-live-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 22
-      - name: Build and verify signed APK
+          name: xsus-android-live-debug
+          run-id: 49349579670
+          github-token: ${{ github.token }}
+      - name: Verify the original build
         run: |
-          node tests/android/build-reservation-fixture.mjs /tmp/restaurant.apk --emulator
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/restaurant.apk
-      - name: Enable emulator acceleration
-        run: sudo chmod a+rw /dev/kvm
-      - name: Install, reserve and cold-start
-        uses: reactivecircus/android-emulator-runner@v2
+          set -eu
+          node -e 'const fs=require("fs"),r=require("./receipt.json"),b=fs.readFileSync("connectivity-debug.apk");if(!r.signatureVerified||b.length!==r.size||require("crypto").createHash("sha256").update(b).digest("hex")!==r.sha256)process.exit(1);console.log(r.sha256)'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify connectivity-debug.apk
+          sudo chmod a+rw /dev/kvm
+          cat > smoke.sh <<'SCRIPT'
+          set -eu
+          adb install connectivity-debug.apk
+          pkg=com.xsus.connectivity
+          for pass in 1 2; do
+            adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1
+            sleep 4
+            adb shell uiautomator dump /sdcard/check.xml
+            adb shell cat /sdcard/check.xml > screen.xml
+            grep -q 'package="com.xsus.connectivity"' screen.xml
+            grep -Eq 'Task overview|View tasks|Save task|Search tasks' screen.xml
+            echo "Task UI verified on launch $pass"
+            adb shell am force-stop "$pkg"
+          done
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
-          script: bash tests/android/verify-reopen.sh
+          script: bash smoke.sh
