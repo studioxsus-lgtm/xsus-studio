@@ -59,6 +59,8 @@ import {
   getBaseLanguage,
 } from "./language/normalization.js";
 
+import { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION } from "./language/linguistic-intelligence.js";
+
 // ============================================================
 // KNOWLEDGE SERVICE
 // ============================================================
@@ -253,6 +255,9 @@ export const XSUSAI = Object.freeze({
   detectLanguage,
   getLanguageInfo,
   getSupportedLanguages: getPublicSupportedLanguages,
+  analyzeLinguisticText,
+  resolveLinguisticLanguage,
+  LINGUISTIC_ENGINE_VERSION,
 
   analyzeGrammar,
   isGrammarEngineSupported,
@@ -615,3 +620,5 @@ export {
 export {
   getPublicSupportedLanguages as getSupportedLanguages,
 };
+
+export { analyzeLinguisticText, resolveLinguisticLanguage, LINGUISTIC_ENGINE_VERSION };
