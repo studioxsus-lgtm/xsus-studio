@@ -1,0 +1,40 @@
+name: XSUS AI Knowledge Scaling CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/scale_knowledge.py'
+      - 'training/xsus/weighted_bpe.py'
+      - 'training/xsus/knowledge_data.py'
+      - 'training/xsus/test_knowledge.py'
+      - 'training/xsus/scale.py'
+      - 'training/xsus/corpus.py'
+      - 'data/xsus-progressive-corpus.json'
+      - 'data/xsus-corpus-v2/**'
+      - 'data/xsus-knowledge-v3/**'
+      - '.github/workflows/xsus-ai-knowledge-scaling.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  multilingual-scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned CPU tensor backend
+        run: python -m pip install -r training/xsus/requirements.txt --index-url https://download.pytorch.org/whl/cpu
+      - name: Validate data, weighted tokenizer, model and knowledge probes
+        run: python -m unittest discover -s training/xsus -p 'test_knowledge.py' -v
+      - name: Train three independent models and tune scaled knowledge recall
+        run: python training/xsus/scale_knowledge.py --output artifacts/xsus-knowledge-v3 --epochs 16 --threads 4
+      - name: Retain experimental weights and full report
+        uses: actions/upload-artifact@v4
+        with:
+          name: xsus-knowledge-v3-training
+          path: artifacts/xsus-knowledge-v3/
+          if-no-files-found: error
+          retention-days: 30

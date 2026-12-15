@@ -1,0 +1,84 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "baseDatasetSha256": "b258b085611b9adbaa39c19a1fdb39306bb591132e6fc625be3834230c6bbf73",
+  "datasetSha256": "47ca20d4909fcb6ba8824d6ff77e65e26776d8180a916161e86526deecd9dcec",
+  "legacyEvaluationSha256": "3dc31e89840861ae84e04ae2d6686ae5a19084745911351b17fecdc6a53e2f28",
+  "evaluationSha256": "aa90c9eeaeedcb3b14417cfa6966c1ed261d4f105be821c6a9d93e22fab2aaee",
+  "cardsSha256": "2cfdfb6cecdad26131f726726298ce70f94b282aa9dc19d6933d19b9a5fe8952",
+  "baseTraining": {
+    "records": 198,
+    "words": 4476,
+    "utf8Bytes": 28738,
+    "languages": {
+      "en": 66,
+      "fr": 66,
+      "sq": 66
+    }
+  },
+  "addedTraining": {
+    "records": 108,
+    "words": 5013,
+    "utf8Bytes": 31567,
+    "languages": {
+      "en": 36,
+      "fr": 36,
+      "sq": 36
+    }
+  },
+  "training": {
+    "records": 306,
+    "words": 9489,
+    "utf8Bytes": 60305,
+    "languages": {
+      "en": 102,
+      "fr": 102,
+      "sq": 102
+    }
+  },
+  "legacyEvaluation": {
+    "records": 27,
+    "words": 261,
+    "utf8Bytes": 1789,
+    "languages": {
+      "en": 9,
+      "fr": 9,
+      "sq": 9
+    }
+  },
+  "newEvaluation": {
+    "records": 36,
+    "words": 1275,
+    "utf8Bytes": 7826,
+    "languages": {
+      "en": 12,
+      "fr": 12,
+      "sq": 12
+    }
+  },
+  "evaluation": {
+    "records": 63,
+    "words": 1536,
+    "utf8Bytes": 9615,
+    "languages": {
+      "en": 21,
+      "fr": 21,
+      "sq": 21
+    }
+  },
+  "topics": {
+    "train": 36,
+    "eval": 12
+  },
+  "knowledgeProbes": {
+    "train": 108,
+    "eval": 36
+  },
+  "fictionalProbes": {
+    "train": 27,
+    "eval": 15
+  },
+  "nearDuplicateComparisons": 111,
+  "notes": "Original synthetic source declaration; lexical isolation only. Train-fact paraphrases intentionally refer to trained facts and answer strings. Held-out passages and their probes are excluded from training and tokenizer fitting; no semantic or human factual audit."
+}
