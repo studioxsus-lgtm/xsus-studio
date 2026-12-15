@@ -1,3 +1,5 @@
+import { trainNeuralModel, loadNeuralModel, evaluateNeuralModel, generateNeuralText, checkNeuralGradients, NEURAL_MODEL_VERSION } from "./runtime/native/neural-language-model.js";
+import { createNeuralModelAdapter, NEURAL_MODEL_ID } from "./runtime/native/neural-model-adapter.js";
 import { trainNativeModel, loadNativeModel, evaluateNativeModel, generateNativeText, NATIVE_MODEL_VERSION } from "./runtime/native/native-language-model.js";
 import { createNativeModelAdapter, NATIVE_MODEL_ID } from "./runtime/native/native-model-adapter.js";
 /**
@@ -284,6 +286,14 @@ export const XSUSAI = Object.freeze({
   createNativeModelAdapter,
   NATIVE_MODEL_VERSION,
   NATIVE_MODEL_ID,
+  trainNeuralModel,
+  loadNeuralModel,
+  evaluateNeuralModel,
+  generateNeuralText,
+  checkNeuralGradients,
+  createNeuralModelAdapter,
+  NEURAL_MODEL_VERSION,
+  NEURAL_MODEL_ID,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -662,3 +672,5 @@ export { selectKnowledgeEvidence, KNOWLEDGE_INTELLIGENCE_VERSION };
 export { reasonLocally, analyzeReasoningRequest, REASONING_ENGINE_VERSION };
 
 export { trainNativeModel, loadNativeModel, evaluateNativeModel, generateNativeText, createNativeModelAdapter, NATIVE_MODEL_VERSION, NATIVE_MODEL_ID };
+
+export { trainNeuralModel, loadNeuralModel, evaluateNeuralModel, generateNeuralText, checkNeuralGradients, createNeuralModelAdapter, NEURAL_MODEL_VERSION, NEURAL_MODEL_ID };

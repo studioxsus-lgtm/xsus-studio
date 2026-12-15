@@ -1,0 +1,93 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "architecture": "character-embedding-mlp",
+  "training": {
+    "documents": 36,
+    "tokens": 2284,
+    "epochs": 24,
+    "batchSize": 32,
+    "learningRate": 0.01,
+    "seed": 42,
+    "optimizer": "adam",
+    "steps": 1728,
+    "parameters": 3120,
+    "initialCrossEntropy": 3.895962059269961,
+    "finalCrossEntropy": 1.2168246308810338,
+    "lossCurve": [
+      2.6259918745471484,
+      2.294729023913618,
+      2.1614747502029252,
+      2.070980898511367,
+      1.9780847775526875,
+      1.9073643998104344,
+      1.8457121356613801,
+      1.7803484670295988,
+      1.7267132864093024,
+      1.6731416093772893,
+      1.6427542700779396,
+      1.5686331318511428,
+      1.5357133689573483,
+      1.4824158606090005,
+      1.445694919067656,
+      1.414180935377762,
+      1.381583638466999,
+      1.351819811042125,
+      1.3063752537491158,
+      1.2752774566895884,
+      1.266912295335662,
+      1.2295649442298724,
+      1.2090602812071602,
+      1.2168246308810338
+    ]
+  },
+  "evaluation": {
+    "tokens": 518,
+    "crossEntropy": 1.9849646320537593,
+    "perplexity": 7.278789945049396,
+    "languages": {
+      "en": {
+        "tokens": 154,
+        "crossEntropy": 2.0730594162088023,
+        "perplexity": 7.949105576281215
+      },
+      "sq": {
+        "tokens": 167,
+        "crossEntropy": 2.100498586651111,
+        "perplexity": 8.170242471054046
+      },
+      "fr": {
+        "tokens": 197,
+        "crossEntropy": 1.8181587072941947,
+        "perplexity": 6.160504707927415
+      }
+    },
+    "unknownTokens": 0
+  },
+  "untrainedEvaluation": {
+    "tokens": 518,
+    "crossEntropy": 3.8913418742583907,
+    "perplexity": 48.97656283813612,
+    "languages": {
+      "en": {
+        "tokens": 154,
+        "crossEntropy": 3.8868780759629455,
+        "perplexity": 48.758428556342785
+      },
+      "sq": {
+        "tokens": 167,
+        "crossEntropy": 3.9216138548062816,
+        "perplexity": 50.4818494480999
+      },
+      "fr": {
+        "tokens": 197,
+        "crossEntropy": 3.869169306674634,
+        "perplexity": 47.902577197475814
+      }
+    }
+  },
+  "gradientCheck": {
+    "checked": 67,
+    "maxError": 1.1874640160058902e-11
+  }
+}

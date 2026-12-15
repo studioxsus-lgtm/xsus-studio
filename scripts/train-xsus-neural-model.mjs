@@ -1,0 +1,12 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {trainNeuralModel,loadNeuralModel,evaluateNeuralModel,checkNeuralGradients} from "../src/runtime/native/neural-language-model.js";
+const corpus=JSON.parse(readFileSync(new URL("../data/xsus-native-corpus.json",import.meta.url),"utf8"));
+const keys=new Set(corpus.training.map(d=>d.language+"\0"+d.text.normalize("NFC").trim()));
+if(corpus.evaluation.some(d=>keys.has(d.language+"\0"+d.text.normalize("NFC").trim())))throw new Error("Training/evaluation overlap.");
+const checkpoint=trainNeuralModel(corpus.training),payload=JSON.stringify(checkpoint);
+const report={experimental:true,productionReady:false,architecture:checkpoint.architecture,training:checkpoint.training,evaluation:evaluateNeuralModel(loadNeuralModel(checkpoint),corpus.evaluation),gradientCheck:checkNeuralGradients(),sha256:createHash("sha256").update(payload).digest("hex")};
+const dest=resolve(process.argv[2]??"artifacts/neural-model");mkdirSync(dest,{recursive:true});
+writeFileSync(resolve(dest,"checkpoint.json"),payload+"\n");
+writeFileSync(resolve(dest,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));
