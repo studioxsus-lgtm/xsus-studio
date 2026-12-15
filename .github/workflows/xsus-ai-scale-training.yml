@@ -5,6 +5,7 @@ on:
     paths:
       - 'training/xsus/**'
       - 'data/xsus-progressive-corpus.json'
+      - 'data/xsus-corpus-v2/**'
       - 'data/xsus-progressive-checkpoint.json'
       - '.github/workflows/xsus-ai-scale-training.yml'
   workflow_dispatch:
@@ -23,3 +24,16 @@ jobs:
         run: python -m pip install -r training/xsus/requirements.txt --index-url https://download.pytorch.org/whl/cpu
       - name: Validate causal training and deterministic recovery
         run: python -m unittest discover -s training/xsus -p 'test_*.py' -v
+      - name: Rebuild governed multilingual corpus
+        run: python training/xsus/corpus.py --output /tmp/xsus-corpus-v2.json --report /tmp/xsus-corpus-v2-audit.json
+      - name: Verify the committed corpus audit
+        run: python -c "import json; assert json.load(open('/tmp/xsus-corpus-v2-audit.json')) == json.load(open('data/xsus-corpus-v2/audit-report.json'))"
+      - name: Train both corpora and compare held-out performance
+        run: python training/xsus/compare_corpus.py --output artifacts/xsus-corpus-v2
+      - name: Retain experimental checkpoints and measured comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: xsus-corpus-v2-training
+          path: artifacts/xsus-corpus-v2/
+          if-no-files-found: error
+          retention-days: 30

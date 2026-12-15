@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "baseSha256": "782210f1e41ceb7594a37920c5ae5dcc4ccc240b0430317c6a6413acbbf269f8",
+  "evaluationSha256": "3dc31e89840861ae84e04ae2d6686ae5a19084745911351b17fecdc6a53e2f28",
+  "sources": [
+    {
+      "id": "studio",
+      "path": "passages.tsv",
+      "sha256": "f2a191aa543a8bad2117e45f612b838d0fde2a94ee3dd52c2d58002251dcb66c",
+      "format": "passages-tsv-v1",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "authorization": "Original multilingual synthetic passages created for XSUS; no scraped or private material. Repository CC0 corpus convention (declared, not independently verified)."
+    }
+  ]
+}

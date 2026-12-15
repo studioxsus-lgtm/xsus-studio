@@ -1,0 +1,81 @@
+{
+  "version": "1.0.0",
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "languageLabelsHumanVerified": false,
+  "qualityChecks": "lexical heuristics; not semantic deduplication, factual verification, or PII screening guarantee",
+  "baseSha256": "782210f1e41ceb7594a37920c5ae5dcc4ccc240b0430317c6a6413acbbf269f8",
+  "evaluationSha256": "3dc31e89840861ae84e04ae2d6686ae5a19084745911351b17fecdc6a53e2f28",
+  "datasetSha256": "b258b085611b9adbaa39c19a1fdb39306bb591132e6fc625be3834230c6bbf73",
+  "baseTraining": {
+    "records": 108,
+    "words": 1144,
+    "utf8Bytes": 7524,
+    "languages": {
+      "en": 36,
+      "fr": 36,
+      "sq": 36
+    }
+  },
+  "addedTraining": {
+    "records": 90,
+    "words": 3332,
+    "utf8Bytes": 21214,
+    "languages": {
+      "en": 30,
+      "fr": 30,
+      "sq": 30
+    }
+  },
+  "training": {
+    "records": 198,
+    "words": 4476,
+    "utf8Bytes": 28738,
+    "languages": {
+      "en": 66,
+      "fr": 66,
+      "sq": 66
+    }
+  },
+  "evaluation": {
+    "records": 27,
+    "words": 261,
+    "utf8Bytes": 1789,
+    "languages": {
+      "en": 9,
+      "fr": 9,
+      "sq": 9
+    }
+  },
+  "domains": {
+    "communication": 3,
+    "craft": 9,
+    "culture": 12,
+    "everyday": 12,
+    "geography": 6,
+    "language": 6,
+    "mathematics": 6,
+    "nature": 9,
+    "science": 15,
+    "technology": 9,
+    "travel": 3
+  },
+  "topics": 30,
+  "trilingualTopics": 30,
+  "nearDuplicateComparisons": 18,
+  "sources": [
+    {
+      "id": "studio",
+      "sha256": "f2a191aa543a8bad2117e45f612b838d0fde2a94ee3dd52c2d58002251dcb66c",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "records": 90,
+      "languages": {
+        "en": 30,
+        "fr": 30,
+        "sq": 30
+      }
+    }
+  ]
+}

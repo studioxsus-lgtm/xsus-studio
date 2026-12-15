@@ -1,0 +1,456 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "method": "Same held-out records, architecture, seed, optimizer and epochs; independently fitted training-only tokenizers and different token/optimizer-step counts. Bits per UTF-8 byte is the primary descriptive comparison, not a controlled equal-compute ablation.",
+  "evaluationSha256": "3dc31e89840861ae84e04ae2d6686ae5a19084745911351b17fecdc6a53e2f28",
+  "datasetAudit": {
+    "version": "1.0.0",
+    "experimental": true,
+    "productionReady": false,
+    "sourceDeclarationVerified": false,
+    "languageLabelsHumanVerified": false,
+    "qualityChecks": "lexical heuristics; not semantic deduplication, factual verification, or PII screening guarantee",
+    "baseSha256": "782210f1e41ceb7594a37920c5ae5dcc4ccc240b0430317c6a6413acbbf269f8",
+    "evaluationSha256": "3dc31e89840861ae84e04ae2d6686ae5a19084745911351b17fecdc6a53e2f28",
+    "datasetSha256": "b258b085611b9adbaa39c19a1fdb39306bb591132e6fc625be3834230c6bbf73",
+    "baseTraining": {
+      "records": 108,
+      "words": 1144,
+      "utf8Bytes": 7524,
+      "languages": {
+        "en": 36,
+        "fr": 36,
+        "sq": 36
+      }
+    },
+    "addedTraining": {
+      "records": 90,
+      "words": 3332,
+      "utf8Bytes": 21214,
+      "languages": {
+        "en": 30,
+        "fr": 30,
+        "sq": 30
+      }
+    },
+    "training": {
+      "records": 198,
+      "words": 4476,
+      "utf8Bytes": 28738,
+      "languages": {
+        "en": 66,
+        "fr": 66,
+        "sq": 66
+      }
+    },
+    "evaluation": {
+      "records": 27,
+      "words": 261,
+      "utf8Bytes": 1789,
+      "languages": {
+        "en": 9,
+        "fr": 9,
+        "sq": 9
+      }
+    },
+    "domains": {
+      "communication": 3,
+      "craft": 9,
+      "culture": 12,
+      "everyday": 12,
+      "geography": 6,
+      "language": 6,
+      "mathematics": 6,
+      "nature": 9,
+      "science": 15,
+      "technology": 9,
+      "travel": 3
+    },
+    "topics": 30,
+    "trilingualTopics": 30,
+    "nearDuplicateComparisons": 18,
+    "sources": [
+      {
+        "id": "studio",
+        "sha256": "f2a191aa543a8bad2117e45f612b838d0fde2a94ee3dd52c2d58002251dcb66c",
+        "license": "CC0-1.0",
+        "provenance": "original-synthetic",
+        "records": 90,
+        "languages": {
+          "en": 30,
+          "fr": 30,
+          "sq": 30
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "identity": {
+      "schema": 1,
+      "datasetSha256": "180661f0846c14eed745db3b8f25f315c0957ff1d99b49219ae459c74bc2c97b",
+      "tokenizerSha256": "a543fee737675c1be3063e2a157c496d27aaf5106f2fff0fdbc24c22d7505d24",
+      "config": {
+        "vocab": 355,
+        "context": 64,
+        "width": 64,
+        "heads": 4,
+        "layers": 4,
+        "ff": 128
+      },
+      "plan": {
+        "epochs": 12,
+        "batch": 8,
+        "lr": 0.003,
+        "seed": 42,
+        "device": "cpu",
+        "precision": "fp32",
+        "threads": 2
+      },
+      "torchVersion": "2.10.0+cpu"
+    },
+    "trainingRecords": 108,
+    "evaluationRecords": 27,
+    "trainingTokens": 4985,
+    "trainingWindows": 110,
+    "parameters": 160000,
+    "completedEpochs": 12,
+    "steps": 168,
+    "trainingLoss": [
+      4.909017086316016,
+      4.202980844331242,
+      4.0907967067171365,
+      3.980060135469274,
+      3.8587780531096003,
+      3.7337918891830215,
+      3.6134538963302565,
+      3.524786137864965,
+      3.4527700552849496,
+      3.3817050292475175,
+      3.3443875218107326,
+      3.2862098051528394
+    ],
+    "baselineEvaluation": {
+      "tokens": 1210,
+      "bytes": 1789,
+      "crossEntropy": 5.87690452386525,
+      "perplexity": 356.7033642320592,
+      "bitsPerByte": 5.734534949666606,
+      "languages": {
+        "sq": {
+          "tokens": 411,
+          "bytes": 609,
+          "crossEntropy": 5.865567098278779,
+          "perplexity": 352.68210482166506,
+          "bitsPerByte": 5.710959435282225
+        },
+        "en": {
+          "tokens": 372,
+          "bytes": 524,
+          "crossEntropy": 5.889848155360068,
+          "perplexity": 361.3504110832237,
+          "bitsPerByte": 6.032402209583275
+        },
+        "fr": {
+          "tokens": 427,
+          "bytes": 656,
+          "crossEntropy": 5.876540708876885,
+          "perplexity": 356.57361380575713,
+          "bitsPerByte": 5.518490809519887
+        }
+      }
+    },
+    "evaluation": {
+      "tokens": 1210,
+      "bytes": 1789,
+      "crossEntropy": 3.47693900116219,
+      "perplexity": 32.36051481842576,
+      "bitsPerByte": 3.392709229672802,
+      "languages": {
+        "sq": {
+          "tokens": 411,
+          "bytes": 609,
+          "crossEntropy": 3.5582021263103996,
+          "perplexity": 35.10003495395154,
+          "bitsPerByte": 3.464413187235839
+        },
+        "en": {
+          "tokens": 372,
+          "bytes": 524,
+          "crossEntropy": 3.543444336101573,
+          "perplexity": 34.58583952817486,
+          "bitsPerByte": 3.629207558293616
+        },
+        "fr": {
+          "tokens": 427,
+          "bytes": 656,
+          "crossEntropy": 3.3407817903112194,
+          "perplexity": 28.241196771215687,
+          "bitsPerByte": 3.137232348036832
+        }
+      }
+    },
+    "checkpointSha256": "33e2831b20ada37d6ca9ea449f96227e418d27e14784ab802bbaa473a92ac896",
+    "generatedEvaluation": {
+      "metric": "held-out two-word prefix greedy continuation",
+      "records": 27,
+      "exact": 0,
+      "invalidUtf8": 0,
+      "meanWordF1": 0.035248388953595174,
+      "languages": {
+        "en": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.0,
+          "meanWordF1": 0.0
+        },
+        "sq": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.4267379679144385,
+          "meanWordF1": 0.047415329768270946
+        },
+        "fr": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.5249685338326312,
+          "meanWordF1": 0.058329837092514575
+        }
+      },
+      "fluencyVerified": false,
+      "factualAccuracyVerified": false
+    },
+    "examples": [
+      {
+        "id": "eval-001",
+        "language": "en",
+        "prompt": "A precise",
+        "reference": "question helps the system find relevant information.",
+        "text": " s s de s s s s s s s s cc s s s s ss s.",
+        "wordF1": 0.0,
+        "invalidUtf8": false
+      },
+      {
+        "id": "eval-004",
+        "language": "sq",
+        "prompt": "Një pyetje",
+        "reference": "e saktë ndihmon sistemin të gjejë informacionin përkatës.",
+        "text": " të të të të të të të të të të të të të të të të të të të të të të të të të të ",
+        "wordF1": 0.058823529411764705,
+        "invalidUtf8": false
+      },
+      {
+        "id": "eval-007",
+        "language": "fr",
+        "prompt": "Une question",
+        "reference": "précise aide le système à retrouver les informations pertinentes.",
+        "text": " s s s les les les les les les les les les des les les les les les les les.",
+        "wordF1": 0.06896551724137931,
+        "invalidUtf8": false
+      }
+    ]
+  },
+  "expanded": {
+    "identity": {
+      "schema": 1,
+      "datasetSha256": "b258b085611b9adbaa39c19a1fdb39306bb591132e6fc625be3834230c6bbf73",
+      "tokenizerSha256": "3e2b3efd1a85fd072d9d0df2ff0e0fb7ccf7e7ee0988e0d620889b81ec4327c1",
+      "config": {
+        "vocab": 355,
+        "context": 64,
+        "width": 64,
+        "heads": 4,
+        "layers": 4,
+        "ff": 128
+      },
+      "plan": {
+        "epochs": 12,
+        "batch": 8,
+        "lr": 0.003,
+        "seed": 42,
+        "device": "cpu",
+        "precision": "fp32",
+        "threads": 2
+      },
+      "torchVersion": "2.10.0+cpu"
+    },
+    "trainingRecords": 198,
+    "evaluationRecords": 27,
+    "trainingTokens": 19708,
+    "trainingWindows": 381,
+    "parameters": 160000,
+    "completedEpochs": 12,
+    "steps": 576,
+    "trainingLoss": [
+      4.402809356201099,
+      4.025665560975045,
+      3.8832012520664865,
+      3.732784902405879,
+      3.6315477812582952,
+      3.567000735101241,
+      3.516277482198948,
+      3.4659966412702583,
+      3.420853440045875,
+      3.37339356312385,
+      3.3270092025378037,
+      3.299354827558871
+    ],
+    "baselineEvaluation": {
+      "tokens": 1204,
+      "bytes": 1789,
+      "crossEntropy": 5.871335089800762,
+      "perplexity": 354.72225032696673,
+      "bitsPerByte": 5.700691674127061,
+      "languages": {
+        "sq": {
+          "tokens": 411,
+          "bytes": 609,
+          "crossEntropy": 5.87199632036715,
+          "perplexity": 354.9568810854267,
+          "bitsPerByte": 5.717219192596719
+        },
+        "en": {
+          "tokens": 367,
+          "bytes": 524,
+          "crossEntropy": 5.881483904347433,
+          "perplexity": 358.34059053609207,
+          "bitsPerByte": 5.942869984554198
+        },
+        "fr": {
+          "tokens": 426,
+          "bytes": 656,
+          "crossEntropy": 5.861953914445331,
+          "perplexity": 351.41009892160037,
+          "bitsPerByte": 5.491900982950471
+        }
+      }
+    },
+    "evaluation": {
+      "tokens": 1204,
+      "bytes": 1789,
+      "crossEntropy": 3.251470147573275,
+      "perplexity": 25.828283407267136,
+      "bitsPerByte": 3.1569700103035068,
+      "languages": {
+        "sq": {
+          "tokens": 411,
+          "bytes": 609,
+          "crossEntropy": 3.3319151012856887,
+          "perplexity": 27.991897723585534,
+          "bitsPerByte": 3.2440907531056347
+        },
+        "en": {
+          "tokens": 367,
+          "bytes": 524,
+          "crossEntropy": 3.351017112627991,
+          "perplexity": 28.531738882385323,
+          "bitsPerByte": 3.3859922666189717
+        },
+        "fr": {
+          "tokens": 426,
+          "bytes": 656,
+          "crossEntropy": 3.0880978185805916,
+          "perplexity": 21.935313320953284,
+          "bitsPerByte": 2.893152640370885
+        }
+      }
+    },
+    "checkpointSha256": "2bb0f1a5ee0bcb1170bda1489a3da0949de3e5d4316717d70d7b8eff286fb9d5",
+    "generatedEvaluation": {
+      "metric": "held-out two-word prefix greedy continuation",
+      "records": 27,
+      "exact": 0,
+      "invalidUtf8": 0,
+      "meanWordF1": 0.028791812574774037,
+      "languages": {
+        "en": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.2435897435897436,
+          "meanWordF1": 0.02706552706552707
+        },
+        "sq": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.40600014927601136,
+          "meanWordF1": 0.045111127697334594
+        },
+        "fr": {
+          "records": 9,
+          "exact": 0,
+          "invalidUtf8": 0,
+          "wordF1Sum": 0.127789046653144,
+          "meanWordF1": 0.014198782961460444
+        }
+      },
+      "fluencyVerified": false,
+      "factualAccuracyVerified": false
+    },
+    "examples": [
+      {
+        "id": "eval-001",
+        "language": "en",
+        "prompt": "A precise",
+        "reference": "question helps the system find relevant information.",
+        "text": " be s s s s the the the s the the the the the the the the the s.",
+        "wordF1": 0.07692307692307693,
+        "invalidUtf8": false
+      },
+      {
+        "id": "eval-004",
+        "language": "sq",
+        "prompt": "Një pyetje",
+        "reference": "e saktë ndihmon sistemin të gjejë informacionin përkatës.",
+        "text": " pa pa pa pa të të të pa pa pa pa kë kë të të të kë të të të të kë ka ka k",
+        "wordF1": 0.06060606060606061,
+        "invalidUtf8": false
+      },
+      {
+        "id": "eval-007",
+        "language": "fr",
+        "prompt": "Une question",
+        "reference": "précise aide le système à retrouver les informations pertinentes.",
+        "text": " a pe pé pa pe pé pé pe pe pé pe pé pé pe pé pe pé pe pé paé ais",
+        "wordF1": 0.0,
+        "invalidUtf8": false
+      }
+    ]
+  },
+  "changes": {
+    "bitsPerByte": {
+      "baseline": 3.392709229672802,
+      "expanded": 3.1569700103035068,
+      "relativeChangePct": -6.948406226726077
+    },
+    "meanWordF1": {
+      "baseline": 0.035248388953595174,
+      "expanded": 0.028791812574774037,
+      "relativeChangePct": -18.31736590095303
+    },
+    "exact": {
+      "baseline": 0,
+      "expanded": 0
+    },
+    "byLanguage": {
+      "sq": {
+        "baseline": 3.464413187235839,
+        "expanded": 3.2440907531056347,
+        "relativeChangePct": -6.359588831434781
+      },
+      "en": {
+        "baseline": 3.629207558293616,
+        "expanded": 3.3859922666189717,
+        "relativeChangePct": -6.701608760811668
+      },
+      "fr": {
+        "baseline": 3.137232348036832,
+        "expanded": 2.893152640370885,
+        "relativeChangePct": -7.780096613458778
+      }
+    }
+  }
+}
