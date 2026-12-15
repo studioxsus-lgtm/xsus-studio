@@ -1,3 +1,4 @@
+import {sha256Text,fingerprintTrainingRecords} from "./dataset-intelligence.js";
 /** Independent native stacked causal decoder.
  * Full sequence masked self-attention; train all tensors using reverse-mode derivatives.
  * CPU experimental reference implementation, not a production chat model.
@@ -145,3 +146,58 @@ function gradientCheck(){
  return {checked,maxError,byTensor};
 }
 export { VERSION as DEEP_TRANSFORMER_VERSION, train as trainDeepTransformer, load as loadDeepTransformer, evaluate as evaluateDeepTransformer, predict as predictDeepTransformer, generate as generateDeepTransformer, gradientCheck as checkDeepTransformerGradients };
+
+
+/** Epoch-boundary resumable training. Adam state, plan and dataset identity are preserved.
+ * A fresh deterministic shuffle for each absolute epoch makes interruption reproducible.
+ * Legacy trainDeepTransformer remains unchanged.
+ */
+const PROGRESSIVE_VERSION="1.0.0";
+function progressivePlan(input={}){
+ check(input&&typeof input==="object"&&!Array.isArray(input),"Invalid plan");
+ const p={context:24,width:12,heads:3,ff:24,layers:2,epochs:12,batchSize:8,learningRate:0.005,seed:42,...input};
+ check(Object.keys(p).length===9,"Unknown training plan field");seedOK(p.seed);
+ check(Number.isInteger(p.epochs)&&p.epochs>=1&&p.epochs<=80&&Number.isInteger(p.batchSize)&&p.batchSize>=1&&p.batchSize<=32&&Number.isFinite(p.learningRate)&&p.learningRate>0&&p.learningRate<=0.05,"Invalid plan");
+ return {context:p.context,width:p.width,heads:p.heads,ff:p.ff,layers:p.layers,epochs:p.epochs,batchSize:p.batchSize,learningRate:p.learningRate,seed:p.seed};
+}
+function serializeTensors(w){return Object.fromEntries(Object.entries(w).map(([k,a])=>[k,Array.from(a)]))}
+function restoreOptimizer(c,obj,nonnegative){
+ check(obj&&typeof obj==="object"&&Object.keys(obj).length===Object.keys(c.sizes).length,"Invalid optimizer tensor set");
+ const out={};for(const [k,n] of Object.entries(c.sizes)){const a=obj[k];check(Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e12&&(!nonnegative||x>=0)),"Invalid optimizer tensor "+k);out[k]=Float64Array.from(a)}return out;
+}
+function trainProgressive(input,{plan,epochsToRun=1,resume=null}={}){
+ const data=validateTrainingCorpus(input,true),trainingSha256=fingerprintTrainingRecords(data),p=progressivePlan(plan??resume?.plan??{});
+ check(Number.isInteger(epochsToRun)&&epochsToRun>=1&&epochsToRun<=80,"Invalid epoch increment");
+ if(resume)check(resume.version===PROGRESSIVE_VERSION&&resume.trainingSha256===trainingSha256&&JSON.stringify(progressivePlan(resume.plan))===JSON.stringify(p)&&resume.checkpoint&&resume.optimizer,"Incompatible resume state");
+ // Tokenizer is trained exclusively from this corpus, even when resuming.
+ const tokenizer=loadBpeTokenizer(trainBpeTokenizer(data)),tokenizerSha256=sha256Text(JSON.stringify(tokenizer.checkpoint)),c=config(tokenizer.checkpoint.vocabSize,p),rows=makeRows(data,tokenizer,c),tokens=rows.reduce((n,r)=>n+r.targets.length,0);
+ check(tokens*p.epochs*(c.parameterCount+c.layers*c.context*c.d*2)<=8e8,"Training compute budget exceeded");
+ let w,m,v,curve,initial,step=0,completed=0;
+ if(resume){
+  check(resume.tokenizerSha256===tokenizerSha256&&sha256Text(JSON.stringify(resume.checkpoint.tokenizer))===tokenizerSha256,"Tokenizer changed");
+  const loaded=load(resume.checkpoint),t=loaded.training;completed=t.epochs;
+  check(JSON.stringify(resume.checkpoint.dimensions)===JSON.stringify({context:p.context,width:p.width,heads:p.heads,ff:p.ff,layers:p.layers})&&t.seed===p.seed&&t.learningRate===p.learningRate&&t.batchSize===p.batchSize&&t.documents===data.length&&t.tokens===tokens&&t.windows===rows.length&&completed<=p.epochs,"Resume model/plan mismatch");
+  check(resume.completedEpochs===completed&&resume.optimizer.step===t.steps,"Resume step mismatch");
+  w=loaded.w;m=restoreOptimizer(c,resume.optimizer.first,false);v=restoreOptimizer(c,resume.optimizer.second,true);curve=t.lossCurve.slice();initial=t.initialCrossEntropy;step=t.steps;
+ }else{w=initialize(c,p.seed);m=zeros(c);v=zeros(c);curve=[];initial=measure(c,w,rows).crossEntropy}
+ check(completed<p.epochs,"Training plan already completed");
+ const stop=Math.min(p.epochs,completed+epochsToRun);
+ for(let epoch=completed;epoch<stop;epoch++){
+  const order=rows.map((_,i)=>i),random=rng((p.seed^Math.imul(epoch+1,0x9e3779b9))>>>0);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  for(let i=0;i<rows.length;i+=p.batchSize){
+   const g=zeros(c),end=Math.min(i+p.batchSize,rows.length);let n=0;
+   for(let j=i;j<end;j++){const e=rows[order[j]];backward(c,w,e,g);n+=e.targets.length}
+   let norm=0;for(const a of Object.values(g))for(const x of a)norm+=(x/n)**2;
+   check(Number.isFinite(norm),"Nonfinite gradient");
+   const scale=Math.min(1,5/(Math.sqrt(norm)||1));step++;const b1=1-0.9**step,b2=1-0.999**step;
+   for(const k of Object.keys(w))for(let j=0;j<w[k].length;j++){const a=g[k][j]*scale/n;m[k][j]=0.9*m[k][j]+0.1*a;v[k][j]=0.999*v[k][j]+0.001*a*a;w[k][j]-=p.learningRate*(m[k][j]/b1)/(Math.sqrt(v[k][j]/b2)+1e-8)}
+  }
+  const score=measure(c,w,rows);check(Number.isFinite(score.crossEntropy),"Training diverged");curve.push(score.crossEntropy);
+ }
+ const checkpoint={version:VERSION,architecture:ARCH,experimental:true,productionReady:false,tokenizer:tokenizer.checkpoint,dimensions:{context:p.context,width:p.width,heads:p.heads,ff:p.ff,layers:p.layers},weights:serializeTensors(w),training:{documents:data.length,tokens,windows:rows.length,epochs:stop,batchSize:p.batchSize,learningRate:p.learningRate,seed:p.seed,optimizer:"adam",steps:step,parameters:c.parameterCount,initialCrossEntropy:initial,finalCrossEntropy:curve.at(-1),lossCurve:curve}};
+ // Validate the actual generated state before returning it.
+ load(checkpoint);
+ return {version:PROGRESSIVE_VERSION,trainingSha256,tokenizerSha256,plan:p,completedEpochs:stop,checkpoint,optimizer:{step,first:serializeTensors(m),second:serializeTensors(v)},complete:stop===p.epochs};
+}
+export {PROGRESSIVE_VERSION as PROGRESSIVE_TRAINING_VERSION,trainProgressive as trainProgressiveDeepTransformer};

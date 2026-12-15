@@ -1,3 +1,5 @@
+import { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords } from "./runtime/native/dataset-intelligence.js";
+import { PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer } from "./runtime/native/deep-transformer.js";
 import { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients } from "./runtime/native/deep-transformer.js";
 import { createDeepTransformerAdapter, DEEP_TRANSFORMER_ID } from "./runtime/native/deep-transformer-adapter.js";
 import { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus } from "./runtime/native/bpe-tokenizer.js";
@@ -325,6 +327,11 @@ export const XSUSAI = Object.freeze({
   checkDeepTransformerGradients,
   createDeepTransformerAdapter,
   DEEP_TRANSFORMER_ID,
+  DATASET_INTELLIGENCE_VERSION,
+  prepareTrainingDataset,
+  fingerprintTrainingRecords,
+  PROGRESSIVE_TRAINING_VERSION,
+  trainProgressiveDeepTransformer,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -711,3 +718,5 @@ export { trainTransformerModel, loadTransformerModel, evaluateTransformerModel, 
 export { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus, createBpeTransformerAdapter, BPE_TRANSFORMER_ID };
 
 export { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients, createDeepTransformerAdapter, DEEP_TRANSFORMER_ID };
+
+export { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords, PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer };

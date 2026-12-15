@@ -1,0 +1,129 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "backend": "cpu-js",
+  "gpuExecuted": false,
+  "dataset": {
+    "version": "1.0.0",
+    "trainingRecords": 108,
+    "evaluationRecords": 27,
+    "characters": 9044,
+    "counts": {
+      "training": {
+        "sq": 36,
+        "en": 36,
+        "fr": 36
+      },
+      "evaluation": {
+        "sq": 9,
+        "en": 9,
+        "fr": 9
+      }
+    },
+    "provenanceCounts": {
+      "original-synthetic": 135
+    },
+    "maximumCrossSplitSimilarity": 0.09090909090909091,
+    "trainingSha256": "ca65398efae1f0e82880578fc4e27313d5c09ee7e8636b26eac9673f0e9c10a7",
+    "evaluationSha256": "f30c0ef4f16041d8ee5a7f2cb256f38b7d3aa926d26f1a7b886e69ea42a7a764",
+    "datasetSha256": "180661f0846c14eed745db3b8f25f315c0957ff1d99b49219ae459c74bc2c97b",
+    "licensePolicy": "explicit-CC0-original-synthetic-only",
+    "licenseVerifiedExternally": false
+  },
+  "training": {
+    "documents": 108,
+    "tokens": 4985,
+    "windows": 253,
+    "epochs": 12,
+    "batchSize": 8,
+    "learningRate": 0.005,
+    "seed": 42,
+    "optimizer": "adam",
+    "steps": 384,
+    "parameters": 11695,
+    "initialCrossEntropy": 6.364607479083735,
+    "finalCrossEntropy": 3.079199130685863,
+    "lossCurve": [
+      4.46800831433934,
+      4.134568247435051,
+      3.922656368846509,
+      3.7193889022389324,
+      3.5502333423310763,
+      3.430364013142052,
+      3.3448789126068332,
+      3.2724960856687577,
+      3.2113134229732343,
+      3.133489690290301,
+      3.0971247542181253,
+      3.079199130685863
+    ]
+  },
+  "dimensions": {
+    "context": 24,
+    "width": 12,
+    "heads": 3,
+    "ff": 24,
+    "layers": 2
+  },
+  "evaluation": {
+    "tokens": 1210,
+    "crossEntropy": 3.492260054249531,
+    "perplexity": 32.860129522559106,
+    "languages": {
+      "en": {
+        "tokens": 372,
+        "crossEntropy": 3.5567050976320633,
+        "perplexity": 35.04752850664957
+      },
+      "sq": {
+        "tokens": 411,
+        "crossEntropy": 3.599717314925606,
+        "perplexity": 36.58789013121184
+      },
+      "fr": {
+        "tokens": 427,
+        "crossEntropy": 3.3326851355699794,
+        "perplexity": 28.013460745582673
+      }
+    },
+    "bytes": 1789,
+    "bitsPerByte": 3.4076591261766964,
+    "evaluationMode": "disjoint-causal-windows"
+  },
+  "untrainedEvaluation": {
+    "tokens": 1210,
+    "crossEntropy": 6.371471254211556,
+    "perplexity": 584.9177588645247,
+    "languages": {
+      "en": {
+        "tokens": 372,
+        "crossEntropy": 6.381263830560773,
+        "perplexity": 590.673747658828
+      },
+      "sq": {
+        "tokens": 411,
+        "crossEntropy": 6.3931203641122645,
+        "perplexity": 597.7187730249975
+      },
+      "fr": {
+        "tokens": 427,
+        "crossEntropy": 6.342102114700788,
+        "perplexity": 567.9890354222642
+      }
+    },
+    "bytes": 1789,
+    "bitsPerByte": 6.217120669512181,
+    "evaluationMode": "disjoint-causal-windows"
+  },
+  "recovery": {
+    "pausedAfterEpoch": 6,
+    "resumedToEpoch": 12,
+    "serializedIntermediateBytes": 671297,
+    "intermediateSha256": "05e1f407de3e4ad92c7d28e9e3170d39c77c78bd3b066fff4c4e06e333eba510",
+    "exactResumeEquivalenceOnSmallCorpus": true,
+    "smallCorpusRecords": 3,
+    "smallCorpusEpochs": 3
+  },
+  "checkpointSha256": "4de0c8541c0130a13f5bb2951f3b513eb405d411cd252bc3f2827e47232e9e39",
+  "notes": "Synthetic educational corpus; held-out data not used in training. Exact resume equivalence was checked on a small separate bounded run. Full training was performed as two six-epoch stages. No GPU execution."
+}

@@ -1,0 +1,1088 @@
+{
+  "version": "1.0.0",
+  "description": "Original synthetic educational text authored for XSUS; no user chats or external scraping.",
+  "training": [
+    {
+      "id": "train-001",
+      "language": "en",
+      "text": "A clear plan starts with a precise goal. A good plan records each decision.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-002",
+      "language": "en",
+      "text": "A program solves a defined problem. A test checks the result.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-003",
+      "language": "en",
+      "text": "A useful explanation begins with the question and describes the evidence.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-004",
+      "language": "en",
+      "text": "The system stores information and retrieves relevant records.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-005",
+      "language": "en",
+      "text": "A careful answer separates facts from assumptions.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-006",
+      "language": "en",
+      "text": "A model learns patterns from examples. Training changes the model.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-007",
+      "language": "en",
+      "text": "A secure application validates data before saving it.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-008",
+      "language": "en",
+      "text": "A project grows through small changes and reliable tests.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-009",
+      "language": "en",
+      "text": "A computer executes instructions in a defined order.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-010",
+      "language": "en",
+      "text": "A calculation uses numbers and rules to reach a result.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-011",
+      "language": "en",
+      "text": "A source provides evidence for a claim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-012",
+      "language": "en",
+      "text": "A clear message uses simple words and a logical structure.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-013",
+      "language": "sq",
+      "text": "Një plan i qartë fillon me një qëllim të saktë. Plani ruan çdo vendim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-014",
+      "language": "sq",
+      "text": "Një program zgjidh një problem të përcaktuar. Testi kontrollon rezultatin.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-015",
+      "language": "sq",
+      "text": "Një shpjegim i dobishëm fillon me pyetjen dhe paraqet provat.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-016",
+      "language": "sq",
+      "text": "Sistemi ruan informacionin dhe rikthen të dhënat përkatëse.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-017",
+      "language": "sq",
+      "text": "Një përgjigje e kujdesshme dallon faktet nga supozimet.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-018",
+      "language": "sq",
+      "text": "Modeli mëson modele nga shembujt. Trajnimi ndryshon modelin.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-019",
+      "language": "sq",
+      "text": "Një aplikacion i sigurt kontrollon të dhënat para ruajtjes.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-020",
+      "language": "sq",
+      "text": "Projekti zhvillohet me ndryshime të vogla dhe teste të besueshme.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-021",
+      "language": "sq",
+      "text": "Kompjuteri ekzekuton udhëzime sipas një rendi të përcaktuar.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-022",
+      "language": "sq",
+      "text": "Një llogaritje përdor numra dhe rregulla për të arritur një rezultat.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-023",
+      "language": "sq",
+      "text": "Burimi paraqet prova për një pohim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-024",
+      "language": "sq",
+      "text": "Një mesazh i qartë përdor fjalë të thjeshta dhe strukturë logjike.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-025",
+      "language": "fr",
+      "text": "Un plan clair commence par un objectif précis. Le plan conserve chaque décision.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-026",
+      "language": "fr",
+      "text": "Un programme résout un problème défini. Un test contrôle le résultat.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-027",
+      "language": "fr",
+      "text": "Une explication utile commence par la question et présente les preuves.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-028",
+      "language": "fr",
+      "text": "Le système conserve les informations et retrouve les données pertinentes.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-029",
+      "language": "fr",
+      "text": "Une réponse prudente distingue les faits des hypothèses.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-030",
+      "language": "fr",
+      "text": "Un modèle apprend des régularités à partir des exemples. La formation modifie le modèle.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-031",
+      "language": "fr",
+      "text": "Une application sûre vérifie les données avant de les enregistrer.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-032",
+      "language": "fr",
+      "text": "Un projet évolue par de petits changements et des tests fiables.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-033",
+      "language": "fr",
+      "text": "Un ordinateur exécute des instructions dans un ordre défini.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-034",
+      "language": "fr",
+      "text": "Un calcul utilise des nombres et des règles pour obtenir un résultat.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-035",
+      "language": "fr",
+      "text": "Une source fournit des preuves pour une affirmation.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-036",
+      "language": "fr",
+      "text": "Un message clair utilise des mots simples et une structure logique.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-037",
+      "language": "en",
+      "text": "A database organizes records so that an application can find them efficiently.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-038",
+      "language": "en",
+      "text": "A transaction groups changes and commits them only when all checks pass.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-039",
+      "language": "en",
+      "text": "A backup preserves information that can be restored after a failure.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-040",
+      "language": "en",
+      "text": "A network connects devices and transports messages between services.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-041",
+      "language": "en",
+      "text": "A password manager creates and stores unique passwords for different accounts.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-042",
+      "language": "en",
+      "text": "A version control system records the history of changes to source code.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-043",
+      "language": "en",
+      "text": "A user interface should make the next action clear and accessible.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-044",
+      "language": "en",
+      "text": "A queue stores work until a worker is ready to process it.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-045",
+      "language": "en",
+      "text": "A document has a title, sections and paragraphs that organize its ideas.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-046",
+      "language": "en",
+      "text": "A measurement records a quantity using an agreed unit.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-047",
+      "language": "en",
+      "text": "A search engine ranks documents according to their relevance to a query.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-048",
+      "language": "en",
+      "text": "A learning system evaluates its predictions using examples that were not used for training.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-049",
+      "language": "sq",
+      "text": "Një bazë të dhënash organizon regjistrimet që aplikacioni t'i gjejë me lehtësi.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-050",
+      "language": "sq",
+      "text": "Një transaksion grupon ndryshimet dhe i ruan vetëm kur kontrollet kalojnë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-051",
+      "language": "sq",
+      "text": "Një kopje rezervë ruan informacionin që mund të rikthehet pas një dështimi.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-052",
+      "language": "sq",
+      "text": "Rrjeti lidh pajisjet dhe transporton mesazhe ndërmjet shërbimeve.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-053",
+      "language": "sq",
+      "text": "Menaxheri i fjalëkalimeve krijon dhe ruan fjalëkalime të ndryshme për llogaritë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-054",
+      "language": "sq",
+      "text": "Sistemi i kontrollit të versioneve regjistron historinë e ndryshimeve në kod.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-055",
+      "language": "sq",
+      "text": "Ndërfaqja e përdoruesit duhet ta paraqesë qartë veprimin e ardhshëm.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-056",
+      "language": "sq",
+      "text": "Radha ruan detyrat derisa një proces të jetë gati për përpunim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-057",
+      "language": "sq",
+      "text": "Dokumenti ka titull, seksione dhe paragrafë që organizojnë idetë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-058",
+      "language": "sq",
+      "text": "Matja regjistron një sasi me një njësi të përcaktuar.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-059",
+      "language": "sq",
+      "text": "Motori i kërkimit rendit dokumentet sipas rëndësisë për pyetjen.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-060",
+      "language": "sq",
+      "text": "Sistemi i të mësuarit vlerëson parashikimet me shembuj që nuk janë përdorur në trajnim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-061",
+      "language": "fr",
+      "text": "Une base de données organise les enregistrements pour faciliter leur recherche.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-062",
+      "language": "fr",
+      "text": "Une transaction regroupe les modifications et les valide après les contrôles.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-063",
+      "language": "fr",
+      "text": "Une sauvegarde conserve les informations à restaurer après une panne.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-064",
+      "language": "fr",
+      "text": "Un réseau relie les appareils et transporte les messages entre les services.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-065",
+      "language": "fr",
+      "text": "Un gestionnaire de mots de passe crée et conserve des mots de passe uniques.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-066",
+      "language": "fr",
+      "text": "Un système de gestion de versions enregistre les modifications du code source.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-067",
+      "language": "fr",
+      "text": "Une interface utilisateur présente clairement la prochaine action possible.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-068",
+      "language": "fr",
+      "text": "Une file conserve les tâches jusqu'à ce qu'un processus soit disponible.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-069",
+      "language": "fr",
+      "text": "Un document comporte un titre, des sections et des paragraphes pour organiser les idées.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-070",
+      "language": "fr",
+      "text": "Une mesure indique une quantité dans une unité définie.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-071",
+      "language": "fr",
+      "text": "Un moteur de recherche classe les documents selon leur pertinence pour la requête.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-072",
+      "language": "fr",
+      "text": "Un système d'apprentissage évalue ses prédictions sur des exemples exclus de la formation.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-073",
+      "language": "en",
+      "text": "A seed grows into a plant when it receives suitable water, light and nutrients.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-074",
+      "language": "en",
+      "text": "A map represents places and shows how roads connect them.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-075",
+      "language": "en",
+      "text": "A thermometer measures temperature, while a scale measures mass.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-076",
+      "language": "en",
+      "text": "A budget separates expected income from planned expenses.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-077",
+      "language": "en",
+      "text": "A recipe lists ingredients and explains the order of preparation.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-078",
+      "language": "en",
+      "text": "A library catalog helps readers locate books by author or subject.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-079",
+      "language": "en",
+      "text": "A calendar organizes events into dates and makes deadlines visible.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-080",
+      "language": "en",
+      "text": "A contract records obligations that the parties have agreed to accept.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-081",
+      "language": "en",
+      "text": "A question can be open ended or can ask for a specific piece of information.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-082",
+      "language": "en",
+      "text": "An experiment compares observations under defined conditions.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-083",
+      "language": "en",
+      "text": "A museum preserves objects and explains their historical context.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-084",
+      "language": "en",
+      "text": "A dictionary describes the meaning and usage of words in a language.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-085",
+      "language": "sq",
+      "text": "Një farë zhvillohet në bimë kur ka ujë, dritë dhe lëndë ushqyese të përshtatshme.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-086",
+      "language": "sq",
+      "text": "Harta paraqet vendet dhe tregon si lidhen rrugët me njëra-tjetrën.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-087",
+      "language": "sq",
+      "text": "Termometri mat temperaturën, ndërsa peshorja mat masën.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-088",
+      "language": "sq",
+      "text": "Buxheti ndan të ardhurat e pritshme nga shpenzimet e planifikuara.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-089",
+      "language": "sq",
+      "text": "Receta rendit përbërësit dhe shpjegon rendin e përgatitjes.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-090",
+      "language": "sq",
+      "text": "Katalogu i bibliotekës ndihmon lexuesit të gjejnë libra sipas autorit ose temës.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-091",
+      "language": "sq",
+      "text": "Kalendari organizon ngjarjet sipas datave dhe paraqet afatet.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-092",
+      "language": "sq",
+      "text": "Kontrata regjistron detyrimet që palët kanë pranuar të përmbushin.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-093",
+      "language": "sq",
+      "text": "Pyetja mund të jetë e hapur ose të kërkojë një informacion të caktuar.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-094",
+      "language": "sq",
+      "text": "Eksperimenti krahason vëzhgimet në kushte të përcaktuara.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-095",
+      "language": "sq",
+      "text": "Muzeu ruan objektet dhe shpjegon kontekstin e tyre historik.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-096",
+      "language": "sq",
+      "text": "Fjalori përshkruan kuptimin dhe përdorimin e fjalëve në një gjuhë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-097",
+      "language": "fr",
+      "text": "Une graine devient une plante quand elle reçoit de l'eau, de la lumière et des nutriments adaptés.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-098",
+      "language": "fr",
+      "text": "Une carte représente les lieux et montre comment les routes les relient.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-099",
+      "language": "fr",
+      "text": "Un thermomètre mesure la température tandis qu'une balance mesure la masse.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-100",
+      "language": "fr",
+      "text": "Un budget sépare les revenus attendus des dépenses prévues.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-101",
+      "language": "fr",
+      "text": "Une recette indique les ingrédients et l'ordre de préparation.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-102",
+      "language": "fr",
+      "text": "Un catalogue de bibliothèque aide les lecteurs à trouver des livres par auteur ou sujet.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-103",
+      "language": "fr",
+      "text": "Un calendrier organise les événements par date et rend les échéances visibles.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-104",
+      "language": "fr",
+      "text": "Un contrat enregistre les obligations acceptées par les parties.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-105",
+      "language": "fr",
+      "text": "Une question peut être ouverte ou demander une information précise.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-106",
+      "language": "fr",
+      "text": "Une expérience compare des observations dans des conditions définies.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-107",
+      "language": "fr",
+      "text": "Un musée conserve des objets et explique leur contexte historique.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "train-108",
+      "language": "fr",
+      "text": "Un dictionnaire décrit le sens et l'usage des mots dans une langue.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "eval-001",
+      "language": "en",
+      "text": "A precise question helps the system find relevant information.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-002",
+      "language": "en",
+      "text": "A good test checks a program before deployment.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-003",
+      "language": "en",
+      "text": "The model uses examples to learn patterns.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-004",
+      "language": "sq",
+      "text": "Një pyetje e saktë ndihmon sistemin të gjejë informacionin përkatës.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-005",
+      "language": "sq",
+      "text": "Një test i mirë kontrollon programin para publikimit.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-006",
+      "language": "sq",
+      "text": "Modeli përdor shembuj për të mësuar modele.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-007",
+      "language": "fr",
+      "text": "Une question précise aide le système à retrouver les informations pertinentes.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-008",
+      "language": "fr",
+      "text": "Un bon test vérifie un programme avant sa publication.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-009",
+      "language": "fr",
+      "text": "Le modèle utilise des exemples pour apprendre des régularités.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-010",
+      "language": "en",
+      "text": "A reliable database can restore records from a recent backup.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-011",
+      "language": "en",
+      "text": "A clear interface presents the information needed for a decision.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-012",
+      "language": "en",
+      "text": "An evaluation set measures predictions on previously unseen examples.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-013",
+      "language": "sq",
+      "text": "Një bazë e besueshme rikthen regjistrimet nga kopja rezervë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-014",
+      "language": "sq",
+      "text": "Një ndërfaqe e qartë paraqet informacionin e nevojshëm për vendimmarrje.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-015",
+      "language": "sq",
+      "text": "Grupi i vlerësimit mat parashikimet mbi shembuj të papërdorur në trajnim.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-016",
+      "language": "fr",
+      "text": "Une base fiable restaure les enregistrements à partir d'une sauvegarde.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-017",
+      "language": "fr",
+      "text": "Une interface claire présente les informations nécessaires à une décision.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-018",
+      "language": "fr",
+      "text": "Un ensemble de validation mesure les prédictions sur des exemples non utilisés en formation.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-019",
+      "language": "en",
+      "text": "Readers consult a catalog to locate a book on a topic.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-020",
+      "language": "en",
+      "text": "A carefully planned budget helps track future spending.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-021",
+      "language": "en",
+      "text": "Scientific observations should include the conditions of measurement.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-022",
+      "language": "sq",
+      "text": "Lexuesit konsultojnë katalogun për të gjetur një libër mbi një temë.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-023",
+      "language": "sq",
+      "text": "Buxheti i planifikuar me kujdes ndihmon në ndjekjen e shpenzimeve të ardhshme.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-024",
+      "language": "sq",
+      "text": "Vëzhgimet shkencore duhet të përfshijnë kushtet e matjes.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-025",
+      "language": "fr",
+      "text": "Les lecteurs consultent un catalogue pour trouver un livre sur un sujet.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-026",
+      "language": "fr",
+      "text": "Un budget bien préparé facilite le suivi des dépenses futures.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    },
+    {
+      "id": "eval-027",
+      "language": "fr",
+      "text": "Les observations scientifiques doivent préciser les conditions de mesure.",
+      "license": "CC0-1.0",
+      "provenance": "original-synthetic",
+      "source": "xsus-authored"
+    }
+  ]
+}
