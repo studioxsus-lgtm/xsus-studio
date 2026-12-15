@@ -1,0 +1,621 @@
+{
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "provenance": "Original synthetic paired dialogues authored for XSUS; no user chats or external datasets.",
+  "training": [
+    {
+      "id": "training-en-color-0",
+      "group": "training-en-color",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick a color."
+        },
+        {
+          "role": "assistant",
+          "content": "Red."
+        }
+      ],
+      "question": "Which color?",
+      "answer": "Red."
+    },
+    {
+      "id": "training-en-color-1",
+      "group": "training-en-color",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick a color."
+        },
+        {
+          "role": "assistant",
+          "content": "Blue."
+        }
+      ],
+      "question": "Which color?",
+      "answer": "Blue."
+    },
+    {
+      "id": "training-en-number-0",
+      "group": "training-en-number",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick a number."
+        },
+        {
+          "role": "assistant",
+          "content": "Three."
+        }
+      ],
+      "question": "Which number?",
+      "answer": "Three."
+    },
+    {
+      "id": "training-en-number-1",
+      "group": "training-en-number",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick a number."
+        },
+        {
+          "role": "assistant",
+          "content": "Seven."
+        }
+      ],
+      "question": "Which number?",
+      "answer": "Seven."
+    },
+    {
+      "id": "training-en-fruit-0",
+      "group": "training-en-fruit",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a fruit."
+        },
+        {
+          "role": "assistant",
+          "content": "Apple."
+        }
+      ],
+      "question": "Which fruit?",
+      "answer": "Apple."
+    },
+    {
+      "id": "training-en-fruit-1",
+      "group": "training-en-fruit",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a fruit."
+        },
+        {
+          "role": "assistant",
+          "content": "Pear."
+        }
+      ],
+      "question": "Which fruit?",
+      "answer": "Pear."
+    },
+    {
+      "id": "training-en-place-0",
+      "group": "training-en-place",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a city."
+        },
+        {
+          "role": "assistant",
+          "content": "Rome."
+        }
+      ],
+      "question": "Which city?",
+      "answer": "Rome."
+    },
+    {
+      "id": "training-en-place-1",
+      "group": "training-en-place",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a city."
+        },
+        {
+          "role": "assistant",
+          "content": "Paris."
+        }
+      ],
+      "question": "Which city?",
+      "answer": "Paris."
+    },
+    {
+      "id": "training-sq-color-0",
+      "group": "training-sq-color",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një ngjyrë."
+        },
+        {
+          "role": "assistant",
+          "content": "Blu."
+        }
+      ],
+      "question": "Cila ngjyrë?",
+      "answer": "Blu."
+    },
+    {
+      "id": "training-sq-color-1",
+      "group": "training-sq-color",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një ngjyrë."
+        },
+        {
+          "role": "assistant",
+          "content": "Jeshile."
+        }
+      ],
+      "question": "Cila ngjyrë?",
+      "answer": "Jeshile."
+    },
+    {
+      "id": "training-sq-number-0",
+      "group": "training-sq-number",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një numër."
+        },
+        {
+          "role": "assistant",
+          "content": "Tre."
+        }
+      ],
+      "question": "Cili numër?",
+      "answer": "Tre."
+    },
+    {
+      "id": "training-sq-number-1",
+      "group": "training-sq-number",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një numër."
+        },
+        {
+          "role": "assistant",
+          "content": "Shtatë."
+        }
+      ],
+      "question": "Cili numër?",
+      "answer": "Shtatë."
+    },
+    {
+      "id": "training-sq-fruit-0",
+      "group": "training-sq-fruit",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një frut."
+        },
+        {
+          "role": "assistant",
+          "content": "Mollë."
+        }
+      ],
+      "question": "Cili frut?",
+      "answer": "Mollë."
+    },
+    {
+      "id": "training-sq-fruit-1",
+      "group": "training-sq-fruit",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një frut."
+        },
+        {
+          "role": "assistant",
+          "content": "Dardhë."
+        }
+      ],
+      "question": "Cili frut?",
+      "answer": "Dardhë."
+    },
+    {
+      "id": "training-sq-place-0",
+      "group": "training-sq-place",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një qytet."
+        },
+        {
+          "role": "assistant",
+          "content": "Romë."
+        }
+      ],
+      "question": "Cili qytet?",
+      "answer": "Romë."
+    },
+    {
+      "id": "training-sq-place-1",
+      "group": "training-sq-place",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një qytet."
+        },
+        {
+          "role": "assistant",
+          "content": "Paris."
+        }
+      ],
+      "question": "Cili qytet?",
+      "answer": "Paris."
+    },
+    {
+      "id": "training-fr-color-0",
+      "group": "training-fr-color",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis une couleur."
+        },
+        {
+          "role": "assistant",
+          "content": "Rouge."
+        }
+      ],
+      "question": "Quelle couleur ?",
+      "answer": "Rouge."
+    },
+    {
+      "id": "training-fr-color-1",
+      "group": "training-fr-color",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis une couleur."
+        },
+        {
+          "role": "assistant",
+          "content": "Bleu."
+        }
+      ],
+      "question": "Quelle couleur ?",
+      "answer": "Bleu."
+    },
+    {
+      "id": "training-fr-number-0",
+      "group": "training-fr-number",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un nombre."
+        },
+        {
+          "role": "assistant",
+          "content": "Trois."
+        }
+      ],
+      "question": "Quel nombre ?",
+      "answer": "Trois."
+    },
+    {
+      "id": "training-fr-number-1",
+      "group": "training-fr-number",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un nombre."
+        },
+        {
+          "role": "assistant",
+          "content": "Sept."
+        }
+      ],
+      "question": "Quel nombre ?",
+      "answer": "Sept."
+    },
+    {
+      "id": "training-fr-fruit-0",
+      "group": "training-fr-fruit",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un fruit."
+        },
+        {
+          "role": "assistant",
+          "content": "Pomme."
+        }
+      ],
+      "question": "Quel fruit ?",
+      "answer": "Pomme."
+    },
+    {
+      "id": "training-fr-fruit-1",
+      "group": "training-fr-fruit",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un fruit."
+        },
+        {
+          "role": "assistant",
+          "content": "Poire."
+        }
+      ],
+      "question": "Quel fruit ?",
+      "answer": "Poire."
+    },
+    {
+      "id": "training-fr-place-0",
+      "group": "training-fr-place",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis une ville."
+        },
+        {
+          "role": "assistant",
+          "content": "Rome."
+        }
+      ],
+      "question": "Quelle ville ?",
+      "answer": "Rome."
+    },
+    {
+      "id": "training-fr-place-1",
+      "group": "training-fr-place",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis une ville."
+        },
+        {
+          "role": "assistant",
+          "content": "Paris."
+        }
+      ],
+      "question": "Quelle ville ?",
+      "answer": "Paris."
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "evaluation-en-animal-0",
+      "group": "evaluation-en-animal",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick an animal."
+        },
+        {
+          "role": "assistant",
+          "content": "Cat."
+        }
+      ],
+      "question": "Which animal?",
+      "answer": "Cat."
+    },
+    {
+      "id": "evaluation-en-animal-1",
+      "group": "evaluation-en-animal",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Pick an animal."
+        },
+        {
+          "role": "assistant",
+          "content": "Dog."
+        }
+      ],
+      "question": "Which animal?",
+      "answer": "Dog."
+    },
+    {
+      "id": "evaluation-en-day-0",
+      "group": "evaluation-en-day",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a day."
+        },
+        {
+          "role": "assistant",
+          "content": "Monday."
+        }
+      ],
+      "question": "Which day?",
+      "answer": "Monday."
+    },
+    {
+      "id": "evaluation-en-day-1",
+      "group": "evaluation-en-day",
+      "language": "en",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choose a day."
+        },
+        {
+          "role": "assistant",
+          "content": "Friday."
+        }
+      ],
+      "question": "Which day?",
+      "answer": "Friday."
+    },
+    {
+      "id": "evaluation-sq-animal-0",
+      "group": "evaluation-sq-animal",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një kafshë."
+        },
+        {
+          "role": "assistant",
+          "content": "Mace."
+        }
+      ],
+      "question": "Cila kafshë?",
+      "answer": "Mace."
+    },
+    {
+      "id": "evaluation-sq-animal-1",
+      "group": "evaluation-sq-animal",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një kafshë."
+        },
+        {
+          "role": "assistant",
+          "content": "Qen."
+        }
+      ],
+      "question": "Cila kafshë?",
+      "answer": "Qen."
+    },
+    {
+      "id": "evaluation-sq-day-0",
+      "group": "evaluation-sq-day",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një ditë."
+        },
+        {
+          "role": "assistant",
+          "content": "E hënë."
+        }
+      ],
+      "question": "Cila ditë?",
+      "answer": "E hënë."
+    },
+    {
+      "id": "evaluation-sq-day-1",
+      "group": "evaluation-sq-day",
+      "language": "sq",
+      "history": [
+        {
+          "role": "user",
+          "content": "Zgjidh një ditë."
+        },
+        {
+          "role": "assistant",
+          "content": "E premte."
+        }
+      ],
+      "question": "Cila ditë?",
+      "answer": "E premte."
+    },
+    {
+      "id": "evaluation-fr-animal-0",
+      "group": "evaluation-fr-animal",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un animal."
+        },
+        {
+          "role": "assistant",
+          "content": "Chat."
+        }
+      ],
+      "question": "Quel animal ?",
+      "answer": "Chat."
+    },
+    {
+      "id": "evaluation-fr-animal-1",
+      "group": "evaluation-fr-animal",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un animal."
+        },
+        {
+          "role": "assistant",
+          "content": "Chien."
+        }
+      ],
+      "question": "Quel animal ?",
+      "answer": "Chien."
+    },
+    {
+      "id": "evaluation-fr-day-0",
+      "group": "evaluation-fr-day",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un jour."
+        },
+        {
+          "role": "assistant",
+          "content": "Lundi."
+        }
+      ],
+      "question": "Quel jour ?",
+      "answer": "Lundi."
+    },
+    {
+      "id": "evaluation-fr-day-1",
+      "group": "evaluation-fr-day",
+      "language": "fr",
+      "history": [
+        {
+          "role": "user",
+          "content": "Choisis un jour."
+        },
+        {
+          "role": "assistant",
+          "content": "Vendredi."
+        }
+      ],
+      "question": "Quel jour ?",
+      "answer": "Vendredi."
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+import { CONVERSATION_DATA_VERSION, prepareDialogueDataset, formatDialoguePrompt } from "./runtime/native/conversation-dataset.js";
+import { CONVERSATION_TUNING_VERSION, fineTuneDialogues, evaluateDialogueContext } from "./runtime/native/deep-transformer.js";
+import { CONVERSATION_MODEL_ID, generateDialogueAnswer } from "./runtime/native/conversation-generation.js";
 import { INSTRUCTION_DATA_VERSION, prepareInstructionDataset, formatInstructionPrompt } from "./runtime/native/instruction-dataset.js";
 import { INSTRUCTION_TUNING_VERSION, fineTuneInstructions, evaluateInstructions, checkInstructionMaskGradients } from "./runtime/native/deep-transformer.js";
 import { INSTRUCTION_MODEL_ID, generateInstructionAnswer } from "./runtime/native/instruction-generation.js";
@@ -344,6 +347,14 @@ export const XSUSAI = Object.freeze({
   evaluateInstructions,
   checkInstructionMaskGradients,
   INSTRUCTION_MODEL_ID,
+  CONVERSATION_DATA_VERSION,
+  prepareDialogueDataset,
+  formatDialoguePrompt,
+  CONVERSATION_TUNING_VERSION,
+  fineTuneDialogues,
+  evaluateDialogueContext,
+  CONVERSATION_MODEL_ID,
+  generateDialogueAnswer,
   generateInstructionAnswer,
   generateControlledText,
   buildGenerationLexicon,
@@ -743,3 +754,5 @@ export { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTraini
 export { GENERATIVE_INTELLIGENCE_VERSION, generateControlledText, buildGenerationLexicon, assessGeneratedText, generateWithQualityGate, evaluateGeneration };
 
 export { INSTRUCTION_DATA_VERSION, prepareInstructionDataset, formatInstructionPrompt, INSTRUCTION_TUNING_VERSION, fineTuneInstructions, evaluateInstructions, checkInstructionMaskGradients, INSTRUCTION_MODEL_ID, generateInstructionAnswer };
+
+export { CONVERSATION_DATA_VERSION, prepareDialogueDataset, formatDialoguePrompt, CONVERSATION_TUNING_VERSION, fineTuneDialogues, evaluateDialogueContext, CONVERSATION_MODEL_ID, generateDialogueAnswer };

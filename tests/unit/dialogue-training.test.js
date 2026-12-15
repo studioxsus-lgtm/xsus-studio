@@ -1,0 +1,24 @@
+import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {prepareDialogueDataset,formatDialoguePrompt} from "../../src/runtime/native/conversation-dataset.js";
+import {fineTuneDialogues,evaluateDialogueContext} from "../../src/runtime/native/deep-transformer.js";
+import {generateDialogueAnswer} from "../../src/runtime/native/conversation-generation.js";
+import {sha256Text} from "../../src/runtime/native/dataset-intelligence.js";
+const read=name=>JSON.parse(readFileSync(new URL("../../data/"+name,import.meta.url),"utf8"));
+const base=read("xsus-instruction-checkpoint.json"),dataset=read("xsus-dialogue-corpus.json"),saved=read("xsus-dialogue-checkpoint.json"),report=read("xsus-dialogue-report.json");
+describe("paired multi-turn conversational learning",()=>{
+ it("validates 24 training and 12 held-out dialogue variants",()=>{const d=prepareDialogueDataset(dataset);expect(d.manifest.trainingRecords).toBe(24);expect(d.manifest.evaluationRecords).toBe(12);expect(d.manifest.trainingPairs).toBe(12);expect(d.manifest.evaluationPairs).toBe(6);expect(d.manifest).toEqual(report.dataset)});
+ it("rejects duplicated prompt records",()=>{const d=structuredClone(dataset);d.evaluation[0].history=d.training[0].history;d.evaluation[0].question=d.training[0].question;expect(()=>prepareDialogueDataset(d)).toThrow()});
+ it("rejects pairs with different follow-up questions",()=>{const d=structuredClone(dataset);d.training[0].question="Different question?";expect(()=>prepareDialogueDataset(d)).toThrow()});
+ it("rejects same-answer counterfactual pair",()=>{const d=structuredClone(dataset);d.training[0].answer=d.training[1].answer;expect(()=>prepareDialogueDataset(d)).toThrow()});
+ it("rejects incomplete or reordered history",()=>{expect(()=>formatDialoguePrompt([{role:"assistant",content:"x"},{role:"user",content:"y"}],"Next?")).toThrow();expect(()=>formatDialoguePrompt([{role:"user",content:"x"}],"Next?")).toThrow()});
+ it("rejects newline role injection",()=>expect(()=>formatDialoguePrompt([{role:"user",content:"x\nA: y"},{role:"assistant",content:"z"}],"Next?")).toThrow());
+ it("preserves ordered roles and excludes the reference answer",()=>{const r=dataset.training[0];expect(formatDialoguePrompt(r.history,r.question)).toBe("Q: "+r.history[0].content+"\nA: "+r.history[1].content+"\nQ: "+r.question+"\nA:")});
+ it("preserves the base digest and records actual fine tuning",()=>{expect(saved.conversationTuning.baseSha256).toBe(sha256Text(JSON.stringify(base)));expect(saved.weights["0:Q"]).not.toEqual(base.weights["0:Q"]);expect(saved.conversationTuning.finalCrossEntropy).toBeLessThan(saved.conversationTuning.initialCrossEntropy)});
+ it("recomputes contextual contrast without requiring fabricated improvement",()=>{const r=evaluateDialogueContext(saved,dataset);expect(r.records).toBe(12);expect(r.meanContextMargin).toBeCloseTo(report.tunedContext.meanContextMargin,8);expect(r.preferredCorrectHistory).toBe(report.tunedContext.preferredCorrectHistory);expect(r.productionReady).toBe(false)});
+ it("measures distinguishing context and identical answer token targets",()=>{const r=evaluateDialogueContext(base,dataset);expect(r.distinguishingContextVisible).toBe(report.baselineContext.distinguishingContextVisible);expect(r.meanCorrectHistoryLoss).toBeCloseTo(report.baselineContext.meanCorrectHistoryLoss,8)});
+ it("rejects invalid tuning options",()=>expect(()=>fineTuneDialogues(base,dataset,{epochs:31})).toThrow());
+ it("requires explicit experimental opt-in",()=>{const r=dataset.evaluation[0];expect(()=>generateDialogueAnswer(saved,r)).toThrow()});
+ it.each(["sq","en","fr"])("generates deterministic Unicode-safe output in %s",language=>{const r=dataset.evaluation.find(x=>x.language===language),args={history:r.history,question:r.question,language,experimental:true,maxTokens:8,minTokens:0};const a=generateDialogueAnswer(saved,args);expect(a).toEqual(generateDialogueAnswer(saved,args));expect(a.productionReady).toBe(false);expect(a.diagnostics.invalidUtf8Sequences).toBe(0)});
+ it("binds saved checkpoint digest and records free generation separately",()=>{expect(sha256Text(JSON.stringify(saved))).toBe(report.checkpointSha256);expect(report.generatedEvaluation.records).toBe(12);expect(report.productionReady).toBe(false)});
+});

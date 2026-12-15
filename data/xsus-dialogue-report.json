@@ -1,0 +1,595 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "dataset": {
+    "version": "1.0.0",
+    "trainingRecords": 24,
+    "evaluationRecords": 12,
+    "trainingPairs": 12,
+    "evaluationPairs": 6,
+    "characters": 1938,
+    "counts": {
+      "training": {
+        "sq": 8,
+        "en": 8,
+        "fr": 8
+      },
+      "evaluation": {
+        "sq": 4,
+        "en": 4,
+        "fr": 4
+      }
+    },
+    "sha256": "1768cd162e1248d240c11e60e8d4ec83cb20bc2e117188342aaab5d77caf637f",
+    "license": "CC0-1.0",
+    "externalLicenseVerified": false,
+    "exactPromptOverlap": 0
+  },
+  "training": {
+    "version": "1.0.0",
+    "objective": "final-answer-only-multi-turn",
+    "baseSha256": "e886b2fa5a614dc01651f4725c2f7aadf467bbcb58350c4e3653e32d2807eb28",
+    "datasetSha256": "1768cd162e1248d240c11e60e8d4ec83cb20bc2e117188342aaab5d77caf637f",
+    "records": 24,
+    "answerTokens": 159,
+    "windows": 24,
+    "epochs": 6,
+    "batchSize": 8,
+    "learningRate": 0.003,
+    "seed": 321,
+    "steps": 18,
+    "optimizer": "adam",
+    "initialCrossEntropy": 3.257672240917537,
+    "finalCrossEntropy": 1.7918292367132702,
+    "lossCurve": [
+      2.686601325709449,
+      2.387761347984344,
+      2.195934071597458,
+      2.0392551927682336,
+      1.9043463450143037,
+      1.7918292367132702
+    ]
+  },
+  "baselineEvaluation": {
+    "answerTokens": 83,
+    "crossEntropy": 3.7528730799712067,
+    "perplexity": 42.643424134322004,
+    "languages": {
+      "en": {
+        "answerTokens": 27,
+        "crossEntropy": 3.6553073413483363,
+        "perplexity": 38.67940706966683
+      },
+      "sq": {
+        "answerTokens": 29,
+        "crossEntropy": 3.415795832275131,
+        "perplexity": 30.44116585245882
+      },
+      "fr": {
+        "answerTokens": 27,
+        "crossEntropy": 4.212484751304676,
+        "perplexity": 67.52411216188227
+      }
+    }
+  },
+  "evaluation": {
+    "answerTokens": 83,
+    "crossEntropy": 3.419381464910692,
+    "perplexity": 30.550512611704452,
+    "languages": {
+      "en": {
+        "answerTokens": 27,
+        "crossEntropy": 3.243306045299548,
+        "perplexity": 25.618277082983933
+      },
+      "sq": {
+        "answerTokens": 29,
+        "crossEntropy": 2.9071053818552075,
+        "perplexity": 18.303739474758817
+      },
+      "fr": {
+        "answerTokens": 27,
+        "crossEntropy": 4.145679344099951,
+        "perplexity": 63.160515053742145
+      }
+    }
+  },
+  "baselineContext": {
+    "records": 12,
+    "pairedGroups": 6,
+    "preferredCorrectHistory": 7,
+    "ties": 0,
+    "distinguishingContextVisible": 12,
+    "meanCorrectHistoryLoss": 3.917918169286286,
+    "meanSwappedHistoryLoss": 3.9351655905358496,
+    "meanContextMargin": 0.01724742124956243,
+    "languages": {
+      "en": {
+        "records": 4,
+        "preferredCorrectHistory": 2,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": -0.03856811594731546,
+        "meanContextMargin": -0.009642028986828866
+      },
+      "sq": {
+        "records": 4,
+        "preferredCorrectHistory": 4,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": 0.30066174138511403,
+        "meanContextMargin": 0.07516543534627851
+      },
+      "fr": {
+        "records": 4,
+        "preferredCorrectHistory": 1,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": -0.055124570443049414,
+        "meanContextMargin": -0.013781142610762354
+      }
+    },
+    "results": [
+      {
+        "id": "evaluation-en-animal-0",
+        "language": "en",
+        "correctHistoryLoss": 3.54486247255108,
+        "swappedHistoryLoss": 3.6040105878178004,
+        "margin": 0.05914811526672059,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-animal-1",
+        "language": "en",
+        "correctHistoryLoss": 4.40852788442364,
+        "swappedHistoryLoss": 4.293664009713828,
+        "margin": -0.11486387470981274,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-day-0",
+        "language": "en",
+        "correctHistoryLoss": 3.846997851603477,
+        "swappedHistoryLoss": 3.8897788397363597,
+        "margin": 0.04278098813288267,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-day-1",
+        "language": "en",
+        "correctHistoryLoss": 3.8228626053080115,
+        "swappedHistoryLoss": 3.7972292606709055,
+        "margin": -0.02563334463710598,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-animal-0",
+        "language": "sq",
+        "correctHistoryLoss": 3.407699715878356,
+        "swappedHistoryLoss": 3.4560335762869063,
+        "margin": 0.048333860408550144,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-animal-1",
+        "language": "sq",
+        "correctHistoryLoss": 3.7615366626206006,
+        "swappedHistoryLoss": 3.831496481161763,
+        "margin": 0.06995981854116229,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-day-0",
+        "language": "sq",
+        "correctHistoryLoss": 2.8141539845954386,
+        "swappedHistoryLoss": 2.9760495047111615,
+        "margin": 0.16189552011572284,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-day-1",
+        "language": "sq",
+        "correctHistoryLoss": 3.2453163189145666,
+        "swappedHistoryLoss": 3.2657888612342454,
+        "margin": 0.020472542319678766,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-animal-0",
+        "language": "fr",
+        "correctHistoryLoss": 4.374844016655539,
+        "swappedHistoryLoss": 4.359836881300144,
+        "margin": -0.015007135355395107,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-animal-1",
+        "language": "fr",
+        "correctHistoryLoss": 4.053459358548965,
+        "swappedHistoryLoss": 4.050136133876205,
+        "margin": -0.0033232246727594728,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-day-0",
+        "language": "fr",
+        "correctHistoryLoss": 4.7768897995775035,
+        "swappedHistoryLoss": 4.787179526822993,
+        "margin": 0.010289727245489821,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-day-1",
+        "language": "fr",
+        "correctHistoryLoss": 4.957867360758258,
+        "swappedHistoryLoss": 4.9107834230978735,
+        "margin": -0.047083937660384656,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      }
+    ],
+    "metric": "same-answer-loss-correct-vs-swapped-history",
+    "fluencyVerified": false,
+    "factualAccuracyVerified": false,
+    "productionReady": false
+  },
+  "tunedContext": {
+    "records": 12,
+    "pairedGroups": 6,
+    "preferredCorrectHistory": 6,
+    "ties": 0,
+    "distinguishingContextVisible": 12,
+    "meanCorrectHistoryLoss": 3.802354060058413,
+    "meanSwappedHistoryLoss": 3.814795830460815,
+    "meanContextMargin": 0.012441770402400798,
+    "languages": {
+      "en": {
+        "records": 4,
+        "preferredCorrectHistory": 1,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": -0.05321351070966962,
+        "meanContextMargin": -0.013303377677417405
+      },
+      "sq": {
+        "records": 4,
+        "preferredCorrectHistory": 3,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": 0.16729154514504696,
+        "meanContextMargin": 0.04182288628626174
+      },
+      "fr": {
+        "records": 4,
+        "preferredCorrectHistory": 2,
+        "ties": 0,
+        "distinguishingContextVisible": 4,
+        "marginSum": 0.035223210393432236,
+        "meanContextMargin": 0.008805802598358059
+      }
+    },
+    "results": [
+      {
+        "id": "evaluation-en-animal-0",
+        "language": "en",
+        "correctHistoryLoss": 3.7722261243875614,
+        "swappedHistoryLoss": 3.7709927289112883,
+        "margin": -0.0012333954762731025,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-animal-1",
+        "language": "en",
+        "correctHistoryLoss": 3.2751900841783184,
+        "swappedHistoryLoss": 3.221381978478829,
+        "margin": -0.05380810569948924,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-day-0",
+        "language": "en",
+        "correctHistoryLoss": 3.77467095193945,
+        "swappedHistoryLoss": 3.7922172207994524,
+        "margin": 0.017546268860002545,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-en-day-1",
+        "language": "en",
+        "correctHistoryLoss": 3.747222381487867,
+        "swappedHistoryLoss": 3.731504103093957,
+        "margin": -0.015718278393909824,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-animal-0",
+        "language": "sq",
+        "correctHistoryLoss": 2.8603508260830792,
+        "swappedHistoryLoss": 2.9715541973703665,
+        "margin": 0.1112033712872873,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-animal-1",
+        "language": "sq",
+        "correctHistoryLoss": 3.3643993493724764,
+        "swappedHistoryLoss": 3.230244933929003,
+        "margin": -0.1341544154434735,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-day-0",
+        "language": "sq",
+        "correctHistoryLoss": 2.7274028561020005,
+        "swappedHistoryLoss": 2.898603460925354,
+        "margin": 0.17120060482335342,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-sq-day-1",
+        "language": "sq",
+        "correctHistoryLoss": 3.4884281401716413,
+        "swappedHistoryLoss": 3.507470124649521,
+        "margin": 0.019041984477879748,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-animal-0",
+        "language": "fr",
+        "correctHistoryLoss": 4.299387329308616,
+        "swappedHistoryLoss": 4.335292561072039,
+        "margin": 0.035905231763423195,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-animal-1",
+        "language": "fr",
+        "correctHistoryLoss": 3.9813955056706996,
+        "swappedHistoryLoss": 3.946235689569143,
+        "margin": -0.03515981610155672,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-day-0",
+        "language": "fr",
+        "correctHistoryLoss": 5.056995738347674,
+        "swappedHistoryLoss": 5.105278604020024,
+        "margin": 0.048282865672350184,
+        "preferredCorrectHistory": true,
+        "tie": false,
+        "distinguishingContextVisible": true
+      },
+      {
+        "id": "evaluation-fr-day-1",
+        "language": "fr",
+        "correctHistoryLoss": 5.2805794336515826,
+        "swappedHistoryLoss": 5.266774362710798,
+        "margin": -0.013805070940784425,
+        "preferredCorrectHistory": false,
+        "tie": false,
+        "distinguishingContextVisible": true
+      }
+    ],
+    "metric": "same-answer-loss-correct-vs-swapped-history",
+    "fluencyVerified": false,
+    "factualAccuracyVerified": false,
+    "productionReady": false
+  },
+  "generatedEvaluation": {
+    "records": 12,
+    "decoding": "greedy constrained sliding context",
+    "baseline": {
+      "exact": 0,
+      "wordF1Sum": 0,
+      "meanWordF1": 0
+    },
+    "tuned": {
+      "exact": 0,
+      "wordF1Sum": 0,
+      "meanWordF1": 0
+    },
+    "samples": [
+      {
+        "id": "evaluation-en-animal-0",
+        "language": "en",
+        "reference": "Cat.",
+        "baseline": {
+          "text": " a wves a.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Pe.",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-en-animal-1",
+        "language": "en",
+        "reference": "Dog.",
+        "baseline": {
+          "text": " a wves a.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Pe.",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-en-day-0",
+        "language": "en",
+        "reference": "Monday.",
+        "baseline": {
+          "text": " s s.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-en-day-1",
+        "language": "en",
+        "reference": "Friday.",
+        "baseline": {
+          "text": " s a s.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-sq-animal-0",
+        "language": "sq",
+        "reference": "Mace.",
+        "baseline": {
+          "text": " të n në më.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Par.",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-sq-animal-1",
+        "language": "sq",
+        "reference": "Qen.",
+        "baseline": {
+          "text": " të të.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Par",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-sq-day-0",
+        "language": "sq",
+        "reference": "E hënë.",
+        "baseline": {
+          "text": " të të.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Par.",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-sq-day-1",
+        "language": "sq",
+        "reference": "E premte.",
+        "baseline": {
+          "text": " të të.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": " Par",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-fr-animal-0",
+        "language": "fr",
+        "reference": "Chat.",
+        "baseline": {
+          "text": " at s des ses.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-fr-animal-1",
+        "language": "fr",
+        "reference": "Chien.",
+        "baseline": {
+          "text": " a.",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-fr-day-0",
+        "language": "fr",
+        "reference": "Lundi.",
+        "baseline": {
+          "text": " s a sé sie st d",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      },
+      {
+        "id": "evaluation-fr-day-1",
+        "language": "fr",
+        "reference": "Vendredi.",
+        "baseline": {
+          "text": " A sésé s dise di",
+          "wordF1": 0
+        },
+        "tuned": {
+          "text": ".",
+          "wordF1": 0
+        }
+      }
+    ]
+  },
+  "checkpointSha256": "5d0ca1ede66ea2ceb5ec10a62d1a0d14bd797fbab4794cc5543a6ba3737cbfca",
+  "notes": "Synthetic two-turn paired dialogue task, not broad conversational ability. Same-answer loss contrast is teacher-forced; free generation exact match and word F1 measured separately. No production activation."
+}

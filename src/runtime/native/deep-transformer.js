@@ -1,3 +1,4 @@
+import {prepareDialogueDataset,formatDialoguePrompt} from "./conversation-dataset.js";
 import {prepareInstructionDataset,formatInstructionPrompt} from "./instruction-dataset.js";
 import {sha256Text,fingerprintTrainingRecords} from "./dataset-intelligence.js";
 /** Independent native stacked causal decoder.
@@ -258,3 +259,65 @@ function checkInstructionMaskGradients(){
  return {checked,maxError};
 }
 export {INSTRUCTION_TUNING_VERSION,fineTuneInstructions,evaluateInstructions,checkInstructionMaskGradients};
+
+
+/** Paired multi-turn supervised tuning and contextual counterfactual evaluation. */
+const CONVERSATION_TUNING_VERSION="1.0.0";
+function dialogueRows(records,model){
+ const rows=[];
+ for(const a of records){
+  const prefix=[BOS,...model.tokenizer.encode(formatDialoguePrompt(a.history,a.question))],answer=model.tokenizer.encode(" "+a.answer),all=[...prefix,...answer],target=[...all.slice(1),EOS],language=LANGS.indexOf(a.language),first=prefix.length-1,C=model.c.context;
+  // Exactly one loss contribution per answer token and EOS; history is causal context only.
+  for(let t=first;t<all.length;){
+   const end=Math.min(all.length,t+Math.max(1,Math.floor(C/2))),start=Math.max(0,end-C);
+   const tokens=all.slice(start,end),targets=target.slice(start,end),mask=tokens.map((_,i)=>start+i>=t);
+   rows.push({tokens,targets,mask,language});t=end;
+  }
+ }
+ return rows;
+}
+function dialogueSlidingScore(record,model){
+ const prefix=[BOS,...model.tokenizer.encode(formatDialoguePrompt(record.history,record.question))],answer=model.tokenizer.encode(" "+record.answer),all=[...prefix,...answer],targets=[...answer,EOS];
+ let sum=0;
+ for(let i=0;i<targets.length;i++){const t=prefix.length-1+i,window=all.slice(Math.max(0,t-model.c.context+1),t+1),p=forward(model.c,model.w,window,LANGS.indexOf(record.language)).p.at(-1);sum-=Math.log(Math.max(p[targets[i]],1e-300))}
+ return {tokens:targets.length,loss:sum/targets.length};
+}
+function evaluateDialogueContext(checkpoint,dataset){
+ const model=load(checkpoint),data=prepareDialogueDataset(dataset),groups=new Map();
+ for(const r of data.evaluation){const a=groups.get(r.group)??[];a.push(r);groups.set(r.group,a)}
+ const results=[],byLanguage={};let correct=0,ties=0,margin=0,visible=0,correctLoss=0,wrongLoss=0;
+ for(const pair of groups.values())for(let i=0;i<2;i++){
+  const r=pair[i],other=pair[1-i],wrong={...r,history:other.history};
+  const correctPrefix=[BOS,...model.tokenizer.encode(formatDialoguePrompt(r.history,r.question))].slice(-model.c.context),wrongPrefix=[BOS,...model.tokenizer.encode(formatDialoguePrompt(wrong.history,wrong.question))].slice(-model.c.context),contextVisible=JSON.stringify(correctPrefix)!==JSON.stringify(wrongPrefix);
+  const a=dialogueSlidingScore(r,model),b=dialogueSlidingScore(wrong,model),difference=b.loss-a.loss,win=difference>1e-9,tie=Math.abs(difference)<=1e-9;
+  const s=byLanguage[r.language]??={records:0,preferredCorrectHistory:0,ties:0,distinguishingContextVisible:0,marginSum:0};
+  s.records++;s.preferredCorrectHistory+=Number(win);s.ties+=Number(tie);s.distinguishingContextVisible+=Number(contextVisible);s.marginSum+=difference;
+  correct+=Number(win);ties+=Number(tie);visible+=Number(contextVisible);margin+=difference;correctLoss+=a.loss;wrongLoss+=b.loss;
+  results.push({id:r.id,language:r.language,correctHistoryLoss:a.loss,swappedHistoryLoss:b.loss,margin:difference,preferredCorrectHistory:win,tie,distinguishingContextVisible:contextVisible});
+ }
+ const n=results.length;
+ return {records:n,pairedGroups:groups.size,preferredCorrectHistory:correct,ties,distinguishingContextVisible:visible,meanCorrectHistoryLoss:correctLoss/n,meanSwappedHistoryLoss:wrongLoss/n,meanContextMargin:margin/n,languages:Object.fromEntries(Object.entries(byLanguage).map(([l,s])=>[l,{...s,meanContextMargin:s.marginSum/s.records}])),results,metric:"same-answer-loss-correct-vs-swapped-history",fluencyVerified:false,factualAccuracyVerified:false,productionReady:false};
+}
+function fineTuneDialogues(base,dataset,{epochs=6,batchSize=8,learningRate=0.003,seed=321}={}){
+ const data=prepareDialogueDataset(dataset),model=load(base),{c,w}=model;
+ seedOK(seed);check(base.instructionTuning?.version==="1.0.0"&&Number.isInteger(epochs)&&epochs>=1&&epochs<=30&&Number.isInteger(batchSize)&&batchSize>=1&&batchSize<=32&&Number.isFinite(learningRate)&&learningRate>0&&learningRate<=0.01,"Invalid dialogue tuning plan");
+ const rows=dialogueRows(data.training,model);check(rows.reduce((n,r)=>n+r.tokens.length,0)*epochs*c.parameterCount<=4e8,"Dialogue compute budget exceeded");
+ const initial=instructionMeasure(c,w,rows),initialEval=instructionMeasure(c,w,dialogueRows(data.evaluation,model)),m=zeros(c),v=zeros(c),curve=[];let step=0;
+ for(let epoch=0;epoch<epochs;epoch++){
+  const order=rows.map((_,i)=>i),random=rng((seed^Math.imul(epoch+1,0x9e3779b9))>>>0);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  for(let i=0;i<rows.length;i+=batchSize){
+   const g=zeros(c),end=Math.min(i+batchSize,rows.length);let n=0;
+   for(let j=i;j<end;j++){const row=rows[order[j]];backward(c,w,row,g);n+=row.mask.filter(Boolean).length}
+   let norm=0;for(const a of Object.values(g))for(const x of a)norm+=(x/n)**2;check(Number.isFinite(norm),"Nonfinite gradient");
+   const scale=Math.min(1,5/(Math.sqrt(norm)||1));step++;const b1=1-0.9**step,b2=1-0.999**step;
+   for(const k of Object.keys(w))for(let j=0;j<w[k].length;j++){const a=g[k][j]*scale/n;m[k][j]=0.9*m[k][j]+0.1*a;v[k][j]=0.999*v[k][j]+0.001*a*a;w[k][j]-=learningRate*(m[k][j]/b1)/(Math.sqrt(v[k][j]/b2)+1e-8)}
+  }
+  const score=instructionMeasure(c,w,rows).crossEntropy;check(Number.isFinite(score),"Dialogue training diverged");curve.push(score);
+ }
+ const checkpoint={...base,weights:serializeTensors(w),conversationTuning:{version:CONVERSATION_TUNING_VERSION,objective:"final-answer-only-multi-turn",baseSha256:sha256Text(JSON.stringify(base)),datasetSha256:data.manifest.sha256,records:data.training.length,answerTokens:initial.answerTokens,windows:rows.length,epochs,batchSize,learningRate,seed,steps:step,optimizer:"adam",initialCrossEntropy:initial.crossEntropy,finalCrossEntropy:curve.at(-1),lossCurve:curve}};
+ load(checkpoint);
+ const evaluation=instructionMeasure(c,w,dialogueRows(data.evaluation,model));
+ return {checkpoint,report:{experimental:true,productionReady:false,dataset:data.manifest,training:checkpoint.conversationTuning,baselineEvaluation:initialEval,evaluation}};
+}
+export {CONVERSATION_TUNING_VERSION,fineTuneDialogues,evaluateDialogueContext};
