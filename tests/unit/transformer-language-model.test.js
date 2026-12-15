@@ -1,0 +1,27 @@
+import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {trainTransformerModel,loadTransformerModel,evaluateTransformerModel,predictTransformerToken,generateTransformerText,checkTransformerGradients} from "../../src/runtime/native/transformer-language-model.js";
+import {createTransformerModelAdapter,TRANSFORMER_MODEL_ID} from "../../src/runtime/native/transformer-model-adapter.js";
+import {createModelRegistry} from "../../src/runtime/model-registry.js";
+import {createModelSelector} from "../../src/runtime/model-selector.js";
+import {createModelOrchestrator} from "../../src/runtime/model-orchestrator.js";
+const read=name=>JSON.parse(readFileSync(new URL("../../data/"+name,import.meta.url),"utf8"));
+const corpus=read("xsus-native-corpus.json"),saved=read("xsus-transformer-checkpoint.json"),report=read("xsus-transformer-training-report.json"),model=loadTransformerModel(saved);
+describe("XSUS native causal transformer",()=>{
+ it("numerically verifies gradients across every tiny-model tensor",()=>{const r=checkTransformerGradients();expect(r.checked).toBeGreaterThan(150);expect(r.maxError).toBeLessThan(1e-6)});
+ it("has the expected learned tensors and parameter count",()=>{expect(Object.values(saved.weights).flat().length).toBe(saved.training.parameters);expect(saved.training.finalCrossEntropy).toBeLessThan(saved.training.initialCrossEntropy)});
+ it("reproduces real training on a bounded multilingual subset",()=>{const data=corpus.training.filter((_,i)=>i%12===0),options={context:2,width:4,heads:2,ff:8,epochs:3,seed:42};const a=trainTransformerModel(data,options),b=trainTransformerModel(data,options);expect(a).toEqual(b);expect(a.training.finalCrossEntropy).toBeLessThan(a.training.initialCrossEntropy)});
+ it("recomputes held-out metrics from committed weights",()=>{const r=evaluateTransformerModel(model,corpus.evaluation);expect(r.crossEntropy).toBeCloseTo(report.evaluation.crossEntropy,8);expect(r.crossEntropy).toBeLessThan(report.untrainedEvaluation.crossEntropy);expect(Object.keys(r.languages).sort()).toEqual(["en","fr","sq"])});
+ it("has no identical records in training and evaluation",()=>{const keys=new Set(corpus.training.map(d=>d.language+"\0"+d.text));expect(corpus.evaluation.every(d=>!keys.has(d.language+"\0"+d.text))).toBe(true)});
+ it("normalizes each head and vocabulary probability",()=>{const p=predictTransformerToken(model,{prompt:"A clear",language:"en"});expect(p.attention).toHaveLength(2);for(const head of p.attention){expect(head).toHaveLength(6);expect(head.reduce((a,b)=>a+b,0)).toBeCloseTo(1,10);expect(head.every(x=>x>=0)).toBe(true)}expect(p.probabilities.reduce((a,b)=>a+b,0)).toBeCloseTo(1,10);expect(p.probabilities[0]).toBe(0)});
+ it("depends only on bounded preceding context",()=>{const a=predictTransformerToken(model,{prompt:"first context abcdef",language:"en"}),b=predictTransformerToken(model,{prompt:"other context abcdef",language:"en"});expect(a).toEqual(b)});
+ it("uses learned positional order",()=>{const a=predictTransformerToken(model,{prompt:"ab",language:"en"}),b=predictTransformerToken(model,{prompt:"ba",language:"en"});expect(a.probabilities).not.toEqual(b.probabilities)});
+ it.each([["sq","Një"],["en","A"],["fr","Un"]])("generates deterministic sampled tokens in %s",(language,prompt)=>{const args={language,prompt,seed:42,maxTokens:80},a=generateTransformerText(model,args);expect(a).toEqual(generateTransformerText(model,args));expect(a.usage.outputTokens).toBeLessThanOrEqual(80);expect(a.experimental).toBe(true)});
+ it.each([NaN,Infinity,101])("rejects malformed weights %s",value=>{const cp=structuredClone(saved);cp.weights.Q[0]=value;expect(()=>loadTransformerModel(cp)).toThrow()});
+ it("rejects incompatible attention heads",()=>{const cp=structuredClone(saved);cp.dimensions.heads=3;expect(()=>loadTransformerModel(cp)).toThrow()});
+ it("rejects missing tensor",()=>{const cp=structuredClone(saved);delete cp.weights.K;expect(()=>loadTransformerModel(cp)).toThrow()});
+ it("rejects inconsistent training manifest",()=>{const cp=structuredClone(saved);cp.training.steps++;expect(()=>loadTransformerModel(cp)).toThrow()});
+ it.each([{language:"de"},{language:"en",maxTokens:257},{language:"en",temperature:-1},{language:"en",seed:-1}])("bounds inference %j",args=>expect(()=>generateTransformerText(model,args)).toThrow());
+ it("requires explicit experimental opt-in",()=>expect(()=>createTransformerModelAdapter({checkpoint:saved})).toThrow());
+ it("integrates with existing registry, selector and runtime",async()=>{const adapter=createTransformerModelAdapter({checkpoint:saved,experimental:true}),registry=createModelRegistry({adapters:[adapter]}),selector=createModelSelector({registry}),runtime=createModelOrchestrator({registry,selector,defaultModelId:TRANSFORMER_MODEL_ID});try{const r=await runtime.generate({prompt:"A",language:"en",parameters:{temperature:0.8,maxOutputTokens:80}});expect(r.text.length).toBeGreaterThan(0);expect(r.modelId).toBe(TRANSFORMER_MODEL_ID);expect(r.metadata).toMatchObject({experimental:true,productionReady:false})}finally{await runtime.close()}});
+});

@@ -1,0 +1,82 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "architecture": "causal-transformer-decoder",
+  "training": {
+    "documents": 36,
+    "tokens": 2284,
+    "epochs": 12,
+    "batchSize": 32,
+    "learningRate": 0.005,
+    "seed": 42,
+    "optimizer": "adam",
+    "steps": 864,
+    "parameters": 1472,
+    "initialCrossEntropy": 4.208659435184968,
+    "finalCrossEntropy": 2.2333559156425182,
+    "lossCurve": [
+      3.0755570240529373,
+      2.903272676081662,
+      2.7256956252982167,
+      2.5978365600231816,
+      2.5065510043544674,
+      2.431833229758939,
+      2.390577190944914,
+      2.353309825943198,
+      2.3239198153537988,
+      2.2898057323071566,
+      2.2982845194505996,
+      2.2333559156425182
+    ]
+  },
+  "evaluation": {
+    "tokens": 518,
+    "crossEntropy": 2.3119554487152607,
+    "perplexity": 10.094143949513251,
+    "languages": {
+      "en": {
+        "tokens": 154,
+        "crossEntropy": 2.3064225160970198,
+        "perplexity": 10.038447954382498
+      },
+      "sq": {
+        "tokens": 167,
+        "crossEntropy": 2.3842276137540144,
+        "perplexity": 10.850678512592625
+      },
+      "fr": {
+        "tokens": 197,
+        "crossEntropy": 2.255014433800215,
+        "perplexity": 9.53543094165866
+      }
+    },
+    "unknownTokens": 0
+  },
+  "untrainedEvaluation": {
+    "tokens": 518,
+    "crossEntropy": 4.213282826206577,
+    "perplexity": 67.57802297064211,
+    "languages": {
+      "en": {
+        "tokens": 154,
+        "crossEntropy": 4.0991586662105535,
+        "perplexity": 60.28954262426493
+      },
+      "sq": {
+        "tokens": 167,
+        "crossEntropy": 3.948608775548578,
+        "perplexity": 51.86316331989083
+      },
+      "fr": {
+        "tokens": 197,
+        "crossEntropy": 4.5268649942232,
+        "perplexity": 92.46821780898837
+      }
+    },
+    "unknownTokens": 0
+  },
+  "gradientCheck": {
+    "checked": 193,
+    "maxError": 4.199272618521377e-8
+  }
+}

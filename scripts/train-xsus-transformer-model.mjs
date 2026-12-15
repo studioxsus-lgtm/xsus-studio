@@ -1,0 +1,12 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {trainTransformerModel,loadTransformerModel,evaluateTransformerModel,checkTransformerGradients} from "../src/runtime/native/transformer-language-model.js";
+const corpus=JSON.parse(readFileSync(new URL("../data/xsus-native-corpus.json",import.meta.url),"utf8"));
+const keys=new Set(corpus.training.map(d=>d.language+"\0"+d.text.normalize("NFC").trim()));
+if(corpus.evaluation.some(d=>keys.has(d.language+"\0"+d.text.normalize("NFC").trim())))throw new Error("Training/evaluation overlap.");
+const gradientCheck=checkTransformerGradients();if(gradientCheck.maxError>=1e-6)throw new Error("Gradient check failed.");
+const checkpoint=trainTransformerModel(corpus.training),payload=JSON.stringify(checkpoint);
+const report={experimental:true,productionReady:false,architecture:checkpoint.architecture,training:checkpoint.training,evaluation:evaluateTransformerModel(loadTransformerModel(checkpoint),corpus.evaluation),gradientCheck,sha256:createHash("sha256").update(payload).digest("hex")};
+const dest=resolve(process.argv[2]??"artifacts/transformer-model");mkdirSync(dest,{recursive:true});
+writeFileSync(resolve(dest,"checkpoint.json"),payload+"\n");writeFileSync(resolve(dest,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));
