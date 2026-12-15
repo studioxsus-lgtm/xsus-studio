@@ -1,0 +1,368 @@
+{
+  "license": "CC0-1.0",
+  "provenance": "Original synthetic educational sentences from VIII.1 plus 36 original records and 9 additional held-out records. No user chats, scraping or external datasets.",
+  "training": [
+    {
+      "language": "en",
+      "text": "A clear plan starts with a precise goal. A good plan records each decision."
+    },
+    {
+      "language": "en",
+      "text": "A program solves a defined problem. A test checks the result."
+    },
+    {
+      "language": "en",
+      "text": "A useful explanation begins with the question and describes the evidence."
+    },
+    {
+      "language": "en",
+      "text": "The system stores information and retrieves relevant records."
+    },
+    {
+      "language": "en",
+      "text": "A careful answer separates facts from assumptions."
+    },
+    {
+      "language": "en",
+      "text": "A model learns patterns from examples. Training changes the model."
+    },
+    {
+      "language": "en",
+      "text": "A secure application validates data before saving it."
+    },
+    {
+      "language": "en",
+      "text": "A project grows through small changes and reliable tests."
+    },
+    {
+      "language": "en",
+      "text": "A computer executes instructions in a defined order."
+    },
+    {
+      "language": "en",
+      "text": "A calculation uses numbers and rules to reach a result."
+    },
+    {
+      "language": "en",
+      "text": "A source provides evidence for a claim."
+    },
+    {
+      "language": "en",
+      "text": "A clear message uses simple words and a logical structure."
+    },
+    {
+      "language": "sq",
+      "text": "Një plan i qartë fillon me një qëllim të saktë. Plani ruan çdo vendim."
+    },
+    {
+      "language": "sq",
+      "text": "Një program zgjidh një problem të përcaktuar. Testi kontrollon rezultatin."
+    },
+    {
+      "language": "sq",
+      "text": "Një shpjegim i dobishëm fillon me pyetjen dhe paraqet provat."
+    },
+    {
+      "language": "sq",
+      "text": "Sistemi ruan informacionin dhe rikthen të dhënat përkatëse."
+    },
+    {
+      "language": "sq",
+      "text": "Një përgjigje e kujdesshme dallon faktet nga supozimet."
+    },
+    {
+      "language": "sq",
+      "text": "Modeli mëson modele nga shembujt. Trajnimi ndryshon modelin."
+    },
+    {
+      "language": "sq",
+      "text": "Një aplikacion i sigurt kontrollon të dhënat para ruajtjes."
+    },
+    {
+      "language": "sq",
+      "text": "Projekti zhvillohet me ndryshime të vogla dhe teste të besueshme."
+    },
+    {
+      "language": "sq",
+      "text": "Kompjuteri ekzekuton udhëzime sipas një rendi të përcaktuar."
+    },
+    {
+      "language": "sq",
+      "text": "Një llogaritje përdor numra dhe rregulla për të arritur një rezultat."
+    },
+    {
+      "language": "sq",
+      "text": "Burimi paraqet prova për një pohim."
+    },
+    {
+      "language": "sq",
+      "text": "Një mesazh i qartë përdor fjalë të thjeshta dhe strukturë logjike."
+    },
+    {
+      "language": "fr",
+      "text": "Un plan clair commence par un objectif précis. Le plan conserve chaque décision."
+    },
+    {
+      "language": "fr",
+      "text": "Un programme résout un problème défini. Un test contrôle le résultat."
+    },
+    {
+      "language": "fr",
+      "text": "Une explication utile commence par la question et présente les preuves."
+    },
+    {
+      "language": "fr",
+      "text": "Le système conserve les informations et retrouve les données pertinentes."
+    },
+    {
+      "language": "fr",
+      "text": "Une réponse prudente distingue les faits des hypothèses."
+    },
+    {
+      "language": "fr",
+      "text": "Un modèle apprend des régularités à partir des exemples. La formation modifie le modèle."
+    },
+    {
+      "language": "fr",
+      "text": "Une application sûre vérifie les données avant de les enregistrer."
+    },
+    {
+      "language": "fr",
+      "text": "Un projet évolue par de petits changements et des tests fiables."
+    },
+    {
+      "language": "fr",
+      "text": "Un ordinateur exécute des instructions dans un ordre défini."
+    },
+    {
+      "language": "fr",
+      "text": "Un calcul utilise des nombres et des règles pour obtenir un résultat."
+    },
+    {
+      "language": "fr",
+      "text": "Une source fournit des preuves pour une affirmation."
+    },
+    {
+      "language": "fr",
+      "text": "Un message clair utilise des mots simples et une structure logique."
+    },
+    {
+      "language": "en",
+      "text": "A database organizes records so that an application can find them efficiently."
+    },
+    {
+      "language": "en",
+      "text": "A transaction groups changes and commits them only when all checks pass."
+    },
+    {
+      "language": "en",
+      "text": "A backup preserves information that can be restored after a failure."
+    },
+    {
+      "language": "en",
+      "text": "A network connects devices and transports messages between services."
+    },
+    {
+      "language": "en",
+      "text": "A password manager creates and stores unique passwords for different accounts."
+    },
+    {
+      "language": "en",
+      "text": "A version control system records the history of changes to source code."
+    },
+    {
+      "language": "en",
+      "text": "A user interface should make the next action clear and accessible."
+    },
+    {
+      "language": "en",
+      "text": "A queue stores work until a worker is ready to process it."
+    },
+    {
+      "language": "en",
+      "text": "A document has a title, sections and paragraphs that organize its ideas."
+    },
+    {
+      "language": "en",
+      "text": "A measurement records a quantity using an agreed unit."
+    },
+    {
+      "language": "en",
+      "text": "A search engine ranks documents according to their relevance to a query."
+    },
+    {
+      "language": "en",
+      "text": "A learning system evaluates its predictions using examples that were not used for training."
+    },
+    {
+      "language": "sq",
+      "text": "Një bazë të dhënash organizon regjistrimet që aplikacioni t'i gjejë me lehtësi."
+    },
+    {
+      "language": "sq",
+      "text": "Një transaksion grupon ndryshimet dhe i ruan vetëm kur kontrollet kalojnë."
+    },
+    {
+      "language": "sq",
+      "text": "Një kopje rezervë ruan informacionin që mund të rikthehet pas një dështimi."
+    },
+    {
+      "language": "sq",
+      "text": "Rrjeti lidh pajisjet dhe transporton mesazhe ndërmjet shërbimeve."
+    },
+    {
+      "language": "sq",
+      "text": "Menaxheri i fjalëkalimeve krijon dhe ruan fjalëkalime të ndryshme për llogaritë."
+    },
+    {
+      "language": "sq",
+      "text": "Sistemi i kontrollit të versioneve regjistron historinë e ndryshimeve në kod."
+    },
+    {
+      "language": "sq",
+      "text": "Ndërfaqja e përdoruesit duhet ta paraqesë qartë veprimin e ardhshëm."
+    },
+    {
+      "language": "sq",
+      "text": "Radha ruan detyrat derisa një proces të jetë gati për përpunim."
+    },
+    {
+      "language": "sq",
+      "text": "Dokumenti ka titull, seksione dhe paragrafë që organizojnë idetë."
+    },
+    {
+      "language": "sq",
+      "text": "Matja regjistron një sasi me një njësi të përcaktuar."
+    },
+    {
+      "language": "sq",
+      "text": "Motori i kërkimit rendit dokumentet sipas rëndësisë për pyetjen."
+    },
+    {
+      "language": "sq",
+      "text": "Sistemi i të mësuarit vlerëson parashikimet me shembuj që nuk janë përdorur në trajnim."
+    },
+    {
+      "language": "fr",
+      "text": "Une base de données organise les enregistrements pour faciliter leur recherche."
+    },
+    {
+      "language": "fr",
+      "text": "Une transaction regroupe les modifications et les valide après les contrôles."
+    },
+    {
+      "language": "fr",
+      "text": "Une sauvegarde conserve les informations à restaurer après une panne."
+    },
+    {
+      "language": "fr",
+      "text": "Un réseau relie les appareils et transporte les messages entre les services."
+    },
+    {
+      "language": "fr",
+      "text": "Un gestionnaire de mots de passe crée et conserve des mots de passe uniques."
+    },
+    {
+      "language": "fr",
+      "text": "Un système de gestion de versions enregistre les modifications du code source."
+    },
+    {
+      "language": "fr",
+      "text": "Une interface utilisateur présente clairement la prochaine action possible."
+    },
+    {
+      "language": "fr",
+      "text": "Une file conserve les tâches jusqu'à ce qu'un processus soit disponible."
+    },
+    {
+      "language": "fr",
+      "text": "Un document comporte un titre, des sections et des paragraphes pour organiser les idées."
+    },
+    {
+      "language": "fr",
+      "text": "Une mesure indique une quantité dans une unité définie."
+    },
+    {
+      "language": "fr",
+      "text": "Un moteur de recherche classe les documents selon leur pertinence pour la requête."
+    },
+    {
+      "language": "fr",
+      "text": "Un système d'apprentissage évalue ses prédictions sur des exemples exclus de la formation."
+    }
+  ],
+  "evaluation": [
+    {
+      "language": "en",
+      "text": "A precise question helps the system find relevant information."
+    },
+    {
+      "language": "en",
+      "text": "A good test checks a program before deployment."
+    },
+    {
+      "language": "en",
+      "text": "The model uses examples to learn patterns."
+    },
+    {
+      "language": "sq",
+      "text": "Një pyetje e saktë ndihmon sistemin të gjejë informacionin përkatës."
+    },
+    {
+      "language": "sq",
+      "text": "Një test i mirë kontrollon programin para publikimit."
+    },
+    {
+      "language": "sq",
+      "text": "Modeli përdor shembuj për të mësuar modele."
+    },
+    {
+      "language": "fr",
+      "text": "Une question précise aide le système à retrouver les informations pertinentes."
+    },
+    {
+      "language": "fr",
+      "text": "Un bon test vérifie un programme avant sa publication."
+    },
+    {
+      "language": "fr",
+      "text": "Le modèle utilise des exemples pour apprendre des régularités."
+    },
+    {
+      "language": "en",
+      "text": "A reliable database can restore records from a recent backup."
+    },
+    {
+      "language": "en",
+      "text": "A clear interface presents the information needed for a decision."
+    },
+    {
+      "language": "en",
+      "text": "An evaluation set measures predictions on previously unseen examples."
+    },
+    {
+      "language": "sq",
+      "text": "Një bazë e besueshme rikthen regjistrimet nga kopja rezervë."
+    },
+    {
+      "language": "sq",
+      "text": "Një ndërfaqe e qartë paraqet informacionin e nevojshëm për vendimmarrje."
+    },
+    {
+      "language": "sq",
+      "text": "Grupi i vlerësimit mat parashikimet mbi shembuj të papërdorur në trajnim."
+    },
+    {
+      "language": "fr",
+      "text": "Une base fiable restaure les enregistrements à partir d'une sauvegarde."
+    },
+    {
+      "language": "fr",
+      "text": "Une interface claire présente les informations nécessaires à une décision."
+    },
+    {
+      "language": "fr",
+      "text": "Un ensemble de validation mesure les prédictions sur des exemples non utilisés en formation."
+    }
+  ]
+}

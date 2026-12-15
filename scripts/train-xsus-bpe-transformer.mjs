@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {trainBpeTokenizer,loadBpeTokenizer,evaluateBpeTokenizer,validateTrainingCorpus} from "../src/runtime/native/bpe-tokenizer.js";
+import {trainTransformerModel,loadTransformerModel,evaluateTransformerModel} from "../src/runtime/native/transformer-language-model.js";
+const corpus=JSON.parse(readFileSync(new URL("../data/xsus-bpe-corpus.json",import.meta.url),"utf8"));
+validateTrainingCorpus([...corpus.training,...corpus.evaluation],true);
+const tokenizerCheckpoint=trainBpeTokenizer(corpus.training),tokenizer=loadBpeTokenizer(tokenizerCheckpoint);
+const checkpoint=trainTransformerModel(corpus.training,{context:12,width:8,heads:2,ff:16,epochs:6,batchSize:32,learningRate:0.005,seed:42,tokenizerCheckpoint});
+const evaluation=evaluateTransformerModel(loadTransformerModel(checkpoint),corpus.evaluation),tokenMetrics=evaluateBpeTokenizer(tokenizer,corpus.evaluation),payload=JSON.stringify(checkpoint);
+const report={experimental:true,productionReady:false,training:checkpoint.training,evaluation,tokenizer:tokenMetrics,bitsPerByte:evaluation.crossEntropy*evaluation.tokens/(Math.LN2*tokenMetrics.bytes),sha256:createHash("sha256").update(payload).digest("hex")};
+const dest=resolve(process.argv[2]??"artifacts/bpe-transformer");mkdirSync(dest,{recursive:true});
+writeFileSync(resolve(dest,"tokenizer.json"),JSON.stringify(tokenizerCheckpoint)+"\n");writeFileSync(resolve(dest,"checkpoint.json"),payload+"\n");writeFileSync(resolve(dest,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));

@@ -1,0 +1,153 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "architecture": "causal-transformer-decoder",
+  "tokenization": "byte-bpe",
+  "training": {
+    "documents": 72,
+    "tokens": 3290,
+    "epochs": 6,
+    "batchSize": 32,
+    "learningRate": 0.005,
+    "seed": 42,
+    "optimizer": "adam",
+    "steps": 618,
+    "parameters": 6739,
+    "initialCrossEntropy": 6.267248043656077,
+    "finalCrossEntropy": 3.2798184817253104,
+    "lossCurve": [
+      4.2006867857806105,
+      3.901243934571443,
+      3.67757087926504,
+      3.49070916514757,
+      3.3752158028718746,
+      3.2798184817253104
+    ]
+  },
+  "tokenizer": {
+    "vocabSize": 355,
+    "merges": 96,
+    "training": {
+      "documents": 72,
+      "characters": 4863,
+      "bytes": 5006,
+      "tokens": 3218,
+      "characterCompression": 0.33826855850298165,
+      "languages": {
+        "en": {
+          "characters": 1548,
+          "bytes": 1548,
+          "tokens": 1042
+        },
+        "sq": {
+          "characters": 1583,
+          "bytes": 1682,
+          "tokens": 1078
+        },
+        "fr": {
+          "characters": 1732,
+          "bytes": 1776,
+          "tokens": 1098
+        }
+      }
+    },
+    "evaluation": {
+      "documents": 18,
+      "characters": 1146,
+      "bytes": 1184,
+      "tokens": 765,
+      "characterCompression": 0.33246073298429324,
+      "languages": {
+        "en": {
+          "characters": 346,
+          "bytes": 346,
+          "tokens": 233
+        },
+        "sq": {
+          "characters": 369,
+          "bytes": 393,
+          "tokens": 257
+        },
+        "fr": {
+          "characters": 431,
+          "bytes": 445,
+          "tokens": 275
+        }
+      }
+    }
+  },
+  "evaluation": {
+    "tokens": 783,
+    "crossEntropy": 3.4657543485853184,
+    "perplexity": 32.000590270582926,
+    "languages": {
+      "en": {
+        "tokens": 239,
+        "crossEntropy": 3.4289547687112765,
+        "perplexity": 30.84438637720592
+      },
+      "sq": {
+        "tokens": 263,
+        "crossEntropy": 3.6441220821767897,
+        "perplexity": 38.24917847165983
+      },
+      "fr": {
+        "tokens": 281,
+        "crossEntropy": 3.330111592910369,
+        "perplexity": 27.94145959806229
+      }
+    },
+    "unknownTokens": 0
+  },
+  "untrainedEvaluation": {
+    "tokens": 783,
+    "crossEntropy": 6.263783865654989,
+    "perplexity": 525.2024806443361,
+    "languages": {
+      "en": {
+        "tokens": 239,
+        "crossEntropy": 6.278606705635786,
+        "perplexity": 533.0454569617696
+      },
+      "sq": {
+        "tokens": 263,
+        "crossEntropy": 6.324381601516938,
+        "perplexity": 558.0126327806771
+      },
+      "fr": {
+        "tokens": 281,
+        "crossEntropy": 6.194460508761394,
+        "perplexity": 490.0270083961066
+      }
+    },
+    "unknownTokens": 0
+  },
+  "bitsPerByte": 3.3066054365851194,
+  "untrainedBitsPerByte": 5.976148249578996,
+  "originalEvaluation": {
+    "tokens": 347,
+    "crossEntropy": 3.414390180618174,
+    "perplexity": 30.398406236841442,
+    "languages": {
+      "en": {
+        "tokens": 107,
+        "crossEntropy": 3.3910149064435204,
+        "perplexity": 29.69607572013717
+      },
+      "sq": {
+        "tokens": 113,
+        "crossEntropy": 3.509938503226469,
+        "perplexity": 33.446210886642916
+      },
+      "fr": {
+        "tokens": 127,
+        "crossEntropy": 3.3490688726020377,
+        "perplexity": 28.47620631963049
+      }
+    },
+    "unknownTokens": 0,
+    "bytes": 528,
+    "bitsPerByte": 3.2373021819877286
+  },
+  "notes": "Cross-entropy includes one EOS per document. Perplexity across different tokenizers is not directly comparable. Synthetic corpus; not a chat benchmark."
+}

@@ -1,3 +1,5 @@
+import { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus } from "./runtime/native/bpe-tokenizer.js";
+import { createBpeTransformerAdapter, BPE_TRANSFORMER_ID } from "./runtime/native/bpe-transformer-adapter.js";
 import { trainTransformerModel, loadTransformerModel, evaluateTransformerModel, predictTransformerToken, generateTransformerText, checkTransformerGradients, TRANSFORMER_MODEL_VERSION } from "./runtime/native/transformer-language-model.js";
 import { createTransformerModelAdapter, TRANSFORMER_MODEL_ID } from "./runtime/native/transformer-model-adapter.js";
 import { trainNeuralModel, loadNeuralModel, evaluateNeuralModel, generateNeuralText, checkNeuralGradients, NEURAL_MODEL_VERSION } from "./runtime/native/neural-language-model.js";
@@ -305,6 +307,13 @@ export const XSUSAI = Object.freeze({
   TRANSFORMER_MODEL_VERSION,
   createTransformerModelAdapter,
   TRANSFORMER_MODEL_ID,
+  BPE_VERSION,
+  trainBpeTokenizer,
+  loadBpeTokenizer,
+  evaluateBpeTokenizer,
+  validateTrainingCorpus,
+  createBpeTransformerAdapter,
+  BPE_TRANSFORMER_ID,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -687,3 +696,5 @@ export { trainNativeModel, loadNativeModel, evaluateNativeModel, generateNativeT
 export { trainNeuralModel, loadNeuralModel, evaluateNeuralModel, generateNeuralText, checkNeuralGradients, createNeuralModelAdapter, NEURAL_MODEL_VERSION, NEURAL_MODEL_ID };
 
 export { trainTransformerModel, loadTransformerModel, evaluateTransformerModel, predictTransformerToken, generateTransformerText, checkTransformerGradients, TRANSFORMER_MODEL_VERSION, createTransformerModelAdapter, TRANSFORMER_MODEL_ID };
+
+export { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus, createBpeTransformerAdapter, BPE_TRANSFORMER_ID };

@@ -1,0 +1,28 @@
+import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {trainBpeTokenizer,loadBpeTokenizer,evaluateBpeTokenizer,validateTrainingCorpus} from "../../src/runtime/native/bpe-tokenizer.js";
+import {trainTransformerModel,loadTransformerModel,evaluateTransformerModel,predictTransformerToken,generateTransformerText} from "../../src/runtime/native/transformer-language-model.js";
+import {createBpeTransformerAdapter} from "../../src/runtime/native/bpe-transformer-adapter.js";
+const read=name=>JSON.parse(readFileSync(new URL("../../data/"+name,import.meta.url),"utf8"));
+const corpus=read("xsus-bpe-corpus.json"),saved=read("xsus-bpe-transformer-checkpoint.json"),report=read("xsus-bpe-training-report.json"),tok=loadBpeTokenizer(saved.tokenizer),model=loadTransformerModel(saved);
+describe("UTF-8 BPE training and inference",()=>{
+ it("reproduces learned merge rules from training only",()=>expect(trainBpeTokenizer(corpus.training)).toEqual(saved.tokenizer));
+ it("validates the full distinct corpus",()=>expect(validateTrainingCorpus([...corpus.training,...corpus.evaluation],true)).toHaveLength(90));
+ it.each(["Shqip: ë, ç. Fr: élève.","你好 🌍","e\u0301 é"," \n\t  hello!","👨‍👩‍👧‍👦","a\u0000b",""])("round-trips Unicode exactly %s",s=>expect(tok.decode(tok.encode(s)).text).toBe(s));
+ it("uses byte fallback for unseen symbols",()=>expect(tok.encode("🦄").every(i=>i>=3)).toBe(true));
+ it("rejects malformed UTF-16",()=>expect(()=>tok.encode("\ud800")).toThrow());
+ it("rejects invalid UTF-8 strictly and reports replacement in diagnostic decoding",()=>{expect(()=>tok.decode([258])).toThrow();expect(tok.decode([258],{strict:false})).toEqual({text:"�",invalid:1})});
+ it("rejects reserved token IDs",()=>expect(()=>tok.decode([0])).toThrow());
+ it("rejects out-of-range merge references",()=>{const bad=structuredClone(saved.tokenizer);bad.merges[0]=[900,3];expect(()=>loadBpeTokenizer(bad)).toThrow()});
+ it("rejects duplicate merge outputs",()=>{const bad=structuredClone(saved.tokenizer);bad.merges[1]=bad.merges[0];expect(()=>loadBpeTokenizer(bad)).toThrow()});
+ it("rejects duplicate documents across corpus partitions",()=>expect(()=>validateTrainingCorpus([...corpus.training,corpus.training[0]])).toThrow());
+ it("measures held-out compression and preserves all text",()=>{const r=evaluateBpeTokenizer(tok,corpus.evaluation);expect(r.tokens).toBe(report.tokenizer.evaluation.tokens);expect(r.tokens).toBeLessThan(r.characters)});
+ it("rejects malformed model vocabulary",()=>{const bad=structuredClone(saved);bad.vocab[0]="ff";expect(()=>loadTransformerModel(bad)).toThrow()});
+ it("recomputes held-out model evaluation",()=>{const r=evaluateTransformerModel(model,corpus.evaluation);expect(r.crossEntropy).toBeCloseTo(report.evaluation.crossEntropy,8);expect(r.crossEntropy).toBeLessThan(report.untrainedEvaluation.crossEntropy);expect(r.unknownTokens).toBe(0)});
+ it("retains a 12-token context and normalized probability",()=>{const r=predictTransformerToken(model,{prompt:"Një plan",language:"sq"});expect(r.attention[0]).toHaveLength(12);expect(r.probabilities.reduce((a,b)=>a+b,0)).toBeCloseTo(1,10)});
+ it("generates deterministic BPE tokens and reports invalid byte sequences",()=>{const args={prompt:"A",language:"en",seed:42,maxTokens:20};const r=generateTransformerText(model,args);expect(r).toEqual(generateTransformerText(model,args));expect(r.tokenization).toBe("byte-bpe");expect(r.invalidUtf8Sequences).toBeGreaterThanOrEqual(0)});
+ it("trains a small BPE transformer from scratch",()=>{const data=corpus.training.filter((_,i)=>i<36&&i%12===0),tokenizerCheckpoint=trainBpeTokenizer(data,{vocabSize:270});const c=trainTransformerModel(data,{context:2,width:4,heads:2,ff:4,epochs:2,tokenizerCheckpoint});expect(c.training.finalCrossEntropy).toBeLessThan(c.training.initialCrossEntropy);expect(loadTransformerModel(c).tokenizer).toBeTruthy()});
+ it("retains backward compatibility with previous character transformer",()=>{const old=loadTransformerModel(read("xsus-transformer-checkpoint.json"));expect(old.tokenizer).toBeNull();expect(predictTransformerToken(old,{prompt:"abc",language:"en"}).attention[0]).toHaveLength(6)});
+ it("requires explicit opt-in for BPE adapter",()=>expect(()=>createBpeTransformerAdapter({checkpoint:saved})).toThrow());
+ it("creates an isolated experimental adapter",async()=>{const a=createBpeTransformerAdapter({checkpoint:saved,experimental:true});expect(await a.getStatus()).toMatchObject({experimental:true,productionReady:false});await a.close();expect((await a.getStatus()).available).toBe(false)});
+});
