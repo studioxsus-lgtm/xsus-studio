@@ -32,18 +32,24 @@ def weights_digest(weights):
     return h.hexdigest()
 
 
-def load_parent(path,expected):
+def load_parent(path,expected,regenerated_report=None):
     path=pathlib.Path(path); require(path.stat().st_size<=64*1024*1024,'Checkpoint byte budget')
+    # Serialized checkpoint SHA and exact curve must match the corresponding
+    # run report. Numerical trajectories may differ between CPU architectures;
+    # a regenerated report must still agree with the committed experiment identity.
+    actual=hashlib.sha256(path.read_bytes()).hexdigest(); reference=expected if regenerated_report is None else regenerated_report
+    for key in ('identity','completedEpochs','steps'): require(reference.get(key)==expected[key],'Regenerated parent experiment identity/progress mismatch')
+    require(reference.get('checkpointSha256')==actual,'Parent checkpoint checksum mismatch')
     state=torch.load(path,map_location='cpu',weights_only=True); require(isinstance(state,dict),'Invalid parent checkpoint')
     require(state.get('identity')==expected['identity'] and state.get('epoch')==expected['completedEpochs'] and state.get('step')==expected['steps'],'Parent identity/progress mismatch')
     tok=ByteBPE(state['merges']); require(digest(tok.merges)==expected['identity']['tokenizerSha256'],'Parent tokenizer mismatch')
     cfg=Config(**expected['identity']['config']); require(len(tok.vocab)==cfg.vocab,'Parent vocabulary mismatch')
-    require(len(state['curve'])==len(expected['trainingLoss']) and all(math.isclose(a,b,abs_tol=1e-5,rel_tol=1e-5) for a,b in zip(state['curve'],expected['trainingLoss'])),'Parent loss history mismatch')
+    require(isinstance(state['curve'],list) and len(state['curve'])==expected['completedEpochs'] and state['curve']==reference.get('trainingLoss') and all(isinstance(v,(float,int)) and math.isfinite(v) and v>=0 for v in state['curve']),'Parent loss history mismatch')
     old=Decoder(cfg); weights=state['model']; require(set(weights)==set(old.state_dict()),'Parent tensor keys mismatch')
     require(all(v.shape==old.state_dict()[k].shape for k,v in weights.items()),'Parent tensor shape mismatch')
     require(torch.equal(weights['token.weight'],weights['head.weight']),'Parent tied embeddings mismatch')
     wd=weights_digest(weights); old.load_state_dict(weights,strict=True)
-    return old,tok,dict(checkpointSha256=hashlib.sha256(path.read_bytes()).hexdigest(),weightsSha256=wd,identity=state['identity'],optimizerReused=False)
+    return old,tok,dict(checkpointSha256=actual,weightsSha256=wd,identity=state['identity'],optimizerReused=False,referenceMode='regenerated-run-report' if regenerated_report is not None else 'committed-exact-checkpoint',lossHistorySha256=digest(state['curve']))
 
 
 def extend(old,context=CONTEXT):
@@ -191,10 +197,13 @@ def compact_report(report):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--parent',type=pathlib.Path,required=True); p.add_argument('--output',type=pathlib.Path,required=True); p.add_argument('--epochs',type=int,default=24); p.add_argument('--seed',type=int,default=42); p.add_argument('--secondary-seed',type=int,default=43); p.add_argument('--lr',type=float,default=.0015); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--parent',type=pathlib.Path,required=True); p.add_argument('--parent-report',type=pathlib.Path,help='Exact report generated with a regenerated parent checkpoint'); p.add_argument('--output',type=pathlib.Path,required=True); p.add_argument('--epochs',type=int,default=24); p.add_argument('--seed',type=int,default=42); p.add_argument('--secondary-seed',type=int,default=43); p.add_argument('--lr',type=float,default=.0015); a=p.parse_args()
     require(1<=a.epochs<=80 and 0<a.lr<=.01 and math.isfinite(a.lr) and 0<=a.seed<2**32 and 0<=a.secondary_seed<2**32 and a.seed!=a.secondary_seed,'Invalid experiment plan'); require(not a.output.exists(),'Use a new output directory'); a.output.mkdir(parents=True)
     expected=json.loads((ROOT/'data/xsus-corpus-v2/comparison-report.json').read_text())['expanded']; parts=load(); data_audit=audit(parts); require(data_audit==json.loads((DIR/'audit-report.json').read_text()),'Corpus audit mismatch')
-    set_seed(a.seed); old,tok,parent=load_parent(a.parent,expected); set_seed(a.seed); initial=extend(old)
+    regenerated=None
+    if a.parent_report is not None:
+        require(a.parent_report.stat().st_size<=2*1024*1024,'Parent report size limit'); regenerated=json.loads(a.parent_report.read_text())
+    set_seed(a.seed); old,tok,parent=load_parent(a.parent,expected,regenerated); set_seed(a.seed); initial=extend(old)
     # The migration retains the old 64-position computation; only new position rows are random.
     old.eval(); initial.eval()
     with torch.no_grad():

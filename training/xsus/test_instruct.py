@@ -71,9 +71,9 @@ class InstructionTests(unittest.TestCase):
         from dataclasses import asdict
         model=Decoder(self.config); identity=dict(config=asdict(self.config),tokenizerSha256=digest([])); expected=dict(identity=identity,completedEpochs=1,steps=1,trainingLoss=[2.]); checkpoint=dict(identity=identity,merges=[],epoch=1,step=1,curve=[2.],model=model.state_dict())
         with tempfile.TemporaryDirectory() as d:
-            p=pathlib.Path(d)/'state.pt'; torch.save(checkpoint,p); old,tok,record=load_parent(p,expected); self.assertEqual(len(tok.vocab),259); self.assertEqual(record['weightsSha256'],weights_digest(model.state_dict())); self.assertFalse(record['optimizerReused'])
+            p=pathlib.Path(d)/'state.pt'; torch.save(checkpoint,p); expected['checkpointSha256']=hashlib.sha256(p.read_bytes()).hexdigest(); old,tok,record=load_parent(p,expected); self.assertEqual(len(tok.vocab),259); self.assertEqual(record['weightsSha256'],weights_digest(model.state_dict())); self.assertFalse(record['optimizerReused'])
             with self.assertRaisesRegex(ValueError,'identity/progress mismatch'): load_parent(p,{**expected,'steps':2})
-            checkpoint['model']['head.weight']=checkpoint['model']['head.weight'].clone()+1.; torch.save(checkpoint,p)
+            checkpoint['model']['head.weight']=checkpoint['model']['head.weight'].clone()+1.; torch.save(checkpoint,p); expected['checkpointSha256']=hashlib.sha256(p.read_bytes()).hexdigest()
             with self.assertRaisesRegex(ValueError,'tied embeddings'): load_parent(p,expected)
 
     def test_guard_changes_real_decoding_not_loss(self):
@@ -98,6 +98,18 @@ class InstructionTests(unittest.TestCase):
             def forward(self,ids,l):
                 out=torch.full((*ids.shape,259),-100.); out[:,:,0xff+3]=12.; out[:,:,0xc3+3]=11.; out[:,:,0xa9+3]=10.; out[:,:,1]=9.; return out
         m=InvalidPreferred(); g=generate(m,tok,self.row); safe=generate(m,tok,self.row,utf8_guard=True); self.assertTrue(g['invalidUtf8']); self.assertFalse(safe['invalidUtf8']); self.assertTrue(safe['text']); self.assertEqual(set(safe['text']),{'é'})
+
+    def test_regenerated_parent_requires_exact_corresponding_report(self):
+        from dataclasses import asdict
+        model=Decoder(self.config); identity=dict(config=asdict(self.config),tokenizerSha256=digest([])); state=dict(identity=identity,merges=[],epoch=2,step=5,curve=[2.1,1.9],model=model.state_dict())
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/'regenerated.pt'; torch.save(state,p)
+            committed=dict(identity=identity,completedEpochs=2,steps=5,trainingLoss=[2.2,1.8],checkpointSha256='0'*64)
+            regenerated=dict(identity=identity,completedEpochs=2,steps=5,trainingLoss=[2.1,1.9],checkpointSha256=hashlib.sha256(p.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ValueError,'checksum mismatch'): load_parent(p,committed)
+            _,_,meta=load_parent(p,committed,regenerated); self.assertEqual(meta['referenceMode'],'regenerated-run-report')
+            for k,v,pattern in [('checkpointSha256','f'*64,'checksum'),('trainingLoss',[2.2,1.8],'loss history'),('steps',6,'identity/progress')]:
+                with self.assertRaisesRegex(ValueError,pattern): load_parent(p,committed,{**regenerated,k:v})
 
 
 if __name__=='__main__': unittest.main()

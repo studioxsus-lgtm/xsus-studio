@@ -10,7 +10,7 @@
 
 ## Real checkpoint migration and objectives
 
-The Phase VIII.11 expanded checkpoint is loaded using CPU `weights_only=True`. Its identity, tokenizer, progress, tensor keys/shapes/finiteness, tied weights and recorded training-loss history are checked. The exact local input file SHA-256 is `2bb0f1a5ee0bcb1170bda1489a3da0949de3e5d4316717d70d7b8eff286fb9d5`; CI regenerates the parent from the pinned corpus and verifies its identity/progress rather than requiring identical serialized file bytes. The fixed tokenizer is preserved (355 tokens). The context expands from 64 to 192 tokens by copying all existing positional rows and initializing only the new positional rows; other parameters are copied without modification. A probe of the old prefix produces exactly equal logits. Parameter count increases from 160,000 to 168,192. Existing optimizer moments are not transferred. The checkpoint stores the trained weights and trace, not optimizer-resume state.
+The Phase VIII.11 expanded checkpoint is loaded using CPU `weights_only=True`. Its identity, tokenizer, progress, tensor keys/shapes/finiteness, tied weights and recorded training-loss history are checked. The exact local input file SHA-256 is `2bb0f1a5ee0bcb1170bda1489a3da0949de3e5d4316717d70d7b8eff286fb9d5`; CI regenerates the parent from the pinned corpus and verifies the canonical identity/progress, the exact SHA-256 of the checkpoint from its accompanying same-run report, and equality of the checkpoint loss curve with that report. The initial CI run exposed CPU-dependent floating-point variation in the regenerated loss curve. The fix requires exact matching to the corresponding report instead of comparing different hardware executions against one local loss trajectory. The committed original parent checkpoint remains byte-hash pinned. The fixed tokenizer is preserved (355 tokens). The context expands from 64 to 192 tokens by copying all existing positional rows and initializing only the new positional rows; other parameters are copied without modification. A probe of the old prefix produces exactly equal logits. Parameter count increases from 160,000 to 168,192. Existing optimizer moments are not transferred. The checkpoint stores the trained weights and trace, not optimizer-resume state.
 
 For answer-only tuning the inputs remain the full conversation; labels on user and historical assistant tokens are `-100`. Only the final answer tokens and its EOS are supervised. The reference answer is never passed to free generation. Long examples fail instead of being silently truncated. A full-sequence objective provides a control with the same initial weights, batching, optimizer updates, architecture, seed, and input-token count, but supervises prompt targets too. The secondary seed changes minibatch order while retaining the same initial migrated weights. The replay variant uses half answer loss and half language-model loss from the existing expanded training partition only; it performs an extra forward/backward calculation per update. It was added after the initial experiment revealed forgetting, making it exploratory rather than a pre-registered independent comparison.
 
@@ -22,10 +22,10 @@ All models are trained on CPU for 24 epochs, 576 optimizer updates per run, batc
 python -m pip install -r training/xsus/requirements.txt --index-url https://download.pytorch.org/whl/cpu
 python -m unittest discover -s training/xsus -p 'test_*.py' -v
 python training/xsus/compare_corpus.py --output artifacts/xsus-corpus-v2
-python training/xsus/instruct.py --parent artifacts/xsus-corpus-v2/expanded/state.pt --output artifacts/xsus-instruction-v2
+python training/xsus/instruct.py --parent artifacts/xsus-corpus-v2/expanded/state.pt --parent-report artifacts/xsus-corpus-v2/expanded/report.json --output artifacts/xsus-instruction-v2
 ```
 
-The local suite passes 30 tests (16 existing, 14 new). CI executes the previous corpus comparison and the new experiment, then uploads full per-record evaluation, compact summary and checkpoints (30-day retention).
+The local suite passes 31 tests (16 existing, 15 new). CI executes the previous corpus comparison and the new experiment, then uploads full per-record evaluation, compact summary and checkpoints (30-day retention).
 
 ## Measured local experiment (PyTorch 2.10.0+cpu)
 

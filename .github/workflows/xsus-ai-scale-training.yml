@@ -41,7 +41,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Tune multilingual instructions with equal-update control and replay
-        run: python training/xsus/instruct.py --parent artifacts/xsus-corpus-v2/expanded/state.pt --output artifacts/xsus-instruction-v2
+        run: python training/xsus/instruct.py --parent artifacts/xsus-corpus-v2/expanded/state.pt --parent-report artifacts/xsus-corpus-v2/expanded/report.json --output artifacts/xsus-instruction-v2
       - name: Retain experimental instruction checkpoints and complete evaluation
         uses: actions/upload-artifact@v4
         with:
