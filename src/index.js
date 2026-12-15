@@ -1,3 +1,6 @@
+import { INSTRUCTION_DATA_VERSION, prepareInstructionDataset, formatInstructionPrompt } from "./runtime/native/instruction-dataset.js";
+import { INSTRUCTION_TUNING_VERSION, fineTuneInstructions, evaluateInstructions, checkInstructionMaskGradients } from "./runtime/native/deep-transformer.js";
+import { INSTRUCTION_MODEL_ID, generateInstructionAnswer } from "./runtime/native/instruction-generation.js";
 import { GENERATIVE_INTELLIGENCE_VERSION, generateControlledText, buildGenerationLexicon, assessGeneratedText, generateWithQualityGate, evaluateGeneration } from "./runtime/native/generative-intelligence.js";
 import { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords } from "./runtime/native/dataset-intelligence.js";
 import { PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer } from "./runtime/native/deep-transformer.js";
@@ -333,6 +336,15 @@ export const XSUSAI = Object.freeze({
   fingerprintTrainingRecords,
   PROGRESSIVE_TRAINING_VERSION,
   GENERATIVE_INTELLIGENCE_VERSION,
+  INSTRUCTION_DATA_VERSION,
+  prepareInstructionDataset,
+  formatInstructionPrompt,
+  INSTRUCTION_TUNING_VERSION,
+  fineTuneInstructions,
+  evaluateInstructions,
+  checkInstructionMaskGradients,
+  INSTRUCTION_MODEL_ID,
+  generateInstructionAnswer,
   generateControlledText,
   buildGenerationLexicon,
   assessGeneratedText,
@@ -729,3 +741,5 @@ export { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, ev
 export { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords, PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer };
 
 export { GENERATIVE_INTELLIGENCE_VERSION, generateControlledText, buildGenerationLexicon, assessGeneratedText, generateWithQualityGate, evaluateGeneration };
+
+export { INSTRUCTION_DATA_VERSION, prepareInstructionDataset, formatInstructionPrompt, INSTRUCTION_TUNING_VERSION, fineTuneInstructions, evaluateInstructions, checkInstructionMaskGradients, INSTRUCTION_MODEL_ID, generateInstructionAnswer };

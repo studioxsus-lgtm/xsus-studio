@@ -1,3 +1,4 @@
+import {prepareInstructionDataset,formatInstructionPrompt} from "./instruction-dataset.js";
 import {sha256Text,fingerprintTrainingRecords} from "./dataset-intelligence.js";
 /** Independent native stacked causal decoder.
  * Full sequence masked self-attention; train all tensors using reverse-mode derivatives.
@@ -71,7 +72,7 @@ function forward(c,w,tokens,language){
 function loss(c,w,e){const s=forward(c,w,e.tokens,e.language);let sum=0;for(let t=0;t<e.targets.length;t++)sum-=Math.log(Math.max(s.p[t][e.targets[t]],1e-300));return sum}
 function backward(c,w,e,g){
  const s=forward(c,w,e.tokens,e.language);let total=0;
- let dy=s.p.map((p,t)=>{total-=Math.log(Math.max(p[e.targets[t]],1e-300));p[e.targets[t]]-=1;return lnBack(s.norms[t],w.gn,linearBack(s.norms[t].y,w.U,p,g.U,g.u),g.gn,g.bn)});
+ let dy=s.p.map((p,t)=>{if(e.mask&&!e.mask[t])return new Float64Array(c.d);total-=Math.log(Math.max(p[e.targets[t]],1e-300));p[e.targets[t]]-=1;return lnBack(s.norms[t],w.gn,linearBack(s.norms[t].y,w.U,p,g.U,g.u),g.gn,g.bn)});
  for(let l=c.layers-1;l>=0;l--)dy=blockBackward(c,blockWeights(w,l),s.blocks[l],dy,blockWeights(g,l));
  for(let t=0;t<e.tokens.length;t++)for(let j=0;j<c.d;j++){g.E[e.tokens[t]*c.d+j]+=dy[t][j];g.P[t*c.d+j]+=dy[t][j];g.L[e.language*c.d+j]+=dy[t][j]}
  return total;
@@ -201,3 +202,59 @@ function trainProgressive(input,{plan,epochsToRun=1,resume=null}={}){
  return {version:PROGRESSIVE_VERSION,trainingSha256,tokenizerSha256,plan:p,completedEpochs:stop,checkpoint,optimizer:{step,first:serializeTensors(m),second:serializeTensors(v)},complete:stop===p.epochs};
 }
 export {PROGRESSIVE_VERSION as PROGRESSIVE_TRAINING_VERSION,trainProgressive as trainProgressiveDeepTransformer};
+
+
+/** Supervised answer-only fine tuning. Separate checkpoint, no public activation. */
+const INSTRUCTION_TUNING_VERSION="1.0.0";
+function instructionRows(records,model){
+ const rows=[];
+ for(const a of records){
+  const prefix=[BOS,...model.tokenizer.encode(formatInstructionPrompt(a.instruction))],answer=model.tokenizer.encode(" "+a.answer),all=[...prefix,...answer],target=[...all.slice(1),EOS],language=LANGS.indexOf(a.language),first=prefix.length-1,C=model.c.context;
+  // Group up to half a context of scored answer positions; overlap preceding context.
+  // Each answer token and EOS is scored once. Prompt positions never contribute direct loss.
+  for(let t=first;t<all.length;){
+   const end=Math.min(all.length,t+Math.max(1,Math.floor(C/2))),start=Math.max(0,end-C);
+   const tokens=all.slice(start,end),targets=target.slice(start,end),mask=tokens.map((_,i)=>start+i>=t);
+   rows.push({tokens,targets,mask,language});t=end;
+  }
+ }
+ return rows;
+}
+function instructionMeasure(c,w,rows){
+ const by={};let sum=0,n=0;
+ for(const e of rows){const ps=forward(c,w,e.tokens,e.language).p,key=LANGS[e.language],r=by[key]??={tokens:0,loss:0};for(let t=0;t<ps.length;t++)if(e.mask[t]){const l=-Math.log(Math.max(ps[t][e.targets[t]],1e-300));sum+=l;n++;r.tokens++;r.loss+=l}}
+ const metric=(n,l)=>({answerTokens:n,crossEntropy:l/n,perplexity:Math.exp(l/n)});
+ return {...metric(n,sum),languages:Object.fromEntries(Object.entries(by).map(([l,s])=>[l,metric(s.tokens,s.loss)]))};
+}
+function fineTuneInstructions(base,dataset,{epochs=8,batchSize=8,learningRate=0.003,seed=123}={}){
+ const data=prepareInstructionDataset(dataset),model=load(base),{c,w}=model;
+ seedOK(seed);check(Number.isInteger(epochs)&&epochs>=1&&epochs<=30&&Number.isInteger(batchSize)&&batchSize>=1&&batchSize<=32&&Number.isFinite(learningRate)&&learningRate>0&&learningRate<=0.01,"Invalid tuning plan");
+ const rows=instructionRows(data.training,model);check(rows.reduce((n,r)=>n+r.tokens.length,0)*epochs*c.parameterCount<=8e8,"Instruction compute budget exceeded");
+ const initial=instructionMeasure(c,w,rows),initialEval=instructionMeasure(c,w,instructionRows(data.evaluation,model)),m=zeros(c),v=zeros(c),curve=[];let step=0;
+ for(let epoch=0;epoch<epochs;epoch++){
+  const order=rows.map((_,i)=>i),random=rng((seed^Math.imul(epoch+1,0x9e3779b9))>>>0);
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  for(let i=0;i<rows.length;i+=batchSize){
+   const g=zeros(c),end=Math.min(i+batchSize,rows.length);let n=0;
+   for(let j=i;j<end;j++){const row=rows[order[j]];backward(c,w,row,g);n+=row.mask.filter(Boolean).length}
+   let norm=0;for(const a of Object.values(g))for(const x of a)norm+=(x/n)**2;check(Number.isFinite(norm),"Nonfinite gradient");
+   const scale=Math.min(1,5/(Math.sqrt(norm)||1));step++;const b1=1-0.9**step,b2=1-0.999**step;
+   for(const k of Object.keys(w))for(let j=0;j<w[k].length;j++){const a=g[k][j]*scale/n;m[k][j]=0.9*m[k][j]+0.1*a;v[k][j]=0.999*v[k][j]+0.001*a*a;w[k][j]-=learningRate*(m[k][j]/b1)/(Math.sqrt(v[k][j]/b2)+1e-8)}
+  }
+  const score=instructionMeasure(c,w,rows).crossEntropy;check(Number.isFinite(score),"Instruction training diverged");curve.push(score);
+ }
+ const checkpoint={...base,weights:serializeTensors(w),instructionTuning:{version:INSTRUCTION_TUNING_VERSION,objective:"answer-only-overlapping-causal-chunks",baseSha256:sha256Text(JSON.stringify(base)),datasetSha256:data.manifest.sha256,records:data.training.length,answerTokens:initial.answerTokens,windows:rows.length,epochs,batchSize,learningRate,seed,steps:step,optimizer:"adam",initialCrossEntropy:initial.crossEntropy,finalCrossEntropy:curve.at(-1),lossCurve:curve}};
+ load(checkpoint);
+ const evaluation=instructionMeasure(c,w,instructionRows(data.evaluation,model));
+ return {checkpoint,report:{experimental:true,productionReady:false,dataset:data.manifest,training:checkpoint.instructionTuning,baselineEvaluation:initialEval,evaluation}};
+}
+function evaluateInstructions(checkpoint,dataset){
+ const model=load(checkpoint),data=prepareInstructionDataset(dataset);return instructionMeasure(model.c,model.w,instructionRows(data.evaluation,model));
+}
+function checkInstructionMaskGradients(){
+ const c=config(5,{context:3,width:4,heads:2,ff:4,layers:2}),w=initialize(c,7),e={tokens:[BOS,3,4],targets:[3,4,EOS],mask:[false,true,true],language:0},g=zeros(c);backward(c,w,e,g);
+ let checked=0,maxError=0;const eps=1e-5,score=()=>{const p=forward(c,w,e.tokens,e.language).p;return -Math.log(p[1][4])-Math.log(p[2][EOS])};
+ for(const k of Object.keys(w))for(let i=0;i<w[k].length;i++){const old=w[k][i];w[k][i]=old+eps;const p=score();w[k][i]=old-eps;const m=score();w[k][i]=old;maxError=Math.max(maxError,Math.abs((p-m)/(2*eps)-g[k][i]));checked++}
+ return {checked,maxError};
+}
+export {INSTRUCTION_TUNING_VERSION,fineTuneInstructions,evaluateInstructions,checkInstructionMaskGradients};

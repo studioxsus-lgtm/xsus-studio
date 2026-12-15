@@ -1,0 +1,555 @@
+{
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "provenance": "Original synthetic instructions and answers authored for XSUS; no user chats or external datasets.",
+  "training": [
+    {
+      "id": "train-en-1",
+      "language": "en",
+      "category": "definition",
+      "instruction": "What is a map?",
+      "answer": "A map represents places."
+    },
+    {
+      "id": "train-en-2",
+      "language": "en",
+      "category": "definition",
+      "instruction": "What does a calendar do?",
+      "answer": "A calendar organizes dates."
+    },
+    {
+      "id": "train-en-3",
+      "language": "en",
+      "category": "definition",
+      "instruction": "Define a library.",
+      "answer": "A library provides books."
+    },
+    {
+      "id": "train-en-4",
+      "language": "en",
+      "category": "definition",
+      "instruction": "Define a budget.",
+      "answer": "A budget plans income and expenses."
+    },
+    {
+      "id": "train-en-5",
+      "language": "en",
+      "category": "definition",
+      "instruction": "What does a scale measure?",
+      "answer": "A scale measures mass."
+    },
+    {
+      "id": "train-en-6",
+      "language": "en",
+      "category": "definition",
+      "instruction": "What does a thermometer measure?",
+      "answer": "A thermometer measures temperature."
+    },
+    {
+      "id": "train-en-7",
+      "language": "en",
+      "category": "grammar",
+      "instruction": "Correct: I is ready.",
+      "answer": "I am ready."
+    },
+    {
+      "id": "train-en-8",
+      "language": "en",
+      "category": "grammar",
+      "instruction": "Correct: She have a book.",
+      "answer": "She has a book."
+    },
+    {
+      "id": "train-en-9",
+      "language": "en",
+      "category": "grammar",
+      "instruction": "Correct: They is here.",
+      "answer": "They are here."
+    },
+    {
+      "id": "train-en-10",
+      "language": "en",
+      "category": "grammar",
+      "instruction": "Correct: He walk home.",
+      "answer": "He walks home."
+    },
+    {
+      "id": "train-en-11",
+      "language": "en",
+      "category": "plural",
+      "instruction": "Make plural: a book.",
+      "answer": "Two books."
+    },
+    {
+      "id": "train-en-12",
+      "language": "en",
+      "category": "plural",
+      "instruction": "Make plural: a test.",
+      "answer": "Two tests."
+    },
+    {
+      "id": "train-en-13",
+      "language": "en",
+      "category": "tense",
+      "instruction": "Use past tense: I walk.",
+      "answer": "I walked."
+    },
+    {
+      "id": "train-en-14",
+      "language": "en",
+      "category": "tense",
+      "instruction": "Use past tense: I work.",
+      "answer": "I worked."
+    },
+    {
+      "id": "train-en-15",
+      "language": "en",
+      "category": "explanation",
+      "instruction": "Explain why tests matter.",
+      "answer": "Tests check whether results are correct."
+    },
+    {
+      "id": "train-en-16",
+      "language": "en",
+      "category": "explanation",
+      "instruction": "Explain why backups matter.",
+      "answer": "Backups help restore lost data."
+    },
+    {
+      "id": "train-en-17",
+      "language": "en",
+      "category": "conversation",
+      "instruction": "Give a polite greeting.",
+      "answer": "Hello, how can I help?"
+    },
+    {
+      "id": "train-en-18",
+      "language": "en",
+      "category": "conversation",
+      "instruction": "Give a polite thanks.",
+      "answer": "Thank you for your help."
+    },
+    {
+      "id": "train-en-19",
+      "language": "en",
+      "category": "naming",
+      "instruction": "Name a color.",
+      "answer": "Blue is a color."
+    },
+    {
+      "id": "train-en-20",
+      "language": "en",
+      "category": "naming",
+      "instruction": "Name a season.",
+      "answer": "Spring is a season."
+    },
+    {
+      "id": "train-sq-1",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Çfarë është harta?",
+      "answer": "Harta paraqet vendet."
+    },
+    {
+      "id": "train-sq-2",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Çfarë bën kalendari?",
+      "answer": "Kalendari organizon datat."
+    },
+    {
+      "id": "train-sq-3",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Përkufizo bibliotekën.",
+      "answer": "Biblioteka ofron libra."
+    },
+    {
+      "id": "train-sq-4",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Përkufizo buxhetin.",
+      "answer": "Buxheti planifikon të ardhurat dhe shpenzimet."
+    },
+    {
+      "id": "train-sq-5",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Çfarë mat peshorja?",
+      "answer": "Peshorja mat masën."
+    },
+    {
+      "id": "train-sq-6",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Çfarë mat termometri?",
+      "answer": "Termometri mat temperaturën."
+    },
+    {
+      "id": "train-sq-7",
+      "language": "sq",
+      "category": "grammar",
+      "instruction": "Korrigjo: Unë është gati.",
+      "answer": "Unë jam gati."
+    },
+    {
+      "id": "train-sq-8",
+      "language": "sq",
+      "category": "grammar",
+      "instruction": "Korrigjo: Ajo kam një libër.",
+      "answer": "Ajo ka një libër."
+    },
+    {
+      "id": "train-sq-9",
+      "language": "sq",
+      "category": "grammar",
+      "instruction": "Korrigjo: Ata është këtu.",
+      "answer": "Ata janë këtu."
+    },
+    {
+      "id": "train-sq-10",
+      "language": "sq",
+      "category": "grammar",
+      "instruction": "Korrigjo: Ai punoj sot.",
+      "answer": "Ai punon sot."
+    },
+    {
+      "id": "train-sq-11",
+      "language": "sq",
+      "category": "plural",
+      "instruction": "Kalo në shumës: një libër.",
+      "answer": "Dy libra."
+    },
+    {
+      "id": "train-sq-12",
+      "language": "sq",
+      "category": "plural",
+      "instruction": "Kalo në shumës: një test.",
+      "answer": "Dy teste."
+    },
+    {
+      "id": "train-sq-13",
+      "language": "sq",
+      "category": "tense",
+      "instruction": "Kalo në të kaluarën: Unë punoj.",
+      "answer": "Unë punova."
+    },
+    {
+      "id": "train-sq-14",
+      "language": "sq",
+      "category": "tense",
+      "instruction": "Kalo në të kaluarën: Unë lexoj.",
+      "answer": "Unë lexova."
+    },
+    {
+      "id": "train-sq-15",
+      "language": "sq",
+      "category": "explanation",
+      "instruction": "Pse duhen testet?",
+      "answer": "Testet kontrollojnë saktësinë e rezultateve."
+    },
+    {
+      "id": "train-sq-16",
+      "language": "sq",
+      "category": "explanation",
+      "instruction": "Pse duhen kopjet rezervë?",
+      "answer": "Kopjet rezervë ndihmojnë në rikthimin e të dhënave."
+    },
+    {
+      "id": "train-sq-17",
+      "language": "sq",
+      "category": "conversation",
+      "instruction": "Jep një përshëndetje.",
+      "answer": "Përshëndetje, si mund t'ju ndihmoj?"
+    },
+    {
+      "id": "train-sq-18",
+      "language": "sq",
+      "category": "conversation",
+      "instruction": "Jep një falënderim.",
+      "answer": "Faleminderit për ndihmën."
+    },
+    {
+      "id": "train-sq-19",
+      "language": "sq",
+      "category": "naming",
+      "instruction": "Emërto një ngjyrë.",
+      "answer": "E kaltra është një ngjyrë."
+    },
+    {
+      "id": "train-sq-20",
+      "language": "sq",
+      "category": "naming",
+      "instruction": "Emërto një stinë.",
+      "answer": "Pranvera është një stinë."
+    },
+    {
+      "id": "train-fr-1",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Qu'est-ce qu'une carte ?",
+      "answer": "Une carte représente des lieux."
+    },
+    {
+      "id": "train-fr-2",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "À quoi sert un calendrier ?",
+      "answer": "Un calendrier organise les dates."
+    },
+    {
+      "id": "train-fr-3",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Définis une bibliothèque.",
+      "answer": "Une bibliothèque fournit des livres."
+    },
+    {
+      "id": "train-fr-4",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Définis un budget.",
+      "answer": "Un budget prévoit les revenus et les dépenses."
+    },
+    {
+      "id": "train-fr-5",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Que mesure une balance ?",
+      "answer": "Une balance mesure la masse."
+    },
+    {
+      "id": "train-fr-6",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Que mesure un thermomètre ?",
+      "answer": "Un thermomètre mesure la température."
+    },
+    {
+      "id": "train-fr-7",
+      "language": "fr",
+      "category": "grammar",
+      "instruction": "Corrige : Je est prêt.",
+      "answer": "Je suis prêt."
+    },
+    {
+      "id": "train-fr-8",
+      "language": "fr",
+      "category": "grammar",
+      "instruction": "Corrige : Elle avoir un livre.",
+      "answer": "Elle a un livre."
+    },
+    {
+      "id": "train-fr-9",
+      "language": "fr",
+      "category": "grammar",
+      "instruction": "Corrige : Ils est ici.",
+      "answer": "Ils sont ici."
+    },
+    {
+      "id": "train-fr-10",
+      "language": "fr",
+      "category": "grammar",
+      "instruction": "Corrige : Il marches.",
+      "answer": "Il marche."
+    },
+    {
+      "id": "train-fr-11",
+      "language": "fr",
+      "category": "plural",
+      "instruction": "Mets au pluriel : un livre.",
+      "answer": "Deux livres."
+    },
+    {
+      "id": "train-fr-12",
+      "language": "fr",
+      "category": "plural",
+      "instruction": "Mets au pluriel : un test.",
+      "answer": "Deux tests."
+    },
+    {
+      "id": "train-fr-13",
+      "language": "fr",
+      "category": "tense",
+      "instruction": "Mets au passé : Je marche.",
+      "answer": "J'ai marché."
+    },
+    {
+      "id": "train-fr-14",
+      "language": "fr",
+      "category": "tense",
+      "instruction": "Mets au passé : Je travaille.",
+      "answer": "J'ai travaillé."
+    },
+    {
+      "id": "train-fr-15",
+      "language": "fr",
+      "category": "explanation",
+      "instruction": "Pourquoi faire des tests ?",
+      "answer": "Les tests vérifient les résultats."
+    },
+    {
+      "id": "train-fr-16",
+      "language": "fr",
+      "category": "explanation",
+      "instruction": "Pourquoi faire des sauvegardes ?",
+      "answer": "Les sauvegardes aident à restaurer les données."
+    },
+    {
+      "id": "train-fr-17",
+      "language": "fr",
+      "category": "conversation",
+      "instruction": "Donne une salutation.",
+      "answer": "Bonjour, comment puis-je vous aider ?"
+    },
+    {
+      "id": "train-fr-18",
+      "language": "fr",
+      "category": "conversation",
+      "instruction": "Donne un remerciement.",
+      "answer": "Merci pour votre aide."
+    },
+    {
+      "id": "train-fr-19",
+      "language": "fr",
+      "category": "naming",
+      "instruction": "Nomme une couleur.",
+      "answer": "Le bleu est une couleur."
+    },
+    {
+      "id": "train-fr-20",
+      "language": "fr",
+      "category": "naming",
+      "instruction": "Nomme une saison.",
+      "answer": "Le printemps est une saison."
+    }
+  ],
+  "evaluation": [
+    {
+      "id": "eval-en-1",
+      "language": "en",
+      "category": "definition",
+      "instruction": "What is a dictionary?",
+      "answer": "A dictionary explains words."
+    },
+    {
+      "id": "eval-en-2",
+      "language": "en",
+      "category": "grammar",
+      "instruction": "Correct: We is ready.",
+      "answer": "We are ready."
+    },
+    {
+      "id": "eval-en-3",
+      "language": "en",
+      "category": "plural",
+      "instruction": "Make plural: a map.",
+      "answer": "Two maps."
+    },
+    {
+      "id": "eval-en-4",
+      "language": "en",
+      "category": "tense",
+      "instruction": "Use past tense: I play.",
+      "answer": "I played."
+    },
+    {
+      "id": "eval-en-5",
+      "language": "en",
+      "category": "explanation",
+      "instruction": "Why save records?",
+      "answer": "Records preserve information."
+    },
+    {
+      "id": "eval-en-6",
+      "language": "en",
+      "category": "conversation",
+      "instruction": "Give a farewell.",
+      "answer": "Goodbye, have a good day."
+    },
+    {
+      "id": "eval-sq-1",
+      "language": "sq",
+      "category": "definition",
+      "instruction": "Çfarë është fjalori?",
+      "answer": "Fjalori shpjegon fjalët."
+    },
+    {
+      "id": "eval-sq-2",
+      "language": "sq",
+      "category": "grammar",
+      "instruction": "Korrigjo: Ne është gati.",
+      "answer": "Ne jemi gati."
+    },
+    {
+      "id": "eval-sq-3",
+      "language": "sq",
+      "category": "plural",
+      "instruction": "Kalo në shumës: një hartë.",
+      "answer": "Dy harta."
+    },
+    {
+      "id": "eval-sq-4",
+      "language": "sq",
+      "category": "tense",
+      "instruction": "Kalo në të kaluarën: Unë luaj.",
+      "answer": "Unë luajta."
+    },
+    {
+      "id": "eval-sq-5",
+      "language": "sq",
+      "category": "explanation",
+      "instruction": "Pse ruhen regjistrimet?",
+      "answer": "Regjistrimet ruajnë informacionin."
+    },
+    {
+      "id": "eval-sq-6",
+      "language": "sq",
+      "category": "conversation",
+      "instruction": "Jep një përshëndetje lamtumire.",
+      "answer": "Mirupafshim, ditë të mbarë."
+    },
+    {
+      "id": "eval-fr-1",
+      "language": "fr",
+      "category": "definition",
+      "instruction": "Qu'est-ce qu'un dictionnaire ?",
+      "answer": "Un dictionnaire explique les mots."
+    },
+    {
+      "id": "eval-fr-2",
+      "language": "fr",
+      "category": "grammar",
+      "instruction": "Corrige : Nous est prêts.",
+      "answer": "Nous sommes prêts."
+    },
+    {
+      "id": "eval-fr-3",
+      "language": "fr",
+      "category": "plural",
+      "instruction": "Mets au pluriel : une carte.",
+      "answer": "Deux cartes."
+    },
+    {
+      "id": "eval-fr-4",
+      "language": "fr",
+      "category": "tense",
+      "instruction": "Mets au passé : Je joue.",
+      "answer": "J'ai joué."
+    },
+    {
+      "id": "eval-fr-5",
+      "language": "fr",
+      "category": "explanation",
+      "instruction": "Pourquoi conserver les registres ?",
+      "answer": "Les registres préservent les informations."
+    },
+    {
+      "id": "eval-fr-6",
+      "language": "fr",
+      "category": "conversation",
+      "instruction": "Donne un mot d'adieu.",
+      "answer": "Au revoir, bonne journée."
+    }
+  ]
+}

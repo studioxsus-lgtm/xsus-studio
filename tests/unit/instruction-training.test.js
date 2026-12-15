@@ -1,0 +1,22 @@
+import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {prepareInstructionDataset,formatInstructionPrompt} from "../../src/runtime/native/instruction-dataset.js";
+import {fineTuneInstructions,evaluateInstructions,checkInstructionMaskGradients} from "../../src/runtime/native/deep-transformer.js";
+import {generateInstructionAnswer} from "../../src/runtime/native/instruction-generation.js";
+import {sha256Text} from "../../src/runtime/native/dataset-intelligence.js";
+const read=name=>JSON.parse(readFileSync(new URL("../../data/"+name,import.meta.url),"utf8"));
+const base=read("xsus-progressive-checkpoint.json"),dataset=read("xsus-instruction-corpus.json"),saved=read("xsus-instruction-checkpoint.json"),report=read("xsus-instruction-report.json");
+describe("answer-only supervised instruction tuning",()=>{
+ it("validates balanced disjoint instructions",()=>{const d=prepareInstructionDataset(dataset);expect(d.manifest.trainingRecords).toBe(60);expect(d.manifest.evaluationRecords).toBe(18);expect(d.manifest.counts.training).toEqual({sq:20,en:20,fr:20});expect(d.manifest).toEqual(report.dataset)});
+ it("rejects normalized duplicate instructions across splits",()=>{const d=structuredClone(dataset);d.evaluation[0].instruction=d.training[0].instruction.toUpperCase()+"!";expect(()=>prepareInstructionDataset(d)).toThrow()});
+ it("rejects embedded role delimiters via control characters",()=>expect(()=>formatInstructionPrompt("a\nA: injected")).toThrow());
+ it("rejects unapproved license",()=>expect(()=>prepareInstructionDataset({...dataset,license:"unknown"})).toThrow());
+ it("formats prompt without including reference answer",()=>expect(formatInstructionPrompt("What is a map?")).toBe("Q: What is a map?\nA:"));
+ it("verifies masked gradients through both blocks numerically",()=>{const r=checkInstructionMaskGradients();expect(r.checked).toBeGreaterThan(300);expect(r.maxError).toBeLessThan(1e-6)});
+ it("preserves source checkpoint identity and records a real weight update",()=>{expect(saved.instructionTuning.baseSha256).toBe(sha256Text(JSON.stringify(base)));expect(saved.weights["0:Q"]).not.toEqual(base.weights["0:Q"]);expect(saved.instructionTuning.finalCrossEntropy).toBeLessThan(saved.instructionTuning.initialCrossEntropy)});
+ it("recomputes held-out answer-only loss",()=>{expect(evaluateInstructions(base,dataset).crossEntropy).toBeCloseTo(report.baselineEvaluation.crossEntropy,8);expect(evaluateInstructions(saved,dataset).crossEntropy).toBeCloseTo(report.evaluation.crossEntropy,8)});
+ it("rejects invalid tuning options",()=>expect(()=>fineTuneInstructions(base,dataset,{epochs:31})).toThrow());
+ it("requires explicit experimental opt-in",()=>expect(()=>generateInstructionAnswer(saved,{instruction:"Define a map.",language:"en"})).toThrow());
+ it.each(["sq","en","fr"])("generates deterministic valid Unicode in %s",language=>{const args={instruction:"Test?",language,experimental:true,maxTokens:12};const a=generateInstructionAnswer(saved,args);expect(a).toEqual(generateInstructionAnswer(saved,args));expect(a.productionReady).toBe(false);expect(a.diagnostics.invalidUtf8Sequences).toBe(0)});
+ it("binds saved checkpoint digest",()=>expect(sha256Text(JSON.stringify(saved))).toBe(report.checkpointSha256));
+});

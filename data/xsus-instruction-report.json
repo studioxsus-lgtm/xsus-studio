@@ -1,0 +1,99 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "dataset": {
+    "version": "1.0.0",
+    "trainingRecords": 60,
+    "evaluationRecords": 18,
+    "characters": 3549,
+    "counts": {
+      "training": {
+        "sq": 20,
+        "en": 20,
+        "fr": 20
+      },
+      "evaluation": {
+        "sq": 6,
+        "en": 6,
+        "fr": 6
+      }
+    },
+    "sha256": "d82ba9d3f70ac8a514e1b245b98823d3a1ddf3f4fc784476ec8f7d20f5852829",
+    "license": "CC0-1.0",
+    "externalLicenseVerified": false,
+    "exactPromptOverlap": 0
+  },
+  "training": {
+    "version": "1.0.0",
+    "objective": "answer-only-overlapping-causal-chunks",
+    "baseSha256": "4de0c8541c0130a13f5bb2951f3b513eb405d411cd252bc3f2827e47232e9e39",
+    "datasetSha256": "d82ba9d3f70ac8a514e1b245b98823d3a1ddf3f4fc784476ec8f7d20f5852829",
+    "records": 60,
+    "answerTokens": 1136,
+    "windows": 120,
+    "epochs": 4,
+    "batchSize": 8,
+    "learningRate": 0.003,
+    "seed": 123,
+    "steps": 60,
+    "optimizer": "adam",
+    "initialCrossEntropy": 4.078418201475679,
+    "finalCrossEntropy": 3.0035761574913193,
+    "lossCurve": [
+      3.5286429689499172,
+      3.3124220980809973,
+      3.138163307737696,
+      3.0035761574913193
+    ]
+  },
+  "baselineEvaluation": {
+    "answerTokens": 308,
+    "crossEntropy": 4.003853019157478,
+    "perplexity": 54.808923547621745,
+    "languages": {
+      "en": {
+        "answerTokens": 96,
+        "crossEntropy": 3.9938568217390102,
+        "perplexity": 54.2637719883187
+      },
+      "sq": {
+        "answerTokens": 102,
+        "crossEntropy": 3.9219945194956165,
+        "perplexity": 50.501069763652744
+      },
+      "fr": {
+        "answerTokens": 110,
+        "crossEntropy": 4.088482127500043,
+        "perplexity": 59.64928294904231
+      }
+    }
+  },
+  "evaluation": {
+    "answerTokens": 308,
+    "crossEntropy": 3.3784687702003344,
+    "perplexity": 29.325832128058856,
+    "languages": {
+      "en": {
+        "answerTokens": 96,
+        "crossEntropy": 3.360608881059756,
+        "perplexity": 28.80672540997485
+      },
+      "sq": {
+        "answerTokens": 102,
+        "crossEntropy": 3.4699999998603275,
+        "perplexity": 32.136742440264534
+      },
+      "fr": {
+        "answerTokens": 110,
+        "crossEntropy": 3.309181169583756,
+        "perplexity": 27.362710876342856
+      }
+    }
+  },
+  "gradientCheck": {
+    "checked": 317,
+    "maxError": 1.0150714579992837e-7
+  },
+  "checkpointSha256": "e886b2fa5a614dc01651f4725c2f7aadf467bbcb58350c4e3653e32d2807eb28",
+  "notes": "Teacher-forced answer loss only; does not prove understanding, correctness or fluency. Original synthetic short instructions. Base checkpoint unchanged; no production activation."
+}
