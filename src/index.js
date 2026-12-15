@@ -1,3 +1,4 @@
+import { GENERATIVE_INTELLIGENCE_VERSION, generateControlledText, buildGenerationLexicon, assessGeneratedText, generateWithQualityGate, evaluateGeneration } from "./runtime/native/generative-intelligence.js";
 import { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords } from "./runtime/native/dataset-intelligence.js";
 import { PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer } from "./runtime/native/deep-transformer.js";
 import { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients } from "./runtime/native/deep-transformer.js";
@@ -331,6 +332,12 @@ export const XSUSAI = Object.freeze({
   prepareTrainingDataset,
   fingerprintTrainingRecords,
   PROGRESSIVE_TRAINING_VERSION,
+  GENERATIVE_INTELLIGENCE_VERSION,
+  generateControlledText,
+  buildGenerationLexicon,
+  assessGeneratedText,
+  generateWithQualityGate,
+  evaluateGeneration,
   trainProgressiveDeepTransformer,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
@@ -720,3 +727,5 @@ export { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer,
 export { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients, createDeepTransformerAdapter, DEEP_TRANSFORMER_ID };
 
 export { DATASET_INTELLIGENCE_VERSION, prepareTrainingDataset, fingerprintTrainingRecords, PROGRESSIVE_TRAINING_VERSION, trainProgressiveDeepTransformer };
+
+export { GENERATIVE_INTELLIGENCE_VERSION, generateControlledText, buildGenerationLexicon, assessGeneratedText, generateWithQualityGate, evaluateGeneration };

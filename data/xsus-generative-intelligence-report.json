@@ -1,0 +1,341 @@
+{
+  "version": "1.0.0",
+  "experimental": true,
+  "productionReady": false,
+  "checkpointSha256": "4de0c8541c0130a13f5bb2951f3b513eb405d411cd252bc3f2827e47232e9e39",
+  "evaluation": {
+    "records": 27,
+    "seed": 42,
+    "maxTokens": 24,
+    "totals": {
+      "baseline": {
+        "records": 27,
+        "passed": 0,
+        "invalidCharacters": 0,
+        "repeatedWordTrigrams": 0,
+        "coverage": 4.306060606060606,
+        "words": 149,
+        "completeSentences": 15,
+        "invalidUtf8Sequences": 0,
+        "meanVocabularyCoverage": 0.1594837261503928,
+        "meanWords": 5.518518518518518
+      },
+      "controlled": {
+        "records": 27,
+        "passed": 0,
+        "invalidCharacters": 0,
+        "repeatedWordTrigrams": 0,
+        "coverage": 6.504761904761905,
+        "words": 127,
+        "completeSentences": 23,
+        "invalidUtf8Sequences": 0,
+        "meanVocabularyCoverage": 0.24091710758377424,
+        "meanWords": 4.703703703703703
+      },
+      "sliding": {
+        "records": 27,
+        "passed": 0,
+        "invalidCharacters": 0,
+        "repeatedWordTrigrams": 0,
+        "coverage": 6.254761904761905,
+        "words": 121,
+        "completeSentences": 22,
+        "invalidUtf8Sequences": 0,
+        "meanVocabularyCoverage": 0.231657848324515,
+        "meanWords": 4.481481481481482
+      }
+    },
+    "languages": {
+      "en": {
+        "baseline": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 0.8977272727272727,
+          "words": 56,
+          "completeSentences": 4,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.09974747474747475,
+          "meanWords": 6.222222222222222
+        },
+        "controlled": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 0.8333333333333333,
+          "words": 54,
+          "completeSentences": 7,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.09259259259259259,
+          "meanWords": 6
+        },
+        "sliding": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 1.1166666666666667,
+          "words": 52,
+          "completeSentences": 7,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.12407407407407407,
+          "meanWords": 5.777777777777778
+        }
+      },
+      "sq": {
+        "baseline": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 1.0535714285714284,
+          "words": 47,
+          "completeSentences": 4,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.11706349206349204,
+          "meanWords": 5.222222222222222
+        },
+        "controlled": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 2.2095238095238097,
+          "words": 45,
+          "completeSentences": 7,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.24550264550264553,
+          "meanWords": 5
+        },
+        "sliding": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 1.7095238095238094,
+          "words": 40,
+          "completeSentences": 7,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.18994708994708995,
+          "meanWords": 4.444444444444445
+        }
+      },
+      "fr": {
+        "baseline": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 2.354761904761905,
+          "words": 46,
+          "completeSentences": 7,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.2616402116402117,
+          "meanWords": 5.111111111111111
+        },
+        "controlled": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 3.461904761904762,
+          "words": 28,
+          "completeSentences": 9,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.3846560846560847,
+          "meanWords": 3.111111111111111
+        },
+        "sliding": {
+          "records": 9,
+          "passed": 0,
+          "invalidCharacters": 0,
+          "repeatedWordTrigrams": 0,
+          "coverage": 3.4285714285714284,
+          "words": 29,
+          "completeSentences": 8,
+          "invalidUtf8Sequences": 0,
+          "meanVocabularyCoverage": 0.38095238095238093,
+          "meanWords": 3.2222222222222223
+        }
+      }
+    },
+    "evaluation": "synthetic-held-out-prefix-continuations",
+    "fluencyVerified": false,
+    "factualAccuracyVerified": false,
+    "productionReady": false
+  },
+  "qualityGateSamples": [
+    {
+      "language": "sq",
+      "status": "abstained",
+      "quality": [
+        {
+          "wordCount": 3,
+          "knownWords": 0,
+          "trainingVocabularyCoverage": 0,
+          "letterRatio": 0.75,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "too_short",
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 4,
+          "knownWords": 1,
+          "trainingVocabularyCoverage": 0.25,
+          "letterRatio": 0.7619047619047619,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "too_short",
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 2,
+          "knownWords": 1,
+          "trainingVocabularyCoverage": 0.5,
+          "letterRatio": 0.8,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "too_short",
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "status": "abstained",
+      "quality": [
+        {
+          "wordCount": 2,
+          "knownWords": 0,
+          "trainingVocabularyCoverage": 0,
+          "letterRatio": 0.6666666666666666,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "too_short",
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 8,
+          "knownWords": 0,
+          "trainingVocabularyCoverage": 0,
+          "letterRatio": 0.7272727272727273,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 14,
+          "knownWords": 2,
+          "trainingVocabularyCoverage": 0.14285714285714285,
+          "letterRatio": 0.72,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": false,
+          "heuristicPassed": false,
+          "reasons": [
+            "low_training_vocabulary_coverage",
+            "unfinished_sentence"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        }
+      ]
+    },
+    {
+      "language": "fr",
+      "status": "abstained",
+      "quality": [
+        {
+          "wordCount": 3,
+          "knownWords": 1,
+          "trainingVocabularyCoverage": 0.3333333333333333,
+          "letterRatio": 0.8421052631578947,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "too_short",
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 10,
+          "knownWords": 2,
+          "trainingVocabularyCoverage": 0.2,
+          "letterRatio": 0.7368421052631579,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": true,
+          "heuristicPassed": false,
+          "reasons": [
+            "low_training_vocabulary_coverage"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        },
+        {
+          "wordCount": 12,
+          "knownWords": 3,
+          "trainingVocabularyCoverage": 0.25,
+          "letterRatio": 0.7843137254901961,
+          "repeatedWordTrigrams": 0,
+          "invalidCharacters": 0,
+          "completeSentence": false,
+          "heuristicPassed": false,
+          "reasons": [
+            "low_training_vocabulary_coverage",
+            "unfinished_sentence"
+          ],
+          "fluencyVerified": false,
+          "factualAccuracyVerified": false,
+          "productionReady": false
+        }
+      ]
+    }
+  ],
+  "notes": "Heuristic coverage of training vocabulary is not fluency, correctness or semantic relevance. Sliding context is experimental: model trained on disjoint windows. No weights retrained."
+}
