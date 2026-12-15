@@ -1,0 +1,23 @@
+import {describe,it,expect} from "vitest";
+import {readFileSync} from "node:fs";
+import {trainDeepTransformer,loadDeepTransformer,evaluateDeepTransformer,predictDeepTransformer,generateDeepTransformer,checkDeepTransformerGradients} from "../../src/runtime/native/deep-transformer.js";
+import {createDeepTransformerAdapter} from "../../src/runtime/native/deep-transformer-adapter.js";
+const read=name=>JSON.parse(readFileSync(new URL("../../data/"+name,import.meta.url),"utf8"));
+const corpus=read("xsus-bpe-corpus.json"),saved=read("xsus-deep-transformer-checkpoint.json"),report=read("xsus-deep-transformer-report.json"),model=loadDeepTransformer(saved);
+describe("stacked native causal transformer",()=>{
+ it("verifies all derivatives numerically in two decoder blocks",()=>{const r=checkDeepTransformerGradients();expect(r.checked).toBeGreaterThan(300);expect(r.maxError).toBeLessThan(1e-6);expect(r.byTensor["0:Q"]).toBeDefined();expect(r.byTensor["1:Q"]).toBeDefined()});
+ it("loads separate learned tensors for both layers",()=>{expect(saved.dimensions.layers).toBe(2);expect(saved.dimensions.context).toBe(24);expect(saved.weights["0:Q"]).not.toEqual(saved.weights["1:Q"]);expect(Object.values(saved.weights).flat().length).toBe(saved.training.parameters)});
+ it("matches the recorded held-out evaluation and outperforms initialization",()=>{const r=evaluateDeepTransformer(model,corpus.evaluation);expect(r.crossEntropy).toBeCloseTo(report.evaluation.crossEntropy,8);expect(r.bitsPerByte).toBeLessThan(report.untrainedEvaluation.bitsPerByte)});
+ it("scores every token including each EOS once",()=>{const count=corpus.evaluation.reduce((n,d)=>n+model.tokenizer.encode(d.text).length+1,0);expect(evaluateDeepTransformer(model,corpus.evaluation).tokens).toBe(count)});
+ it("cannot see future tokens at any previous position through either block",()=>{const a=predictDeepTransformer(model,{tokens:[0,100,101],language:"en"}),b=predictDeepTransformer(model,{tokens:[0,100,101,102,103],language:"en"});expect(a.probabilities).toEqual(b.probabilities.slice(0,3))});
+ it("normalizes each attention head with exactly the causal prefix length",()=>{const r=predictDeepTransformer(model,{tokens:[0,100,101,102],language:"sq"});expect(r.attention).toHaveLength(2);for(const block of r.attention)for(let t=0;t<block.length;t++){expect(block[t]).toHaveLength(3);for(const head of block[t]){expect(head).toHaveLength(t+1);expect(head.reduce((a,b)=>a+b,0)).toBeCloseTo(1,10)}}});
+ it("normalizes output probability and excludes BOS",()=>{const r=predictDeepTransformer(model,{tokens:[0,100],language:"fr"});for(const p of r.probabilities){expect(p[0]).toBe(0);expect(p.reduce((a,b)=>a+b,0)).toBeCloseTo(1,10)}});
+ it("trains a reproducible small stacked model",()=>{const data=corpus.training.filter((_,i)=>i<36&&i%12===0),options={context:3,width:4,heads:2,ff:4,layers:2,epochs:2,batchSize:8,seed:42};const a=trainDeepTransformer(data,options),b=trainDeepTransformer(data,options);expect(a).toEqual(b);expect(a.training.finalCrossEntropy).toBeLessThan(a.training.initialCrossEntropy)});
+ it.each(["sq","en","fr"])("generates seeded continuations in %s",language=>{const args={prompt:"A",language,seed:42,maxTokens:20},a=generateDeepTransformer(model,args);expect(a).toEqual(generateDeepTransformer(model,args));expect(a.usage.outputTokens).toBeLessThanOrEqual(20);expect(a.experimental).toBe(true)});
+ it("rejects missing second layer",()=>{const cp=structuredClone(saved);delete cp.weights["1:Q"];expect(()=>loadDeepTransformer(cp)).toThrow()});
+ it("rejects corrupt weights",()=>{const cp=structuredClone(saved);cp.weights["1:K"][0]=NaN;expect(()=>loadDeepTransformer(cp)).toThrow()});
+ it("rejects incompatible architecture",()=>{const cp=structuredClone(saved);cp.dimensions.layers=1;expect(()=>loadDeepTransformer(cp)).toThrow()});
+ it("rejects malformed training manifest",()=>{const cp=structuredClone(saved);cp.training.steps++;expect(()=>loadDeepTransformer(cp)).toThrow()});
+ it.each([{tokens:[-1],language:"en"},{tokens:[999],language:"en"},{tokens:[],language:"en"},{tokens:[0],language:"de"},{tokens:Array(25).fill(0),language:"en"}])("rejects invalid input %j",args=>expect(()=>predictDeepTransformer(model,args)).toThrow());
+ it("requires opt-in and does not claim production readiness",async()=>{expect(()=>createDeepTransformerAdapter({checkpoint:saved})).toThrow();const a=createDeepTransformerAdapter({checkpoint:saved,experimental:true});expect(await a.getStatus()).toMatchObject({experimental:true,productionReady:false});await a.close();expect((await a.getStatus()).available).toBe(false)});
+});

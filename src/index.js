@@ -1,3 +1,5 @@
+import { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients } from "./runtime/native/deep-transformer.js";
+import { createDeepTransformerAdapter, DEEP_TRANSFORMER_ID } from "./runtime/native/deep-transformer-adapter.js";
 import { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus } from "./runtime/native/bpe-tokenizer.js";
 import { createBpeTransformerAdapter, BPE_TRANSFORMER_ID } from "./runtime/native/bpe-transformer-adapter.js";
 import { trainTransformerModel, loadTransformerModel, evaluateTransformerModel, predictTransformerToken, generateTransformerText, checkTransformerGradients, TRANSFORMER_MODEL_VERSION } from "./runtime/native/transformer-language-model.js";
@@ -314,6 +316,15 @@ export const XSUSAI = Object.freeze({
   validateTrainingCorpus,
   createBpeTransformerAdapter,
   BPE_TRANSFORMER_ID,
+  DEEP_TRANSFORMER_VERSION,
+  trainDeepTransformer,
+  loadDeepTransformer,
+  evaluateDeepTransformer,
+  predictDeepTransformer,
+  generateDeepTransformer,
+  checkDeepTransformerGradients,
+  createDeepTransformerAdapter,
+  DEEP_TRANSFORMER_ID,
   resolveLinguisticLanguage,
   LINGUISTIC_ENGINE_VERSION,
 
@@ -698,3 +709,5 @@ export { trainNeuralModel, loadNeuralModel, evaluateNeuralModel, generateNeuralT
 export { trainTransformerModel, loadTransformerModel, evaluateTransformerModel, predictTransformerToken, generateTransformerText, checkTransformerGradients, TRANSFORMER_MODEL_VERSION, createTransformerModelAdapter, TRANSFORMER_MODEL_ID };
 
 export { BPE_VERSION, trainBpeTokenizer, loadBpeTokenizer, evaluateBpeTokenizer, validateTrainingCorpus, createBpeTransformerAdapter, BPE_TRANSFORMER_ID };
+
+export { DEEP_TRANSFORMER_VERSION, trainDeepTransformer, loadDeepTransformer, evaluateDeepTransformer, predictDeepTransformer, generateDeepTransformer, checkDeepTransformerGradients, createDeepTransformerAdapter, DEEP_TRANSFORMER_ID };

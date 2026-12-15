@@ -1,0 +1,12 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {resolve} from "node:path";
+import {validateTrainingCorpus,trainBpeTokenizer} from "../src/runtime/native/bpe-tokenizer.js";
+import {trainDeepTransformer,loadDeepTransformer,evaluateDeepTransformer,checkDeepTransformerGradients} from "../src/runtime/native/deep-transformer.js";
+const corpus=JSON.parse(readFileSync(new URL("../data/xsus-bpe-corpus.json",import.meta.url),"utf8"));
+validateTrainingCorpus([...corpus.training,...corpus.evaluation],true);
+const gradientCheck=checkDeepTransformerGradients();if(gradientCheck.maxError>=1e-6)throw new Error("Gradient check failed");
+const tokenizerCheckpoint=trainBpeTokenizer(corpus.training);
+const checkpoint=trainDeepTransformer(corpus.training,{tokenizerCheckpoint}),model=loadDeepTransformer(checkpoint),payload=JSON.stringify(checkpoint);
+const report={experimental:true,productionReady:false,architecture:checkpoint.architecture,training:checkpoint.training,dimensions:checkpoint.dimensions,evaluation:evaluateDeepTransformer(model,corpus.evaluation),untrainedEvaluation:evaluateDeepTransformer(model,corpus.evaluation,{untrained:true}),gradientCheck,sha256:createHash("sha256").update(payload).digest("hex")};
+const dest=resolve(process.argv[2]??"artifacts/deep-transformer");mkdirSync(dest,{recursive:true});writeFileSync(resolve(dest,"checkpoint.json"),payload+"\n");writeFileSync(resolve(dest,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));

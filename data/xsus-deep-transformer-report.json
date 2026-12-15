@@ -1,0 +1,125 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "architecture": "stacked-causal-transformer-bpe",
+  "training": {
+    "documents": 72,
+    "tokens": 3290,
+    "windows": 170,
+    "epochs": 8,
+    "batchSize": 8,
+    "learningRate": 0.005,
+    "seed": 42,
+    "optimizer": "adam",
+    "steps": 176,
+    "parameters": 11695,
+    "initialCrossEntropy": 6.347596261531562,
+    "finalCrossEntropy": 3.459323339672724,
+    "lossCurve": [
+      4.721301445859865,
+      4.291218556884138,
+      4.106398519599006,
+      3.9892820769975867,
+      3.8531928429746305,
+      3.7183632601976475,
+      3.598366048489845,
+      3.459323339672724
+    ]
+  },
+  "dimensions": {
+    "context": 24,
+    "width": 12,
+    "heads": 3,
+    "ff": 24,
+    "layers": 2
+  },
+  "evaluation": {
+    "tokens": 783,
+    "crossEntropy": 3.74816426331378,
+    "perplexity": 42.44309609259376,
+    "languages": {
+      "en": {
+        "tokens": 239,
+        "crossEntropy": 3.5975627338863228,
+        "perplexity": 36.50914342041604
+      },
+      "sq": {
+        "tokens": 263,
+        "crossEntropy": 3.8844948015450305,
+        "perplexity": 48.642362204827926
+      },
+      "fr": {
+        "tokens": 281,
+        "crossEntropy": 3.7486583344110844,
+        "perplexity": 42.46407118081897
+      }
+    },
+    "bytes": 1184,
+    "bitsPerByte": 3.576046968056571,
+    "evaluationMode": "disjoint-causal-windows"
+  },
+  "untrainedEvaluation": {
+    "tokens": 783,
+    "crossEntropy": 6.389361420800693,
+    "perplexity": 595.4761995348105,
+    "languages": {
+      "en": {
+        "tokens": 239,
+        "crossEntropy": 6.33341809738781,
+        "perplexity": 563.0779635843461
+      },
+      "sq": {
+        "tokens": 263,
+        "crossEntropy": 6.494687825227919,
+        "perplexity": 661.6176527280978
+      },
+      "fr": {
+        "tokens": 281,
+        "crossEntropy": 6.338363591374775,
+        "perplexity": 565.8695594881086
+      }
+    },
+    "bytes": 1184,
+    "bitsPerByte": 6.095959230044863,
+    "evaluationMode": "disjoint-causal-windows"
+  },
+  "gradientCheck": {
+    "checked": 317,
+    "maxError": 9.038012738216139e-8,
+    "byTensor": {
+      "E": 5.462007068857133e-8,
+      "P": 5.466447960955634e-8,
+      "L": 9.038012738216139e-8,
+      "gn": 3.920569424664677e-11,
+      "bn": 6.346856373795617e-11,
+      "U": 4.7348347465003826e-11,
+      "u": 3.094746681142624e-11,
+      "0:g1": 3.1366753638906175e-10,
+      "0:b1": 3.7299296984372177e-10,
+      "0:Q": 1.650474201753127e-10,
+      "0:K": 2.4058377512403695e-10,
+      "0:V": 3.427362837982173e-9,
+      "0:O": 2.2670843674577057e-10,
+      "0:g2": 9.86067671959745e-10,
+      "0:b2": 1.5613594861463298e-9,
+      "0:F": 7.040963367899167e-10,
+      "0:f": 5.001965508455442e-10,
+      "0:G": 9.298322112272217e-10,
+      "0:g": 1.3955987476776954e-9,
+      "1:g1": 1.0336043132497252e-10,
+      "1:b1": 4.070555004176413e-11,
+      "1:Q": 6.716044777602126e-11,
+      "1:K": 8.763001370544476e-11,
+      "1:V": 2.714224400790499e-10,
+      "1:O": 1.1766014829106552e-9,
+      "1:g2": 1.266404758837325e-10,
+      "1:b2": 4.10727563071589e-11,
+      "1:F": 4.30540714191352e-10,
+      "1:f": 1.3074563653958649e-10,
+      "1:G": 9.199663253411927e-11,
+      "1:g": 1.9380630433829538e-10
+    }
+  },
+  "causalPrefixVerified": true,
+  "notes": "72 synthetic training records, 18 held-out. All targets scored in disjoint causal windows, including EOS. Not directly comparable with sliding-window model metrics."
+}
