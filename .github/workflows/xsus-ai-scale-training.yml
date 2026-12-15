@@ -1,0 +1,25 @@
+name: XSUS AI Scale Training CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/**'
+      - 'data/xsus-progressive-corpus.json'
+      - 'data/xsus-progressive-checkpoint.json'
+      - '.github/workflows/xsus-ai-scale-training.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned CPU tensor backend
+        run: python -m pip install -r training/xsus/requirements.txt --index-url https://download.pytorch.org/whl/cpu
+      - name: Validate causal training and deterministic recovery
+        run: python -m unittest discover -s training/xsus -p 'test_*.py' -v
