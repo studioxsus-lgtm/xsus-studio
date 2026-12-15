@@ -1,0 +1,64 @@
+{
+  "datasetSha256": "882154f7c66e3ff8fb297689ec65c4e61730ed0141b3c47ec223223a16803ba4",
+  "evaluationSha256": "32707ccd6a9376605cd02b118d38da74f80deed4979a0e3679c97d61997a7823",
+  "partitions": {
+    "training": {
+      "records": 192,
+      "languages": {
+        "en": 64,
+        "fr": 64,
+        "sq": 64
+      },
+      "origins": {
+        "dialogue": 24,
+        "instruction": 60,
+        "new": 108
+      },
+      "kinds": {
+        "context": 78,
+        "conversation": 15,
+        "correction": 9,
+        "definition": 27,
+        "explanation": 6,
+        "extraction": 9,
+        "format": 9,
+        "grammar": 12,
+        "naming": 6,
+        "plural": 6,
+        "reasoning": 9,
+        "tense": 6
+      },
+      "contextPairs": 39,
+      "groups": 99
+    },
+    "evaluation": {
+      "records": 72,
+      "languages": {
+        "en": 24,
+        "fr": 24,
+        "sq": 24
+      },
+      "origins": {
+        "dialogue": 12,
+        "instruction": 18,
+        "new": 42
+      },
+      "kinds": {
+        "context": 36,
+        "conversation": 6,
+        "correction": 3,
+        "definition": 6,
+        "explanation": 3,
+        "extraction": 3,
+        "format": 3,
+        "grammar": 3,
+        "plural": 3,
+        "reasoning": 3,
+        "tense": 3
+      },
+      "contextPairs": 18,
+      "groups": 34
+    }
+  },
+  "notes": "Source-byte checks, exact prompt deduplication and group isolation; no semantic/cross-language leakage guarantee. Original synthetic source declarations, not independently verified."
+}

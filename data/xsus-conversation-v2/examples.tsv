@@ -1,0 +1,151 @@
+# split	group	language	variant	kind	previous-user	previous-assistant	question	answer
+train	meaning-shelter	sq	a	definition			Çfarë është një strehë?	Një strehë ofron mbrojtje nga moti ose rreziku.
+train	meaning-shelter	en	a	definition			Define a shelter in one sentence.	A shelter offers protection from weather or danger.
+train	meaning-shelter	fr	a	definition			Qu'est-ce qu'un abri ?	Un abri protège des intempéries ou du danger.
+train	meaning-route	sq	a	definition			Shpjego me një fjali çfarë është një itinerar.	Një itinerar përshkruan rrugën dhe ndalesat e një udhëtimi.
+train	meaning-route	en	a	definition			What does an itinerary describe?	An itinerary describes a journey and its stops.
+train	meaning-route	fr	a	definition			Définis un itinéraire en une phrase.	Un itinéraire décrit le trajet et les étapes d'un voyage.
+train	meaning-inventory	sq	a	definition			Për çfarë shërben një inventar?	Një inventar rendit sendet dhe sasitë e tyre.
+train	meaning-inventory	en	a	definition			What is an inventory used for?	An inventory lists items and their quantities.
+train	meaning-inventory	fr	a	definition			À quoi sert un inventaire ?	Un inventaire recense les articles et leurs quantités.
+train	grammar-bird	sq	a	correction			Korrigjo vetëm fjalinë: Zogjtë fluturon.	Zogjtë fluturojnë.
+train	grammar-bird	en	a	correction			Correct only the sentence: The birds flies.	The birds fly.
+train	grammar-bird	fr	a	correction			Corrige seulement cette phrase : Les oiseaux vole.	Les oiseaux volent.
+train	grammar-door	sq	a	correction			Korrigjo gabimin: Dera janë e hapur.	Dera është e hapur.
+train	grammar-door	en	a	correction			Fix the grammar: The door are open.	The door is open.
+train	grammar-door	fr	a	correction			Corrige : La porte sont ouverte.	La porte est ouverte.
+train	grammar-workers	sq	a	correction			Korrigjo fjalinë: Punëtorët është gati.	Punëtorët janë gati.
+train	grammar-workers	en	a	correction			Correct the agreement: The workers is ready.	The workers are ready.
+train	grammar-workers	fr	a	correction			Corrige l'accord : Les ouvriers est prêts.	Les ouvriers sont prêts.
+train	extract-room	sq	a	extraction			Takimi zhvillohet në sallën 4 të enjten. Jep vetëm numrin e sallës.	4
+train	extract-room	en	a	extraction			The meeting is in room 4 on Thursday. Return only the room number.	4
+train	extract-room	fr	a	extraction			La réunion a lieu jeudi dans la salle 4. Donne uniquement le numéro de salle.	4
+train	extract-name	sq	a	extraction			Pakoja është për Mirën dhe u dorëzua dje. Shkruaj vetëm emrin e marrëses.	Mira
+train	extract-name	en	a	extraction			The parcel arrived yesterday for Mira. Return only the recipient's name.	Mira
+train	extract-name	fr	a	extraction			Le colis est arrivé hier pour Mira. Donne seulement le prénom de la destinataire.	Mira
+train	extract-time	sq	a	extraction			Biblioteka hapet në orën 09:00 dhe mbyllet në 17:00. Jep vetëm orën e hapjes.	09:00
+train	extract-time	en	a	extraction			The library opens at 09:00 and closes at 17:00. Output only the opening time.	09:00
+train	extract-time	fr	a	extraction			La bibliothèque ouvre à 09:00 et ferme à 17:00. Indique uniquement l'heure d'ouverture.	09:00
+train	format-order	sq	a	format			Rendit numrat nga më i vogli te më i madhi: 8, 2, 5. Përdor presje.	2, 5, 8
+train	format-order	en	a	format			Sort ascending: 8, 2, 5. Separate the numbers with commas.	2, 5, 8
+train	format-order	fr	a	format			Trie dans l'ordre croissant : 8, 2, 5. Sépare les nombres par des virgules.	2, 5, 8
+train	format-uppercase	sq	a	format			Shkruaj fjalën deti me shkronja të mëdha, pa shpjegim.	DETI
+train	format-uppercase	en	a	format			Write sea in uppercase, with no explanation.	SEA
+train	format-uppercase	fr	a	format			Écris mer en majuscules, sans explication.	MER
+train	format-list	sq	a	format			Jep tri fjalët me viza ndarëse: laps, letër, bojë.	laps - letër - bojë
+train	format-list	en	a	format			Join these words with spaced hyphens: pen, paper, ink.	pen - paper - ink
+train	format-list	fr	a	format			Relie ces mots avec des tirets espacés : stylo, papier, encre.	stylo - papier - encre
+train	reason-tickets	sq	a	reasoning			Kam 7 bileta dhe dhuroj 2. Sa më mbeten? Jep vetëm numrin.	5
+train	reason-tickets	en	a	reasoning			I have seven tickets and give away two. How many remain? Answer with a number.	5
+train	reason-tickets	fr	a	reasoning			J'ai sept billets et j'en donne deux. Combien m'en reste-t-il ? Réponds par un nombre.	5
+train	reason-boxes	sq	a	reasoning			Dy kuti kanë nga tri gota. Sa gota ka gjithsej? Vetëm numri.	6
+train	reason-boxes	en	a	reasoning			Two boxes contain three cups each. How many cups altogether? Number only.	6
+train	reason-boxes	fr	a	reasoning			Deux boîtes contiennent chacune trois tasses. Combien de tasses au total ? Un nombre seulement.	6
+train	reason-distance	sq	a	reasoning			Rruga A ka 4 km dhe rruga B 9 km. Cila është më e shkurtër? Jep shkronjën.	A
+train	reason-distance	en	a	reasoning			Route A is 4 km and route B is 9 km. Which is shorter? Return the letter.	A
+train	reason-distance	fr	a	reasoning			Le trajet A fait 4 km et le trajet B 9 km. Lequel est le plus court ? Donne la lettre.	A
+train	polite-delay	sq	a	conversation			Shkruaj një ndjesë të shkurtër për vonesën.	Më fal për vonesën.
+train	polite-delay	en	a	conversation			Give a brief apology for being late.	Sorry for being late.
+train	polite-delay	fr	a	conversation			Formule de brèves excuses pour un retard.	Désolé pour le retard.
+train	polite-help	sq	a	conversation			Pyet me mirësjellje nëse mund të ndihmosh.	A mund t'ju ndihmoj?
+train	polite-help	en	a	conversation			Politely ask whether you can assist.	May I help you?
+train	polite-help	fr	a	conversation			Propose ton aide poliment.	Puis-je vous aider ?
+train	polite-repeat	sq	a	conversation			Kërko me mirësjellje që dikush të përsërisë fjalinë.	A mund ta përsërisni, ju lutem?
+train	polite-repeat	en	a	conversation			Politely ask someone to repeat the sentence.	Could you repeat that, please?
+train	polite-repeat	fr	a	conversation			Demande poliment de répéter la phrase.	Pourriez-vous répéter, s'il vous plaît ?
+train	context-drink	sq	a	context	Zgjidh një pije për pushim.	Çaj.	Cilën pije zgjodhe?	Çaj.
+train	context-drink	sq	b	context	Zgjidh një pije për pushim.	Ujë.	Cilën pije zgjodhe?	Ujë.
+train	context-drink	en	a	context	Choose a drink for our break.	Tea.	Which drink did you choose?	Tea.
+train	context-drink	en	b	context	Choose a drink for our break.	Water.	Which drink did you choose?	Water.
+train	context-drink	fr	a	context	Choisis une boisson pour la pause.	Thé.	Quelle boisson as-tu choisie ?	Thé.
+train	context-drink	fr	b	context	Choisis une boisson pour la pause.	Eau.	Quelle boisson as-tu choisie ?	Eau.
+train	context-shape	sq	a	context	Zgjidh një formë për vizatimin.	Rreth.	Cila formë u zgjodh?	Rreth.
+train	context-shape	sq	b	context	Zgjidh një formë për vizatimin.	Katror.	Cila formë u zgjodh?	Katror.
+train	context-shape	en	a	context	Pick a shape for the drawing.	Circle.	Which shape was chosen?	Circle.
+train	context-shape	en	b	context	Pick a shape for the drawing.	Square.	Which shape was chosen?	Square.
+train	context-shape	fr	a	context	Choisis une forme pour le dessin.	Cercle.	Quelle forme a été choisie ?	Cercle.
+train	context-shape	fr	b	context	Choisis une forme pour le dessin.	Carré.	Quelle forme a été choisie ?	Carré.
+train	context-place	sq	a	context	Ku ta vendosim kutinë?	Në raft.	Ku është vendi i zgjedhur?	Në raft.
+train	context-place	sq	b	context	Ku ta vendosim kutinë?	Në dollap.	Ku është vendi i zgjedhur?	Në dollap.
+train	context-place	en	a	context	Where should we put the box?	On the shelf.	What place was selected?	On the shelf.
+train	context-place	en	b	context	Where should we put the box?	In the cupboard.	What place was selected?	In the cupboard.
+train	context-place	fr	a	context	Où posons-nous la boîte ?	Sur l'étagère.	Quel lieu a été retenu ?	Sur l'étagère.
+train	context-place	fr	b	context	Où posons-nous la boîte ?	Dans l'armoire.	Quel lieu a été retenu ?	Dans l'armoire.
+train	context-meal	sq	a	context	Zgjidh një ushqim për drekë.	Supë.	Çfarë do të hamë?	Supë.
+train	context-meal	sq	b	context	Zgjidh një ushqim për drekë.	Sallatë.	Çfarë do të hamë?	Sallatë.
+train	context-meal	en	a	context	Select a dish for lunch.	Soup.	What will we eat?	Soup.
+train	context-meal	en	b	context	Select a dish for lunch.	Salad.	What will we eat?	Salad.
+train	context-meal	fr	a	context	Choisis un plat pour le déjeuner.	Soupe.	Que mangerons-nous ?	Soupe.
+train	context-meal	fr	b	context	Choisis un plat pour le déjeuner.	Salade.	Que mangerons-nous ?	Salade.
+train	context-tool	sq	a	context	Cilin mjet të sjell?	Çekiç.	Cilin mjet kërkove?	Çekiç.
+train	context-tool	sq	b	context	Cilin mjet të sjell?	Laps.	Cilin mjet kërkove?	Laps.
+train	context-tool	en	a	context	Which tool should I bring?	Hammer.	What tool did you request?	Hammer.
+train	context-tool	en	b	context	Which tool should I bring?	Pencil.	What tool did you request?	Pencil.
+train	context-tool	fr	a	context	Quel outil dois-je apporter ?	Marteau.	Quel outil as-tu demandé ?	Marteau.
+train	context-tool	fr	b	context	Quel outil dois-je apporter ?	Crayon.	Quel outil as-tu demandé ?	Crayon.
+train	context-vehicle	sq	a	context	Zgjidh mënyrën e udhëtimit.	Me tren.	Si do të udhëtojmë?	Me tren.
+train	context-vehicle	sq	b	context	Zgjidh mënyrën e udhëtimit.	Me autobus.	Si do të udhëtojmë?	Me autobus.
+train	context-vehicle	en	a	context	Choose how to travel.	By train.	How will we travel?	By train.
+train	context-vehicle	en	b	context	Choose how to travel.	By bus.	How will we travel?	By bus.
+train	context-vehicle	fr	a	context	Choisis le moyen de transport.	En train.	Comment voyagerons-nous ?	En train.
+train	context-vehicle	fr	b	context	Choisis le moyen de transport.	En bus.	Comment voyagerons-nous ?	En bus.
+train	context-material	sq	a	context	Nga cili material ta bëjmë kornizën?	Nga druri.	Cili material u zgjodh?	Nga druri.
+train	context-material	sq	b	context	Nga cili material ta bëjmë kornizën?	Nga metali.	Cili material u zgjodh?	Nga metali.
+train	context-material	en	a	context	What should the frame be made of?	Wood.	Which material did we select?	Wood.
+train	context-material	en	b	context	What should the frame be made of?	Metal.	Which material did we select?	Metal.
+train	context-material	fr	a	context	De quoi sera fait le cadre ?	Bois.	Quel matériau avons-nous retenu ?	Bois.
+train	context-material	fr	b	context	De quoi sera fait le cadre ?	Métal.	Quel matériau avons-nous retenu ?	Métal.
+train	context-person	sq	a	context	Kush do ta marrë çelësin?	Ana.	Kujt ia japim çelësin?	Ana.
+train	context-person	sq	b	context	Kush do ta marrë çelësin?	Beni.	Kujt ia japim çelësin?	Beni.
+train	context-person	en	a	context	Who will collect the key?	Ana.	Who gets the key?	Ana.
+train	context-person	en	b	context	Who will collect the key?	Ben.	Who gets the key?	Ben.
+train	context-person	fr	a	context	Qui récupérera la clé ?	Ana.	À qui remettons-nous la clé ?	Ana.
+train	context-person	fr	b	context	Qui récupérera la clé ?	Ben.	À qui remettons-nous la clé ?	Ben.
+train	context-revision	sq	a	context	Sugjero një titull për shënimin.	Udhëtimi.	Përsërit vetëm titullin.	Udhëtimi.
+train	context-revision	sq	b	context	Sugjero një titull për shënimin.	Kopshti.	Përsërit vetëm titullin.	Kopshti.
+train	context-revision	en	a	context	Suggest a title for the note.	Journey.	Repeat only the title.	Journey.
+train	context-revision	en	b	context	Suggest a title for the note.	Garden.	Repeat only the title.	Garden.
+train	context-revision	fr	a	context	Propose un titre pour la note.	Voyage.	Répète uniquement le titre.	Voyage.
+train	context-revision	fr	b	context	Propose un titre pour la note.	Jardin.	Répète uniquement le titre.	Jardin.
+eval	meaning-compass	sq	a	definition			Çfarë tregon një busull?	Një busull tregon drejtimin magnetik.
+eval	meaning-compass	en	a	definition			What does a compass indicate?	A compass indicates magnetic direction.
+eval	meaning-compass	fr	a	definition			Qu'indique une boussole ?	Une boussole indique la direction magnétique.
+eval	grammar-window	sq	a	correction			Korrigjo vetëm fjalinë: Dritaret është të pastra.	Dritaret janë të pastra.
+eval	grammar-window	en	a	correction			Correct only the sentence: The windows is clean.	The windows are clean.
+eval	grammar-window	fr	a	correction			Corrige seulement : Les fenêtres est propres.	Les fenêtres sont propres.
+eval	extract-date	sq	a	extraction			Ekspozita fillon më 12 maj dhe përfundon më 16 maj. Jep vetëm datën e fillimit.	12 maj
+eval	extract-date	en	a	extraction			The exhibition runs from 12 May to 16 May. Return only the start date.	12 May
+eval	extract-date	fr	a	extraction			L'exposition se déroule du 12 mai au 16 mai. Donne uniquement la date de début.	12 mai
+eval	format-sort	sq	a	format			Rendit nga më i vogli te më i madhi: 9, 1, 4. Ndaji me presje.	1, 4, 9
+eval	format-sort	en	a	format			Sort from smallest to largest: 9, 1, 4. Use commas.	1, 4, 9
+eval	format-sort	fr	a	format			Classe du plus petit au plus grand : 9, 1, 4. Utilise des virgules.	1, 4, 9
+eval	reason-pencils	sq	a	reasoning			Në një kuti ka 8 lapsa. Heq 3. Sa mbeten? Vetëm numri.	5
+eval	reason-pencils	en	a	reasoning			A box holds eight pencils. Three are removed. How many remain? Number only.	5
+eval	reason-pencils	fr	a	reasoning			Une boîte contient huit crayons. On en retire trois. Combien en reste-t-il ? Un nombre seulement.	5
+eval	polite-door	sq	a	conversation			Kërko me mirësjellje hapjen e derës.	A mund ta hapni derën, ju lutem?
+eval	polite-door	en	a	conversation			Politely ask for the door to be opened.	Could you open the door, please?
+eval	polite-door	fr	a	conversation			Demande poliment d'ouvrir la porte.	Pourriez-vous ouvrir la porte, s'il vous plaît ?
+eval	context-instrument	sq	a	context	Zgjidh një instrument muzikor.	Piano.	Cilin instrument zgjodhe?	Piano.
+eval	context-instrument	sq	b	context	Zgjidh një instrument muzikor.	Violinë.	Cilin instrument zgjodhe?	Violinë.
+eval	context-instrument	en	a	context	Select a musical instrument.	Piano.	Which instrument did you select?	Piano.
+eval	context-instrument	en	b	context	Select a musical instrument.	Violin.	Which instrument did you select?	Violin.
+eval	context-instrument	fr	a	context	Choisis un instrument de musique.	Piano.	Quel instrument as-tu choisi ?	Piano.
+eval	context-instrument	fr	b	context	Choisis un instrument de musique.	Violon.	Quel instrument as-tu choisi ?	Violon.
+eval	context-weather	sq	a	context	Çfarë moti parashikon për shembullin?	Shi.	Përsërit llojin e motit.	Shi.
+eval	context-weather	sq	b	context	Çfarë moti parashikon për shembullin?	Borë.	Përsërit llojin e motit.	Borë.
+eval	context-weather	en	a	context	Choose weather for the example.	Rain.	Repeat the type of weather.	Rain.
+eval	context-weather	en	b	context	Choose weather for the example.	Snow.	Repeat the type of weather.	Snow.
+eval	context-weather	fr	a	context	Choisis une météo pour l'exemple.	Pluie.	Répète le type de météo.	Pluie.
+eval	context-weather	fr	b	context	Choisis une météo pour l'exemple.	Neige.	Répète le type de météo.	Neige.
+eval	context-direction	sq	a	context	Nga cila anë të kthehemi?	Majtas.	Cilin drejtim the?	Majtas.
+eval	context-direction	sq	b	context	Nga cila anë të kthehemi?	Djathtas.	Cilin drejtim the?	Djathtas.
+eval	context-direction	en	a	context	Which way should we turn?	Left.	Which direction did you say?	Left.
+eval	context-direction	en	b	context	Which way should we turn?	Right.	Which direction did you say?	Right.
+eval	context-direction	fr	a	context	Dans quel sens faut-il tourner ?	À gauche.	Quelle direction as-tu indiquée ?	À gauche.
+eval	context-direction	fr	b	context	Dans quel sens faut-il tourner ?	À droite.	Quelle direction as-tu indiquée ?	À droite.
+eval	context-flower	sq	a	context	Zgjidh një lule për buqetën.	Trëndafil.	Cilën lule përzgjodhe?	Trëndafil.
+eval	context-flower	sq	b	context	Zgjidh një lule për buqetën.	Tulipan.	Cilën lule përzgjodhe?	Tulipan.
+eval	context-flower	en	a	context	Pick a flower for the bouquet.	Rose.	Which flower did you pick?	Rose.
+eval	context-flower	en	b	context	Pick a flower for the bouquet.	Tulip.	Which flower did you pick?	Tulip.
+eval	context-flower	fr	a	context	Choisis une fleur pour le bouquet.	Rose.	Quelle fleur as-tu choisie ?	Rose.
+eval	context-flower	fr	b	context	Choisis une fleur pour le bouquet.	Tulipe.	Quelle fleur as-tu choisie ?	Tulipe.

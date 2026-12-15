@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "license": "CC0-1.0",
+  "provenance": "original-synthetic",
+  "sourceSha256": {
+    "instruction": "d7dc448a5ecbd57eb38f40b1644a0b6e28d7a29e25abc609c3c6eacc892fe8bb",
+    "dialogue": "327ef74b8eec91f73929cf11db34127b001db31f129b767586ba24975eeb1352",
+    "new": "68ff9bd50c3bae801128db562c9a285c7bcd3622a1ec2ff45c71b9f9b1d298da"
+  }
+}

@@ -6,6 +6,9 @@ on:
       - 'training/xsus/**'
       - 'data/xsus-progressive-corpus.json'
       - 'data/xsus-corpus-v2/**'
+      - 'data/xsus-conversation-v2/**'
+      - 'data/xsus-instruction-corpus.json'
+      - 'data/xsus-dialogue-corpus.json'
       - 'data/xsus-progressive-checkpoint.json'
       - '.github/workflows/xsus-ai-scale-training.yml'
   workflow_dispatch:
@@ -35,5 +38,14 @@ jobs:
         with:
           name: xsus-corpus-v2-training
           path: artifacts/xsus-corpus-v2/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Tune multilingual instructions with equal-update control and replay
+        run: python training/xsus/instruct.py --parent artifacts/xsus-corpus-v2/expanded/state.pt --output artifacts/xsus-instruction-v2
+      - name: Retain experimental instruction checkpoints and complete evaluation
+        uses: actions/upload-artifact@v4
+        with:
+          name: xsus-instruction-v2-training
+          path: artifacts/xsus-instruction-v2/
           if-no-files-found: error
           retention-days: 30
