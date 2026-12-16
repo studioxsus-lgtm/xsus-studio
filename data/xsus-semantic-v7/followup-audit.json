@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8173026,
+  "previousAuditSha256": "beddf4456568fc3bf016b69c96214af8c2be99be3613b36d5745263a9309b466",
+  "newTemplatesSha256": "3045ec3e50b10f57cb8903588490e27ed348a00d14f8877126978f1fc6b92c80",
+  "splits": {
+    "train": {
+      "records": 2160,
+      "answerable": 1080,
+      "crossLanguage": 1440,
+      "sha256": "44bf2ea2bf8291f1b5878b7d3d2f622bcc5b25f43556923475e7b868c6925b9d"
+    },
+    "calibration": {
+      "records": 360,
+      "answerable": 180,
+      "crossLanguage": 240,
+      "sha256": "2e63702f9cb879e9a837c270879519617dfb861eb42e1cc68df89c8ffc368b17"
+    },
+    "challenge": {
+      "records": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "b415b92794838bfb4d32b705256fbca77e882b658713d37d8bbc8ae84a72d4de"
+    },
+    "counterfactual": {
+      "records": 360,
+      "answerable": 360,
+      "crossLanguage": 240,
+      "sha256": "036a9be783505ab3c71c36b6053b29845c1d23e0b132412a83cf5cbb5fc0c357"
+    },
+    "paraphrase": {
+      "records": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "1cdd0f377dd9d95ab1d1333808dc6bf7649923b16635a74fe769a7e635b12592"
+    }
+  },
+  "notes": "Follow-up after first outcome inspected; novel independently generated worlds and style 8–9 withheld. Styles 0–6 fit in fresh worlds, including prior template families but no prior exact rows. Style 7 calibration. Shared-world paired tests not independent. Original synthetic, not independently human-reviewed."
+}

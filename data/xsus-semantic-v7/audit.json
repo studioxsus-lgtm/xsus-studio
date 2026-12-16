@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8172026,
+  "templatesSha256": "d4c48b670cc111c797db6d30f8903d28b40f2905aa19dc09f8e980719d0d8b78",
+  "splits": {
+    "train": {
+      "records": 1440,
+      "answerable": 720,
+      "crossLanguage": 960,
+      "sha256": "b35b39a700aad62dbf8484c4c3b6e2b2cb2b82f19549468c7c9825ca6c71caf2"
+    },
+    "calibration": {
+      "records": 360,
+      "answerable": 180,
+      "crossLanguage": 240,
+      "sha256": "9223f11f83e42214865c84bc5d9aa4923b3c129cf035b37726767acfce1d66f2"
+    },
+    "challenge": {
+      "records": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "b1dbc5ea0ef61b8ff5db621fc9556230177eb3af2e60f71c76eb1a675e2cb1d8"
+    },
+    "counterfactual": {
+      "records": 360,
+      "answerable": 360,
+      "crossLanguage": 240,
+      "sha256": "f424fb84ef0dad1311af2bef0a5460f21dfe64c23defcea448d9442df274f069"
+    },
+    "paraphrase": {
+      "records": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "23b800c73196180a846de53e4ff08b3c87084eb58f29b13825c2567c10f41576"
+    }
+  },
+  "notes": "Original synthetic only. Entity X+8 letters, values R/V/W+6 digits are disjoint by construction from prior 7-letter/Z registries. No human review. Styles 5–6 entirely withheld; paraphrase pairs share challenge worlds, not independent samples."
+}
