@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8142027,
+  "baseAuditSha256": "e8223f830e059083eb97af6efb0deb6c8674e2ce940b8aa4a18576bc2413f1ba",
+  "splits": {
+    "calibration": {
+      "records": 162,
+      "tokens": 9335,
+      "sha256": "1c46ac370fce56dcf40ce91dcaa1ea0108d0cd6041fa503f2c64c608e1a77d2b",
+      "answerable": 108
+    },
+    "challenge": {
+      "records": 162,
+      "tokens": 9328,
+      "sha256": "a24c2822d2e8683ed77935dc69fce3f98e1feaa38cf206ab398bfb45e8041f00",
+      "answerable": 108
+    }
+  },
+  "notes": "Extra independently generated fictional worlds; calibration and challenge do not overlap base study worlds or each other. Template families are reused, including original held-out style 2. Calibration is policy fitting, not weight training. The challenge is disjoint by world, not by template."
+}

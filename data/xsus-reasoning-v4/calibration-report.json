@@ -1,0 +1,410 @@
+{
+  "experimental": true,
+  "productionReady": false,
+  "audit": {
+    "schema": 1,
+    "experimental": true,
+    "productionReady": false,
+    "sourceDeclarationVerified": false,
+    "seed": 8142027,
+    "baseAuditSha256": "e8223f830e059083eb97af6efb0deb6c8674e2ce940b8aa4a18576bc2413f1ba",
+    "splits": {
+      "calibration": {
+        "records": 162,
+        "tokens": 9335,
+        "sha256": "1c46ac370fce56dcf40ce91dcaa1ea0108d0cd6041fa503f2c64c608e1a77d2b",
+        "answerable": 108
+      },
+      "challenge": {
+        "records": 162,
+        "tokens": 9328,
+        "sha256": "a24c2822d2e8683ed77935dc69fce3f98e1feaa38cf206ab398bfb45e8041f00",
+        "answerable": 108
+      }
+    },
+    "notes": "Extra independently generated fictional worlds; calibration and challenge do not overlap base study worlds or each other. Template families are reused, including original held-out style 2. Calibration is policy fitting, not weight training. The challenge is disjoint by world, not by template."
+  },
+  "runs": {
+    "noGraph": {
+      "checkpointSha256": "dded5d3b7e8b6de74569bc2709eff0dc4a2c72e515d2751a422bc125d5199722",
+      "threshold": 0.0,
+      "grid": [
+        {
+          "threshold": 0.0,
+          "balancedExact": 0.7731481481481481,
+          "records": 162,
+          "exact": 119,
+          "answerable": 108,
+          "answerableExact": 71,
+          "missing": 54,
+          "correctAbstentions": 48,
+          "falseAbstentions": 0,
+          "falseAnswers": 6
+        },
+        {
+          "threshold": 0.5,
+          "balancedExact": 0.6990740740740741,
+          "records": 162,
+          "exact": 102,
+          "answerable": 108,
+          "answerableExact": 53,
+          "missing": 54,
+          "correctAbstentions": 49,
+          "falseAbstentions": 54,
+          "falseAnswers": 5
+        },
+        {
+          "threshold": 0.7,
+          "balancedExact": 0.7175925925925926,
+          "records": 162,
+          "exact": 104,
+          "answerable": 108,
+          "answerableExact": 53,
+          "missing": 54,
+          "correctAbstentions": 51,
+          "falseAbstentions": 54,
+          "falseAnswers": 3
+        },
+        {
+          "threshold": 0.8,
+          "balancedExact": 0.7175925925925926,
+          "records": 162,
+          "exact": 104,
+          "answerable": 108,
+          "answerableExact": 53,
+          "missing": 54,
+          "correctAbstentions": 51,
+          "falseAbstentions": 54,
+          "falseAnswers": 3
+        },
+        {
+          "threshold": 0.9,
+          "balancedExact": 0.7268518518518519,
+          "records": 162,
+          "exact": 104,
+          "answerable": 108,
+          "answerableExact": 51,
+          "missing": 54,
+          "correctAbstentions": 53,
+          "falseAbstentions": 56,
+          "falseAnswers": 1
+        },
+        {
+          "threshold": 0.95,
+          "balancedExact": 0.7361111111111112,
+          "records": 162,
+          "exact": 105,
+          "answerable": 108,
+          "answerableExact": 51,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 57,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.97,
+          "balancedExact": 0.7361111111111112,
+          "records": 162,
+          "exact": 105,
+          "answerable": 108,
+          "answerableExact": 51,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 57,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.99,
+          "balancedExact": 0.7222222222222222,
+          "records": 162,
+          "exact": 102,
+          "answerable": 108,
+          "answerableExact": 48,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 60,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.995,
+          "balancedExact": 0.712962962962963,
+          "records": 162,
+          "exact": 100,
+          "answerable": 108,
+          "answerableExact": 46,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 62,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.999,
+          "balancedExact": 0.6666666666666666,
+          "records": 162,
+          "exact": 90,
+          "answerable": 108,
+          "answerableExact": 36,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 72,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.9995,
+          "balancedExact": 0.6435185185185185,
+          "records": 162,
+          "exact": 85,
+          "answerable": 108,
+          "answerableExact": 31,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 77,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 1.0,
+          "balancedExact": 0.5,
+          "records": 162,
+          "exact": 54,
+          "answerable": 108,
+          "answerableExact": 0,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 108,
+          "falseAnswers": 0
+        }
+      ],
+      "challengeRaw": {
+        "records": 162,
+        "exact": 119,
+        "answerable": 108,
+        "answerableExact": 72,
+        "missing": 54,
+        "correctAbstentions": 47,
+        "falseAbstentions": 0,
+        "falseAnswers": 7
+      },
+      "challengeCalibrated": {
+        "records": 162,
+        "exact": 119,
+        "answerable": 108,
+        "answerableExact": 72,
+        "missing": 54,
+        "correctAbstentions": 47,
+        "falseAbstentions": 0,
+        "falseAnswers": 7
+      },
+      "originalEvalRaw": {
+        "records": 270,
+        "exact": 186,
+        "answerable": 180,
+        "answerableExact": 117,
+        "missing": 90,
+        "correctAbstentions": 69,
+        "falseAbstentions": 0,
+        "falseAnswers": 21
+      },
+      "originalEvalCalibrated": {
+        "records": 270,
+        "exact": 186,
+        "answerable": 180,
+        "answerableExact": 117,
+        "missing": 90,
+        "correctAbstentions": 69,
+        "falseAbstentions": 0,
+        "falseAnswers": 21
+      }
+    },
+    "evidenceGraph": {
+      "checkpointSha256": "d6ee9f2ea72df2079a3003db66b761d788ba19634baf56898cdb16ba205b5431",
+      "threshold": 0.0,
+      "grid": [
+        {
+          "threshold": 0.0,
+          "balancedExact": 0.9398148148148148,
+          "records": 162,
+          "exact": 155,
+          "answerable": 108,
+          "answerableExact": 107,
+          "missing": 54,
+          "correctAbstentions": 48,
+          "falseAbstentions": 0,
+          "falseAnswers": 6
+        },
+        {
+          "threshold": 0.5,
+          "balancedExact": 0.9305555555555556,
+          "records": 162,
+          "exact": 153,
+          "answerable": 108,
+          "answerableExact": 105,
+          "missing": 54,
+          "correctAbstentions": 48,
+          "falseAbstentions": 2,
+          "falseAnswers": 6
+        },
+        {
+          "threshold": 0.7,
+          "balancedExact": 0.9259259259259259,
+          "records": 162,
+          "exact": 151,
+          "answerable": 108,
+          "answerableExact": 102,
+          "missing": 54,
+          "correctAbstentions": 49,
+          "falseAbstentions": 5,
+          "falseAnswers": 5
+        },
+        {
+          "threshold": 0.8,
+          "balancedExact": 0.8935185185185186,
+          "records": 162,
+          "exact": 144,
+          "answerable": 108,
+          "answerableExact": 95,
+          "missing": 54,
+          "correctAbstentions": 49,
+          "falseAbstentions": 12,
+          "falseAnswers": 5
+        },
+        {
+          "threshold": 0.9,
+          "balancedExact": 0.8703703703703705,
+          "records": 162,
+          "exact": 139,
+          "answerable": 108,
+          "answerableExact": 90,
+          "missing": 54,
+          "correctAbstentions": 49,
+          "falseAbstentions": 17,
+          "falseAnswers": 5
+        },
+        {
+          "threshold": 0.95,
+          "balancedExact": 0.8425925925925926,
+          "records": 162,
+          "exact": 133,
+          "answerable": 108,
+          "answerableExact": 84,
+          "missing": 54,
+          "correctAbstentions": 49,
+          "falseAbstentions": 23,
+          "falseAnswers": 5
+        },
+        {
+          "threshold": 0.97,
+          "balancedExact": 0.8194444444444444,
+          "records": 162,
+          "exact": 126,
+          "answerable": 108,
+          "answerableExact": 75,
+          "missing": 54,
+          "correctAbstentions": 51,
+          "falseAbstentions": 32,
+          "falseAnswers": 3
+        },
+        {
+          "threshold": 0.99,
+          "balancedExact": 0.7453703703703703,
+          "records": 162,
+          "exact": 110,
+          "answerable": 108,
+          "answerableExact": 59,
+          "missing": 54,
+          "correctAbstentions": 51,
+          "falseAbstentions": 48,
+          "falseAnswers": 3
+        },
+        {
+          "threshold": 0.995,
+          "balancedExact": 0.6666666666666666,
+          "records": 162,
+          "exact": 93,
+          "answerable": 108,
+          "answerableExact": 42,
+          "missing": 54,
+          "correctAbstentions": 51,
+          "falseAbstentions": 66,
+          "falseAnswers": 3
+        },
+        {
+          "threshold": 0.999,
+          "balancedExact": 0.6064814814814815,
+          "records": 162,
+          "exact": 77,
+          "answerable": 108,
+          "answerableExact": 23,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 85,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 0.9995,
+          "balancedExact": 0.5925925925925926,
+          "records": 162,
+          "exact": 74,
+          "answerable": 108,
+          "answerableExact": 20,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 88,
+          "falseAnswers": 0
+        },
+        {
+          "threshold": 1.0,
+          "balancedExact": 0.5231481481481481,
+          "records": 162,
+          "exact": 59,
+          "answerable": 108,
+          "answerableExact": 5,
+          "missing": 54,
+          "correctAbstentions": 54,
+          "falseAbstentions": 103,
+          "falseAnswers": 0
+        }
+      ],
+      "challengeRaw": {
+        "records": 162,
+        "exact": 153,
+        "answerable": 108,
+        "answerableExact": 107,
+        "missing": 54,
+        "correctAbstentions": 46,
+        "falseAbstentions": 0,
+        "falseAnswers": 8
+      },
+      "challengeCalibrated": {
+        "records": 162,
+        "exact": 153,
+        "answerable": 108,
+        "answerableExact": 107,
+        "missing": 54,
+        "correctAbstentions": 46,
+        "falseAbstentions": 0,
+        "falseAnswers": 8
+      },
+      "originalEvalRaw": {
+        "records": 270,
+        "exact": 243,
+        "answerable": 180,
+        "answerableExact": 179,
+        "missing": 90,
+        "correctAbstentions": 64,
+        "falseAbstentions": 0,
+        "falseAnswers": 26
+      },
+      "originalEvalCalibrated": {
+        "records": 270,
+        "exact": 243,
+        "answerable": 180,
+        "answerableExact": 179,
+        "missing": 90,
+        "correctAbstentions": 64,
+        "falseAbstentions": 0,
+        "falseAnswers": 26
+      }
+    }
+  },
+  "notes": "Cutoff selected using only independent calibration worlds with balanced answerable accuracy and missing-answer abstention. Challenge worlds and original evaluation not used for cutoff selection. Confidence is softmax, not verified probability of truth; a cutoff may reduce recall or fail on high-confidence errors."
+}

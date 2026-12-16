@@ -1,0 +1,38 @@
+name: XSUS AI Grounded Reasoning CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/reasoning*.py'
+      - 'training/xsus/test_reasoning.py'
+      - 'training/xsus/scale.py'
+      - 'training/xsus/requirements.txt'
+      - 'data/xsus-reasoning-v4/**'
+      - '.github/workflows/xsus-ai-reasoning.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grounded-reasoning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned CPU tensor backend
+        run: python -m pip install -r training/xsus/requirements.txt --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify isolation, neural inference, checkpoint and calibration contracts
+        run: python -m unittest discover -s training/xsus -p 'test_reasoning.py' -v
+      - name: Train controlled lexical evidence-graph experiment
+        run: python training/xsus/reasoning.py --output artifacts/xsus-reasoning-v4 --epochs 20 --threads 4
+      - name: Evaluate independent abstention calibration and challenge
+        run: python training/xsus/reasoning_calibration.py --study artifacts/xsus-reasoning-v4
+      - name: Retain experimental weights and full reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: xsus-reasoning-v4
+          path: artifacts/xsus-reasoning-v4/
+          if-no-files-found: error
+          retention-days: 30

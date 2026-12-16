@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8142026,
+  "templatesSha256": "2d13fdb6777302d0b7f95f54e9d4321625ffadb1f13e9ab6a1d59c1823d48bb5",
+  "total": 1422,
+  "splits": {
+    "train": {
+      "records": 972,
+      "words": 50809,
+      "sha256": "8010e9bc8beb9aafab7c52b988a904934f0bd685dbc7cc62fab6853aa5b124f7",
+      "crossLanguage": 648,
+      "answerable": 648,
+      "unseenTemplate": 0
+    },
+    "eval": {
+      "records": 270,
+      "words": 16212,
+      "sha256": "c581ad2a2138e57be728969978f90ba44a6f63869af1de467346c38a6b69c03d",
+      "crossLanguage": 180,
+      "answerable": 180,
+      "unseenTemplate": 135
+    },
+    "counterfactual": {
+      "records": 180,
+      "words": 10807,
+      "sha256": "0d6d04b7d1dc7ef2a61f181c5f4680d536c34785a83b7f32ce7e30bd24491831",
+      "crossLanguage": 120,
+      "answerable": 180,
+      "unseenTemplate": 90
+    }
+  },
+  "notes": "Original fictional generated worlds. Entity/code generation is unique across worlds; counterfactuals share only their held-out parent. Fixed template family, single-token answers, no independent human review or general factual-knowledge claim."
+}
