@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8182026,
+  "priorAudits": [
+    "beddf4456568fc3bf016b69c96214af8c2be99be3613b36d5745263a9309b466",
+    "6e1507a7bea8e5e2bdce0b4356731cfa8089a693843c88dfd74da17f23280c72"
+  ],
+  "templatesSha256": "2a7bb6c14f1e8af445cf57b690ef666a59df65656913bda54ed2ea741649bc92",
+  "splits": {
+    "train": {
+      "records": 2160,
+      "worlds": 1080,
+      "answerable": 1080,
+      "crossLanguage": 1440,
+      "sha256": "a2713b66a49b7af63a335b462651680f2d3eda9b49bf74d42b11b7d2a5a96090"
+    },
+    "calibration": {
+      "records": 720,
+      "worlds": 360,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "3a60a381a05e43c3c9907a442ec7be90caed1b6e6a099df2f24d7bfbdea7c700"
+    },
+    "challenge": {
+      "records": 720,
+      "worlds": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "eec23398e8db051f87d269dfff98ba84324de16d9bf46a0e3c91e6441af9a314"
+    },
+    "paraphrase": {
+      "records": 720,
+      "worlds": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "f818dbce43ca9d91eb95d45afd697c790ab3d0e62634485f0bff08a1b2135c91"
+    },
+    "counterfactual": {
+      "records": 360,
+      "worlds": 360,
+      "answerable": 360,
+      "crossLanguage": 240,
+      "sha256": "0877182ce6c39fc8d885fa1b06ec75550d5d64321bbadfd85d616a25b797d711"
+    },
+    "reordered": {
+      "records": 720,
+      "worlds": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "3e737445b1016f63c6b7d1a5238c0a900f5bc837be3fb88f609f9d6158654192"
+    },
+    "crossQuestion": {
+      "records": 720,
+      "worlds": 720,
+      "answerable": 360,
+      "crossLanguage": 480,
+      "sha256": "c85614be1aedc04584777858864d0ef7466acb1c615e4b0176dad67725f0fd51"
+    }
+  },
+  "notes": "Original synthetic only, prior world tokens excluded. Fresh worlds; train styles 0–9 in paired views, calibration style 10 paired with seen styles 7–9 in fresh worlds, challenge 11–12 withheld. New ambiguity at assignment link and label/value. Paired stress sets are not independent samples. No human review."
+}

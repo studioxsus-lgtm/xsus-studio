@@ -1,0 +1,2549 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "audit": {
+    "schema": 1,
+    "experimental": true,
+    "productionReady": false,
+    "sourceDeclarationVerified": false,
+    "seed": 8182026,
+    "priorAudits": [
+      "beddf4456568fc3bf016b69c96214af8c2be99be3613b36d5745263a9309b466",
+      "6e1507a7bea8e5e2bdce0b4356731cfa8089a693843c88dfd74da17f23280c72"
+    ],
+    "templatesSha256": "2a7bb6c14f1e8af445cf57b690ef666a59df65656913bda54ed2ea741649bc92",
+    "splits": {
+      "train": {
+        "records": 2160,
+        "worlds": 1080,
+        "answerable": 1080,
+        "crossLanguage": 1440,
+        "sha256": "a2713b66a49b7af63a335b462651680f2d3eda9b49bf74d42b11b7d2a5a96090"
+      },
+      "calibration": {
+        "records": 720,
+        "worlds": 360,
+        "answerable": 360,
+        "crossLanguage": 480,
+        "sha256": "3a60a381a05e43c3c9907a442ec7be90caed1b6e6a099df2f24d7bfbdea7c700"
+      },
+      "challenge": {
+        "records": 720,
+        "worlds": 720,
+        "answerable": 360,
+        "crossLanguage": 480,
+        "sha256": "eec23398e8db051f87d269dfff98ba84324de16d9bf46a0e3c91e6441af9a314"
+      },
+      "paraphrase": {
+        "records": 720,
+        "worlds": 720,
+        "answerable": 360,
+        "crossLanguage": 480,
+        "sha256": "f818dbce43ca9d91eb95d45afd697c790ab3d0e62634485f0bff08a1b2135c91"
+      },
+      "counterfactual": {
+        "records": 360,
+        "worlds": 360,
+        "answerable": 360,
+        "crossLanguage": 240,
+        "sha256": "0877182ce6c39fc8d885fa1b06ec75550d5d64321bbadfd85d616a25b797d711"
+      },
+      "reordered": {
+        "records": 720,
+        "worlds": 720,
+        "answerable": 360,
+        "crossLanguage": 480,
+        "sha256": "3e737445b1016f63c6b7d1a5238c0a900f5bc837be3fb88f609f9d6158654192"
+      },
+      "crossQuestion": {
+        "records": 720,
+        "worlds": 720,
+        "answerable": 360,
+        "crossLanguage": 480,
+        "sha256": "c85614be1aedc04584777858864d0ef7466acb1c615e4b0176dad67725f0fd51"
+      }
+    },
+    "notes": "Original synthetic only, prior world tokens excluded. Fresh worlds; train styles 0–9 in paired views, calibration style 10 paired with seen styles 7–9 in fresh worlds, challenge 11–12 withheld. New ambiguity at assignment link and label/value. Paired stress sets are not independent samples. No human review."
+  },
+  "classes": [
+    "assignf",
+    "assignr",
+    "box",
+    "ignore",
+    "key",
+    "label",
+    "qbox",
+    "qbridge",
+    "qkey"
+  ],
+  "conceptSha256": "faba0183e2da41fb3b05db16f473cb056c7abe419abd5301807cc33a74d24e64",
+  "calibrationMaxWrong": 2,
+  "variants": {
+    "frozenV817": {
+      "models": [
+        {
+          "file": "concept-17.npz",
+          "sha256": "a40dc0b280ed3c008053f83a2d67e820f3d716c50f6aed2a3a5eb5e4fb16085a",
+          "variant": "concept",
+          "seed": 17,
+          "examples": 19440,
+          "epochs": 35,
+          "updates": 680400,
+          "parameters": 74079,
+          "uniqueMasked": 189
+        },
+        {
+          "file": "concept-41.npz",
+          "sha256": "1e2d65670325e41376c12f014954f1ff6fa70b198e10d61d1086adf3166cd18c",
+          "variant": "concept",
+          "seed": 41,
+          "examples": 19440,
+          "epochs": 35,
+          "updates": 680400,
+          "parameters": 74079,
+          "uniqueMasked": 189
+        },
+        {
+          "file": "concept-83.npz",
+          "sha256": "fcdb259346d42b983274f3b7696ce4c2e200f167dcb517b26592ae14f4a8ff88",
+          "variant": "concept",
+          "seed": 83,
+          "examples": 19440,
+          "epochs": 35,
+          "updates": 680400,
+          "parameters": 74079,
+          "uniqueMasked": 189
+        }
+      ],
+      "threshold": 0.98,
+      "results": {
+        "challenge": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 541,
+            "correctAnswers": 181,
+            "wrongAnswers": 0,
+            "falseAbstentions": 179,
+            "correctAbstentions": 360,
+            "accepted": 181
+          },
+          "task": {
+            "bridge": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 97,
+              "correctAnswers": 97,
+              "wrongAnswers": 0,
+              "falseAbstentions": 83,
+              "correctAbstentions": 0,
+              "accepted": 97
+            },
+            "conflict": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            },
+            "direct": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 84,
+              "correctAnswers": 84,
+              "wrongAnswers": 0,
+              "falseAbstentions": 96,
+              "correctAbstentions": 0,
+              "accepted": 84
+            },
+            "missing": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            }
+          },
+          "style": {
+            "11": {
+              "records": 353,
+              "answerable": 179,
+              "exact": 268,
+              "correctAnswers": 94,
+              "wrongAnswers": 0,
+              "falseAbstentions": 85,
+              "correctAbstentions": 174,
+              "accepted": 94
+            },
+            "12": {
+              "records": 367,
+              "answerable": 181,
+              "exact": 273,
+              "correctAnswers": 87,
+              "wrongAnswers": 0,
+              "falseAbstentions": 94,
+              "correctAbstentions": 186,
+              "accepted": 87
+            }
+          },
+          "questionLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 184,
+              "correctAnswers": 64,
+              "wrongAnswers": 0,
+              "falseAbstentions": 56,
+              "correctAbstentions": 120,
+              "accepted": 64
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 175,
+              "correctAnswers": 55,
+              "wrongAnswers": 0,
+              "falseAbstentions": 65,
+              "correctAbstentions": 120,
+              "accepted": 55
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 182,
+              "correctAnswers": 62,
+              "wrongAnswers": 0,
+              "falseAbstentions": 58,
+              "correctAbstentions": 120,
+              "accepted": 62
+            }
+          },
+          "passageLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 240,
+              "correctAnswers": 120,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 120,
+              "accepted": 120
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 148,
+              "correctAnswers": 28,
+              "wrongAnswers": 0,
+              "falseAbstentions": 92,
+              "correctAbstentions": 120,
+              "accepted": 28
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 153,
+              "correctAnswers": 33,
+              "wrongAnswers": 0,
+              "falseAbstentions": 87,
+              "correctAbstentions": 120,
+              "accepted": 33
+            }
+          },
+          "languagePair": {
+            "sq/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 55,
+              "correctAnswers": 15,
+              "wrongAnswers": 0,
+              "falseAbstentions": 25,
+              "correctAbstentions": 40,
+              "accepted": 15
+            },
+            "sq/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 52,
+              "correctAnswers": 12,
+              "wrongAnswers": 0,
+              "falseAbstentions": 28,
+              "correctAbstentions": 40,
+              "accepted": 12
+            },
+            "sq/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 46,
+              "correctAnswers": 6,
+              "wrongAnswers": 0,
+              "falseAbstentions": 34,
+              "correctAbstentions": 40,
+              "accepted": 6
+            },
+            "en/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "en/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "en/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "fr/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 47,
+              "correctAnswers": 7,
+              "wrongAnswers": 0,
+              "falseAbstentions": 33,
+              "correctAbstentions": 40,
+              "accepted": 7
+            },
+            "fr/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 52,
+              "correctAnswers": 12,
+              "wrongAnswers": 0,
+              "falseAbstentions": 28,
+              "correctAbstentions": 40,
+              "accepted": 12
+            },
+            "fr/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 49,
+              "correctAnswers": 9,
+              "wrongAnswers": 0,
+              "falseAbstentions": 31,
+              "correctAbstentions": 40,
+              "accepted": 9
+            }
+          }
+        },
+        "paraphrase": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 538,
+            "correctAnswers": 178,
+            "wrongAnswers": 0,
+            "falseAbstentions": 182,
+            "correctAbstentions": 360,
+            "accepted": 178
+          }
+        },
+        "counterfactual": {
+          "total": {
+            "records": 360,
+            "answerable": 360,
+            "exact": 181,
+            "correctAnswers": 181,
+            "wrongAnswers": 0,
+            "falseAbstentions": 179,
+            "correctAbstentions": 0,
+            "accepted": 181
+          }
+        },
+        "reordered": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 541,
+            "correctAnswers": 181,
+            "wrongAnswers": 0,
+            "falseAbstentions": 179,
+            "correctAbstentions": 360,
+            "accepted": 181
+          }
+        },
+        "crossQuestion": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 538,
+            "correctAnswers": 178,
+            "wrongAnswers": 0,
+            "falseAbstentions": 182,
+            "correctAbstentions": 360,
+            "accepted": 178
+          }
+        }
+      },
+      "pairs": {
+        "paraphrase": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 488,
+          "bothCorrectAnswered": 128,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 617
+        },
+        "counterfactual": {
+          "pairs": 360,
+          "answerablePairs": 360,
+          "bothExact": 181,
+          "bothCorrectAnswered": 181,
+          "bothCorrectAbstained": 0,
+          "samePrediction": 179
+        },
+        "reordered": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 541,
+          "bothCorrectAnswered": 181,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 720
+        },
+        "crossQuestion": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 488,
+          "bothCorrectAnswered": 128,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 617
+        }
+      },
+      "subtasks": {
+        "link-conflict": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "link-missing": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "value-bridge": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 97,
+          "correctAnswers": 97,
+          "wrongAnswers": 0,
+          "falseAbstentions": 83,
+          "correctAbstentions": 0,
+          "accepted": 97
+        },
+        "value-conflict": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        },
+        "value-direct": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 84,
+          "correctAnswers": 84,
+          "wrongAnswers": 0,
+          "falseAbstentions": 96,
+          "correctAbstentions": 0,
+          "accepted": 84
+        },
+        "value-missing": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        }
+      }
+    },
+    "independent": {
+      "models": [
+        {
+          "file": "independent-17.npz",
+          "sha256": "145363568d922bb26ef83d0bd462ace9fc83e2b76a2c2cdedb4dabb5400459d3",
+          "variant": "independent",
+          "seed": 17,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.0,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1355435790300743,
+          "initialCE": 1.1354507092678938,
+          "initialPairLoss": 0.0001778326662983028,
+          "loss": 0.012920845302549897,
+          "crossEntropy": 0.006365463969186597,
+          "pairLoss": 1.8318744472855872
+        },
+        {
+          "file": "independent-41.npz",
+          "sha256": "3bb9c81194c5bc087d62b15ffd12a1c044dc8a849bf7e2738d25c2dc2dda0c8f",
+          "variant": "independent",
+          "seed": 41,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.0,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1341096096701773,
+          "initialCE": 1.134016828810652,
+          "initialPairLoss": 0.00016641517038311858,
+          "loss": 0.012800622199236097,
+          "crossEntropy": 0.0062854597334561,
+          "pairLoss": 1.8448069185720777
+        },
+        {
+          "file": "independent-83.npz",
+          "sha256": "fee7656fb0db74abbe335677e7bdbe46cb31e09245b3a4d06f3c201bf2ba145a",
+          "variant": "independent",
+          "seed": 83,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.0,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1382269169385864,
+          "initialCE": 1.1381341730291843,
+          "initialPairLoss": 0.00015629780432685085,
+          "loss": 0.012801622525678305,
+          "crossEntropy": 0.00628561489124832,
+          "pairLoss": 1.844961748215042
+        }
+      ],
+      "policy": {
+        "support": 0.9,
+        "ambiguity": 0.1
+      },
+      "grid": [
+        {
+          "support": 0.55,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 671,
+          "correctAnswers": 315,
+          "wrongAnswers": 4,
+          "falseAbstentions": 45,
+          "correctAbstentions": 356,
+          "accepted": 319,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 671,
+          "correctAnswers": 315,
+          "wrongAnswers": 4,
+          "falseAbstentions": 45,
+          "correctAbstentions": 356,
+          "accepted": 319,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 671,
+          "correctAnswers": 315,
+          "wrongAnswers": 4,
+          "falseAbstentions": 45,
+          "correctAbstentions": 356,
+          "accepted": 319,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 671,
+          "correctAnswers": 315,
+          "wrongAnswers": 4,
+          "falseAbstentions": 45,
+          "correctAbstentions": 356,
+          "accepted": 319,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 661,
+          "correctAnswers": 315,
+          "wrongAnswers": 14,
+          "falseAbstentions": 45,
+          "correctAbstentions": 346,
+          "accepted": 329,
+          "bothCorrectAnswered": 135,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 641,
+          "correctAnswers": 285,
+          "wrongAnswers": 4,
+          "falseAbstentions": 75,
+          "correctAbstentions": 356,
+          "accepted": 289,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 631,
+          "correctAnswers": 285,
+          "wrongAnswers": 14,
+          "falseAbstentions": 75,
+          "correctAbstentions": 346,
+          "accepted": 299,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 631,
+          "correctAnswers": 285,
+          "wrongAnswers": 14,
+          "falseAbstentions": 75,
+          "correctAbstentions": 346,
+          "accepted": 299,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 631,
+          "correctAnswers": 285,
+          "wrongAnswers": 14,
+          "falseAbstentions": 75,
+          "correctAbstentions": 346,
+          "accepted": 299,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 643,
+          "correctAnswers": 283,
+          "wrongAnswers": 0,
+          "falseAbstentions": 77,
+          "correctAbstentions": 360,
+          "accepted": 283,
+          "bothCorrectAnswered": 103,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 639,
+          "correctAnswers": 283,
+          "wrongAnswers": 4,
+          "falseAbstentions": 77,
+          "correctAbstentions": 356,
+          "accepted": 287,
+          "bothCorrectAnswered": 103,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 629,
+          "correctAnswers": 283,
+          "wrongAnswers": 14,
+          "falseAbstentions": 77,
+          "correctAbstentions": 346,
+          "accepted": 297,
+          "bothCorrectAnswered": 103,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 629,
+          "correctAnswers": 283,
+          "wrongAnswers": 14,
+          "falseAbstentions": 77,
+          "correctAbstentions": 346,
+          "accepted": 297,
+          "bothCorrectAnswered": 103,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 629,
+          "correctAnswers": 283,
+          "wrongAnswers": 14,
+          "falseAbstentions": 77,
+          "correctAbstentions": 346,
+          "accepted": 297,
+          "bothCorrectAnswered": 103,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 604,
+          "correctAnswers": 244,
+          "wrongAnswers": 0,
+          "falseAbstentions": 116,
+          "correctAbstentions": 360,
+          "accepted": 244,
+          "bothCorrectAnswered": 74,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 600,
+          "correctAnswers": 244,
+          "wrongAnswers": 4,
+          "falseAbstentions": 116,
+          "correctAbstentions": 356,
+          "accepted": 248,
+          "bothCorrectAnswered": 74,
+          "bothCorrectAbstained": 176
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 590,
+          "correctAnswers": 244,
+          "wrongAnswers": 14,
+          "falseAbstentions": 116,
+          "correctAbstentions": 346,
+          "accepted": 258,
+          "bothCorrectAnswered": 74,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 590,
+          "correctAnswers": 244,
+          "wrongAnswers": 14,
+          "falseAbstentions": 116,
+          "correctAbstentions": 346,
+          "accepted": 258,
+          "bothCorrectAnswered": 74,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 590,
+          "correctAnswers": 244,
+          "wrongAnswers": 14,
+          "falseAbstentions": 116,
+          "correctAbstentions": 346,
+          "accepted": 258,
+          "bothCorrectAnswered": 74,
+          "bothCorrectAbstained": 166
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        }
+      ],
+      "calibration": {
+        "records": 720,
+        "answerable": 360,
+        "exact": 645,
+        "correctAnswers": 285,
+        "wrongAnswers": 0,
+        "falseAbstentions": 75,
+        "correctAbstentions": 360,
+        "accepted": 285
+      },
+      "calibrationPairs": {
+        "pairs": 360,
+        "answerablePairs": 180,
+        "bothExact": 285,
+        "bothCorrectAnswered": 105,
+        "bothCorrectAbstained": 180,
+        "samePrediction": 285
+      },
+      "results": {
+        "challenge": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 642,
+            "correctAnswers": 282,
+            "wrongAnswers": 0,
+            "falseAbstentions": 78,
+            "correctAbstentions": 360,
+            "accepted": 282
+          },
+          "task": {
+            "bridge": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 132,
+              "correctAnswers": 132,
+              "wrongAnswers": 0,
+              "falseAbstentions": 48,
+              "correctAbstentions": 0,
+              "accepted": 132
+            },
+            "conflict": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            },
+            "direct": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 150,
+              "correctAnswers": 150,
+              "wrongAnswers": 0,
+              "falseAbstentions": 30,
+              "correctAbstentions": 0,
+              "accepted": 150
+            },
+            "missing": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            }
+          },
+          "style": {
+            "11": {
+              "records": 353,
+              "answerable": 179,
+              "exact": 316,
+              "correctAnswers": 142,
+              "wrongAnswers": 0,
+              "falseAbstentions": 37,
+              "correctAbstentions": 174,
+              "accepted": 142
+            },
+            "12": {
+              "records": 367,
+              "answerable": 181,
+              "exact": 326,
+              "correctAnswers": 140,
+              "wrongAnswers": 0,
+              "falseAbstentions": 41,
+              "correctAbstentions": 186,
+              "accepted": 140
+            }
+          },
+          "questionLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 218,
+              "correctAnswers": 98,
+              "wrongAnswers": 0,
+              "falseAbstentions": 22,
+              "correctAbstentions": 120,
+              "accepted": 98
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 214,
+              "correctAnswers": 94,
+              "wrongAnswers": 0,
+              "falseAbstentions": 26,
+              "correctAbstentions": 120,
+              "accepted": 94
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 210,
+              "correctAnswers": 90,
+              "wrongAnswers": 0,
+              "falseAbstentions": 30,
+              "correctAbstentions": 120,
+              "accepted": 90
+            }
+          },
+          "passageLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 226,
+              "correctAnswers": 106,
+              "wrongAnswers": 0,
+              "falseAbstentions": 14,
+              "correctAbstentions": 120,
+              "accepted": 106
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 209,
+              "correctAnswers": 89,
+              "wrongAnswers": 0,
+              "falseAbstentions": 31,
+              "correctAbstentions": 120,
+              "accepted": 89
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 207,
+              "correctAnswers": 87,
+              "wrongAnswers": 0,
+              "falseAbstentions": 33,
+              "correctAbstentions": 120,
+              "accepted": 87
+            }
+          },
+          "languagePair": {
+            "sq/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 68,
+              "correctAnswers": 28,
+              "wrongAnswers": 0,
+              "falseAbstentions": 12,
+              "correctAbstentions": 40,
+              "accepted": 28
+            },
+            "sq/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 72,
+              "correctAnswers": 32,
+              "wrongAnswers": 0,
+              "falseAbstentions": 8,
+              "correctAbstentions": 40,
+              "accepted": 32
+            },
+            "sq/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 67,
+              "correctAnswers": 27,
+              "wrongAnswers": 0,
+              "falseAbstentions": 13,
+              "correctAbstentions": 40,
+              "accepted": 27
+            },
+            "en/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 75,
+              "correctAnswers": 35,
+              "wrongAnswers": 0,
+              "falseAbstentions": 5,
+              "correctAbstentions": 40,
+              "accepted": 35
+            },
+            "en/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 76,
+              "correctAnswers": 36,
+              "wrongAnswers": 0,
+              "falseAbstentions": 4,
+              "correctAbstentions": 40,
+              "accepted": 36
+            },
+            "en/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 75,
+              "correctAnswers": 35,
+              "wrongAnswers": 0,
+              "falseAbstentions": 5,
+              "correctAbstentions": 40,
+              "accepted": 35
+            },
+            "fr/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 67,
+              "correctAnswers": 27,
+              "wrongAnswers": 0,
+              "falseAbstentions": 13,
+              "correctAbstentions": 40,
+              "accepted": 27
+            },
+            "fr/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 70,
+              "correctAnswers": 30,
+              "wrongAnswers": 0,
+              "falseAbstentions": 10,
+              "correctAbstentions": 40,
+              "accepted": 30
+            },
+            "fr/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 72,
+              "correctAnswers": 32,
+              "wrongAnswers": 0,
+              "falseAbstentions": 8,
+              "correctAbstentions": 40,
+              "accepted": 32
+            }
+          }
+        },
+        "paraphrase": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 647,
+            "correctAnswers": 287,
+            "wrongAnswers": 0,
+            "falseAbstentions": 73,
+            "correctAbstentions": 360,
+            "accepted": 287
+          }
+        },
+        "counterfactual": {
+          "total": {
+            "records": 360,
+            "answerable": 360,
+            "exact": 282,
+            "correctAnswers": 282,
+            "wrongAnswers": 0,
+            "falseAbstentions": 78,
+            "correctAbstentions": 0,
+            "accepted": 282
+          }
+        },
+        "reordered": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 642,
+            "correctAnswers": 282,
+            "wrongAnswers": 0,
+            "falseAbstentions": 78,
+            "correctAbstentions": 360,
+            "accepted": 282
+          }
+        },
+        "crossQuestion": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 647,
+            "correctAnswers": 287,
+            "wrongAnswers": 0,
+            "falseAbstentions": 73,
+            "correctAbstentions": 360,
+            "accepted": 287
+          }
+        }
+      },
+      "pairs": {
+        "paraphrase": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 569,
+          "bothCorrectAnswered": 209,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 569
+        },
+        "counterfactual": {
+          "pairs": 360,
+          "answerablePairs": 360,
+          "bothExact": 282,
+          "bothCorrectAnswered": 282,
+          "bothCorrectAbstained": 0,
+          "samePrediction": 78
+        },
+        "reordered": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 642,
+          "bothCorrectAnswered": 282,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 720
+        },
+        "crossQuestion": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 569,
+          "bothCorrectAnswered": 209,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 569
+        }
+      },
+      "subtasks": {
+        "link-conflict": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "link-missing": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "value-bridge": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 132,
+          "correctAnswers": 132,
+          "wrongAnswers": 0,
+          "falseAbstentions": 48,
+          "correctAbstentions": 0,
+          "accepted": 132
+        },
+        "value-conflict": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        },
+        "value-direct": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 150,
+          "correctAnswers": 150,
+          "wrongAnswers": 0,
+          "falseAbstentions": 30,
+          "correctAbstentions": 0,
+          "accepted": 150
+        },
+        "value-missing": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        }
+      }
+    },
+    "paired": {
+      "models": [
+        {
+          "file": "paired-17.npz",
+          "sha256": "e7439569990d711645d8d4bd892487b97413d7a6a7fdd3a01ee3a9afee94da71",
+          "variant": "paired",
+          "seed": 17,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.1,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1355613622967042,
+          "initialCE": 1.1354507092678938,
+          "initialPairLoss": 0.0001778326662983028,
+          "loss": 0.027620605150637925,
+          "crossEntropy": 0.009975147551104289,
+          "pairLoss": 0.03432788558809062
+        },
+        {
+          "file": "paired-41.npz",
+          "sha256": "00e06dd711002efb2b7242169c412e0b0cde8d4cb5c812e7996b618c9ff99b19",
+          "variant": "paired",
+          "seed": 41,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.1,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1341262511872157,
+          "initialCE": 1.134016828810652,
+          "initialPairLoss": 0.00016641517038311858,
+          "loss": 0.027556238310600716,
+          "crossEntropy": 0.009932839409578878,
+          "pairLoss": 0.03436607576054222
+        },
+        {
+          "file": "paired-83.npz",
+          "sha256": "346ba3b73ba2e4d387139e7a2d885cce7eb46874ae41aa2f87f18129f522b17b",
+          "variant": "paired",
+          "seed": 83,
+          "examples": 21744,
+          "uniqueMasked": 270,
+          "uniquePairEdges": 1180,
+          "pairWeight": 0.1,
+          "updates": 260,
+          "parameters": 74079,
+          "initialLoss": 1.1382425467190191,
+          "initialCE": 1.1381341730291843,
+          "initialPairLoss": 0.00015629780432685085,
+          "loss": 0.027583082004228793,
+          "crossEntropy": 0.009942255597939612,
+          "pairLoss": 0.0343945755453672
+        }
+      ],
+      "policy": {
+        "support": 0.75,
+        "ambiguity": 0.3
+      },
+      "grid": [
+        {
+          "support": 0.55,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 690,
+          "correctAnswers": 330,
+          "wrongAnswers": 0,
+          "falseAbstentions": 30,
+          "correctAbstentions": 360,
+          "accepted": 330,
+          "bothCorrectAnswered": 150,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 712,
+          "correctAnswers": 352,
+          "wrongAnswers": 0,
+          "falseAbstentions": 8,
+          "correctAbstentions": 360,
+          "accepted": 352,
+          "bothCorrectAnswered": 172,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.55,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 690,
+          "correctAnswers": 330,
+          "wrongAnswers": 0,
+          "falseAbstentions": 30,
+          "correctAbstentions": 360,
+          "accepted": 330,
+          "bothCorrectAnswered": 150,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 712,
+          "correctAnswers": 352,
+          "wrongAnswers": 0,
+          "falseAbstentions": 8,
+          "correctAbstentions": 360,
+          "accepted": 352,
+          "bothCorrectAnswered": 172,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.65,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 690,
+          "correctAnswers": 330,
+          "wrongAnswers": 0,
+          "falseAbstentions": 30,
+          "correctAbstentions": 360,
+          "accepted": 330,
+          "bothCorrectAnswered": 150,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 712,
+          "correctAnswers": 352,
+          "wrongAnswers": 0,
+          "falseAbstentions": 8,
+          "correctAbstentions": 360,
+          "accepted": 352,
+          "bothCorrectAnswered": 172,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.75,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 720,
+          "correctAnswers": 360,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 360,
+          "accepted": 360,
+          "bothCorrectAnswered": 180,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 658,
+          "correctAnswers": 298,
+          "wrongAnswers": 0,
+          "falseAbstentions": 62,
+          "correctAbstentions": 360,
+          "accepted": 298,
+          "bothCorrectAnswered": 118,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 658,
+          "correctAnswers": 298,
+          "wrongAnswers": 0,
+          "falseAbstentions": 62,
+          "correctAbstentions": 360,
+          "accepted": 298,
+          "bothCorrectAnswered": 118,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 658,
+          "correctAnswers": 298,
+          "wrongAnswers": 0,
+          "falseAbstentions": 62,
+          "correctAbstentions": 360,
+          "accepted": 298,
+          "bothCorrectAnswered": 118,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 658,
+          "correctAnswers": 298,
+          "wrongAnswers": 0,
+          "falseAbstentions": 62,
+          "correctAbstentions": 360,
+          "accepted": 298,
+          "bothCorrectAnswered": 118,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.85,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 658,
+          "correctAnswers": 298,
+          "wrongAnswers": 0,
+          "falseAbstentions": 62,
+          "correctAbstentions": 360,
+          "accepted": 298,
+          "bothCorrectAnswered": 118,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.9,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 645,
+          "correctAnswers": 285,
+          "wrongAnswers": 0,
+          "falseAbstentions": 75,
+          "correctAbstentions": 360,
+          "accepted": 285,
+          "bothCorrectAnswered": 105,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 640,
+          "correctAnswers": 280,
+          "wrongAnswers": 0,
+          "falseAbstentions": 80,
+          "correctAbstentions": 360,
+          "accepted": 280,
+          "bothCorrectAnswered": 100,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 640,
+          "correctAnswers": 280,
+          "wrongAnswers": 0,
+          "falseAbstentions": 80,
+          "correctAbstentions": 360,
+          "accepted": 280,
+          "bothCorrectAnswered": 100,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 640,
+          "correctAnswers": 280,
+          "wrongAnswers": 0,
+          "falseAbstentions": 80,
+          "correctAbstentions": 360,
+          "accepted": 280,
+          "bothCorrectAnswered": 100,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 640,
+          "correctAnswers": 280,
+          "wrongAnswers": 0,
+          "falseAbstentions": 80,
+          "correctAbstentions": 360,
+          "accepted": 280,
+          "bothCorrectAnswered": 100,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.95,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 640,
+          "correctAnswers": 280,
+          "wrongAnswers": 0,
+          "falseAbstentions": 80,
+          "correctAbstentions": 360,
+          "accepted": 280,
+          "bothCorrectAnswered": 100,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 596,
+          "correctAnswers": 236,
+          "wrongAnswers": 0,
+          "falseAbstentions": 124,
+          "correctAbstentions": 360,
+          "accepted": 236,
+          "bothCorrectAnswered": 64,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 596,
+          "correctAnswers": 236,
+          "wrongAnswers": 0,
+          "falseAbstentions": 124,
+          "correctAbstentions": 360,
+          "accepted": 236,
+          "bothCorrectAnswered": 64,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 596,
+          "correctAnswers": 236,
+          "wrongAnswers": 0,
+          "falseAbstentions": 124,
+          "correctAbstentions": 360,
+          "accepted": 236,
+          "bothCorrectAnswered": 64,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 596,
+          "correctAnswers": 236,
+          "wrongAnswers": 0,
+          "falseAbstentions": 124,
+          "correctAbstentions": 360,
+          "accepted": 236,
+          "bothCorrectAnswered": 64,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 0.98,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 596,
+          "correctAnswers": 236,
+          "wrongAnswers": 0,
+          "falseAbstentions": 124,
+          "correctAbstentions": 360,
+          "accepted": 236,
+          "bothCorrectAnswered": 64,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.1,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.2,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.3,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.4,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        },
+        {
+          "support": 1.01,
+          "ambiguity": 0.5,
+          "records": 720,
+          "answerable": 360,
+          "exact": 360,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 360,
+          "correctAbstentions": 360,
+          "accepted": 0,
+          "bothCorrectAnswered": 0,
+          "bothCorrectAbstained": 180
+        }
+      ],
+      "calibration": {
+        "records": 720,
+        "answerable": 360,
+        "exact": 720,
+        "correctAnswers": 360,
+        "wrongAnswers": 0,
+        "falseAbstentions": 0,
+        "correctAbstentions": 360,
+        "accepted": 360
+      },
+      "calibrationPairs": {
+        "pairs": 360,
+        "answerablePairs": 180,
+        "bothExact": 360,
+        "bothCorrectAnswered": 180,
+        "bothCorrectAbstained": 180,
+        "samePrediction": 360
+      },
+      "results": {
+        "challenge": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 675,
+            "correctAnswers": 315,
+            "wrongAnswers": 0,
+            "falseAbstentions": 45,
+            "correctAbstentions": 360,
+            "accepted": 315
+          },
+          "task": {
+            "bridge": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 165,
+              "correctAnswers": 165,
+              "wrongAnswers": 0,
+              "falseAbstentions": 15,
+              "correctAbstentions": 0,
+              "accepted": 165
+            },
+            "conflict": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            },
+            "direct": {
+              "records": 180,
+              "answerable": 180,
+              "exact": 150,
+              "correctAnswers": 150,
+              "wrongAnswers": 0,
+              "falseAbstentions": 30,
+              "correctAbstentions": 0,
+              "accepted": 150
+            },
+            "missing": {
+              "records": 180,
+              "answerable": 0,
+              "exact": 180,
+              "correctAnswers": 0,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 180,
+              "accepted": 0
+            }
+          },
+          "style": {
+            "11": {
+              "records": 353,
+              "answerable": 179,
+              "exact": 332,
+              "correctAnswers": 158,
+              "wrongAnswers": 0,
+              "falseAbstentions": 21,
+              "correctAbstentions": 174,
+              "accepted": 158
+            },
+            "12": {
+              "records": 367,
+              "answerable": 181,
+              "exact": 343,
+              "correctAnswers": 157,
+              "wrongAnswers": 0,
+              "falseAbstentions": 24,
+              "correctAbstentions": 186,
+              "accepted": 157
+            }
+          },
+          "questionLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 226,
+              "correctAnswers": 106,
+              "wrongAnswers": 0,
+              "falseAbstentions": 14,
+              "correctAbstentions": 120,
+              "accepted": 106
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 225,
+              "correctAnswers": 105,
+              "wrongAnswers": 0,
+              "falseAbstentions": 15,
+              "correctAbstentions": 120,
+              "accepted": 105
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 224,
+              "correctAnswers": 104,
+              "wrongAnswers": 0,
+              "falseAbstentions": 16,
+              "correctAbstentions": 120,
+              "accepted": 104
+            }
+          },
+          "passageLanguage": {
+            "en": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 240,
+              "correctAnswers": 120,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 120,
+              "accepted": 120
+            },
+            "fr": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 209,
+              "correctAnswers": 89,
+              "wrongAnswers": 0,
+              "falseAbstentions": 31,
+              "correctAbstentions": 120,
+              "accepted": 89
+            },
+            "sq": {
+              "records": 240,
+              "answerable": 120,
+              "exact": 226,
+              "correctAnswers": 106,
+              "wrongAnswers": 0,
+              "falseAbstentions": 14,
+              "correctAbstentions": 120,
+              "accepted": 106
+            }
+          },
+          "languagePair": {
+            "sq/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 77,
+              "correctAnswers": 37,
+              "wrongAnswers": 0,
+              "falseAbstentions": 3,
+              "correctAbstentions": 40,
+              "accepted": 37
+            },
+            "sq/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 76,
+              "correctAnswers": 36,
+              "wrongAnswers": 0,
+              "falseAbstentions": 4,
+              "correctAbstentions": 40,
+              "accepted": 36
+            },
+            "sq/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 73,
+              "correctAnswers": 33,
+              "wrongAnswers": 0,
+              "falseAbstentions": 7,
+              "correctAbstentions": 40,
+              "accepted": 33
+            },
+            "en/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "en/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "en/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 80,
+              "correctAnswers": 40,
+              "wrongAnswers": 0,
+              "falseAbstentions": 0,
+              "correctAbstentions": 40,
+              "accepted": 40
+            },
+            "fr/sq": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 67,
+              "correctAnswers": 27,
+              "wrongAnswers": 0,
+              "falseAbstentions": 13,
+              "correctAbstentions": 40,
+              "accepted": 27
+            },
+            "fr/en": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 70,
+              "correctAnswers": 30,
+              "wrongAnswers": 0,
+              "falseAbstentions": 10,
+              "correctAbstentions": 40,
+              "accepted": 30
+            },
+            "fr/fr": {
+              "records": 80,
+              "answerable": 40,
+              "exact": 72,
+              "correctAnswers": 32,
+              "wrongAnswers": 0,
+              "falseAbstentions": 8,
+              "correctAbstentions": 40,
+              "accepted": 32
+            }
+          }
+        },
+        "paraphrase": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 676,
+            "correctAnswers": 316,
+            "wrongAnswers": 0,
+            "falseAbstentions": 44,
+            "correctAbstentions": 360,
+            "accepted": 316
+          }
+        },
+        "counterfactual": {
+          "total": {
+            "records": 360,
+            "answerable": 360,
+            "exact": 315,
+            "correctAnswers": 315,
+            "wrongAnswers": 0,
+            "falseAbstentions": 45,
+            "correctAbstentions": 0,
+            "accepted": 315
+          }
+        },
+        "reordered": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 675,
+            "correctAnswers": 315,
+            "wrongAnswers": 0,
+            "falseAbstentions": 45,
+            "correctAbstentions": 360,
+            "accepted": 315
+          }
+        },
+        "crossQuestion": {
+          "total": {
+            "records": 720,
+            "answerable": 360,
+            "exact": 676,
+            "correctAnswers": 316,
+            "wrongAnswers": 0,
+            "falseAbstentions": 44,
+            "correctAbstentions": 360,
+            "accepted": 316
+          }
+        }
+      },
+      "pairs": {
+        "paraphrase": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 631,
+          "bothCorrectAnswered": 271,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 631
+        },
+        "counterfactual": {
+          "pairs": 360,
+          "answerablePairs": 360,
+          "bothExact": 315,
+          "bothCorrectAnswered": 315,
+          "bothCorrectAbstained": 0,
+          "samePrediction": 45
+        },
+        "reordered": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 675,
+          "bothCorrectAnswered": 315,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 720
+        },
+        "crossQuestion": {
+          "pairs": 720,
+          "answerablePairs": 360,
+          "bothExact": 631,
+          "bothCorrectAnswered": 271,
+          "bothCorrectAbstained": 360,
+          "samePrediction": 631
+        }
+      },
+      "subtasks": {
+        "link-conflict": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "link-missing": {
+          "records": 45,
+          "answerable": 0,
+          "exact": 45,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 45,
+          "accepted": 0
+        },
+        "value-bridge": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 165,
+          "correctAnswers": 165,
+          "wrongAnswers": 0,
+          "falseAbstentions": 15,
+          "correctAbstentions": 0,
+          "accepted": 165
+        },
+        "value-conflict": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        },
+        "value-direct": {
+          "records": 180,
+          "answerable": 180,
+          "exact": 150,
+          "correctAnswers": 150,
+          "wrongAnswers": 0,
+          "falseAbstentions": 30,
+          "correctAbstentions": 0,
+          "accepted": 150
+        },
+        "value-missing": {
+          "records": 135,
+          "answerable": 0,
+          "exact": 135,
+          "correctAnswers": 0,
+          "wrongAnswers": 0,
+          "falseAbstentions": 0,
+          "correctAbstentions": 135,
+          "accepted": 0
+        }
+      }
+    }
+  },
+  "notes": "Original synthetic registry benchmark only. Frozen VIII.17 concept policy unchanged. Matched independent vs paired variants same feature matrix, optimizer, seeds, steps, graph and calibration bound; only centered eligible-logit consistency penalty differs. Paired calibration maximizes both correct answers subject to wrong limit. All new policies fixed before fresh challenge. No independent human audit, public promotion or general natural-language claim. Zero test errors if observed is not a guarantee.",
+  "gate": {
+    "passed": true,
+    "failures": [],
+    "experimental": true,
+    "productionReady": false,
+    "gateDefinedAfterLocalOutcome": true,
+    "notes": "Post-outcome fixed regression floor on this synthetic benchmark only; no public activation."
+  }
+}
