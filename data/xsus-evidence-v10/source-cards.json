@@ -1,0 +1,636 @@
+{
+  "schema": 1,
+  "policy": "Short source-derived excerpts in original language; edited excerpts marked; translated/adapted cards in other languages. Questions, distractors and fictional contradictory spans authored for benchmark, not source claims. No independent human evaluation. Retrieved 2026-12-16.",
+  "topics": [
+    {
+      "id": "enceladus-jets",
+      "split": "calibration",
+      "source": "https://science.nasa.gov/saturn/moons/enceladus/",
+      "publisher": "NASA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Saturn’s moon Enceladus is a small, icy world that has geyser-like jets spewing water vapor and ice particles into space.",
+          "What vapor do the jets discharge?",
+          "Which gaseous material escapes from Enceladus?",
+          "water vapor",
+          "How many jets are currently active?",
+          "carbon dioxide"
+        ],
+        "sq": [
+          "Enceladus, hëna e Saturnit, është një botë e vogël e akullt me currila që hedhin avull uji dhe grimca akulli në hapësirë.",
+          "Çfarë avulli nxjerrin currilat?",
+          "Cila lëndë në gjendje të gaztë del nga Enceladus?",
+          "avull uji",
+          "Sa currila janë aktivë tani?",
+          "dioksid karboni"
+        ],
+        "fr": [
+          "Encelade, une petite lune glacée de Saturne, possède des jets qui projettent de la vapeur d’eau et des particules de glace dans l’espace.",
+          "Quelle vapeur les jets expulsent-ils ?",
+          "Quelle matière gazeuse s’échappe d’Encelade ?",
+          "vapeur d’eau",
+          "Combien de jets sont actifs actuellement ?",
+          "dioxyde de carbone"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "quake-record",
+      "split": "calibration",
+      "source": "https://www.usgs.gov/faqs/how-are-earthquakes-recorded-how-are-earthquakes-measured-how-magnitude-earthquake-determined",
+      "publisher": "USGS",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Earthquakes are recorded by a seismographic network. Each seismic station in the network measures the movement of the ground at that site.",
+          "What records earthquakes?",
+          "Name the network used to register seismic events.",
+          "seismographic network",
+          "How many stations operate in Japan?",
+          "satellite network"
+        ],
+        "sq": [
+          "Tërmetet regjistrohen nga një rrjet sizmografik. Çdo stacion sizmik i rrjetit mat lëvizjen e tokës në atë vend.",
+          "Çfarë regjistron tërmetet?",
+          "Emërto rrjetin që regjistron ngjarjet sizmike.",
+          "rrjet sizmografik",
+          "Sa stacione funksionojnë në Japoni?",
+          "rrjet satelitor"
+        ],
+        "fr": [
+          "Les séismes sont enregistrés par un réseau sismographique. Chaque station du réseau mesure le mouvement du sol à son emplacement.",
+          "Qu’est-ce qui enregistre les séismes ?",
+          "Nomme le réseau qui permet d’enregistrer les événements sismiques.",
+          "réseau sismographique",
+          "Combien de stations fonctionnent au Japon ?",
+          "réseau satellitaire"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "smithsonian-law",
+      "split": "calibration",
+      "source": "https://www.si.edu/about/history",
+      "publisher": "Smithsonian",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "On August 10, 1846, the U.S. Senate passed the act organizing the Smithsonian Institution, which was signed into law by President James K. Polk.",
+          "Which year was the act passed?",
+          "Give the year when the Senate adopted the organizational act.",
+          "1846",
+          "How many senators voted against the act?",
+          "1853"
+        ],
+        "sq": [
+          "Më 10 gusht 1846 Senati amerikan miratoi aktin e organizimit të Institutit Smithsonian, të cilin presidenti James K. Polk e nënshkroi në ligj.",
+          "Në cilin vit u miratua akti?",
+          "Jep vitin kur Senati miratoi aktin organizativ.",
+          "1846",
+          "Sa senatorë votuan kundër aktit?",
+          "1853"
+        ],
+        "fr": [
+          "Le 10 août 1846 le Sénat américain a adopté la loi organisant la Smithsonian Institution, promulguée par le président James K. Polk.",
+          "En quelle année le texte a-t-il été adopté ?",
+          "Indique l’année où le Sénat a approuvé cet acte.",
+          "1846",
+          "Combien de sénateurs ont voté contre la loi ?",
+          "1853"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "venus-motion",
+      "split": "calibration",
+      "source": "https://science.nasa.gov/venus/venus-facts/",
+      "publisher": "NASA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Venus is the third brightest object in the sky after the Sun and Moon. Venus spins slowly in the opposite direction from most planets.",
+          "In what direction does Venus spin relative to most planets?",
+          "Describe the orientation of its rotation compared with other planets.",
+          "opposite direction",
+          "How many hours does a Venusian day last?",
+          "same direction"
+        ],
+        "sq": [
+          "Venusi është objekti i tretë më i ndritshëm në qiell pas Diellit dhe Hënës. Ai rrotullohet ngadalë në drejtim të kundërt me shumicën e planetëve.",
+          "Në çfarë drejtimi rrotullohet Venusi krahasuar me shumicën e planetëve?",
+          "Përshkruaj orientimin e rrotullimit të tij.",
+          "drejtim të kundërt",
+          "Sa orë zgjat një ditë në Venus?",
+          "të njëjtin drejtim"
+        ],
+        "fr": [
+          "Vénus est le troisième astre le plus brillant du ciel après le Soleil et la Lune. Elle tourne lentement en sens inverse de la plupart des planètes.",
+          "Dans quel sens Vénus tourne-t-elle par rapport aux autres planètes ?",
+          "Décris l’orientation relative de sa rotation.",
+          "sens inverse",
+          "Combien d’heures dure une journée vénusienne ?",
+          "même sens"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "kelp-habitat",
+      "split": "calibration",
+      "source": "https://oceanservice.noaa.gov/facts/kelp.html?goya_clkid=cff3578d-ebfd-4554-b299-12c9c3ff2450",
+      "publisher": "NOAA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Kelp are large brown algae that live in cool, relatively shallow waters close to the shore.",
+          "What type of algae are kelp?",
+          "Identify the color category of the algae.",
+          "large brown algae",
+          "What is the exact water temperature?",
+          "green algae"
+        ],
+        "sq": [
+          "Kelpet janë alga të mëdha kafe që jetojnë në ujëra të freskëta, relativisht të cekëta, pranë bregut.",
+          "Çfarë lloji algash janë kelpet?",
+          "Identifiko kategorinë e algave sipas ngjyrës.",
+          "alga të mëdha kafe",
+          "Sa është temperatura e saktë e ujit?",
+          "alga të vogla jeshile"
+        ],
+        "fr": [
+          "Les kelps sont de grandes algues brunes qui vivent dans des eaux fraîches, relativement peu profondes, près du rivage.",
+          "Quel type d’algues sont les kelps ?",
+          "Identifie la catégorie de ces algues selon leur couleur.",
+          "grandes algues brunes",
+          "Quelle est la température exacte de l’eau ?",
+          "algues vertes"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "aquifer-saturation",
+      "split": "calibration",
+      "source": "https://www.usgs.gov/water-science-school/science/aquifers-and-groundwater",
+      "publisher": "USGS",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "The upper surface of this zone of saturation is called the water table.",
+          "What is the upper surface of the saturated zone called?",
+          "Give the term for the top of the zone of saturation.",
+          "water table",
+          "How deep is the saturated zone in Paris?",
+          "ocean floor"
+        ],
+        "sq": [
+          "Sipërfaqja e sipërme e zonës së ngopur quhet niveli i ujërave nëntokësore.",
+          "Si quhet sipërfaqja e sipërme e zonës së ngopur?",
+          "Jep termin për kufirin e sipërm të zonës së ngopjes.",
+          "niveli i ujërave nëntokësore",
+          "Sa thellë është zona e ngopur në Paris?",
+          "fundi i oqeanit"
+        ],
+        "fr": [
+          "La limite supérieure de la zone saturée est appelée niveau de la nappe.",
+          "Comment s’appelle la limite supérieure de la zone saturée ?",
+          "Donne le terme désignant le sommet de la zone de saturation.",
+          "niveau de la nappe",
+          "À quelle profondeur se trouve cette zone à Paris ?",
+          "fond de l’océan"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "mammoth-location",
+      "split": "challenge",
+      "source": "https://www.nps.gov/subjects/science/nrca_maca.htm",
+      "publisher": "NPS",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Located in south-central Kentucky, Mammoth Cave National Park is home to the longest cave system in the world.",
+          "In which state is Mammoth Cave National Park located?",
+          "Identify the US region hosting the cave park.",
+          "south-central Kentucky",
+          "How many bats live in the cave?",
+          "northern Nevada"
+        ],
+        "sq": [
+          "Në Kentakin jug-qendror, Parku Kombëtar Mammoth Cave strehon sistemin më të gjatë të shpellave në botë.",
+          "Në cilin rajon ndodhet parku Mammoth Cave?",
+          "Identifiko zonën amerikane që strehon parkun e shpellave.",
+          "Kentakin jug-qendror",
+          "Sa lakuriqë nate jetojnë në shpellë?",
+          "Nevadën veriore"
+        ],
+        "fr": [
+          "Situé dans le centre-sud du Kentucky, le parc national Mammoth Cave abrite le plus long système de grottes du monde.",
+          "Dans quelle région se trouve le parc Mammoth Cave ?",
+          "Identifie la région américaine qui abrite ce parc.",
+          "centre-sud du Kentucky",
+          "Combien de chauves-souris habitent cette grotte ?",
+          "nord du Nevada"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "jefferson-library",
+      "split": "challenge",
+      "source": "https://ask.loc.gov/rare-books-special-collections/faq/312594",
+      "publisher": "Library of Congress",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Thomas Jefferson's book collection was sold to Congress in 1815 and is on permanent display at the Library of Congress.",
+          "When was Jefferson’s book collection sold?",
+          "Give the year of the sale of Jefferson’s books.",
+          "1815",
+          "What price was paid per book?",
+          "1830"
+        ],
+        "sq": [
+          "Koleksioni i librave të Thomas Jefferson iu shit Kongresit në vitin 1815 dhe ekspozohet përherë në Bibliotekën e Kongresit.",
+          "Kur u shit koleksioni i librave të Jefferson?",
+          "Jep vitin e shitjes së librave të Jefferson.",
+          "1815",
+          "Çfarë çmimi u pagua për çdo libër?",
+          "1830"
+        ],
+        "fr": [
+          "La collection de livres de Thomas Jefferson a été vendue au Congrès en 1815 et reste exposée à la Bibliothèque du Congrès.",
+          "Quand la collection de Jefferson a-t-elle été vendue ?",
+          "Indique l’année de la vente des livres de Jefferson.",
+          "1815",
+          "Quel prix a été payé par livre ?",
+          "1830"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "neptune-magnetic",
+      "split": "challenge",
+      "source": "https://science.nasa.gov/neptune/neptune-facts/",
+      "publisher": "NASA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "The main axis of Neptune's magnetic field is tipped over by about 47 degrees compared with the planet's rotation axis.",
+          "By how many degrees is the magnetic axis tilted?",
+          "State the approximate angle between Neptune’s magnetic and rotation axes.",
+          "47 degrees",
+          "What is the magnetic field strength at the north pole?",
+          "15 degrees"
+        ],
+        "sq": [
+          "Boshti kryesor i fushës magnetike të Neptunit anohet rreth 47 gradë në krahasim me boshtin e rrotullimit të planetit.",
+          "Sa gradë anohet boshti magnetik?",
+          "Jep këndin e përafërt midis boshteve magnetik dhe rrotullues të Neptunit.",
+          "47 gradë",
+          "Sa është forca e fushës magnetike në polin verior?",
+          "15 gradë"
+        ],
+        "fr": [
+          "L’axe principal du champ magnétique de Neptune est incliné d’environ 47 degrés par rapport à l’axe de rotation de la planète.",
+          "De combien de degrés l’axe magnétique est-il incliné ?",
+          "Indique l’angle approximatif entre les deux axes de Neptune.",
+          "47 degrés",
+          "Quelle est l’intensité du champ magnétique au pôle nord ?",
+          "15 degrés"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "mazama-collapse",
+      "split": "challenge",
+      "source": "https://www.nps.gov/crla/learn/nature/crater-lake.htm",
+      "publisher": "NPS",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "These events weakened the mountain's structure, and caused the central portion of Mount Mazama to collapse inward.",
+          "Which mountain collapsed inward?",
+          "Identify the mountain whose central portion collapsed.",
+          "Mount Mazama",
+          "How many days did the collapse take?",
+          "Mount Shasta"
+        ],
+        "sq": [
+          "Këto ngjarje dobësuan strukturën e malit dhe shkaktuan shembjen drejt brendësisë të pjesës qendrore të malit Mazama.",
+          "Cili mal u shemb drejt brendësisë?",
+          "Identifiko malin të cilit iu shemb pjesa qendrore.",
+          "malit Mazama",
+          "Sa ditë zgjati shembja?",
+          "malit Shasta"
+        ],
+        "fr": [
+          "Ces événements ont fragilisé la structure de la montagne et provoqué l’effondrement vers l’intérieur de la partie centrale du mont Mazama.",
+          "Quelle montagne s’est effondrée vers l’intérieur ?",
+          "Identifie le relief dont la partie centrale s’est effondrée.",
+          "mont Mazama",
+          "Combien de jours a duré l’effondrement ?",
+          "mont Shasta"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "solar-surface",
+      "split": "challenge",
+      "source": "https://science.nasa.gov/sun/facts/",
+      "publisher": "NASA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "The part of the Sun commonly called its surface is the photosphere.",
+          "What is the Sun’s visible surface called?",
+          "Give the name for the part commonly referred to as the Sun’s surface.",
+          "photosphere",
+          "What is the temperature of the core?",
+          "chromosphere"
+        ],
+        "sq": [
+          "Pjesa që quhet zakonisht sipërfaqja e Diellit është fotosfera.",
+          "Si quhet sipërfaqja e dukshme e Diellit?",
+          "Jep emrin e pjesës që zakonisht quhet sipërfaqja diellore.",
+          "fotosfera",
+          "Sa është temperatura e bërthamës?",
+          "kromosfera"
+        ],
+        "fr": [
+          "La partie habituellement appelée surface solaire est la photosphère.",
+          "Comment s’appelle la surface visible du Soleil ?",
+          "Donne le nom de la partie généralement désignée comme sa surface.",
+          "photosphère",
+          "Quelle est la température du noyau ?",
+          "chromosphère"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "estuaries",
+      "split": "challenge",
+      "source": "https://oceanservice.noaa.gov/facts/estuary.html",
+      "publisher": "NOAA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Estuaries and their surrounding wetlands are bodies of water usually found where rivers meet the sea.",
+          "Where are estuaries usually found?",
+          "Describe the location typical of estuarine waters.",
+          "where rivers meet the sea",
+          "Which estuary is the largest in the world?",
+          "inside inland deserts"
+        ],
+        "sq": [
+          "Estuaret dhe ligatinat përreth tyre janë trupa ujorë që gjenden zakonisht atje ku lumenjtë takojnë detin.",
+          "Ku gjenden zakonisht estuaret?",
+          "Përshkruaj vendndodhjen tipike të ujërave të estuareve.",
+          "ku lumenjtë takojnë detin",
+          "Cili është estuari më i madh në botë?",
+          "në shkretëtirat e brendshme"
+        ],
+        "fr": [
+          "Les estuaires et leurs zones humides sont des étendues d’eau habituellement situées à l’embouchure des fleuves.",
+          "Où trouve-t-on généralement les estuaires ?",
+          "Décris la localisation habituelle de ces eaux.",
+          "à l’embouchure des fleuves",
+          "Quel est le plus grand estuaire du monde ?",
+          "dans les déserts intérieurs"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "redwood-species",
+      "split": "challenge",
+      "source": "https://www.nps.gov/articles/000/battle-of-the-bark.htm",
+      "publisher": "NPS",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "Redwood National and State Parks has coast redwoods, or Sequoia sempervirens.",
+          "What is the scientific name of the coast redwood?",
+          "Give the Latin species name of the trees mentioned.",
+          "Sequoia sempervirens",
+          "How many individual trees grow in the park?",
+          "Sequoiadendron giganteum"
+        ],
+        "sq": [
+          "Në parqet kombëtare dhe shtetërore Redwood gjenden sekuojat bregdetare, ose Sequoia sempervirens.",
+          "Cili është emri shkencor i sekuojës bregdetare?",
+          "Jep emrin latin të llojit të pemëve të përmendura.",
+          "Sequoia sempervirens",
+          "Sa pemë individuale rriten në park?",
+          "Sequoiadendron giganteum"
+        ],
+        "fr": [
+          "Les parcs nationaux et d’État Redwood abritent les séquoias côtiers, ou Sequoia sempervirens.",
+          "Quel est le nom scientifique du séquoia côtier ?",
+          "Donne le nom latin de l’espèce mentionnée.",
+          "Sequoia sempervirens",
+          "Combien d’arbres poussent dans le parc ?",
+          "Sequoiadendron giganteum"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "ocean-conveyor",
+      "split": "challenge",
+      "source": "https://oceanservice.noaa.gov/facts/conveyor.html?stream=top",
+      "publisher": "NOAA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "The global ocean conveyor belt is a constantly moving system of deep-ocean circulation driven by temperature and salinity.",
+          "Which factors drive the deep-ocean circulation?",
+          "Identify the two properties that power the global conveyor.",
+          "temperature and salinity",
+          "How long does a full circuit take?",
+          "winds and tides"
+        ],
+        "sq": [
+          "Qarkullimi global i oqeanit është një sistem lëvizës i rrymave të thella që drejtohet nga temperatura dhe kripësia.",
+          "Cilët faktorë drejtojnë qarkullimin e thellë?",
+          "Identifiko dy vetitë që nxisin qarkullimin global.",
+          "temperatura dhe kripësia",
+          "Sa kohë zgjat një qark i plotë?",
+          "erërat dhe baticat"
+        ],
+        "fr": [
+          "Le tapis roulant océanique mondial est un système de circulation profonde en mouvement continu, entraîné par la température et la salinité.",
+          "Quels facteurs entraînent la circulation océanique profonde ?",
+          "Identifie les deux propriétés qui alimentent ce système.",
+          "température et la salinité",
+          "Combien de temps dure un circuit complet ?",
+          "rotation et les marées"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "moon-ice",
+      "split": "challenge",
+      "source": "https://science.nasa.gov/moon/facts/",
+      "publisher": "NASA",
+      "nativeLanguage": "en",
+      "cards": {
+        "en": [
+          "The article describes lunar water ice: the highest concentrations occur within darkened craters at the poles.",
+          "Where are the highest concentrations of lunar water ice?",
+          "Identify the location where the most water ice was detected.",
+          "darkened craters at the poles",
+          "How many tonnes of ice exist?",
+          "sunlit plains near equator"
+        ],
+        "sq": [
+          "Zbulimi i akullit të ujit në Hënë, me përqendrimet më të larta brenda kratereve të errëta në pole, e bën atë më mikpritëse për kolonistët e ardhshëm.",
+          "Ku janë përqendrimet më të larta të akullit hënor?",
+          "Identifiko vendin ku u zbulua më shumë akull uji.",
+          "kratereve të errëta në pole",
+          "Sa tonë akull ekzistojnë?",
+          "fushave me diell pranë ekuatorit"
+        ],
+        "fr": [
+          "La découverte de glace d’eau sur la Lune, dont les plus fortes concentrations se trouvent dans des cratères obscurs aux pôles, la rend plus accueillante pour de futurs colons.",
+          "Où les concentrations de glace lunaire sont-elles les plus élevées ?",
+          "Identifie le lieu où le plus de glace d’eau a été détecté.",
+          "cratères obscurs aux pôles",
+          "Combien de tonnes de glace existent ?",
+          "plaines ensoleillées à l’équateur"
+        ]
+      },
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "legal-deposit",
+      "split": "challenge",
+      "source": "https://depotlegal.bnf.fr/afficherPageStatique.do?aliasPage=quest-ce-que-le-depot-legal",
+      "publisher": "BnF",
+      "nativeLanguage": "fr",
+      "cards": {
+        "en": [
+          "Established by François I in 1537 under the Montpellier ordinance, legal deposit collects and preserves France’s published heritage.",
+          "Who instituted legal deposit in 1537?",
+          "Name the ruler who established this deposit system.",
+          "François I",
+          "How many documents were deposited in 1537?",
+          "Louis XIV"
+        ],
+        "sq": [
+          "Depozitimi ligjor, i themeluar nga François I më 1537 me urdhëresën e Montpellier, mbledh dhe ruan trashëgiminë e botuar të Francës.",
+          "Kush e themeloi depozitimin ligjor në 1537?",
+          "Emërto sundimtarin që krijoi këtë sistem.",
+          "François I",
+          "Sa dokumente u depozituan më 1537?",
+          "Louis XIV"
+        ],
+        "fr": [
+          "Institué par François 1er en 1537 (ordonnance de Montpellier), le dépôt légal permet la collecte et la conservation du patrimoine culturel et documentaire.",
+          "Qui a institué le dépôt légal en 1537 ?",
+          "Nomme le souverain qui a établi ce dispositif.",
+          "François 1er",
+          "Combien de documents ont été déposés en 1537 ?",
+          "Louis XIV"
+        ]
+      },
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "photosynthesis-pigment",
+      "split": "challenge",
+      "source": "https://www.alsace.cnrs.fr/fr/mot-savant-photosynthese",
+      "publisher": "CNRS",
+      "nativeLanguage": "fr",
+      "cards": {
+        "en": [
+          "Photosynthesis occurs largely through chlorophyll, the pigment that colors plants green and allows them to capture light energy.",
+          "Which pigment enables plants to capture light energy?",
+          "Name the pigment responsible for the green color.",
+          "chlorophyll",
+          "How many molecules of pigment are in a leaf?",
+          "carotene"
+        ],
+        "sq": [
+          "Fotosinteza kryhet kryesisht falë klorofilit, pigmentit që u jep bimëve ngjyrën e gjelbër dhe i lejon të kapin energjinë e dritës.",
+          "Cili pigment u lejon bimëve të kapin energjinë e dritës?",
+          "Emërto pigmentin përgjegjës për ngjyrën e gjelbër.",
+          "klorofilit",
+          "Sa molekula pigmenti ka një gjethe?",
+          "karotenit"
+        ],
+        "fr": [
+          "La photosynthèse s’effectue grâce à la chlorophylle, le pigment qui donne la coloration verte aux végétaux et qui leur permet de capter l’énergie lumineuse.",
+          "Quel pigment permet aux végétaux de capter l’énergie lumineuse ?",
+          "Nomme le pigment responsable de la coloration verte.",
+          "chlorophylle",
+          "Combien de molécules de pigment contient une feuille ?",
+          "carotène"
+        ]
+      },
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    },
+    {
+      "id": "mangalem-river",
+      "split": "challenge",
+      "source": "https://akt.gov.al/atraksionet/mangalemi/",
+      "publisher": "Agjencia Kombëtare e Turizmit",
+      "nativeLanguage": "sq",
+      "cards": {
+        "en": [
+          "Mangalem’s many windows and small balconies overlook the river Osum, while small craft shops occupy the ground floor.",
+          "Which river do the small balconies overlook?",
+          "Identify the river visible from Mangalem’s balconies.",
+          "Osum",
+          "How many balconies are in Mangalem?",
+          "Vjosa"
+        ],
+        "sq": [
+          "Dritaret e shumta, të rreshtuara vertikalisht, ballkonet e vogla me pamje nga lumi Osum dhe dyqanet e vogla artizanale në katin përdhes.",
+          "Nga cili lumë kanë pamje ballkonet e vogla?",
+          "Identifiko lumin që mund të shihet nga ballkonet e Mangalemit.",
+          "Osum",
+          "Sa ballkone ka Mangalemi?",
+          "Vjosa"
+        ],
+        "fr": [
+          "Les nombreuses fenêtres et les petits balcons de Mangalem donnent sur la rivière Osum, tandis que des boutiques artisanales occupent le rez-de-chaussée.",
+          "Sur quelle rivière donnent les petits balcons ?",
+          "Identifie la rivière visible depuis les balcons de Mangalem.",
+          "Osum",
+          "Combien de balcons y a-t-il à Mangalem ?",
+          "Vjosa"
+        ]
+      },
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations"
+    }
+  ]
+}

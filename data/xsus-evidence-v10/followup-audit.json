@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "priorAuditSha256": "c2138142456a1bfd8e7b076823791920964f0b88eca5d41355652cc41942c163",
+  "sourceManifestSha256": "3f9f4daeb0ac001d076e03976887fd55f433ba4e5525d4dcc5fa1444726e7c9f",
+  "challenge": {
+    "records": 144,
+    "groups": 8,
+    "answerable": 72,
+    "sha256": "d87f1e8b1609d8846708349dad57078896c13f9f3b211f82e2b0e1d0b62c59ad"
+  },
+  "notes": "Initial VIII.20 calibration reused; initial challenge now retrospective. New eight topics untouched until both follow-up policies locked."
+}

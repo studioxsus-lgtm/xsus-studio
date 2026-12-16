@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "policy": "Fresh source topics after first study failure. Short excerpts/edited excerpts, translated/adapted cards, authored questions and counterexamples. No human audit.",
+  "topics": [
+    {
+      "id": "liberty-dedication",
+      "split": "challenge",
+      "source": "https://www.nps.gov/stli/learn/statue-of-liberty-facts.htm",
+      "publisher": "NPS",
+      "nativeLanguage": "en",
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "The Statue of Liberty was officially dedicated on October 28, 1886.",
+          "When was the Statue of Liberty dedicated?",
+          "Give the official dedication date.",
+          "October 28, 1886",
+          "How many visitors attended the dedication?",
+          "May 10, 1890"
+        ],
+        "sq": [
+          "Statuja e Lirisë u përurua zyrtarisht më 28 tetor 1886.",
+          "Kur u përurua Statuja e Lirisë?",
+          "Jep datën e përurimit zyrtar.",
+          "28 tetor 1886",
+          "Sa vizitorë morën pjesë në përurim?",
+          "10 maj 1890"
+        ],
+        "fr": [
+          "La Statue de la Liberté a été inaugurée officiellement le 28 octobre 1886.",
+          "Quand la Statue de la Liberté a-t-elle été inaugurée ?",
+          "Donne la date de l’inauguration officielle.",
+          "28 octobre 1886",
+          "Combien de visiteurs ont assisté à l’inauguration ?",
+          "10 mai 1890"
+        ]
+      }
+    },
+    {
+      "id": "morse-recipient",
+      "split": "challenge",
+      "source": "https://www.loc.gov/collections/samuel-morse-papers/articles-and-essays/collection-highlights/invention-of-the-telegraph/",
+      "publisher": "Library of Congress",
+      "nativeLanguage": "en",
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "Morse sent it from the Supreme Court room in the U.S. Capitol in Washington to his assistant, Alfred Vail, in Baltimore.",
+          "Who received Morse’s message in Baltimore?",
+          "Name the assistant who received the transmission.",
+          "Alfred Vail",
+          "How many seconds did the transmission take?",
+          "Samuel Colt"
+        ],
+        "sq": [
+          "Morse e dërgoi mesazhin nga salla e Gjykatës së Lartë në Kapitolin amerikan në Uashington tek ndihmësi i tij Alfred Vail në Baltimore.",
+          "Kush e mori mesazhin e Morse në Baltimore?",
+          "Emërto ndihmësin që mori transmetimin.",
+          "Alfred Vail",
+          "Sa sekonda zgjati transmetimi?",
+          "Samuel Colt"
+        ],
+        "fr": [
+          "Morse a envoyé le message depuis la salle de la Cour suprême au Capitole américain à Washington vers son assistant Alfred Vail à Baltimore.",
+          "Qui a reçu le message de Morse à Baltimore ?",
+          "Nomme l’assistant qui a reçu la transmission.",
+          "Alfred Vail",
+          "Combien de secondes a duré la transmission ?",
+          "Samuel Colt"
+        ]
+      }
+    },
+    {
+      "id": "bioluminescence",
+      "split": "challenge",
+      "source": "https://oceanservice.noaa.gov/facts/biolum.html",
+      "publisher": "NOAA",
+      "nativeLanguage": "en",
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "The light emitted by a bioluminescent organism is produced by energy released from chemical reactions occurring inside (or ejected by) the organism.",
+          "What releases the energy for the light?",
+          "Identify the process supplying energy to bioluminescence.",
+          "chemical reactions",
+          "What is the exact brightness of a particular organism?",
+          "radio waves"
+        ],
+        "sq": [
+          "Drita e emetuar nga një organizëm biolumineshent prodhohet nga energjia e çliruar prej reaksioneve kimike që ndodhin brenda ose jashtë organizmit.",
+          "Çfarë çliron energjinë për dritën?",
+          "Identifiko procesin që furnizon energjinë e biolumineshencës.",
+          "reaksioneve kimike",
+          "Sa është ndriçimi i saktë i një organizmi të caktuar?",
+          "valëve radio"
+        ],
+        "fr": [
+          "La lumière émise par un organisme bioluminescent provient de l’énergie libérée par des réactions chimiques qui se produisent dans l’organisme ou en sont expulsées.",
+          "Qu’est-ce qui libère l’énergie de la lumière ?",
+          "Identifie le processus qui alimente la bioluminescence.",
+          "réactions chimiques",
+          "Quelle est la luminosité exacte d’un organisme donné ?",
+          "ondes radio"
+        ]
+      }
+    },
+    {
+      "id": "philae-delivery",
+      "split": "challenge",
+      "source": "https://www.esa.int/missions/about-us/directorates/science/rosetta/rosetta",
+      "publisher": "ESA",
+      "nativeLanguage": "en",
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "The Rosetta mission timeline records Philae lander delivery: 12 November 2014.",
+          "When was the Philae lander delivered?",
+          "Give the date of the delivery recorded in Rosetta’s timeline.",
+          "12 November 2014",
+          "What was Philae’s landing speed?",
+          "5 June 2013"
+        ],
+        "sq": [
+          "Kalendari i misionit Rosetta shënon dorëzimin e sondës Philae më 12 nëntor 2014.",
+          "Kur u dorëzua sonda Philae?",
+          "Jep datën e dorëzimit të shënuar në kalendarin e Rosetta.",
+          "12 nëntor 2014",
+          "Sa ishte shpejtësia e uljes së Philae?",
+          "5 qershor 2013"
+        ],
+        "fr": [
+          "La chronologie de la mission Rosetta indique la livraison de l’atterrisseur Philae le 12 novembre 2014.",
+          "Quand l’atterrisseur Philae a-t-il été livré ?",
+          "Donne la date de livraison enregistrée par la mission Rosetta.",
+          "12 novembre 2014",
+          "Quelle était la vitesse d’atterrissage de Philae ?",
+          "5 juin 2013"
+        ]
+      }
+    },
+    {
+      "id": "mont-saint-michel",
+      "split": "challenge",
+      "source": "https://whc.unesco.org/en/list/80",
+      "publisher": "UNESCO",
+      "nativeLanguage": "en",
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "A Gothic-style Benedictine abbey dedicated to the archangel St Michael stands beside the village.",
+          "To whom is the abbey dedicated?",
+          "Identify the religious figure to whom the monastery is dedicated.",
+          "St Michael",
+          "How many monks lived there in 1400?",
+          "St Peter"
+        ],
+        "sq": [
+          "Vendi përfshin një abaci benediktine të stilit gotik kushtuar kryeengjëllit Shën Mikael dhe fshatin që u zhvillua pranë mureve të saj.",
+          "Kujt i është kushtuar abacia?",
+          "Identifiko figurën fetare së cilës i është kushtuar manastiri.",
+          "Shën Mikael",
+          "Sa murgj jetuan atje në vitin 1400?",
+          "Shën Pjetër"
+        ],
+        "fr": [
+          "Le site comprend une abbaye bénédictine de style gothique dédiée à l’archange saint Michel et le village développé à l’ombre de ses murs.",
+          "À qui l’abbaye est-elle dédiée ?",
+          "Identifie la figure religieuse à laquelle est consacré le monastère.",
+          "saint Michel",
+          "Combien de moines y vivaient en 1400 ?",
+          "saint Pierre"
+        ]
+      }
+    },
+    {
+      "id": "butrint-channel",
+      "split": "challenge",
+      "source": "https://akt.gov.al/site-arkeologjike/butrint/",
+      "publisher": "Agjencia Kombëtare e Turizmit",
+      "nativeLanguage": "sq",
+      "nativeTreatment": "edited excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "Butrint is situated in a unique landscape between Lake Butrint and the Vivari Channel.",
+          "Which channel borders the archaeological site?",
+          "Name the channel next to Butrint’s lake.",
+          "Vivari Channel",
+          "How many buildings were uncovered last year?",
+          "Corinth Canal"
+        ],
+        "sq": [
+          "Butrinti është i vendosur në një peisazh unik natyror, midis liqenit të Butrintit dhe kanalit të Vivarit.",
+          "Cili kanal kufizon sitin arkeologjik?",
+          "Emërto kanalin pranë liqenit të Butrintit.",
+          "kanalit të Vivarit",
+          "Sa ndërtesa u zbuluan vitin e kaluar?",
+          "kanalit të Korintit"
+        ],
+        "fr": [
+          "Butrint se trouve dans un paysage naturel singulier entre le lac de Butrint et le canal du Vivari.",
+          "Quel canal borde le site archéologique ?",
+          "Nomme le canal voisin du lac de Butrint.",
+          "canal du Vivari",
+          "Combien de bâtiments ont été découverts l’an dernier ?",
+          "canal de Corinthe"
+        ]
+      }
+    },
+    {
+      "id": "plate-break",
+      "split": "challenge",
+      "source": "https://www.alsace.cnrs.fr/fr/mot-savant-tectonique-des-plaques",
+      "publisher": "CNRS",
+      "nativeLanguage": "fr",
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "When a tectonic plate breaks, the space created between the new plates can become an ocean.",
+          "What can form between the new plates?",
+          "Identify what may occupy the newly formed space.",
+          "an ocean",
+          "How many kilometres apart are the plates?",
+          "a glacier"
+        ],
+        "sq": [
+          "Kur çahet një pllakë tektonike, hapësira e krijuar mes pllakave të reja mund të kthehet në një oqean.",
+          "Çfarë mund të formohet midis pllakave të reja?",
+          "Identifiko çfarë mund të zërë hapësirën e krijuar.",
+          "një oqean",
+          "Sa kilometra larg janë pllakat?",
+          "një akullnajë"
+        ],
+        "fr": [
+          "Lorsqu’une plaque tectonique se rompt, l’espace créé entre les nouvelles plaques laisse place à un océan.",
+          "Que forme l’espace entre les nouvelles plaques ?",
+          "Identifie ce qui occupe l’espace nouvellement créé.",
+          "un océan",
+          "À combien de kilomètres les plaques sont-elles séparées ?",
+          "un glacier"
+        ]
+      }
+    },
+    {
+      "id": "second-cesium",
+      "split": "challenge",
+      "source": "https://www.nist.gov/how-do-you-measure-it/how-do-you-measure-second",
+      "publisher": "NIST",
+      "nativeLanguage": "en",
+      "nativeTreatment": "short excerpt",
+      "otherLanguages": "authored translations/adaptations",
+      "cards": {
+        "en": [
+          "Cesium atoms absorb microwaves with a frequency of 9,192,631,770 cycles per second, which then defines the international scientific unit for time, the second.",
+          "Which atoms absorb microwaves at the specified frequency?",
+          "Identify the atoms whose absorption defines the second.",
+          "Cesium atoms",
+          "How much does an atomic clock cost?",
+          "Hydrogen atoms"
+        ],
+        "sq": [
+          "Atomet e ceziumit thithin mikrovalë me frekuencë 9,192,631,770 cikle në sekondë, që përcakton njësinë ndërkombëtare të kohës, sekondën.",
+          "Cilat atome thithin mikrovalë me frekuencën e dhënë?",
+          "Identifiko atomet, përthithja e të cilave përcakton sekondën.",
+          "Atomet e ceziumit",
+          "Sa kushton një orë atomike?",
+          "Atomet e hidrogjenit"
+        ],
+        "fr": [
+          "Les atomes de césium absorbent des micro-ondes à une fréquence de 9 192 631 770 cycles par seconde, qui définit l’unité internationale de temps.",
+          "Quels atomes absorbent les micro-ondes à cette fréquence ?",
+          "Identifie les atomes dont l’absorption définit la seconde.",
+          "atomes de césium",
+          "Combien coûte une horloge atomique ?",
+          "atomes d’hydrogène"
+        ]
+      }
+    }
+  ]
+}

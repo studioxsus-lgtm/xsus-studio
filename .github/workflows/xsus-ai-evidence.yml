@@ -1,0 +1,57 @@
+name: XSUS AI Evidence Calibration CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/evidence*.py'
+      - 'training/xsus/test_evidence*.py'
+      - 'training/xsus/grounding*.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-evidence-v10/**'
+      - 'data/xsus-grounding-v9/**'
+      - '.github/workflows/xsus-ai-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Verify isolation and prior semantic regressions
+        run: |
+          python -m unittest discover -s training/xsus -p 'test_semantic*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_consistency.py' -v
+          python -m unittest discover -s training/xsus -p 'test_grounding.py' -v
+          python -m unittest discover -s training/xsus -p 'test_evidence*.py' -v
+      - name: Reproduce frozen VIII.19 parents
+        run: |
+          python training/xsus/grounding.py --output artifacts/xsus-evidence-v10/parent-first
+          python training/xsus/grounding_transfer.py --parent-study artifacts/xsus-evidence-v10/parent-first --output artifacts/xsus-evidence-v10/parent-transfer
+      - name: Train ranker and independently supervised verifier
+        run: python training/xsus/evidence.py --parent-first artifacts/xsus-evidence-v10/parent-first --parent-transfer artifacts/xsus-evidence-v10/parent-transfer --output artifacts/xsus-evidence-v10/first
+      - name: Reproduce conditional ranker and fresh follow-up
+        run: python training/xsus/evidence_followup.py --parent-first artifacts/xsus-evidence-v10/parent-first --parent-transfer artifacts/xsus-evidence-v10/parent-transfer --output artifacts/xsus-evidence-v10/followup
+      - name: Exercise checksum-verified offline runtime, not a promotion gate
+        run: |
+          python training/xsus/evidence_predict.py --study artifacts/xsus-evidence-v10/first --passage "The coordinator is Mira Reed." --question "Who coordinates the event?"
+          python training/xsus/evidence_followup_predict.py --study artifacts/xsus-evidence-v10/followup --passage "The coordinator is Mira Reed." --question "Who coordinates the event?"
+      - name: Preserve all experimental weights, predictions and reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-evidence-v10
+          path: artifacts/xsus-evidence-v10/
+          if-no-files-found: warn
+          retention-days: 30

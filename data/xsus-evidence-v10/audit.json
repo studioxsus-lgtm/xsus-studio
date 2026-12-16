@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "manifestSha256": "cd75831c4dfeab53c85e91285ff10c5ddd3efb928f4522c0835f31f92a2810c4",
+  "priorAuditSha256": "0a23e85235fc2cb9147598b1b52964176ed8aa8a20bc32535313297b75d2944b",
+  "splits": {
+    "rankTrain": {
+      "records": 1184,
+      "topics": 18,
+      "groups": 448,
+      "answerable": 592,
+      "languages": {
+        "en": 398,
+        "sq": 384,
+        "fr": 402
+      },
+      "sha256": "259f554e551c6f7ea0b59eb4abf4a67467f74353117100805fa8ba990f1dcfef"
+    },
+    "verifyTrain": {
+      "records": 400,
+      "topics": 10,
+      "groups": 120,
+      "answerable": 200,
+      "languages": {
+        "en": 130,
+        "sq": 144,
+        "fr": 126
+      },
+      "sha256": "a59c3733c2b5bc5f4109f1091ddbb8b50e97fa9b4687c663a5880f435bd152c9"
+    },
+    "calibration": {
+      "records": 108,
+      "topics": 6,
+      "groups": 6,
+      "answerable": 54,
+      "languages": {
+        "en": 36,
+        "sq": 36,
+        "fr": 36
+      },
+      "sha256": "3f34c120939f6227754975bc9cc6a93632c501ae227e13b0827bb79d4e365976"
+    },
+    "challenge": {
+      "records": 216,
+      "topics": 12,
+      "groups": 12,
+      "answerable": 108,
+      "languages": {
+        "en": 72,
+        "sq": 72,
+        "fr": 72
+      },
+      "sha256": "32b7fa47eabf01b13156180e7d755952f921a41e5cab90a7cf244ca54d8daf69"
+    }
+  },
+  "notes": "Previously scored VIII.19 source data reused for development only; fresh source groups separate. Each fresh topic includes original-language short source excerpt (some edited), authored translations, direct/paraphrase/distractor/unsupported/removed/conflicting views. The contradictory variants are synthetic. Groups rather than rows are independent evaluation units; no human audit."
+}
