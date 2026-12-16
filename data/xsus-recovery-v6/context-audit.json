@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8162027,
+  "priorV5Sha256": "54a4a00b6d231b2c2a88e9018d73bcf319a8220075df19540acde7ae8d9e6e5d",
+  "priorV6Sha256": "36f3aedc46c0c00aa0ed36c3c401da9c894e9c49d83f384377aa6e6d24349910",
+  "novelTemplatesSha256": "860afdc7e9911c491d315d72accec0aa0639004d0416951a09b2bd12226c3ce8",
+  "supplement": {
+    "records": 648,
+    "answerable": 324,
+    "unanswerable": 324,
+    "crossLanguage": 432,
+    "unseenStyle": 0,
+    "tokens": 59173,
+    "sha256": "3ae032a4aca865670c96c03a030e9b46c8fb2d7cebdc7448049b4099fda04500"
+  },
+  "splits": {
+    "train": {
+      "records": 2916,
+      "answerable": 1620,
+      "unanswerable": 1296,
+      "crossLanguage": 1944,
+      "unseenStyle": 0,
+      "tokens": 194988,
+      "sha256": "54eced69e9dce19b67fb565a64ba768405f3713c7c578b950649b261e69433af"
+    },
+    "calibration": {
+      "records": 288,
+      "answerable": 144,
+      "unanswerable": 144,
+      "crossLanguage": 192,
+      "unseenStyle": 0,
+      "tokens": 25981,
+      "sha256": "74d9c468385e7994b380c5ded55df2acd9164de2e0292ca22c08d9eab12b00c9"
+    },
+    "challenge": {
+      "records": 432,
+      "answerable": 216,
+      "unanswerable": 216,
+      "crossLanguage": 288,
+      "unseenStyle": 216,
+      "tokens": 42727,
+      "sha256": "ab01f4527dcabbaca642e4954f6f5c4b51d4fcd1943a075b30adcc9965bc973b"
+    },
+    "counterfactual": {
+      "records": 216,
+      "answerable": 216,
+      "unanswerable": 0,
+      "crossLanguage": 144,
+      "unseenStyle": 108,
+      "tokens": 21380,
+      "sha256": "2f2ade2f4e54fbd19c5469617be0a91fb853b25cdeac399d7834cdcb6d47b93e"
+    },
+    "firstChallenge": {
+      "records": 432,
+      "answerable": 216,
+      "unanswerable": 216,
+      "crossLanguage": 288,
+      "unseenStyle": 0,
+      "tokens": 37333,
+      "sha256": "941b64373cf39a06a79f2ae2aadd220a8d93bc178eb661fb9285f06257a76ca1"
+    }
+  },
+  "notes": "Follow-up context model trains on earlier training only plus new isolated supplement; style 5 now present in supplemental fitted worlds but original challenge remains untouched. Style 6 never in training/policy fitting. First challenge retrospective, fresh context challenge held out. Original synthetic single-word codes only; no independent human/legal audit."
+}

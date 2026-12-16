@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8162026,
+  "priorDataAuditSha256": "54a4a00b6d231b2c2a88e9018d73bcf319a8220075df19540acde7ae8d9e6e5d",
+  "priorV4AuditSha256": "e8223f830e059083eb97af6efb0deb6c8674e2ce940b8aa4a18576bc2413f1ba",
+  "priorV4PolicySha256": "49b80062e5e58c612deac7b71cf49c0310417e262b1c0d121da361f27b6a2a1b",
+  "novelTemplatesSha256": "730d0aae07d88d08c1b7d8591e3c07c5f276b5aa06c9e51860d89b574f5d372e",
+  "splits": {
+    "train": {
+      "records": 648,
+      "answerable": 324,
+      "unanswerable": 324,
+      "crossLanguage": 432,
+      "unseenStyle": 0,
+      "tokens": 46432,
+      "sha256": "96523c294d30a8640865ec2ad1a19bfe0bd3e5d5e4827026f2410f9de3da5c56"
+    },
+    "calibration": {
+      "records": 288,
+      "answerable": 144,
+      "unanswerable": 144,
+      "crossLanguage": 192,
+      "unseenStyle": 0,
+      "tokens": 20807,
+      "sha256": "7bd9ae8df711c16a807e52187c02a7d6a93a04f85edb86fadf7c222a0685eeed"
+    },
+    "challenge": {
+      "records": 432,
+      "answerable": 216,
+      "unanswerable": 216,
+      "crossLanguage": 288,
+      "unseenStyle": 216,
+      "tokens": 37333,
+      "sha256": "941b64373cf39a06a79f2ae2aadd220a8d93bc178eb661fb9285f06257a76ca1"
+    },
+    "counterfactual": {
+      "records": 216,
+      "answerable": 216,
+      "unanswerable": 0,
+      "crossLanguage": 144,
+      "unseenStyle": 108,
+      "tokens": 18841,
+      "sha256": "66045f3a780aec94dfcb07d3df3a637750d7d18eee6a07f71aa99872e1be88fd"
+    }
+  },
+  "notes": "All new worlds are isolated from earlier phases. Style 4 now permitted in fresh ranker training, but previous exact rows are excluded; new style 5 wholly withheld from training/calibration. Original fictional synthetic single-word registry codes, not natural language factual QA. No independent human or legal audit."
+}
