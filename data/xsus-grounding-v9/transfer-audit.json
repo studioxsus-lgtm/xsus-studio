@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "priorAuditSha256": "0a23e85235fc2cb9147598b1b52964176ed8aa8a20bc32535313297b75d2944b",
+  "sourceManifestSha256": "549d189c53d29401668265d9bd5ff775689683b75bc9aabb8c9864e8571e352f",
+  "splits": {
+    "sourceTrain": {
+      "records": 54,
+      "topics": 6,
+      "answerable": 36,
+      "sha256": "1edb467a343925c30be43738e4e4d128664ac4c3b01555fa967bea8159d717a0"
+    },
+    "sourceCalibration": {
+      "records": 36,
+      "topics": 4,
+      "answerable": 24,
+      "sha256": "27b24785cc150f3ebcd3f64dbb2281725afc32ff57e6f4dd85d844ee3f5ab917"
+    },
+    "sourceChallenge": {
+      "records": 45,
+      "topics": 5,
+      "answerable": 30,
+      "sha256": "fc588d8ef110ecb877e5a483b257e1ebfaa6b5250c46f5d051810e282b23cd25"
+    }
+  },
+  "notes": "Fresh source topics and URLs, authored paraphrases/translations. SourceTrain only in fitting, sourceCalibration only in policy fit, sourceChallenge independent. Related concepts may recur; no human audit. Original first factual set retrospective."
+}

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "sourcePolicy": "Original short paraphrases and translations of verified factual propositions, not copied source passages. URLs are reference evidence, not a claim of source-text licensing. No independent human review. Accessed 2026-12-16. Holdout only.",
+  "topics": [
+    {
+      "id": "voyager-one", "domain": "astronomy", "source": "https://science.nasa.gov/mission/voyager/voyager-1/", "publisher": "NASA",
+      "cards": {
+        "en": ["Voyager 1 began its mission on 5 September 1977. Its original itinerary included encounters with Jupiter and Saturn.", "On what date did Voyager 1 launch?", "When did the spacecraft set out on its mission?", "5 September 1977", "How long did the spacecraft take to reach Jupiter?"],
+        "sq": ["Misioni i Voyager 1 filloi më 5 shtator 1977. Itinerari fillestar përfshinte takime me Jupiterin dhe Saturnin.", "Në cilën datë u nis Voyager 1?", "Kur e nisi anija kozmike misionin e saj?", "5 shtator 1977", "Sa kohë iu desh anijes për të arritur te Jupiteri?"],
+        "fr": ["Voyager 1 a commencé sa mission le 5 septembre 1977. Son itinéraire initial prévoyait des passages près de Jupiter et de Saturne.", "À quelle date Voyager 1 a-t-elle été lancée ?", "Quand a commencé la mission de cette sonde ?", "5 septembre 1977", "Combien de temps la sonde a-t-elle mis pour atteindre Jupiter ?"]
+      }
+    },
+    {
+      "id": "wright-flight", "domain": "history", "source": "https://www.si.edu/collections/snapshot/wright-brothers-flight", "publisher": "Smithsonian Institution",
+      "cards": {
+        "en": ["In December 1903, the Wright brothers flew their powered aircraft at Kitty Hawk. They carried out four flights that day.", "Where did the Wright brothers fly their aircraft in December 1903?", "What was the location of their powered flights?", "Kitty Hawk", "What was the exact altitude of the aircraft on its second flight?"],
+        "sq": ["Në dhjetor 1903, vëllezërit Wright provuan fluturimin me motor në Kitty Hawk. Atë ditë realizuan katër fluturime.", "Ku fluturuan vëllezërit Wright në dhjetor 1903?", "Cili ishte vendi i fluturimeve me motor?", "Kitty Hawk", "Cila ishte lartësia e saktë e avionit në fluturimin e dytë?"],
+        "fr": ["En décembre 1903, les frères Wright ont fait voler leur appareil motorisé à Kitty Hawk. Ils ont effectué quatre vols ce jour-là.", "Où les frères Wright ont-ils fait voler leur appareil en décembre 1903 ?", "Quel était le lieu de leurs vols motorisés ?", "Kitty Hawk", "À quelle altitude exacte se trouvait l'appareil lors du deuxième vol ?"]
+      }
+    },
+    {
+      "id": "yellowstone", "domain": "history", "source": "https://home.nps.gov/yell/learn/historyculture/yellowstoneestablishment.htm", "publisher": "National Park Service",
+      "cards": {
+        "en": ["Yellowstone became a national park in 1872. It marked the beginning of the national park idea.", "In which year did Yellowstone become a national park?", "When was Yellowstone established as a national park?", "1872", "How many hectares does the park cover?"],
+        "sq": ["Yellowstone u shpall park kombëtar në vitin 1872. Ky zhvillim shënoi fillimin e idesë së parqeve kombëtare.", "Në cilin vit Yellowstone u bë park kombëtar?", "Kur u themelua parku kombëtar Yellowstone?", "1872", "Sa hektarë zë parku?"],
+        "fr": ["Yellowstone est devenu un parc national en 1872. Cette création a marqué le début de l'idée des parcs nationaux.", "En quelle année Yellowstone est-il devenu un parc national ?", "Quand le parc national de Yellowstone a-t-il été créé ?", "1872", "Combien d'hectares le parc couvre-t-il ?"]
+      }
+    },
+    {
+      "id": "mars-satellites", "domain": "astronomy", "source": "https://science.nasa.gov/mars/moons/", "publisher": "NASA",
+      "cards": {
+        "en": ["The red planet has a pair of natural satellites called Phobos and Deimos. Their precise origin remains a subject of scientific study.", "What are the names of the two moons of Mars?", "Name the pair of satellites orbiting the red planet.", "Phobos and Deimos", "What is the exact orbital period of the smaller satellite?"],
+        "sq": ["Planeti i kuq ka dy satelitë natyrorë me emrat Phobos dhe Deimos. Origjina e tyre e saktë mbetet objekt studimi shkencor.", "Si quhen dy hënat e Marsit?", "Emërto çiftin e satelitëve të planetit të kuq.", "Phobos dhe Deimos", "Sa zgjat saktësisht orbita e satelitit më të vogël?"],
+        "fr": ["La planète rouge possède deux satellites naturels nommés Phobos et Deimos. Leur origine précise fait encore l'objet de recherches.", "Comment s'appellent les deux lunes de Mars ?", "Nomme les deux satellites de la planète rouge.", "Phobos et Deimos", "Quelle est la période orbitale exacte du plus petit satellite ?"]
+      }
+    },
+    {
+      "id": "titan", "domain": "astronomy", "source": "https://science.nasa.gov/saturn/moons/titan/facts/", "publisher": "NASA",
+      "cards": {
+        "en": ["Among the moons belonging to Saturn, Titan is the largest. It is an icy satellite with a hazy atmosphere.", "What is Saturn's largest moon called?", "Name the biggest natural satellite of Saturn.", "Titan", "What is the precise atmospheric pressure at its surface?"],
+        "sq": ["Nga hënat e Saturnit, Titan është më e madhja. Është një satelit i akullt me atmosferë të mjegullt.", "Si quhet hëna më e madhe e Saturnit?", "Emërto satelitin më të madh natyror të Saturnit.", "Titan", "Cili është presioni atmosferik i saktë në sipërfaqen e tij?"],
+        "fr": ["Parmi les lunes de Saturne, Titan est la plus grande. Ce satellite glacé possède une atmosphère brumeuse.", "Comment s'appelle la plus grande lune de Saturne ?", "Nomme le plus grand satellite naturel de Saturne.", "Titan", "Quelle est la pression atmosphérique exacte à sa surface ?"]
+      }
+    },
+    {
+      "id": "machu-picchu", "domain": "heritage", "source": "https://whc.unesco.org/en/list/274/", "publisher": "UNESCO World Heritage Centre",
+      "cards": {
+        "en": ["Machu Picchu lies in the Peruvian Andes at an elevation of 2430 metres. The site preserves a major legacy of the Inca civilization.", "At what elevation is Machu Picchu situated?", "How high above sea level is the site?", "2430 metres", "How many families lived at the site at its height?"],
+        "sq": ["Machu Picchu ndodhet në Andet e Perusë në lartësinë 2430 metra. Vendi ruan një trashëgimi të rëndësishme të qytetërimit Inka.", "Në çfarë lartësie ndodhet Machu Picchu?", "Sa lart mbi nivelin e detit gjendet vendi?", "2430 metra", "Sa familje jetonin atje në kulmin e zhvillimit?"],
+        "fr": ["Machu Picchu se situe dans les Andes péruviennes à une altitude de 2430 mètres. Le site conserve un héritage important de la civilisation inca.", "À quelle altitude se trouve Machu Picchu ?", "À quelle hauteur au-dessus de la mer se situe le site ?", "2430 mètres", "Combien de familles habitaient le site à son apogée ?"]
+      }
+    },
+    {
+      "id": "ocean-tides", "domain": "earth-science", "source": "https://oceanservice.noaa.gov/facts/moon-tide.html", "publisher": "NOAA",
+      "cards": {
+        "en": ["Ocean tides arise from gravitational forces exerted by the Moon and Sun. Local geography also influences the timing of the rise and fall of the sea.", "Which two celestial bodies drive ocean tides?", "Name the celestial bodies whose gravity produces tides.", "Moon and Sun", "What is the height of the next high tide at a specific harbour?"],
+        "sq": ["Baticat dhe zbaticat e oqeanit lidhen me forcat gravitacionale nga Hëna dhe Dielli. Gjeografia lokale ndikon edhe në kohën e ngritjes dhe uljes së detit.", "Cilët dy trupa qiellorë ndikojnë në baticat oqeanike?", "Emërto trupat qiellorë, graviteti i të cilëve shkakton baticat.", "Hëna dhe Dielli", "Sa është lartësia e baticës së ardhshme në një port të caktuar?"],
+        "fr": ["Les marées océaniques résultent de forces gravitationnelles exercées par la Lune et le Soleil. La géographie locale influence aussi le moment des variations du niveau marin.", "Quels deux astres produisent les marées océaniques ?", "Nomme les corps célestes dont la gravité provoque les marées.", "Lune et le Soleil", "Quelle sera la hauteur de la prochaine pleine mer dans un port précis ?"]
+      }
+    },
+    {
+      "id": "water-precipitation", "domain": "earth-science", "source": "https://www.usgs.gov/water-science-school/science/precipitation-and-water-cycle", "publisher": "USGS",
+      "cards": {
+        "en": ["Rain, snow and hail are forms of precipitation. Through this part of the water cycle, atmospheric water returns to Earth's surface.", "What is the collective term for rain, snow and hail?", "Name the process by which water falls from clouds to the ground.", "precipitation", "What was the amount of rain in one given city last year?"],
+        "sq": ["Shiu, bora dhe breshëri janë forma të reshjeve. Nëpërmjet kësaj pjese të ciklit ujor, uji atmosferik rikthehet në sipërfaqen e Tokës.", "Si quhen në tërësi shiu, bora dhe breshëri?", "Emërto procesin e rënies së ujit nga retë në tokë.", "reshjeve", "Sa shi ra në një qytet të caktuar vitin e kaluar?"],
+        "fr": ["La pluie, la neige et la grêle sont des formes de précipitations. Cette étape du cycle de l'eau ramène l'eau atmosphérique à la surface terrestre.", "Quel terme désigne ensemble la pluie, la neige et la grêle ?", "Nomme le retour de l'eau des nuages vers le sol.", "précipitations", "Quelle quantité de pluie est tombée dans une ville précise l'année dernière ?"]
+      }
+    },
+    {
+      "id": "si-kilogram", "domain": "measurement", "source": "https://www.nist.gov/si-redefinition/definitions-si-base-units", "publisher": "NIST",
+      "cards": {
+        "en": ["The modern SI definition of the kilogram relies on a fixed value of the Planck constant. The kilogram is the base unit of mass.", "Which physical constant underlies the definition of the kilogram?", "Name the constant used to define this unit of mass.", "Planck constant", "What is the numerical value of that constant?"],
+        "sq": ["Përkufizimi modern i kilogramit në SI mbështetet në një vlerë të fiksuar të konstantës së Planck-ut. Kilogrami është njësia bazë e masës.", "Cila konstante fizike përdoret për përkufizimin e kilogramit?", "Emërto konstantën që përkufizon këtë njësi mase.", "konstantës së Planck-ut", "Cila është vlera numerike e kësaj konstante?"],
+        "fr": ["La définition actuelle du kilogramme dans le SI repose sur une valeur fixée de la constante de Planck. Le kilogramme est l'unité de base de masse.", "Quelle constante physique sert à définir le kilogramme ?", "Nomme la constante employée pour cette unité de masse.", "constante de Planck", "Quelle est la valeur numérique de cette constante ?"]
+      }
+    },
+    {
+      "id": "gutenberg-bible", "domain": "history", "source": "https://loc.gov/exhibits/bibles/the-gutenberg-bible.html", "publisher": "Library of Congress",
+      "cards": {
+        "en": ["The Gutenberg Bible was printed in Mainz, Germany. Printing was probably finished in late 1455, using movable metal type.", "In which city was the Gutenberg Bible printed?", "Name the city connected with the printing of this Bible.", "Mainz", "How many copies survive in complete condition today?"],
+        "sq": ["Bibla e Gutenbergut u shtyp në Mainz, Gjermani. Shtypja ka të ngjarë të ketë përfunduar në fund të vitit 1455 me shkronja metalike të lëvizshme.", "Në cilin qytet u shtyp Bibla e Gutenbergut?", "Emërto qytetin që lidhet me shtypjen e kësaj Bible.", "Mainz", "Sa kopje të plota kanë mbijetuar deri sot?"],
+        "fr": ["La Bible de Gutenberg a été imprimée à Mainz, en Allemagne. Le travail aurait été achevé vers la fin de 1455 avec des caractères métalliques mobiles.", "Dans quelle ville la Bible de Gutenberg a-t-elle été imprimée ?", "Nomme la ville associée à l'impression de cette Bible.", "Mainz", "Combien d'exemplaires complets subsistent aujourd'hui ?"]
+      }
+    },
+    {
+      "id": "jupiter-storm", "domain": "astronomy", "source": "https://science.nasa.gov/jupiter/jupiter-facts/", "publisher": "NASA",
+      "cards": {
+        "en": ["The atmosphere of Jupiter contains persistent storms. A particularly famous swirling formation is known as the Great Red Spot.", "What is Jupiter's famous storm called?", "Name the famous swirling formation in Jupiter's atmosphere.", "Great Red Spot", "What is the storm's exact width today?"],
+        "sq": ["Atmosfera e Jupiterit përmban stuhi të qëndrueshme. Një vorbull veçanërisht e njohur quhet Njolla e Madhe e Kuqe.", "Si quhet stuhia e famshme e Jupiterit?", "Emërto vorbullën e njohur në atmosferën e Jupiterit.", "Njolla e Madhe e Kuqe", "Sa është gjerësia e saktë e stuhisë sot?"],
+        "fr": ["L'atmosphère de Jupiter abrite des tempêtes durables. Un tourbillon particulièrement célèbre porte le nom de Grande Tache rouge.", "Comment s'appelle la célèbre tempête de Jupiter ?", "Nomme le célèbre tourbillon de l'atmosphère jovienne.", "Grande Tache rouge", "Quelle est la largeur exacte de cette tempête aujourd'hui ?"]
+      }
+    },
+    {
+      "id": "avebury", "domain": "heritage", "source": "https://whc.unesco.org/en/list/373/", "publisher": "UNESCO World Heritage Centre",
+      "cards": {
+        "en": ["The World Heritage property combines prehistoric monuments in southern Britain. Avebury contains an exceptionally large prehistoric stone circle, while Stonehenge is renowned for its megalithic construction.", "Which site contains the exceptionally large prehistoric stone circle?", "Name the locality described as having the very large stone circle.", "Avebury", "How many people participated in building the circle?"],
+        "sq": ["Trashëgimia botërore përfshin monumente parahistorike në Britaninë jugore. Avebury përmban një rreth jashtëzakonisht të madh gurësh, ndërsa Stonehenge njihet për ndërtimet megalitike.", "Cili vend përmban rrethin jashtëzakonisht të madh të gurëve?", "Emërto vendin që përshkruhet me rrethin shumë të madh të gurëve.", "Avebury", "Sa persona morën pjesë në ndërtimin e rrethit?"],
+        "fr": ["Le bien du patrimoine mondial réunit des monuments préhistoriques du sud de la Grande-Bretagne. Avebury contient un cercle de pierres exceptionnellement vaste, tandis que Stonehenge est réputé pour sa construction mégalithique.", "Quel site contient le cercle de pierres préhistoriques exceptionnellement vaste ?", "Nomme le lieu décrit comme possédant le très grand cercle de pierres.", "Avebury", "Combien de personnes ont participé à la construction du cercle ?"]
+      }
+    },
+    {
+      "id": "coral-reef", "domain": "biology", "source": "https://oceanservice.noaa.gov/facts/coral.html", "publisher": "NOAA",
+      "cards": {
+        "en": ["Hard corals build an external skeleton from calcium carbonate. The accumulated skeletons of colonies provide the foundation for coral reefs.", "What material forms the external skeleton of hard corals?", "Name the substance from which reef-building corals make their skeletons.", "calcium carbonate", "How old is a particular coral colony?"],
+        "sq": ["Koralet e forta ndërtojnë skeletin e jashtëm nga karbonati i kalciumit. Skeletet e grumbulluara të kolonive krijojnë bazën e shkëmbinjve koralorë.", "Nga cili material formohet skeleti i jashtëm i koraleve të forta?", "Emërto lëndën me të cilën koralet ndërtojnë skeletet e tyre.", "karbonati i kalciumit", "Sa e vjetër është një koloni e caktuar koralesh?"],
+        "fr": ["Les coraux durs construisent un squelette externe en carbonate de calcium. L'accumulation des squelettes des colonies forme la base des récifs coralliens.", "Quelle matière forme le squelette externe des coraux durs ?", "Nomme la substance dont les coraux constructeurs de récifs font leur squelette.", "carbonate de calcium", "Quel âge a une colonie particulière de coraux ?"]
+      }
+    }
+  ]
+}

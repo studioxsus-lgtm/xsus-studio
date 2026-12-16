@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8192026,
+  "templatesSha256": "12b39d815ebc82f308ec0fae8d54582c7cdbe1c95dc2441499ff851601caf9de",
+  "priorCardsSha256": "2cfdfb6cecdad26131f726726298ce70f94b282aa9dc19d6933d19b9a5fe8952",
+  "factualManifestSha256": "03d606d3874e215fbee59c4b48aacd8d8c1b145e84302c33fefea0c6e8916446",
+  "sourceTopics": 13,
+  "splits": {
+    "train": {
+      "records": 1080,
+      "answerable": 540,
+      "groups": 540,
+      "languages": {
+        "sq": 360,
+        "en": 360,
+        "fr": 360
+      },
+      "sha256": "ebc0dce9831b6b122a269e7d2bd11a6429985dfb55681d178a394383762ffd34"
+    },
+    "calibration": {
+      "records": 288,
+      "answerable": 144,
+      "groups": 144,
+      "languages": {
+        "sq": 96,
+        "en": 96,
+        "fr": 96
+      },
+      "sha256": "66bbcddf1e5714e7d4981fda236cc67381761471ca80b5d865a0477d8c8ebc05"
+    },
+    "challenge": {
+      "records": 432,
+      "answerable": 216,
+      "groups": 216,
+      "languages": {
+        "sq": 144,
+        "en": 144,
+        "fr": 144
+      },
+      "sha256": "5959fa3e2ceac9d2fb4e00752547f8cfbf6d60e46c16806545a4a565e782f976"
+    },
+    "paraphrase": {
+      "records": 216,
+      "answerable": 216,
+      "groups": 216,
+      "languages": {
+        "sq": 72,
+        "en": 72,
+        "fr": 72
+      },
+      "sha256": "e6e8ba09c34d90556668b1448975257d1b550249cf8a12803aae529c0ddd9813"
+    },
+    "counterfactual": {
+      "records": 216,
+      "answerable": 216,
+      "groups": 216,
+      "languages": {
+        "sq": 72,
+        "en": 72,
+        "fr": 72
+      },
+      "sha256": "f7cc1c6101995004bc68bbbf853a8cc85bd1744060d49bab77ac57e2865b4725"
+    },
+    "knowledgeTrain": {
+      "records": 67,
+      "answerable": 67,
+      "groups": 24,
+      "languages": {
+        "sq": 21,
+        "en": 23,
+        "fr": 23
+      },
+      "sha256": "b934204cc614116d93e87a2cc419088c18d47d97b28fa24e59e7c8fb80bfefbb"
+    },
+    "knowledgeRetrospective": {
+      "records": 32,
+      "answerable": 32,
+      "groups": 12,
+      "languages": {
+        "sq": 9,
+        "en": 11,
+        "fr": 12
+      },
+      "sha256": "bc44af61a30bc61d97fbb7a22cb50ebd5ec5b00c904bcc0a963ca2ebe03b93da"
+    },
+    "factual": {
+      "records": 117,
+      "answerable": 78,
+      "groups": 13,
+      "languages": {
+        "en": 39,
+        "sq": 39,
+        "fr": 39
+      },
+      "sha256": "a22ecf0c44577d546ef3c9129bb24a3c3ef2e0e7b14f24fe30d395c4531cb1ee"
+    }
+  },
+  "notes": "Natural-form fictional authored passages, not real-world documents. Prior original cards only train if literal extractive answer. New source-checked factual paraphrases/translations held out by source topic, no independent human review. All stress views of same worlds correlated. Prior facts may share concepts, no exact source text in training."
+}
