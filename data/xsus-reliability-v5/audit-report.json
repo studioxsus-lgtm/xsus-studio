@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceDeclarationVerified": false,
+  "seed": 8152026,
+  "priorAuditSha256": "e8223f830e059083eb97af6efb0deb6c8674e2ce940b8aa4a18576bc2413f1ba",
+  "priorPolicyAuditSha256": "49b80062e5e58c612deac7b71cf49c0310417e262b1c0d121da361f27b6a2a1b",
+  "newTemplatesSha256": "caec477a8a3751dee957178d3ecbe913ac551586aec5938be2a2cd2b4d600497",
+  "newTrain": {
+    "records": 648,
+    "answerable": 324,
+    "unanswerable": 324,
+    "crossLanguage": 432,
+    "unseenStyle": 0,
+    "tokens": 38574,
+    "sha256": "493b56904932038e3458275079c73c0b7da426efeeadc9f75ef1e4b6fdb82763"
+  },
+  "splits": {
+    "train": {
+      "records": 1620,
+      "answerable": 972,
+      "unanswerable": 648,
+      "crossLanguage": 1080,
+      "unseenStyle": 0,
+      "tokens": 89383,
+      "sha256": "e9ff22ebf995e52550448c079ebdbbbe15ebdbd72c009baad641e05f58ba117c"
+    },
+    "calibration": {
+      "records": 216,
+      "answerable": 108,
+      "unanswerable": 108,
+      "crossLanguage": 144,
+      "unseenStyle": 0,
+      "tokens": 12881,
+      "sha256": "47ec399243191a7325d6c440dd675395cc5dca4b92617d1eead59c2029f3c774"
+    },
+    "challenge": {
+      "records": 360,
+      "answerable": 180,
+      "unanswerable": 180,
+      "crossLanguage": 240,
+      "unseenStyle": 180,
+      "tokens": 24863,
+      "sha256": "af296f09816d8c79afb59e443a1e7fc2c6289e55c5e7981522ffaef2c557a835"
+    },
+    "counterfactual": {
+      "records": 180,
+      "answerable": 180,
+      "unanswerable": 0,
+      "crossLanguage": 120,
+      "unseenStyle": 90,
+      "tokens": 12452,
+      "sha256": "46dff383b5e7e7eec942f5dc6a55ae213a8271fe7706d95ba9059eb5286a9fb7"
+    },
+    "legacyEval": {
+      "records": 270,
+      "answerable": 180,
+      "unanswerable": 90,
+      "crossLanguage": 180,
+      "unseenStyle": 0,
+      "tokens": 16212,
+      "sha256": "c581ad2a2138e57be728969978f90ba44a6f63869af1de467346c38a6b69c03d"
+    }
+  },
+  "notes": "Original synthetic fictional registry worlds; conflict means two equally authoritative different codes, no unique answer. Original VIII.14 training reused; all previous evaluation and policy worlds excluded from new fitting. Style 4 entirely withheld from training/calibration. Counterfactual shares only challenge parent. No independent human or legal audit."
+}
