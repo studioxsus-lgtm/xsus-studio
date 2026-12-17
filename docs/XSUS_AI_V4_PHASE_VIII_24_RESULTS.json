@@ -1,0 +1,2034 @@
+{
+  "schema": 1,
+  "phase": "VIII.24",
+  "sourceCommit": "18a6dfb13ba00bfff43ca8ae32a0852485409f37",
+  "workflowRun": 50029172573,
+  "workflowJob": 154222151706,
+  "workflowConclusion": "success",
+  "checkpointArtifact": {
+    "id": 17103361939,
+    "name": "xsus-alignment-v14",
+    "sizeBytes": 350314,
+    "retentionDays": 30
+  },
+  "sourceReplay": {
+    "paragraphs": 120,
+    "annotatedQuestions": 629,
+    "success": true
+  },
+  "regressions": {
+    "passed": 124,
+    "failed": 0,
+    "bySuite": [
+      22,
+      16,
+      13,
+      18,
+      13,
+      15,
+      16,
+      11
+    ]
+  },
+  "training": {
+    "finalSentence": {
+      "records": 7239,
+      "positive": 1077,
+      "kinds": {
+        "annotated-span": 1077,
+        "weak-other-sentence": 3963,
+        "human-impossible-sentence": 2199
+      },
+      "groups": 66
+    },
+    "answerabilityRecords": 2501,
+    "answerabilityPositive": 1048,
+    "alignmentRecords": 3548,
+    "alignmentPositive": 1048,
+    "contrastivePairs": 1049
+  },
+  "thresholds": {
+    "qa": {
+      "answerability": {
+        "strict": 0.97,
+        "diagnostic": 0.93
+      }
+    },
+    "claim": {
+      "span-presence": {
+        "strict": 1.01,
+        "diagnostic": 1.01
+      },
+      "alignment-only": {
+        "strict": 1.01,
+        "diagnostic": 0.85
+      },
+      "rank-augmented": {
+        "strict": 1.01,
+        "diagnostic": 0.85
+      },
+      "joint-answerability": {
+        "strict": 0.9,
+        "diagnostic": 0.8
+      }
+    }
+  },
+  "metrics": [
+    {
+      "split": "calibration",
+      "task": "qa",
+      "variant": "answerability",
+      "records": 837,
+      "positive": 351,
+      "negative": 486,
+      "auc": 0.8349805962974687,
+      "raw": {
+        "correctAccepted": 295,
+        "wrongAccepted": 119,
+        "positiveCoverage": 0.8404558404558404,
+        "negativeAcceptance": 0.2448559670781893
+      },
+      "strict": {
+        "correctAccepted": 1,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0.002849002849002849,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 15,
+        "wrongAccepted": 8,
+        "positiveCoverage": 0.042735042735042736,
+        "negativeAcceptance": 0.01646090534979424
+      },
+      "byKind": {
+        "constructed-wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        },
+        "human-answerable": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 295,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8404558404558404,
+            "negativeAcceptance": null
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 119,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.8814814814814815
+          }
+        }
+      }
+    },
+    {
+      "split": "calibration",
+      "task": "claim",
+      "variant": "span-presence",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.7088502894954509,
+      "raw": {
+        "correctAccepted": 350,
+        "wrongAccepted": 485,
+        "positiveCoverage": 0.9971509971509972,
+        "negativeAcceptance": 0.5794504181600956
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 355,
+        "winsWithHalfTies": 177,
+        "accuracy": 0.49859154929577465
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 351,
+            "positiveCoverage": null,
+            "negativeAcceptance": 1
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 134,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.9925925925925926
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 350,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.9971509971509972,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "calibration",
+      "task": "claim",
+      "variant": "alignment-only",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8512408649804111,
+      "raw": {
+        "correctAccepted": 307,
+        "wrongAccepted": 249,
+        "positiveCoverage": 0.8746438746438746,
+        "negativeAcceptance": 0.2974910394265233
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 16,
+        "wrongAccepted": 7,
+        "positiveCoverage": 0.045584045584045586,
+        "negativeAcceptance": 0.008363201911589008
+      },
+      "candidatePairRanking": {
+        "pairs": 355,
+        "winsWithHalfTies": 275.5,
+        "accuracy": 0.776056338028169
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 147,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.4188034188034188
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 102,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.7555555555555555
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 307,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8746438746438746,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "calibration",
+      "task": "claim",
+      "variant": "rank-augmented",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8485007845820272,
+      "raw": {
+        "correctAccepted": 301,
+        "wrongAccepted": 225,
+        "positiveCoverage": 0.8575498575498576,
+        "negativeAcceptance": 0.26881720430107525
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 12,
+        "wrongAccepted": 7,
+        "positiveCoverage": 0.03418803418803419,
+        "negativeAcceptance": 0.008363201911589008
+      },
+      "candidatePairRanking": {
+        "pairs": 355,
+        "winsWithHalfTies": 276.5,
+        "accuracy": 0.7788732394366197
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 131,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.3732193732193732
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 94,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.6962962962962963
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 301,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8575498575498576,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "calibration",
+      "task": "claim",
+      "variant": "joint-answerability",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8301677746122191,
+      "raw": {
+        "correctAccepted": 257,
+        "wrongAccepted": 186,
+        "positiveCoverage": 0.7321937321937322,
+        "negativeAcceptance": 0.2222222222222222
+      },
+      "strict": {
+        "correctAccepted": 1,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0.002849002849002849,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 21,
+        "wrongAccepted": 15,
+        "positiveCoverage": 0.05982905982905983,
+        "negativeAcceptance": 0.017921146953405017
+      },
+      "candidatePairRanking": {
+        "pairs": 355,
+        "winsWithHalfTies": 273.5,
+        "accuracy": 0.7704225352112676
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 99,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.28205128205128205
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 87,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.6444444444444445
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 257,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.7321937321937322,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "challenge",
+      "task": "qa",
+      "variant": "answerability",
+      "records": 837,
+      "positive": 351,
+      "negative": 486,
+      "auc": 0.8377797709073429,
+      "raw": {
+        "correctAccepted": 301,
+        "wrongAccepted": 128,
+        "positiveCoverage": 0.8575498575498576,
+        "negativeAcceptance": 0.26337448559670784
+      },
+      "strict": {
+        "correctAccepted": 3,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0.008547008547008548,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 17,
+        "wrongAccepted": 3,
+        "positiveCoverage": 0.04843304843304843,
+        "negativeAcceptance": 0.006172839506172839
+      },
+      "byKind": {
+        "constructed-wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 4,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.011396011396011397
+          }
+        },
+        "human-answerable": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 3,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.008547008547008548,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 301,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8575498575498576,
+            "negativeAcceptance": null
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 124,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.9185185185185185
+          }
+        }
+      }
+    },
+    {
+      "split": "challenge",
+      "task": "claim",
+      "variant": "span-presence",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.7080231596360628,
+      "raw": {
+        "correctAccepted": 349,
+        "wrongAccepted": 484,
+        "positiveCoverage": 0.9943019943019943,
+        "negativeAcceptance": 0.5782556750298686
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 353,
+        "winsWithHalfTies": 175.5,
+        "accuracy": 0.4971671388101983
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 351,
+            "positiveCoverage": null,
+            "negativeAcceptance": 1
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 133,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.9851851851851852
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 349,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.9943019943019943,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "challenge",
+      "task": "claim",
+      "variant": "alignment-only",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8466950545803593,
+      "raw": {
+        "correctAccepted": 314,
+        "wrongAccepted": 258,
+        "positiveCoverage": 0.8945868945868946,
+        "negativeAcceptance": 0.30824372759856633
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 20,
+        "wrongAccepted": 15,
+        "positiveCoverage": 0.05698005698005698,
+        "negativeAcceptance": 0.017921146953405017
+      },
+      "candidatePairRanking": {
+        "pairs": 353,
+        "winsWithHalfTies": 276.5,
+        "accuracy": 0.78328611898017
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 147,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.4188034188034188
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 111,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.8222222222222222
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 314,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8945868945868946,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "challenge",
+      "task": "claim",
+      "variant": "rank-augmented",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8427295966125118,
+      "raw": {
+        "correctAccepted": 310,
+        "wrongAccepted": 237,
+        "positiveCoverage": 0.8831908831908832,
+        "negativeAcceptance": 0.2831541218637993
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 27,
+        "wrongAccepted": 17,
+        "positiveCoverage": 0.07692307692307693,
+        "negativeAcceptance": 0.02031063321385902
+      },
+      "candidatePairRanking": {
+        "pairs": 353,
+        "winsWithHalfTies": 275.5,
+        "accuracy": 0.7804532577903682
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 127,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.36182336182336183
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 110,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.8148148148148148
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 310,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8831908831908832,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "challenge",
+      "task": "claim",
+      "variant": "joint-answerability",
+      "records": 1188,
+      "positive": 351,
+      "negative": 837,
+      "auc": 0.8256032431659672,
+      "raw": {
+        "correctAccepted": 267,
+        "wrongAccepted": 202,
+        "positiveCoverage": 0.7606837606837606,
+        "negativeAcceptance": 0.24133811230585425
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 29,
+        "wrongAccepted": 17,
+        "positiveCoverage": 0.08262108262108261,
+        "negativeAcceptance": 0.02031063321385902
+      },
+      "candidatePairRanking": {
+        "pairs": 353,
+        "winsWithHalfTies": 272,
+        "accuracy": 0.7705382436260623
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 101,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.28774928774928776
+          }
+        },
+        "human-impossible": {
+          "records": 135,
+          "positive": 0,
+          "negative": 135,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 101,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.7481481481481481
+          }
+        },
+        "human-supported": {
+          "records": 351,
+          "positive": 351,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 267,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.7606837606837606,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 351,
+          "positive": 0,
+          "negative": 351,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "sqChallenge",
+      "task": "qa",
+      "variant": "answerability",
+      "records": 105,
+      "positive": 35,
+      "negative": 70,
+      "auc": 0.96,
+      "raw": {
+        "correctAccepted": 25,
+        "wrongAccepted": 4,
+        "positiveCoverage": 0.7142857142857143,
+        "negativeAcceptance": 0.05714285714285714
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 1,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0.02857142857142857,
+        "negativeAcceptance": 0
+      },
+      "byKind": {
+        "authored-answerable": {
+          "records": 35,
+          "positive": 35,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 25,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.7142857142857143,
+            "negativeAcceptance": null
+          }
+        },
+        "authored-impossible": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 4,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.11428571428571428
+          }
+        },
+        "constructed-wrong-document": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "sqChallenge",
+      "task": "claim",
+      "variant": "span-presence",
+      "records": 140,
+      "positive": 35,
+      "negative": 105,
+      "auc": 0.6666666666666667,
+      "raw": {
+        "correctAccepted": 35,
+        "wrongAccepted": 70,
+        "positiveCoverage": 1,
+        "negativeAcceptance": 0.6666666666666666
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 35,
+        "winsWithHalfTies": 17.5,
+        "accuracy": 0.5
+      },
+      "byKind": {
+        "authored-missing": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 35,
+            "positiveCoverage": null,
+            "negativeAcceptance": 1
+          }
+        },
+        "authored-rival": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 35,
+            "positiveCoverage": null,
+            "negativeAcceptance": 1
+          }
+        },
+        "authored-supported": {
+          "records": 35,
+          "positive": 35,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 35,
+            "wrongAccepted": 0,
+            "positiveCoverage": 1,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "sqChallenge",
+      "task": "claim",
+      "variant": "alignment-only",
+      "records": 140,
+      "positive": 35,
+      "negative": 105,
+      "auc": 0.7161904761904762,
+      "raw": {
+        "correctAccepted": 34,
+        "wrongAccepted": 38,
+        "positiveCoverage": 0.9714285714285714,
+        "negativeAcceptance": 0.3619047619047619
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 35,
+        "winsWithHalfTies": 26,
+        "accuracy": 0.7428571428571429
+      },
+      "byKind": {
+        "authored-missing": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 24,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.6857142857142857
+          }
+        },
+        "authored-rival": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 14,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.4
+          }
+        },
+        "authored-supported": {
+          "records": 35,
+          "positive": 35,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 34,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.9714285714285714,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "sqChallenge",
+      "task": "claim",
+      "variant": "rank-augmented",
+      "records": 140,
+      "positive": 35,
+      "negative": 105,
+      "auc": 0.828843537414966,
+      "raw": {
+        "correctAccepted": 35,
+        "wrongAccepted": 38,
+        "positiveCoverage": 1,
+        "negativeAcceptance": 0.3619047619047619
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 35,
+        "winsWithHalfTies": 26,
+        "accuracy": 0.7428571428571429
+      },
+      "byKind": {
+        "authored-missing": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 23,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.6571428571428571
+          }
+        },
+        "authored-rival": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 15,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.42857142857142855
+          }
+        },
+        "authored-supported": {
+          "records": 35,
+          "positive": 35,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 35,
+            "wrongAccepted": 0,
+            "positiveCoverage": 1,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "sqChallenge",
+      "task": "claim",
+      "variant": "joint-answerability",
+      "records": 140,
+      "positive": 35,
+      "negative": 105,
+      "auc": 0.9040816326530612,
+      "raw": {
+        "correctAccepted": 25,
+        "wrongAccepted": 14,
+        "positiveCoverage": 0.7142857142857143,
+        "negativeAcceptance": 0.13333333333333333
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 35,
+        "winsWithHalfTies": 26.5,
+        "accuracy": 0.7571428571428571
+      },
+      "byKind": {
+        "authored-missing": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 4,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.11428571428571428
+          }
+        },
+        "authored-rival": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 10,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.2857142857142857
+          }
+        },
+        "authored-supported": {
+          "records": 35,
+          "positive": 35,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 25,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.7142857142857143,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 35,
+          "positive": 0,
+          "negative": 35,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "freshChallenge",
+      "task": "qa",
+      "variant": "answerability",
+      "records": 1086,
+      "positive": 457,
+      "negative": 629,
+      "auc": 0.8234841869801325,
+      "raw": {
+        "correctAccepted": 339,
+        "wrongAccepted": 156,
+        "positiveCoverage": 0.7417943107221007,
+        "negativeAcceptance": 0.2480127186009539
+      },
+      "strict": {
+        "correctAccepted": 2,
+        "wrongAccepted": 1,
+        "positiveCoverage": 0.00437636761487965,
+        "negativeAcceptance": 0.001589825119236884
+      },
+      "diagnostic": {
+        "correctAccepted": 13,
+        "wrongAccepted": 3,
+        "positiveCoverage": 0.028446389496717725,
+        "negativeAcceptance": 0.0047694753577106515
+      },
+      "byKind": {
+        "constructed-wrong-document": {
+          "records": 457,
+          "positive": 0,
+          "negative": 457,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 6,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.01312910284463895
+          }
+        },
+        "human-answerable": {
+          "records": 457,
+          "positive": 457,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.00437636761487965,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 339,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.7417943107221007,
+            "negativeAcceptance": null
+          }
+        },
+        "human-impossible": {
+          "records": 172,
+          "positive": 0,
+          "negative": 172,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 1,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.005813953488372093
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 150,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.872093023255814
+          }
+        }
+      }
+    },
+    {
+      "split": "freshChallenge",
+      "task": "claim",
+      "variant": "span-presence",
+      "records": 1539,
+      "positive": 457,
+      "negative": 1082,
+      "auc": 0.7088249331612988,
+      "raw": {
+        "correctAccepted": 454,
+        "wrongAccepted": 623,
+        "positiveCoverage": 0.9934354485776805,
+        "negativeAcceptance": 0.5757855822550831
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "candidatePairRanking": {
+        "pairs": 453,
+        "winsWithHalfTies": 226,
+        "accuracy": 0.4988962472406181
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 453,
+          "positive": 0,
+          "negative": 453,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 451,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.9955849889624724
+          }
+        },
+        "human-impossible": {
+          "records": 172,
+          "positive": 0,
+          "negative": 172,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 172,
+            "positiveCoverage": null,
+            "negativeAcceptance": 1
+          }
+        },
+        "human-supported": {
+          "records": 457,
+          "positive": 457,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 454,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.9934354485776805,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 457,
+          "positive": 0,
+          "negative": 457,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "freshChallenge",
+      "task": "claim",
+      "variant": "alignment-only",
+      "records": 1539,
+      "positive": 457,
+      "negative": 1082,
+      "auc": 0.8262800470803319,
+      "raw": {
+        "correctAccepted": 388,
+        "wrongAccepted": 351,
+        "positiveCoverage": 0.849015317286652,
+        "negativeAcceptance": 0.3243992606284658
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 25,
+        "wrongAccepted": 13,
+        "positiveCoverage": 0.05470459518599562,
+        "negativeAcceptance": 0.012014787430683918
+      },
+      "candidatePairRanking": {
+        "pairs": 453,
+        "winsWithHalfTies": 329,
+        "accuracy": 0.7262693156732892
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 453,
+          "positive": 0,
+          "negative": 453,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 209,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.4613686534216336
+          }
+        },
+        "human-impossible": {
+          "records": 172,
+          "positive": 0,
+          "negative": 172,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 142,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.8255813953488372
+          }
+        },
+        "human-supported": {
+          "records": 457,
+          "positive": 457,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 388,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.849015317286652,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 457,
+          "positive": 0,
+          "negative": 457,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "freshChallenge",
+      "task": "claim",
+      "variant": "rank-augmented",
+      "records": 1539,
+      "positive": 457,
+      "negative": 1082,
+      "auc": 0.8225285859317175,
+      "raw": {
+        "correctAccepted": 376,
+        "wrongAccepted": 327,
+        "positiveCoverage": 0.8227571115973742,
+        "negativeAcceptance": 0.3022181146025878
+      },
+      "strict": {
+        "correctAccepted": 0,
+        "wrongAccepted": 0,
+        "positiveCoverage": 0,
+        "negativeAcceptance": 0
+      },
+      "diagnostic": {
+        "correctAccepted": 32,
+        "wrongAccepted": 16,
+        "positiveCoverage": 0.0700218818380744,
+        "negativeAcceptance": 0.014787430683918669
+      },
+      "candidatePairRanking": {
+        "pairs": 453,
+        "winsWithHalfTies": 329,
+        "accuracy": 0.7262693156732892
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 453,
+          "positive": 0,
+          "negative": 453,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 189,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.41721854304635764
+          }
+        },
+        "human-impossible": {
+          "records": 172,
+          "positive": 0,
+          "negative": 172,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 138,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.8023255813953488
+          }
+        },
+        "human-supported": {
+          "records": 457,
+          "positive": 457,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 376,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.8227571115973742,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 457,
+          "positive": 0,
+          "negative": 457,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    },
+    {
+      "split": "freshChallenge",
+      "task": "claim",
+      "variant": "joint-answerability",
+      "records": 1539,
+      "positive": 457,
+      "negative": 1082,
+      "auc": 0.797133924129479,
+      "raw": {
+        "correctAccepted": 283,
+        "wrongAccepted": 245,
+        "positiveCoverage": 0.6192560175054704,
+        "negativeAcceptance": 0.22643253234750463
+      },
+      "strict": {
+        "correctAccepted": 1,
+        "wrongAccepted": 1,
+        "positiveCoverage": 0.002188183807439825,
+        "negativeAcceptance": 0.0009242144177449168
+      },
+      "diagnostic": {
+        "correctAccepted": 33,
+        "wrongAccepted": 23,
+        "positiveCoverage": 0.07221006564551423,
+        "negativeAcceptance": 0.021256931608133085
+      },
+      "candidatePairRanking": {
+        "pairs": 453,
+        "winsWithHalfTies": 323,
+        "accuracy": 0.7130242825607064
+      },
+      "byKind": {
+        "annotated-other-answer": {
+          "records": 453,
+          "positive": 0,
+          "negative": 453,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 124,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.2737306843267108
+          }
+        },
+        "human-impossible": {
+          "records": 172,
+          "positive": 0,
+          "negative": 172,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 1,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.005813953488372093
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 121,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0.7034883720930233
+          }
+        },
+        "human-supported": {
+          "records": 457,
+          "positive": 457,
+          "negative": 0,
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.002188183807439825,
+            "negativeAcceptance": null
+          },
+          "raw": {
+            "correctAccepted": 283,
+            "wrongAccepted": 0,
+            "positiveCoverage": 0.6192560175054704,
+            "negativeAcceptance": null
+          }
+        },
+        "wrong-document": {
+          "records": 457,
+          "positive": 0,
+          "negative": 457,
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          },
+          "raw": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "positiveCoverage": null,
+            "negativeAcceptance": 0
+          }
+        }
+      }
+    }
+  ],
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "decision": "No promotion. Strict joint on fresh records accepted 1 supported and 1 originally human-impossible claim. Strict coverage remains effectively zero. Raw answerability accepts 150/172 human-impossible questions. Candidate pair accuracy improvement is limited to the selected source article challenge with weak rival labels. Next: same-document answerable/impossible contrastive learning, separately held-out human-labelled sources, source-cluster calibration. No public runtime activation."
+}
