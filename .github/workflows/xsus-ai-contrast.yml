@@ -1,0 +1,60 @@
+name: XSUS AI Human Contrastive Answerability CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/contrast_*.py'
+      - 'training/xsus/test_contrast.py'
+      - 'training/xsus/alignment_*.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-contrast-v15/**'
+      - 'data/xsus-alignment-v14/**'
+      - '.github/workflows/xsus-ai-contrast.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contrast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Replay new corpus from the exact licensed upstream blob
+        run: |
+          SRC="$RUNNER_TEMP/xsus-v825-train-v2.0.json"
+          curl -fLSs --retry 2 --max-time 180 'https://raw.githubusercontent.com/rajpurkar/SQuAD-explorer/eee5fdbf62f8613a7812b03419e6b29617b74fd1/dataset/train-v2.0.json' -o "$SRC"
+          python training/xsus/contrast_data.py --source "$SRC"
+          rm -f "$SRC"
+      - name: Run semantic, grounding, evidence, domain, scope, alignment and contrast regressions
+        run: |
+          python -m py_compile training/xsus/contrast_data.py training/xsus/contrast_model.py training/xsus/contrast_study.py
+          python -m unittest discover -s training/xsus -p 'test_semantic*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_consistency.py' -v
+          python -m unittest discover -s training/xsus -p 'test_grounding.py' -v
+          python -m unittest discover -s training/xsus -p 'test_evidence*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_contextual_encoder.py' -v
+          python -m unittest discover -s training/xsus -p 'test_domain_evidence.py' -v
+          python -m unittest discover -s training/xsus -p 'test_scope_evidence.py' -v
+          python -m unittest discover -s training/xsus -p 'test_alignment.py' -v
+          python -m unittest discover -s training/xsus -p 'test_contrast.py' -v
+      - name: Cross-fit same-document human contrastive heads, lock policies, evaluate
+        run: python training/xsus/contrast_study.py --output artifacts/xsus-contrast-v15
+      - name: Preserve complete experimental checkpoint and metrics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-contrast-v15
+          path: artifacts/xsus-contrast-v15/
+          if-no-files-found: warn
+          retention-days: 30

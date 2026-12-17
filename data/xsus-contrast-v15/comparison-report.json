@@ -1,0 +1,3013 @@
+{
+  "schema": 1,
+  "phase": "VIII.25",
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "checkpointSummarySha256": "28fe719aa50daf7c48ce9c4bdc16890ec58d2bf6191d274f84d9f8f7ed7f47d7",
+  "predictionsSha256": "862a2ade4a1ec01513d5498ffdf9304da3d9083f82e844879663214c27f50ec9",
+  "source": {
+    "provenanceSha256": "35c3b6c988f7a96403783ca2cc0c235683a1de42b41f9ddc009c3cd1f51b07c5",
+    "counts": {
+      "train": {
+        "paragraphs": 525,
+        "groups": 75,
+        "questions": 3126,
+        "humanAnswerable": 1563,
+        "humanImpossible": 1563,
+        "pairs": 4665,
+        "articleIndices": [
+          15,
+          22,
+          28,
+          29,
+          51,
+          64,
+          65,
+          88,
+          92,
+          101,
+          106,
+          108,
+          111,
+          123,
+          129,
+          130,
+          133,
+          134,
+          136,
+          144,
+          146,
+          148,
+          162,
+          165,
+          170,
+          177,
+          181,
+          190,
+          213,
+          219,
+          221,
+          224,
+          228,
+          231,
+          235,
+          240,
+          242,
+          245,
+          251,
+          261,
+          266,
+          268,
+          269,
+          273,
+          277,
+          280,
+          281,
+          282,
+          291,
+          293,
+          299,
+          314,
+          318,
+          319,
+          320,
+          323,
+          325,
+          340,
+          342,
+          346,
+          351,
+          354,
+          362,
+          363,
+          364,
+          371,
+          380,
+          383,
+          386,
+          388,
+          392,
+          402,
+          404,
+          414,
+          427
+        ],
+        "sha256": "45eba1ca07fbaa671166b660504ec9a53cf09023cfd9e9e0ba221073458f0d0a"
+      },
+      "calibration": {
+        "paragraphs": 175,
+        "groups": 25,
+        "questions": 1030,
+        "humanAnswerable": 515,
+        "humanImpossible": 515,
+        "pairs": 1525,
+        "articleIndices": [
+          16,
+          25,
+          38,
+          59,
+          63,
+          122,
+          135,
+          180,
+          220,
+          223,
+          226,
+          249,
+          276,
+          304,
+          316,
+          321,
+          327,
+          330,
+          345,
+          353,
+          355,
+          359,
+          370,
+          395,
+          412
+        ],
+        "sha256": "f372917f80c7be29dfd0622646e9373df34dbea2fa4dfe888c4ad868f263bf1b"
+      },
+      "challenge": {
+        "paragraphs": 182,
+        "groups": 26,
+        "questions": 1086,
+        "humanAnswerable": 543,
+        "humanImpossible": 543,
+        "pairs": 1623,
+        "articleIndices": [
+          20,
+          48,
+          68,
+          79,
+          126,
+          128,
+          132,
+          159,
+          179,
+          182,
+          192,
+          198,
+          203,
+          205,
+          216,
+          238,
+          246,
+          263,
+          317,
+          324,
+          348,
+          356,
+          374,
+          409,
+          417,
+          426
+        ],
+        "sha256": "2329235e93da9d5df428ae1a15d259a0e124ad7a0182c82392d561ad0f88b011"
+      }
+    },
+    "files": {
+      "calibration-00.jsonl": "7fca8aea320e1ac21ab69845d89fc32e2c4659d33c802f386d3dd0e86486872c",
+      "calibration-01.jsonl": "92b2b287981de142c0a51eb391f75c90e486f402e6d756d68ac28802dcaf2df8",
+      "calibration-02.jsonl": "f27b5fc86b6150a3051a7ac182b3908e88e62164f49775f7db99c6eae72880d6",
+      "calibration-03.jsonl": "1193ce826e6aa9580e7059b27c2d818a04b4707b02429589bdf098fb68da9ffc",
+      "calibration-04.jsonl": "58663e1254f3032dc7a0f50e606760609854a32feb85e0117a47bce26de18b78",
+      "calibration-05.jsonl": "298431f29b8c1905216b0dff083db15a007cf9d7ba199e90773248b8facef925",
+      "calibration-06.jsonl": "3a53b72192e19528cbbe2487865345af430950d23b108a72393a727aec7e229b",
+      "calibration-07.jsonl": "68cd051ccb7f8c755672a4ad21bd70e4a3a01c966dbdf7402f2541b2326d1bea",
+      "challenge-00.jsonl": "2c93aae8f097d441ac8c5f09c2bc105f0ed1305e9333bd1f908f543cbc69ab4b",
+      "challenge-01.jsonl": "ed362a3c768091c1c0d6d1f976321051849944c0f712d0b9457bc022ef49e6e3",
+      "challenge-02.jsonl": "3f7938f2e55079bdd3e3e04e9cf07ac491553a2ea2a77719c5b15b1dce36f2f5",
+      "challenge-03.jsonl": "a7474f260f88e43e82d600f88acdef3150a7b6087feb8daeba54b8919f63a527",
+      "challenge-04.jsonl": "a279c371f211ee2f1c28f5e9139a6fa75d8ccc47f330ea4faab407ee232bd37d",
+      "challenge-05.jsonl": "18bc1be4c28365832acd8616e69c7ab3d2fadb57f736711e1f19de349112e713",
+      "challenge-06.jsonl": "d13922401dad89b248821a4fff57d7b89316a70deaa0cf5a12312d33587d2c76",
+      "challenge-07.jsonl": "19b2ce4a374f618ba31ce51ec3addac2aca781ec45b2c2a2122a158b7c21f92f",
+      "train-00.jsonl": "0aff1e67fc3cd07aa22fd68570118193bbc5d7ce3a7f568cb79370492f968326",
+      "train-01.jsonl": "b3ac257908af3be918c026271018125d8f943df6f4f4678a01b83ce0f07dfae7",
+      "train-02.jsonl": "d5e1633c10c221abfd875bda6c0454fb4c441d0af8ed1efe3e296c3afd055473",
+      "train-03.jsonl": "0a803c9253a70d35a3ee4f0f9628ed36c6786b10afefc1e32432af65bec5088b",
+      "train-04.jsonl": "e9b93c2e02e8e6a971c76fd699de65caa18e48573cb1db68102897331e1adcee",
+      "train-05.jsonl": "138cb6d1bf898532f24fe7ce72a66a70e2e42827eb2bf90f9f5a38c22d995e87",
+      "train-06.jsonl": "4256048c1b684b11204777d9df3b51a5fb6e482590f3642739fae611f55d29eb",
+      "train-07.jsonl": "ca3d19e8d5708ac02a8b470f9906d8ee725589e044a1e18427e1c859cdf56b9a",
+      "train-08.jsonl": "d5ea45890a90f41052308efc1a745517d2b9f892a44e72d8812f1fa9d826d60f",
+      "train-09.jsonl": "619d4a7df700f5c825c83163904a0ea87477a540e1aa6164c7753d7409ebb76c",
+      "train-10.jsonl": "0c3bb703984d325fa0e609407f4bf4ac9347749e73d9fbbf5d9db826f80a061b",
+      "train-11.jsonl": "93699c0a4184cf7cf6171865a2cf576ee6dd3a34a8e9a2d70e8990afe1fff4c2",
+      "train-12.jsonl": "b9520806e1c84d219839653feeb9f71b4df8c0aa9cbeef193d665e14ad0f882d",
+      "train-13.jsonl": "3316b11b2238c6fc0e7763908ea110e8cad2a4da6ae8022e9b2becc8d036d84c",
+      "train-14.jsonl": "dacd7320d7b03fe4b3d829de81b6a461585fea78f1689b4d242999f9056c9e52",
+      "train-15.jsonl": "c4e638699af629bd1589b7cd21490d58872bc678cff1d46dd46835f40b46a6a4",
+      "train-16.jsonl": "0b2589825d7df109cf4051822f266ca308b9885a8daca2958bb4d516bd04d3a7",
+      "train-17.jsonl": "e86b65465d42ad7d7ef1b63a0eccfec8fcfc685ce0eee5c1df334ef764fa2254",
+      "train-18.jsonl": "d6a5251f5e3722457d60a2d615323c04bee5a16d600b17071f339d57a16a7eda",
+      "train-19.jsonl": "7620f70d5055b9b857bc4ed3f120c0e583ded7f5969abf00a7f805ded1ff88c7",
+      "train-20.jsonl": "bb14bbec1fb5430c377e19cd7d1c59e7a3736b9617463ec2616292b180a31bb3",
+      "train-21.jsonl": "7b5034a7c8ca634e928821feca1d856cdae70772a1ddb33923eb4368b26a618c"
+    }
+  },
+  "models": {
+    "sentence": {
+      "file": "sentence.npz",
+      "sha256": "123fdd9079e0575b0b78d7024b60ca0d85bfcaddc8af11fd004774b4de73c861",
+      "shapes": {
+        "mean": [
+          19
+        ],
+        "scale": [
+          19
+        ],
+        "coef": [
+          19
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 58
+    },
+    "point-base": {
+      "file": "point-base.npz",
+      "sha256": "c4ceded6c1cea6f9872a4f8efd617c7121103e15750df07274407d78c4344004",
+      "shapes": {
+        "mean": [
+          21
+        ],
+        "scale": [
+          21
+        ],
+        "coef": [
+          21
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 64
+    },
+    "point-rich": {
+      "file": "point-rich.npz",
+      "sha256": "3963399c7dfc45d055845a4fdb70d93f45cb9fc75aba759f695668c411a4b123",
+      "shapes": {
+        "mean": [
+          58
+        ],
+        "scale": [
+          58
+        ],
+        "coef": [
+          58
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 175
+    },
+    "qonly": {
+      "file": "qonly.npz",
+      "sha256": "138818112ac56abbde40988130c4329dc05a458a65a6bad2720dc8587b4a7df5",
+      "shapes": {
+        "coef": [
+          16384
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 16385
+    },
+    "sparse": {
+      "file": "sparse.npz",
+      "sha256": "8f2f76cd9088925eb286f8a7337239799707591939ffc34db1fd31d7fd14a296",
+      "shapes": {
+        "coef": [
+          40960
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 40961
+    },
+    "pair-825": {
+      "file": "pair-825.npz",
+      "sha256": "ba4f2343484c73f6c0f1f4d36aaa62f11bbfd85b1c8b092d0d3aea85d4ab881d",
+      "shapes": {
+        "mean": [
+          58
+        ],
+        "scale": [
+          58
+        ],
+        "w1": [
+          58,
+          32
+        ],
+        "b1": [
+          32
+        ],
+        "w2": [
+          32
+        ],
+        "b2": [
+          1
+        ]
+      },
+      "parameters": 2037
+    },
+    "pair-1825": {
+      "file": "pair-1825.npz",
+      "sha256": "05417772612ea08d13bb313cad87aab02e1ee56c71722902217a76319d245603",
+      "shapes": {
+        "mean": [
+          58
+        ],
+        "scale": [
+          58
+        ],
+        "w1": [
+          58,
+          32
+        ],
+        "b1": [
+          32
+        ],
+        "w2": [
+          32
+        ],
+        "b2": [
+          1
+        ]
+      },
+      "parameters": 2037
+    }
+  },
+  "training": {
+    "records": 3126,
+    "positive": 1563,
+    "negative": 1563,
+    "pairs": 4665,
+    "hardPairs": 561,
+    "sentence": {
+      "records": 16006,
+      "positive": 1547,
+      "kinds": {
+        "annotated-span": 1547,
+        "weak-other-sentence": 6277,
+        "human-impossible-sentence": 8182
+      },
+      "groups": 75
+    }
+  },
+  "mlpTraining": {
+    "825": {
+      "seed": 825,
+      "epochs": 180,
+      "steps": 180,
+      "parameters": 1921,
+      "initial": {
+        "total": 1.3984473943710327,
+        "unary": 0.700190544128418,
+        "pair": 0.6982568502426147
+      },
+      "last": {
+        "total": 0.8058709502220154,
+        "unary": 0.4841848313808441,
+        "pair": 0.32168611884117126
+      }
+    },
+    "1825": {
+      "seed": 1825,
+      "epochs": 180,
+      "steps": 180,
+      "parameters": 1921,
+      "initial": {
+        "total": 1.4419678449630737,
+        "unary": 0.7190711498260498,
+        "pair": 0.7228966951370239
+      },
+      "last": {
+        "total": 0.8088546097278595,
+        "unary": 0.48397061228752136,
+        "pair": 0.32488399744033813
+      }
+    }
+  },
+  "policies": {
+    "qa": {
+      "previous-v824": {
+        "strict": 0.98,
+        "diagnostic": 0.95,
+        "clusterConservative": 0.9928807163238526,
+        "maximumEligibleNegative": 0.9778807163238525
+      },
+      "human-point-base": {
+        "strict": 1.01,
+        "diagnostic": 1.01,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.7115187048912048
+      },
+      "rich-point": {
+        "strict": 0.85,
+        "diagnostic": 0.7,
+        "clusterConservative": 0.85,
+        "maximumEligibleNegative": 0.8120615482330322
+      },
+      "question-only": {
+        "strict": 1.01,
+        "diagnostic": 0.8,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.8767260909080505
+      },
+      "sparse-contrast": {
+        "strict": 1.01,
+        "diagnostic": 0.9,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.9457367062568665
+      },
+      "pair-mlp": {
+        "strict": 0.93,
+        "diagnostic": 0.9,
+        "clusterConservative": 0.9438475513458252,
+        "maximumEligibleNegative": 0.9288475513458252
+      },
+      "contrast-ensemble": {
+        "strict": 1.01,
+        "diagnostic": 0.8,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.9232556223869324
+      }
+    },
+    "claim": {
+      "previous-joint": {
+        "strict": 1.01,
+        "diagnostic": 0.85,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.9318603277206421
+      },
+      "new-joint": {
+        "strict": 1.01,
+        "diagnostic": 0.7,
+        "clusterConservative": 1.01,
+        "maximumEligibleNegative": 0.825027585029602
+      }
+    }
+  },
+  "results": {
+    "calibration": {
+      "qa": {
+        "previous-v824": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.5523762842869262,
+          "rawAtHalf": {
+            "correctAccepted": 459,
+            "wrongAccepted": 450,
+            "falseAbstentions": 56,
+            "correctAbstentions": 65,
+            "accepted": 909,
+            "positiveCoverage": 0.8912621359223301,
+            "negativeAcceptance": 0.8737864077669902,
+            "precision": 0.504950495049505,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 514,
+            "correctAbstentions": 515,
+            "accepted": 1,
+            "positiveCoverage": 0.001941747572815534,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          },
+          "diagnostic": {
+            "correctAccepted": 9,
+            "wrongAccepted": 7,
+            "falseAbstentions": 506,
+            "correctAbstentions": 508,
+            "accepted": 16,
+            "positiveCoverage": 0.017475728155339806,
+            "negativeAcceptance": 0.013592233009708738,
+            "precision": 0.5625,
+            "acceptedGroups": 10,
+            "errorGroups": 5,
+            "diagnosticUpper95": 0.7775588989918706
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 868.0,
+              "accuracy": 0.5691803278688524,
+              "macroParagraph": 0.5669841269841269,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 155.0,
+              "accuracy": 0.7142857142857143,
+              "macroParagraph": 0.7025073746312683,
+              "paragraphs": 113
+            }
+          }
+        },
+        "human-point-base": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.5866830049957583,
+          "rawAtHalf": {
+            "correctAccepted": 274,
+            "wrongAccepted": 213,
+            "falseAbstentions": 241,
+            "correctAbstentions": 302,
+            "accepted": 487,
+            "positiveCoverage": 0.5320388349514563,
+            "negativeAcceptance": 0.41359223300970877,
+            "precision": 0.5626283367556468,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 917.0,
+              "accuracy": 0.6013114754098361,
+              "macroParagraph": 0.6012698412698413,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 138.0,
+              "accuracy": 0.6359447004608295,
+              "macroParagraph": 0.6386430678466076,
+              "paragraphs": 113
+            }
+          }
+        },
+        "rich-point": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.6685568856631161,
+          "rawAtHalf": {
+            "correctAccepted": 337,
+            "wrongAccepted": 223,
+            "falseAbstentions": 178,
+            "correctAbstentions": 292,
+            "accepted": 560,
+            "positiveCoverage": 0.654368932038835,
+            "negativeAcceptance": 0.4330097087378641,
+            "precision": 0.6017857142857143,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "falseAbstentions": 513,
+            "correctAbstentions": 515,
+            "accepted": 2,
+            "positiveCoverage": 0.003883495145631068,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 2,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.776393202250021
+          },
+          "diagnostic": {
+            "correctAccepted": 46,
+            "wrongAccepted": 10,
+            "falseAbstentions": 469,
+            "correctAbstentions": 505,
+            "accepted": 56,
+            "positiveCoverage": 0.08932038834951456,
+            "negativeAcceptance": 0.019417475728155338,
+            "precision": 0.8214285714285714,
+            "acceptedGroups": 16,
+            "errorGroups": 6,
+            "diagnosticUpper95": 0.6089884169792585
+          },
+          "clusterConservative": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "falseAbstentions": 513,
+            "correctAbstentions": 515,
+            "accepted": 2,
+            "positiveCoverage": 0.003883495145631068,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 2,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.776393202250021
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 1037.0,
+              "accuracy": 0.68,
+              "macroParagraph": 0.671904761904762,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 151.0,
+              "accuracy": 0.695852534562212,
+              "macroParagraph": 0.7050147492625369,
+              "paragraphs": 113
+            }
+          }
+        },
+        "question-only": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.5766537845225752,
+          "rawAtHalf": {
+            "correctAccepted": 259,
+            "wrongAccepted": 197,
+            "falseAbstentions": 256,
+            "correctAbstentions": 318,
+            "accepted": 456,
+            "positiveCoverage": 0.5029126213592233,
+            "negativeAcceptance": 0.3825242718446602,
+            "precision": 0.5679824561403509,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 4,
+            "wrongAccepted": 5,
+            "falseAbstentions": 511,
+            "correctAbstentions": 510,
+            "accepted": 9,
+            "positiveCoverage": 0.007766990291262136,
+            "negativeAcceptance": 0.009708737864077669,
+            "precision": 0.4444444444444444,
+            "acceptedGroups": 5,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.9897937816869885
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 881.0,
+              "accuracy": 0.5777049180327869,
+              "macroParagraph": 0.5776190476190477,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 141.0,
+              "accuracy": 0.6497695852534562,
+              "macroParagraph": 0.6325958702064897,
+              "paragraphs": 113
+            }
+          }
+        },
+        "sparse-contrast": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.5799830332736355,
+          "rawAtHalf": {
+            "correctAccepted": 250,
+            "wrongAccepted": 206,
+            "falseAbstentions": 265,
+            "correctAbstentions": 309,
+            "accepted": 456,
+            "positiveCoverage": 0.4854368932038835,
+            "negativeAcceptance": 0.4,
+            "precision": 0.5482456140350878,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 5,
+            "wrongAccepted": 4,
+            "falseAbstentions": 510,
+            "correctAbstentions": 511,
+            "accepted": 9,
+            "positiveCoverage": 0.009708737864077669,
+            "negativeAcceptance": 0.007766990291262136,
+            "precision": 0.5555555555555556,
+            "acceptedGroups": 7,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.8712436071957572
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 885.0,
+              "accuracy": 0.580327868852459,
+              "macroParagraph": 0.5825396825396826,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 137.0,
+              "accuracy": 0.631336405529954,
+              "macroParagraph": 0.6243362831858407,
+              "paragraphs": 113
+            }
+          }
+        },
+        "pair-mlp": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.6364558393816571,
+          "rawAtHalf": {
+            "correctAccepted": 311,
+            "wrongAccepted": 219,
+            "falseAbstentions": 204,
+            "correctAbstentions": 296,
+            "accepted": 530,
+            "positiveCoverage": 0.6038834951456311,
+            "negativeAcceptance": 0.42524271844660194,
+            "precision": 0.5867924528301887,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 3,
+            "wrongAccepted": 0,
+            "falseAbstentions": 512,
+            "correctAbstentions": 515,
+            "accepted": 3,
+            "positiveCoverage": 0.005825242718446602,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          },
+          "diagnostic": {
+            "correctAccepted": 15,
+            "wrongAccepted": 4,
+            "falseAbstentions": 500,
+            "correctAbstentions": 511,
+            "accepted": 19,
+            "positiveCoverage": 0.02912621359223301,
+            "negativeAcceptance": 0.007766990291262136,
+            "precision": 0.7894736842105263,
+            "acceptedGroups": 11,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.6501884654280824
+          },
+          "clusterConservative": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "falseAbstentions": 513,
+            "correctAbstentions": 515,
+            "accepted": 2,
+            "positiveCoverage": 0.003883495145631068,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 992.0,
+              "accuracy": 0.6504918032786885,
+              "macroParagraph": 0.6473015873015872,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 141.0,
+              "accuracy": 0.6497695852534562,
+              "macroParagraph": 0.6585545722713864,
+              "paragraphs": 113
+            }
+          }
+        },
+        "contrast-ensemble": {
+          "records": 1030,
+          "positive": 515,
+          "negative": 515,
+          "eligible": 1030,
+          "auc": 0.6470393062494109,
+          "rawAtHalf": {
+            "correctAccepted": 294,
+            "wrongAccepted": 190,
+            "falseAbstentions": 221,
+            "correctAbstentions": 325,
+            "accepted": 484,
+            "positiveCoverage": 0.570873786407767,
+            "negativeAcceptance": 0.36893203883495146,
+            "precision": 0.6074380165289256,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 14,
+            "wrongAccepted": 6,
+            "falseAbstentions": 501,
+            "correctAbstentions": 509,
+            "accepted": 20,
+            "positiveCoverage": 0.027184466019417475,
+            "negativeAcceptance": 0.011650485436893204,
+            "precision": 0.7,
+            "acceptedGroups": 11,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.6501884654280824
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 515,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1525,
+              "winsWithHalfTies": 1010.0,
+              "accuracy": 0.6622950819672131,
+              "macroParagraph": 0.657936507936508,
+              "paragraphs": 175
+            },
+            "hard": {
+              "pairs": 217,
+              "winsWithHalfTies": 154.0,
+              "accuracy": 0.7096774193548387,
+              "macroParagraph": 0.7104719764011799,
+              "paragraphs": 113
+            }
+          }
+        }
+      },
+      "claim": {
+        "previous-joint": {
+          "records": 2054,
+          "positive": 515,
+          "negative": 1539,
+          "eligible": 1510,
+          "auc": 0.8041061841947551,
+          "rawAtHalf": {
+            "correctAccepted": 399,
+            "wrongAccepted": 493,
+            "falseAbstentions": 116,
+            "correctAbstentions": 1046,
+            "accepted": 892,
+            "positiveCoverage": 0.7747572815533981,
+            "negativeAcceptance": 0.3203378817413905,
+            "precision": 0.44730941704035876,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 1539,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 15,
+            "wrongAccepted": 12,
+            "falseAbstentions": 500,
+            "correctAbstentions": 1527,
+            "accepted": 27,
+            "positiveCoverage": 0.02912621359223301,
+            "negativeAcceptance": 0.007797270955165692,
+            "precision": 0.5555555555555556,
+            "acceptedGroups": 10,
+            "errorGroups": 7,
+            "diagnosticUpper95": 0.9127355660858496
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 1539,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "new-joint": {
+          "records": 2054,
+          "positive": 515,
+          "negative": 1539,
+          "eligible": 1510,
+          "auc": 0.79814026255859,
+          "rawAtHalf": {
+            "correctAccepted": 252,
+            "wrongAccepted": 234,
+            "falseAbstentions": 263,
+            "correctAbstentions": 1305,
+            "accepted": 486,
+            "positiveCoverage": 0.4893203883495146,
+            "negativeAcceptance": 0.15204678362573099,
+            "precision": 0.5185185185185185,
+            "acceptedGroups": 25,
+            "errorGroups": 25,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 1539,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 44,
+            "wrongAccepted": 17,
+            "falseAbstentions": 471,
+            "correctAbstentions": 1522,
+            "accepted": 61,
+            "positiveCoverage": 0.0854368932038835,
+            "negativeAcceptance": 0.011046133853151396,
+            "precision": 0.7213114754098361,
+            "acceptedGroups": 18,
+            "errorGroups": 10,
+            "diagnosticUpper95": 0.7560387508863271
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 515,
+            "correctAbstentions": 1539,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        }
+      }
+    },
+    "challenge": {
+      "qa": {
+        "previous-v824": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.5560337664363794,
+          "rawAtHalf": {
+            "correctAccepted": 479,
+            "wrongAccepted": 443,
+            "falseAbstentions": 64,
+            "correctAbstentions": 100,
+            "accepted": 922,
+            "positiveCoverage": 0.8821362799263351,
+            "negativeAcceptance": 0.8158379373848987,
+            "precision": 0.5195227765726681,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 9,
+            "wrongAccepted": 6,
+            "falseAbstentions": 534,
+            "correctAbstentions": 537,
+            "accepted": 15,
+            "positiveCoverage": 0.016574585635359115,
+            "negativeAcceptance": 0.011049723756906077,
+            "precision": 0.6,
+            "acceptedGroups": 7,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.7746784159675522
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 928.0,
+              "accuracy": 0.5717806531115218,
+              "macroParagraph": 0.5741758241758241,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 140.0,
+              "accuracy": 0.6896551724137931,
+              "macroParagraph": 0.7101515151515152,
+              "paragraphs": 110
+            }
+          }
+        },
+        "human-point-base": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.5739039304864524,
+          "rawAtHalf": {
+            "correctAccepted": 256,
+            "wrongAccepted": 184,
+            "falseAbstentions": 287,
+            "correctAbstentions": 359,
+            "accepted": 440,
+            "positiveCoverage": 0.4714548802946593,
+            "negativeAcceptance": 0.3388581952117864,
+            "precision": 0.5818181818181818,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 947.0,
+              "accuracy": 0.5834873690696242,
+              "macroParagraph": 0.5834859584859584,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 115.0,
+              "accuracy": 0.5665024630541872,
+              "macroParagraph": 0.5893939393939395,
+              "paragraphs": 110
+            }
+          }
+        },
+        "rich-point": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.6477044181937195,
+          "rawAtHalf": {
+            "correctAccepted": 353,
+            "wrongAccepted": 234,
+            "falseAbstentions": 190,
+            "correctAbstentions": 309,
+            "accepted": 587,
+            "positiveCoverage": 0.6500920810313076,
+            "negativeAcceptance": 0.430939226519337,
+            "precision": 0.6013628620102215,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "falseAbstentions": 541,
+            "correctAbstentions": 543,
+            "accepted": 2,
+            "positiveCoverage": 0.003683241252302026,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 2,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.776393202250021
+          },
+          "diagnostic": {
+            "correctAccepted": 38,
+            "wrongAccepted": 23,
+            "falseAbstentions": 505,
+            "correctAbstentions": 520,
+            "accepted": 61,
+            "positiveCoverage": 0.06998158379373849,
+            "negativeAcceptance": 0.0423572744014733,
+            "precision": 0.6229508196721312,
+            "acceptedGroups": 21,
+            "errorGroups": 12,
+            "diagnosticUpper95": 0.7550055616916571
+          },
+          "clusterConservative": {
+            "correctAccepted": 2,
+            "wrongAccepted": 0,
+            "falseAbstentions": 541,
+            "correctAbstentions": 543,
+            "accepted": 2,
+            "positiveCoverage": 0.003683241252302026,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 2,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.776393202250021
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 1045.0,
+              "accuracy": 0.6438693776956254,
+              "macroParagraph": 0.6448412698412699,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 127.0,
+              "accuracy": 0.625615763546798,
+              "macroParagraph": 0.634090909090909,
+              "paragraphs": 110
+            }
+          }
+        },
+        "question-only": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.5592320136747962,
+          "rawAtHalf": {
+            "correctAccepted": 264,
+            "wrongAccepted": 212,
+            "falseAbstentions": 279,
+            "correctAbstentions": 331,
+            "accepted": 476,
+            "positiveCoverage": 0.4861878453038674,
+            "negativeAcceptance": 0.39042357274401474,
+            "precision": 0.5546218487394958,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 14,
+            "wrongAccepted": 9,
+            "falseAbstentions": 529,
+            "correctAbstentions": 534,
+            "accepted": 23,
+            "positiveCoverage": 0.02578268876611418,
+            "negativeAcceptance": 0.016574585635359115,
+            "precision": 0.6086956521739131,
+            "acceptedGroups": 12,
+            "errorGroups": 7,
+            "diagnosticUpper95": 0.818975242757679
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 897.0,
+              "accuracy": 0.5526802218114603,
+              "macroParagraph": 0.5514346764346765,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 112.0,
+              "accuracy": 0.5517241379310345,
+              "macroParagraph": 0.5534848484848485,
+              "paragraphs": 110
+            }
+          }
+        },
+        "sparse-contrast": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.5959219804035286,
+          "rawAtHalf": {
+            "correctAccepted": 297,
+            "wrongAccepted": 221,
+            "falseAbstentions": 246,
+            "correctAbstentions": 322,
+            "accepted": 518,
+            "positiveCoverage": 0.5469613259668509,
+            "negativeAcceptance": 0.40699815837937386,
+            "precision": 0.5733590733590733,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 6,
+            "wrongAccepted": 6,
+            "falseAbstentions": 537,
+            "correctAbstentions": 537,
+            "accepted": 12,
+            "positiveCoverage": 0.011049723756906077,
+            "negativeAcceptance": 0.011049723756906077,
+            "precision": 0.5,
+            "acceptedGroups": 7,
+            "errorGroups": 5,
+            "diagnosticUpper95": 0.9466244995297628
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 963.0,
+              "accuracy": 0.5933456561922366,
+              "macroParagraph": 0.5940170940170939,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 122.0,
+              "accuracy": 0.6009852216748769,
+              "macroParagraph": 0.6,
+              "paragraphs": 110
+            }
+          }
+        },
+        "pair-mlp": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.6186013857940845,
+          "rawAtHalf": {
+            "correctAccepted": 315,
+            "wrongAccepted": 222,
+            "falseAbstentions": 228,
+            "correctAbstentions": 321,
+            "accepted": 537,
+            "positiveCoverage": 0.580110497237569,
+            "negativeAcceptance": 0.4088397790055249,
+            "precision": 0.5865921787709497,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 2,
+            "falseAbstentions": 542,
+            "correctAbstentions": 541,
+            "accepted": 3,
+            "positiveCoverage": 0.001841620626151013,
+            "negativeAcceptance": 0.003683241252302026,
+            "precision": 0.3333333333333333,
+            "acceptedGroups": 3,
+            "errorGroups": 2,
+            "diagnosticUpper95": 0.9830475724915585
+          },
+          "diagnostic": {
+            "correctAccepted": 8,
+            "wrongAccepted": 4,
+            "falseAbstentions": 535,
+            "correctAbstentions": 539,
+            "accepted": 12,
+            "positiveCoverage": 0.014732965009208104,
+            "negativeAcceptance": 0.007366482504604052,
+            "precision": 0.6666666666666666,
+            "acceptedGroups": 11,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.6501884654280824
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 1,
+            "falseAbstentions": 543,
+            "correctAbstentions": 542,
+            "accepted": 1,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.001841620626151013,
+            "precision": 0.0,
+            "acceptedGroups": 1,
+            "errorGroups": 1,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 1001.0,
+              "accuracy": 0.6167590881084412,
+              "macroParagraph": 0.6172161172161171,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 130.0,
+              "accuracy": 0.6403940886699507,
+              "macroParagraph": 0.6360606060606061,
+              "paragraphs": 110
+            }
+          }
+        },
+        "contrast-ensemble": {
+          "records": 1086,
+          "positive": 543,
+          "negative": 543,
+          "eligible": 1086,
+          "auc": 0.6413893213136215,
+          "rawAtHalf": {
+            "correctAccepted": 312,
+            "wrongAccepted": 206,
+            "falseAbstentions": 231,
+            "correctAbstentions": 337,
+            "accepted": 518,
+            "positiveCoverage": 0.574585635359116,
+            "negativeAcceptance": 0.37937384898710863,
+            "precision": 0.6023166023166023,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 13,
+            "wrongAccepted": 3,
+            "falseAbstentions": 530,
+            "correctAbstentions": 540,
+            "accepted": 16,
+            "positiveCoverage": 0.02394106813996317,
+            "negativeAcceptance": 0.0055248618784530384,
+            "precision": 0.8125,
+            "acceptedGroups": 10,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.6066242161054123
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 543,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "samePassageRanking": {
+            "all": {
+              "pairs": 1623,
+              "winsWithHalfTies": 1046.0,
+              "accuracy": 0.6444855206407887,
+              "macroParagraph": 0.6454517704517704,
+              "paragraphs": 182
+            },
+            "hard": {
+              "pairs": 203,
+              "winsWithHalfTies": 141.0,
+              "accuracy": 0.6945812807881774,
+              "macroParagraph": 0.6798484848484848,
+              "paragraphs": 110
+            }
+          }
+        }
+      },
+      "claim": {
+        "previous-joint": {
+          "records": 2172,
+          "positive": 543,
+          "negative": 1629,
+          "eligible": 1596,
+          "auc": 0.7949894126598135,
+          "rawAtHalf": {
+            "correctAccepted": 413,
+            "wrongAccepted": 504,
+            "falseAbstentions": 130,
+            "correctAbstentions": 1125,
+            "accepted": 917,
+            "positiveCoverage": 0.7605893186003683,
+            "negativeAcceptance": 0.30939226519337015,
+            "precision": 0.45038167938931295,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 1629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 19,
+            "wrongAccepted": 12,
+            "falseAbstentions": 524,
+            "correctAbstentions": 1617,
+            "accepted": 31,
+            "positiveCoverage": 0.034990791896869246,
+            "negativeAcceptance": 0.007366482504604052,
+            "precision": 0.6129032258064516,
+            "acceptedGroups": 15,
+            "errorGroups": 11,
+            "diagnosticUpper95": 0.9033416660080431
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 1629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "new-joint": {
+          "records": 2172,
+          "positive": 543,
+          "negative": 1629,
+          "eligible": 1596,
+          "auc": 0.7924898281267134,
+          "rawAtHalf": {
+            "correctAccepted": 264,
+            "wrongAccepted": 280,
+            "falseAbstentions": 279,
+            "correctAbstentions": 1349,
+            "accepted": 544,
+            "positiveCoverage": 0.4861878453038674,
+            "negativeAcceptance": 0.17188459177409454,
+            "precision": 0.4852941176470588,
+            "acceptedGroups": 26,
+            "errorGroups": 26,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 1629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 31,
+            "wrongAccepted": 26,
+            "falseAbstentions": 512,
+            "correctAbstentions": 1603,
+            "accepted": 57,
+            "positiveCoverage": 0.0570902394106814,
+            "negativeAcceptance": 0.01596071209330878,
+            "precision": 0.543859649122807,
+            "acceptedGroups": 22,
+            "errorGroups": 17,
+            "diagnosticUpper95": 0.9058906015849006
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 543,
+            "correctAbstentions": 1629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        }
+      }
+    },
+    "regression:challenge": {
+      "qa": {
+        "previous-v824": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.8377797709073429,
+          "rawAtHalf": {
+            "correctAccepted": 301,
+            "wrongAccepted": 128,
+            "falseAbstentions": 50,
+            "correctAbstentions": 358,
+            "accepted": 429,
+            "positiveCoverage": 0.8575498575498576,
+            "negativeAcceptance": 0.26337448559670784,
+            "precision": 0.7016317016317016,
+            "acceptedGroups": 27,
+            "errorGroups": 8,
+            "diagnosticUpper95": 0.47139151548304575
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 4,
+            "wrongAccepted": 1,
+            "falseAbstentions": 347,
+            "correctAbstentions": 485,
+            "accepted": 5,
+            "positiveCoverage": 0.011396011396011397,
+            "negativeAcceptance": 0.00205761316872428,
+            "precision": 0.8,
+            "acceptedGroups": 3,
+            "errorGroups": 1,
+            "diagnosticUpper95": 0.8646496378284161
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "human-point-base": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.8206974781048855,
+          "rawAtHalf": {
+            "correctAccepted": 171,
+            "wrongAccepted": 72,
+            "falseAbstentions": 180,
+            "correctAbstentions": 414,
+            "accepted": 243,
+            "positiveCoverage": 0.48717948717948717,
+            "negativeAcceptance": 0.14814814814814814,
+            "precision": 0.7037037037037037,
+            "acceptedGroups": 26,
+            "errorGroups": 6,
+            "diagnosticUpper95": 0.4053538344311663
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "rich-point": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.6678303026039651,
+          "rawAtHalf": {
+            "correctAccepted": 167,
+            "wrongAccepted": 118,
+            "falseAbstentions": 184,
+            "correctAbstentions": 368,
+            "accepted": 285,
+            "positiveCoverage": 0.4757834757834758,
+            "negativeAcceptance": 0.24279835390946503,
+            "precision": 0.5859649122807018,
+            "acceptedGroups": 27,
+            "errorGroups": 16,
+            "diagnosticUpper95": 0.7520655824405087
+          },
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 350,
+            "correctAbstentions": 486,
+            "accepted": 1,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          },
+          "diagnostic": {
+            "correctAccepted": 23,
+            "wrongAccepted": 8,
+            "falseAbstentions": 328,
+            "correctAbstentions": 478,
+            "accepted": 31,
+            "positiveCoverage": 0.06552706552706553,
+            "negativeAcceptance": 0.01646090534979424,
+            "precision": 0.7419354838709677,
+            "acceptedGroups": 12,
+            "errorGroups": 5,
+            "diagnosticUpper95": 0.6847622092755479
+          },
+          "clusterConservative": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 350,
+            "correctAbstentions": 486,
+            "accepted": 1,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          }
+        },
+        "question-only": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.4961221905666351,
+          "rawAtHalf": {
+            "correctAccepted": 125,
+            "wrongAccepted": 183,
+            "falseAbstentions": 226,
+            "correctAbstentions": 303,
+            "accepted": 308,
+            "positiveCoverage": 0.3561253561253561,
+            "negativeAcceptance": 0.3765432098765432,
+            "precision": 0.40584415584415584,
+            "acceptedGroups": 23,
+            "errorGroups": 23,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 3,
+            "wrongAccepted": 6,
+            "falseAbstentions": 348,
+            "correctAbstentions": 480,
+            "accepted": 9,
+            "positiveCoverage": 0.008547008547008548,
+            "negativeAcceptance": 0.012345679012345678,
+            "precision": 0.3333333333333333,
+            "acceptedGroups": 3,
+            "errorGroups": 3,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "sparse-contrast": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.5466861289906557,
+          "rawAtHalf": {
+            "correctAccepted": 166,
+            "wrongAccepted": 189,
+            "falseAbstentions": 185,
+            "correctAbstentions": 297,
+            "accepted": 355,
+            "positiveCoverage": 0.47293447293447294,
+            "negativeAcceptance": 0.3888888888888889,
+            "precision": 0.4676056338028169,
+            "acceptedGroups": 26,
+            "errorGroups": 24,
+            "diagnosticUpper95": 0.9861579517873854
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 1,
+            "wrongAccepted": 4,
+            "falseAbstentions": 350,
+            "correctAbstentions": 482,
+            "accepted": 5,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": 0.00823045267489712,
+            "precision": 0.2,
+            "acceptedGroups": 3,
+            "errorGroups": 3,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "pair-mlp": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.591657580340708,
+          "rawAtHalf": {
+            "correctAccepted": 154,
+            "wrongAccepted": 174,
+            "falseAbstentions": 197,
+            "correctAbstentions": 312,
+            "accepted": 328,
+            "positiveCoverage": 0.43874643874643876,
+            "negativeAcceptance": 0.35802469135802467,
+            "precision": 0.4695121951219512,
+            "acceptedGroups": 25,
+            "errorGroups": 22,
+            "diagnosticUpper95": 0.9664804050104953
+          },
+          "strict": {
+            "correctAccepted": 3,
+            "wrongAccepted": 2,
+            "falseAbstentions": 348,
+            "correctAbstentions": 484,
+            "accepted": 5,
+            "positiveCoverage": 0.008547008547008548,
+            "negativeAcceptance": 0.00411522633744856,
+            "precision": 0.6,
+            "acceptedGroups": 3,
+            "errorGroups": 2,
+            "diagnosticUpper95": 0.9830475724915585
+          },
+          "diagnostic": {
+            "correctAccepted": 7,
+            "wrongAccepted": 4,
+            "falseAbstentions": 344,
+            "correctAbstentions": 482,
+            "accepted": 11,
+            "positiveCoverage": 0.019943019943019943,
+            "negativeAcceptance": 0.00823045267489712,
+            "precision": 0.6363636363636364,
+            "acceptedGroups": 7,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.8712436071957572
+          },
+          "clusterConservative": {
+            "correctAccepted": 1,
+            "wrongAccepted": 1,
+            "falseAbstentions": 350,
+            "correctAbstentions": 485,
+            "accepted": 2,
+            "positiveCoverage": 0.002849002849002849,
+            "negativeAcceptance": 0.00205761316872428,
+            "precision": 0.5,
+            "acceptedGroups": 1,
+            "errorGroups": 1,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "contrast-ensemble": {
+          "records": 837,
+          "positive": 351,
+          "negative": 486,
+          "eligible": 837,
+          "auc": 0.5977688673161924,
+          "rawAtHalf": {
+            "correctAccepted": 156,
+            "wrongAccepted": 151,
+            "falseAbstentions": 195,
+            "correctAbstentions": 335,
+            "accepted": 307,
+            "positiveCoverage": 0.4444444444444444,
+            "negativeAcceptance": 0.31069958847736623,
+            "precision": 0.50814332247557,
+            "acceptedGroups": 27,
+            "errorGroups": 22,
+            "diagnosticUpper95": 0.9240637956841798
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 3,
+            "wrongAccepted": 9,
+            "falseAbstentions": 348,
+            "correctAbstentions": 477,
+            "accepted": 12,
+            "positiveCoverage": 0.008547008547008548,
+            "negativeAcceptance": 0.018518518518518517,
+            "precision": 0.25,
+            "acceptedGroups": 4,
+            "errorGroups": 4,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 351,
+            "correctAbstentions": 486,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        }
+      }
+    },
+    "regression:freshChallenge": {
+      "qa": {
+        "previous-v824": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.8234841869801325,
+          "rawAtHalf": {
+            "correctAccepted": 339,
+            "wrongAccepted": 156,
+            "falseAbstentions": 118,
+            "correctAbstentions": 473,
+            "accepted": 495,
+            "positiveCoverage": 0.7417943107221007,
+            "negativeAcceptance": 0.2480127186009539,
+            "precision": 0.6848484848484848,
+            "acceptedGroups": 29,
+            "errorGroups": 11,
+            "diagnosticUpper95": 0.5487654286810681
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 5,
+            "wrongAccepted": 1,
+            "falseAbstentions": 452,
+            "correctAbstentions": 628,
+            "accepted": 6,
+            "positiveCoverage": 0.010940919037199124,
+            "negativeAcceptance": 0.001589825119236884,
+            "precision": 0.8333333333333334,
+            "acceptedGroups": 4,
+            "errorGroups": 1,
+            "diagnosticUpper95": 0.7513953742698181
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "human-point-base": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.8012962119024676,
+          "rawAtHalf": {
+            "correctAccepted": 147,
+            "wrongAccepted": 73,
+            "falseAbstentions": 310,
+            "correctAbstentions": 556,
+            "accepted": 220,
+            "positiveCoverage": 0.32166301969365424,
+            "negativeAcceptance": 0.11605723370429252,
+            "precision": 0.6681818181818182,
+            "acceptedGroups": 28,
+            "errorGroups": 11,
+            "diagnosticUpper95": 0.5653553223251535
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "rich-point": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.7069851419188528,
+          "rawAtHalf": {
+            "correctAccepted": 239,
+            "wrongAccepted": 135,
+            "falseAbstentions": 218,
+            "correctAbstentions": 494,
+            "accepted": 374,
+            "positiveCoverage": 0.5229759299781181,
+            "negativeAcceptance": 0.21462639109697934,
+            "precision": 0.6390374331550802,
+            "acceptedGroups": 30,
+            "errorGroups": 22,
+            "diagnosticUpper95": 0.8598149005322322
+          },
+          "strict": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 456,
+            "correctAbstentions": 629,
+            "accepted": 1,
+            "positiveCoverage": 0.002188183807439825,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          },
+          "diagnostic": {
+            "correctAccepted": 19,
+            "wrongAccepted": 3,
+            "falseAbstentions": 438,
+            "correctAbstentions": 626,
+            "accepted": 22,
+            "positiveCoverage": 0.04157549234135667,
+            "negativeAcceptance": 0.0047694753577106515,
+            "precision": 0.8636363636363636,
+            "acceptedGroups": 9,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.6550586340562967
+          },
+          "clusterConservative": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 456,
+            "correctAbstentions": 629,
+            "accepted": 1,
+            "positiveCoverage": 0.002188183807439825,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          }
+        },
+        "question-only": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.5304293223587856,
+          "rawAtHalf": {
+            "correctAccepted": 152,
+            "wrongAccepted": 194,
+            "falseAbstentions": 305,
+            "correctAbstentions": 435,
+            "accepted": 346,
+            "positiveCoverage": 0.33260393873085337,
+            "negativeAcceptance": 0.30842607313195547,
+            "precision": 0.4393063583815029,
+            "acceptedGroups": 29,
+            "errorGroups": 29,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 4,
+            "wrongAccepted": 5,
+            "falseAbstentions": 453,
+            "correctAbstentions": 624,
+            "accepted": 9,
+            "positiveCoverage": 0.0087527352297593,
+            "negativeAcceptance": 0.00794912559618442,
+            "precision": 0.4444444444444444,
+            "acceptedGroups": 3,
+            "errorGroups": 3,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "sparse-contrast": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.5724588019606683,
+          "rawAtHalf": {
+            "correctAccepted": 190,
+            "wrongAccepted": 205,
+            "falseAbstentions": 267,
+            "correctAbstentions": 424,
+            "accepted": 395,
+            "positiveCoverage": 0.41575492341356673,
+            "negativeAcceptance": 0.32591414944356123,
+            "precision": 0.4810126582278481,
+            "acceptedGroups": 30,
+            "errorGroups": 30,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 3,
+            "wrongAccepted": 4,
+            "falseAbstentions": 454,
+            "correctAbstentions": 625,
+            "accepted": 7,
+            "positiveCoverage": 0.006564551422319475,
+            "negativeAcceptance": 0.006359300476947536,
+            "precision": 0.42857142857142855,
+            "acceptedGroups": 3,
+            "errorGroups": 3,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "pair-mlp": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.6135959617746206,
+          "rawAtHalf": {
+            "correctAccepted": 219,
+            "wrongAccepted": 215,
+            "falseAbstentions": 238,
+            "correctAbstentions": 414,
+            "accepted": 434,
+            "positiveCoverage": 0.47921225382932164,
+            "negativeAcceptance": 0.34181240063593005,
+            "precision": 0.5046082949308756,
+            "acceptedGroups": 29,
+            "errorGroups": 29,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 3,
+            "wrongAccepted": 1,
+            "falseAbstentions": 454,
+            "correctAbstentions": 628,
+            "accepted": 4,
+            "positiveCoverage": 0.006564551422319475,
+            "negativeAcceptance": 0.001589825119236884,
+            "precision": 0.75,
+            "acceptedGroups": 3,
+            "errorGroups": 1,
+            "diagnosticUpper95": 0.8646496378284161
+          },
+          "diagnostic": {
+            "correctAccepted": 6,
+            "wrongAccepted": 3,
+            "falseAbstentions": 451,
+            "correctAbstentions": 626,
+            "accepted": 9,
+            "positiveCoverage": 0.01312910284463895,
+            "negativeAcceptance": 0.0047694753577106515,
+            "precision": 0.6666666666666666,
+            "acceptedGroups": 7,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.7746784159675522
+          },
+          "clusterConservative": {
+            "correctAccepted": 1,
+            "wrongAccepted": 0,
+            "falseAbstentions": 456,
+            "correctAbstentions": 629,
+            "accepted": 1,
+            "positiveCoverage": 0.002188183807439825,
+            "negativeAcceptance": 0.0,
+            "precision": 1.0,
+            "acceptedGroups": 1,
+            "errorGroups": 0,
+            "diagnosticUpper95": 0.95
+          }
+        },
+        "contrast-ensemble": {
+          "records": 1086,
+          "positive": 457,
+          "negative": 629,
+          "eligible": 1086,
+          "auc": 0.622126051911095,
+          "rawAtHalf": {
+            "correctAccepted": 198,
+            "wrongAccepted": 191,
+            "falseAbstentions": 259,
+            "correctAbstentions": 438,
+            "accepted": 389,
+            "positiveCoverage": 0.43326039387308535,
+            "negativeAcceptance": 0.3036565977742448,
+            "precision": 0.5089974293059126,
+            "acceptedGroups": 29,
+            "errorGroups": 27,
+            "diagnosticUpper95": 0.9876064686738686
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 2,
+            "wrongAccepted": 4,
+            "falseAbstentions": 455,
+            "correctAbstentions": 625,
+            "accepted": 6,
+            "positiveCoverage": 0.00437636761487965,
+            "negativeAcceptance": 0.006359300476947536,
+            "precision": 0.3333333333333333,
+            "acceptedGroups": 4,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.9872585449014338
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 457,
+            "correctAbstentions": 629,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        }
+      }
+    },
+    "regression:sqChallenge": {
+      "qa": {
+        "previous-v824": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.96,
+          "rawAtHalf": {
+            "correctAccepted": 25,
+            "wrongAccepted": 4,
+            "falseAbstentions": 10,
+            "correctAbstentions": 66,
+            "accepted": 29,
+            "positiveCoverage": 0.7142857142857143,
+            "negativeAcceptance": 0.05714285714285714,
+            "precision": 0.8620689655172413,
+            "acceptedGroups": 8,
+            "errorGroups": 3,
+            "diagnosticUpper95": 0.7107591834981906
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "human-point-base": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.9326530612244898,
+          "rawAtHalf": {
+            "correctAccepted": 26,
+            "wrongAccepted": 6,
+            "falseAbstentions": 9,
+            "correctAbstentions": 64,
+            "accepted": 32,
+            "positiveCoverage": 0.7428571428571429,
+            "negativeAcceptance": 0.08571428571428572,
+            "precision": 0.8125,
+            "acceptedGroups": 8,
+            "errorGroups": 4,
+            "diagnosticUpper95": 0.8070970500058688
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "rich-point": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.8738775510204082,
+          "rawAtHalf": {
+            "correctAccepted": 28,
+            "wrongAccepted": 16,
+            "falseAbstentions": 7,
+            "correctAbstentions": 54,
+            "accepted": 44,
+            "positiveCoverage": 0.8,
+            "negativeAcceptance": 0.22857142857142856,
+            "precision": 0.6363636363636364,
+            "acceptedGroups": 8,
+            "errorGroups": 7,
+            "diagnosticUpper95": 0.993608849045455
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 6,
+            "wrongAccepted": 1,
+            "falseAbstentions": 29,
+            "correctAbstentions": 69,
+            "accepted": 7,
+            "positiveCoverage": 0.17142857142857143,
+            "negativeAcceptance": 0.014285714285714285,
+            "precision": 0.8571428571428571,
+            "acceptedGroups": 5,
+            "errorGroups": 1,
+            "diagnosticUpper95": 0.6574083180011386
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "question-only": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.5079591836734694,
+          "rawAtHalf": {
+            "correctAccepted": 11,
+            "wrongAccepted": 20,
+            "falseAbstentions": 24,
+            "correctAbstentions": 50,
+            "accepted": 31,
+            "positiveCoverage": 0.3142857142857143,
+            "negativeAcceptance": 0.2857142857142857,
+            "precision": 0.3548387096774194,
+            "acceptedGroups": 7,
+            "errorGroups": 7,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "sparse-contrast": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.5877551020408163,
+          "rawAtHalf": {
+            "correctAccepted": 17,
+            "wrongAccepted": 28,
+            "falseAbstentions": 18,
+            "correctAbstentions": 42,
+            "accepted": 45,
+            "positiveCoverage": 0.4857142857142857,
+            "negativeAcceptance": 0.4,
+            "precision": 0.37777777777777777,
+            "acceptedGroups": 8,
+            "errorGroups": 8,
+            "diagnosticUpper95": 1.0
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "pair-mlp": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.8151020408163265,
+          "rawAtHalf": {
+            "correctAccepted": 23,
+            "wrongAccepted": 16,
+            "falseAbstentions": 12,
+            "correctAbstentions": 54,
+            "accepted": 39,
+            "positiveCoverage": 0.6571428571428571,
+            "negativeAcceptance": 0.22857142857142856,
+            "precision": 0.5897435897435898,
+            "acceptedGroups": 8,
+            "errorGroups": 7,
+            "diagnosticUpper95": 0.993608849045455
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        },
+        "contrast-ensemble": {
+          "records": 105,
+          "positive": 35,
+          "negative": 70,
+          "eligible": 105,
+          "auc": 0.7987755102040816,
+          "rawAtHalf": {
+            "correctAccepted": 23,
+            "wrongAccepted": 16,
+            "falseAbstentions": 12,
+            "correctAbstentions": 54,
+            "accepted": 39,
+            "positiveCoverage": 0.6571428571428571,
+            "negativeAcceptance": 0.22857142857142856,
+            "precision": 0.5897435897435898,
+            "acceptedGroups": 8,
+            "errorGroups": 7,
+            "diagnosticUpper95": 0.993608849045455
+          },
+          "strict": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "diagnostic": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          },
+          "clusterConservative": {
+            "correctAccepted": 0,
+            "wrongAccepted": 0,
+            "falseAbstentions": 35,
+            "correctAbstentions": 70,
+            "accepted": 0,
+            "positiveCoverage": 0.0,
+            "negativeAcceptance": 0.0,
+            "precision": null,
+            "acceptedGroups": 0,
+            "errorGroups": 0,
+            "diagnosticUpper95": 1.0
+          }
+        }
+      }
+    }
+  },
+  "notes": "English human answerability only, same-passage pairs. Old VIII.24 re-fit on prior train and separate new calibration for comparison. Rich heads and baseline use identical new train groups, crossfit. Strict and margin thresholds calibration only; no production guarantee. Previous FR/SQ and EN/FR challenge are known regression, FR constructed lack of answer and SQ authored labels. New source groups from same SQuAD dataset release family; not independent annotator population. Scores not calibrated probabilities."
+}
