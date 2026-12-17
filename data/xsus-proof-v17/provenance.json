@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "language": "en",
+      "kind": "languages",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/en/languages.json",
+      "blobSha": "b39472304a74554021eaf73a290d18714d8f7fca",
+      "bytes": 21049,
+      "local": "en-languages.json"
+    },
+    {
+      "language": "en",
+      "kind": "scripts",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/en/scripts.json",
+      "blobSha": "cc47e8a94b7cf3e3173d84e79cbce18808ff78f1",
+      "bytes": 7165,
+      "local": "en-scripts.json"
+    },
+    {
+      "language": "en",
+      "kind": "territories",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/en/territories.json",
+      "blobSha": "be20511f9b4b3230c09639e43c6a1ba532dc83b5",
+      "bytes": 10190,
+      "local": "en-territories.json"
+    },
+    {
+      "language": "fr",
+      "kind": "languages",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/fr/languages.json",
+      "blobSha": "962bbb6521a7371775b24afbdd02036831a2f88e",
+      "bytes": 19965,
+      "local": "fr-languages.json"
+    },
+    {
+      "language": "fr",
+      "kind": "scripts",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/fr/scripts.json",
+      "blobSha": "0d5334adef7f614e6905e7e0da4f51ebe2ab94e4",
+      "bytes": 4948,
+      "local": "fr-scripts.json"
+    },
+    {
+      "language": "fr",
+      "kind": "territories",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/fr/territories.json",
+      "blobSha": "065d0f1267d8630fa90d3d0f60f9bc1055deb493",
+      "bytes": 10149,
+      "local": "fr-territories.json"
+    },
+    {
+      "language": "sq",
+      "kind": "languages",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/sq/languages.json",
+      "blobSha": "84d1ac6ea825a392523f6e315f4c9787f81ba5d6",
+      "bytes": 15608,
+      "local": "sq-languages.json"
+    },
+    {
+      "language": "sq",
+      "kind": "scripts",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/sq/scripts.json",
+      "blobSha": "bbd549ca7e370bdf43fea12068e33180b212bcd1",
+      "bytes": 5974,
+      "local": "sq-scripts.json"
+    },
+    {
+      "language": "sq",
+      "kind": "territories",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-localenames-full/main/sq/territories.json",
+      "blobSha": "451627fdb3f86d38d367496608021edcf30419ca",
+      "bytes": 9798,
+      "local": "sq-territories.json"
+    },
+    {
+      "language": "",
+      "kind": "license",
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "LICENSE",
+      "blobSha": "f56d93a38302cbedd632a983d2d2eaa8ac34970a",
+      "bytes": 2033,
+      "local": "LICENSE"
+    }
+  ],
+  "pairsSha256": "f5ad588d7488c4ad0ea27aa04ccfc24e307c4ab73b5a2eadbd5522c973020344",
+  "counts": {
+    "train": {
+      "groups": 65,
+      "entities": 130,
+      "fields": 520,
+      "domains": {
+        "language": 28,
+        "script": 12,
+        "territory": 25
+      }
+    },
+    "calibration": {
+      "groups": 22,
+      "entities": 44,
+      "fields": 176,
+      "domains": {
+        "language": 10,
+        "script": 4,
+        "territory": 8
+      }
+    },
+    "challenge": {
+      "groups": 23,
+      "entities": 46,
+      "fields": 184,
+      "domains": {
+        "language": 10,
+        "script": 4,
+        "territory": 9
+      }
+    }
+  },
+  "sourceLicense": "Unicode-3.0",
+  "notes": "CLDR snapshot literal display names and record keys, not independent human QA. Deterministic entity-pair split."
+}
