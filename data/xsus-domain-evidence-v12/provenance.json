@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "retrieved": "2026-12-17",
+  "currencyAsOf": "2026-12-17",
+  "sourcePolicy": "Only selected fields and translated CLDR labels. Natural Earth geographic snapshot, not current live facts; city Albanian names use original Natural Earth NAME (not independent translation). CLDR likely subtags are default inference, not claims that a language is confined to one script or territory. Currency limited to exactly one active tender in snapshot. No independently reviewed language templates.",
+  "sources": [
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "license": "Unicode-3.0 (data files, not UTS #35 specification)",
+      "paths": [
+        {
+          "path": "LICENSE",
+          "blobSha": "f56d93a38302cbedd632a983d2d2eaa8ac34970a"
+        },
+        {
+          "path": "cldr-json/cldr-core/LICENSE",
+          "blobSha": "b4132054a5d2b95b6f1a4c8b511a211086023e55"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/LICENSE",
+          "blobSha": "b4132054a5d2b95b6f1a4c8b511a211086023e55"
+        },
+        {
+          "path": "cldr-json/cldr-core/supplemental/territoryContainment.json",
+          "blobSha": "bdb7c2a8a20d164ea54ab2319b5e0aa85d1d8207"
+        },
+        {
+          "path": "cldr-json/cldr-core/supplemental/currencyData.json",
+          "blobSha": "3f66e0733c578ddea370fdcd2829263f31b40dfc"
+        },
+        {
+          "path": "cldr-json/cldr-core/supplemental/likelySubtags.json",
+          "blobSha": "5c89fb05098b40b3151a8c206c91d2e9978ebb49"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/sq/territories.json",
+          "blobSha": "451627fdb3f86d38d367496608021edcf30419ca"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/sq/languages.json",
+          "blobSha": "84d1ac6ea825a392523f6e315f4c9787f81ba5d6"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/sq/scripts.json",
+          "blobSha": "bbd549ca7e370bdf43fea12068e33180b212bcd1"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/en/territories.json",
+          "blobSha": "be20511f9b4b3230c09639e43c6a1ba532dc83b5"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/en/languages.json",
+          "blobSha": "b39472304a74554021eaf73a290d18714d8f7fca"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/en/scripts.json",
+          "blobSha": "cc47e8a94b7cf3e3173d84e79cbce18808ff78f1"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/fr/territories.json",
+          "blobSha": "065d0f1267d8630fa90d3d0f60f9bc1055deb493"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/fr/languages.json",
+          "blobSha": "962bbb6521a7371775b24afbdd02036831a2f88e"
+        },
+        {
+          "path": "cldr-json/cldr-localenames-full/main/fr/scripts.json",
+          "blobSha": "0d5334adef7f614e6905e7e0da4f51ebe2ab94e4"
+        }
+      ]
+    },
+    {
+      "repo": "nvkelso/natural-earth-vector",
+      "commit": "ca96624a56bd078437bca8184e78163e5039ad19",
+      "license": "public-domain",
+      "paths": [
+        {
+          "path": "LICENSE.md",
+          "blobSha": "9dfbc3d55a4ab1dd758c253b2ee339888f632889"
+        },
+        {
+          "path": "geojson/ne_110m_populated_places.geojson",
+          "blobSha": "7e6a4ef960d752f810a1365b73d4283b8eb6f0b9"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "territory": 257,
+    "language": 430,
+    "city": 204
+  }
+}

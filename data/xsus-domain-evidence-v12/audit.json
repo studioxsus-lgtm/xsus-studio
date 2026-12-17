@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "sourceRows": 891,
+  "unassignedCityAliases": 6,
+  "files": {
+    "facts/part-00.jsonl": "dbcb489ec950577a269145581472dbaf92681997a27c811d77a184194a2b8133",
+    "facts/part-01.jsonl": "c676d7cb3860daef474df4c5fe0338884cd3da44d001d04c71d8e4c727ae4dbc",
+    "facts/part-02.jsonl": "25caea562a517213af8b5edf293399797e4583ddecebd5a7630691418c18cdcd",
+    "facts/part-03.jsonl": "8403a7b3e05d574f9651ded3178f4ee6e88d504e118ef6599f9dfda4f4189fae",
+    "facts/part-04.jsonl": "d39cf9524016accf388c1211cfb2b2a4bcbc44a6b3f41f61e160bf4773d80fa7",
+    "facts/part-05.jsonl": "fd5cb649d42476c463a14fb8d6d70f2a9a2cdad8aa8bd8d04e6039a5544edbc0",
+    "facts/part-06.jsonl": "65dead6de4a919468a102af275af3b9ec92c35f99fded0fa1088965f26367ae7",
+    "facts/part-07.jsonl": "a7b6450571b49850dd59c0c45473755dc70f9bdee7c946dcdad3274c784b564a",
+    "facts/part-08.jsonl": "33951312f90fb80081465c909282303407c1698aafcd6856908b2eb6fed3d259",
+    "facts/part-09.jsonl": "8eac1bc8e63082151c51047fd59a2c1c64e39ce27f4af9e7b5c5715e8292ae21",
+    "facts/part-10.jsonl": "372243a51866d802d30a9396b5a6de29d7580260af5eb244da078893dd4d5010",
+    "facts/part-11.jsonl": "e786c2aac934d2b892bb0a772de021e44fd59b5198fd70c071e81caf3f525e3c"
+  },
+  "provenanceSha256": "1874db884942ce60c071cf3f1c59b55f4fab1e430ec7436466ae319032eb11ac",
+  "splits": {
+    "train": {
+      "entities": 414,
+      "facts": 1238,
+      "groups": 269,
+      "domains": {
+        "language": 258,
+        "territory": 156
+      },
+      "sha256": "1d7dc861a7d62fb826d680d32628650000b82549645c9eb17e89967e9b63f1be"
+    },
+    "verifier": {
+      "entities": 103,
+      "facts": 307,
+      "groups": 69,
+      "domains": {
+        "language": 65,
+        "territory": 38
+      },
+      "sha256": "d996edd1ebd8db1fa024e73f9bd04bc482ad6d426b17d38cc1bdc0164b297a02"
+    },
+    "calibration": {
+      "entities": 66,
+      "facts": 196,
+      "groups": 46,
+      "domains": {
+        "language": 43,
+        "territory": 23
+      },
+      "sha256": "14878946f8a57889d29bbeb0291d56cbea4dfb0059caeb9452b683ee65a789a1"
+    },
+    "challenge": {
+      "entities": 104,
+      "facts": 310,
+      "groups": 69,
+      "domains": {
+        "language": 64,
+        "territory": 40
+      },
+      "sha256": "b0a480a0cb9e286af81cf0e3d6bc67854822f1d8fb7d0e998b2e24302957e9e0"
+    },
+    "sourceChallenge": {
+      "entities": 198,
+      "facts": 594,
+      "groups": 158,
+      "domains": {
+        "city": 198
+      },
+      "sha256": "be4430e251926ebefa8b23988e6775668d8fab9da4823c13c97f86fb29f22039"
+    }
+  },
+  "notes": "Entity- and territory-subregion-disjoint; language families not isolated; city source held out entirely, exact CLDR aliases removed. Templates and snapshot-derived labels not independently reviewed; common values and conceptual links may recur."
+}
