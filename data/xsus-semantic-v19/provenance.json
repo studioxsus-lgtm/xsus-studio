@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "qascRevision": "a34ba204eb9a33b919c10cc08f4f1c8dae5ec070",
+  "opusRelease": "v2023-04-12",
+  "files": [
+    {
+      "file": "en-fr.zip",
+      "url": "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/en-fr.txt.zip",
+      "bytes": 8227651,
+      "sha256": "be06c23bb4d5e477a6ae5c71ddcbacd8799cde4292b40e2a40fc616a0c7538e8"
+    },
+    {
+      "file": "en-sq.zip",
+      "url": "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/en-sq.txt.zip",
+      "bytes": 45688,
+      "sha256": "d88399a66c7841e690b41cb83124a8ede35c368825644583e85523105095ae57"
+    },
+    {
+      "file": "fr-sq.zip",
+      "url": "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/fr-sq.txt.zip",
+      "bytes": 8017,
+      "sha256": "2685d43c9e97d79a2428935ce9c12008efe85612c1afc84502e631fe04860c36"
+    },
+    {
+      "file": "train-00000-of-00001.parquet",
+      "url": "https://huggingface.co/datasets/allenai/qasc/resolve/a34ba204eb9a33b919c10cc08f4f1c8dae5ec070/data/train-00000-of-00001.parquet",
+      "bytes": 1967904,
+      "sha256": "b9a297b5ab55f1605c7682ffbb7042c26d7ecb9ff1e1aa5a820d4e791c8302d1"
+    },
+    {
+      "file": "validation-00000-of-00001.parquet",
+      "url": "https://huggingface.co/datasets/allenai/qasc/resolve/a34ba204eb9a33b919c10cc08f4f1c8dae5ec070/data/validation-00000-of-00001.parquet",
+      "bytes": 223553,
+      "sha256": "d1ae34ae13c5fce2c55305372c203c6cdb789728d0d7e5ea2956d55bc33f40ae"
+    }
+  ],
+  "selection": {
+    "translation": {
+      "records": 6011,
+      "groups": 5538,
+      "counts": {
+        "train": {
+          "en-fr": 3884,
+          "en-sq": 402,
+          "fr-sq": 11
+        },
+        "calibration": {
+          "en-fr": 902,
+          "en-sq": 108,
+          "fr-sq": 1
+        },
+        "challenge": {
+          "en-fr": 647,
+          "en-sq": 56
+        }
+      },
+      "sha256": "7929fc8f040f6d1f8ece8fa5fe10ce5a768a1315e74e7e164b9ee9865782d157"
+    },
+    "qasc": {
+      "records": 1417,
+      "groups": 325,
+      "counts": {
+        "train": {
+          "train": 952
+        },
+        "calibration": {
+          "train": 187
+        },
+        "challenge": {
+          "train": 148,
+          "validation": 130
+        }
+      },
+      "sha256": "ce5188b68c1648db7d73c504f70c0c316cd31e180354e6419f931eba2e4f8ddb"
+    }
+  },
+  "notes": "Fixed topic and size filters, source group partition before scoring; QASC official validation not fitted; no Belebele."
+}

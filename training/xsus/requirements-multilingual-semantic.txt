@@ -1,0 +1,2 @@
+-r requirements-semantic.txt
+pyarrow==21.0.0
