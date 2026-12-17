@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "udSources": [
+    {
+      "language": "sq",
+      "repo": "UniversalDependencies/UD_Albanian-STAF",
+      "commit": "bb6c2086d18b0f2a4509e83bb8aa2314a11f4bc1",
+      "path": "sq_staf-ud-train.conllu",
+      "blobSha": "59f7b2a36009e34dad2eeb920e71c7fa2bddb70c",
+      "bytes": 259261,
+      "local": "UD_Albanian-STAF/sq_staf-ud-train.conllu"
+    },
+    {
+      "language": "sq",
+      "repo": "UniversalDependencies/UD_Albanian-STAF",
+      "commit": "bb6c2086d18b0f2a4509e83bb8aa2314a11f4bc1",
+      "path": "sq_staf-ud-dev.conllu",
+      "blobSha": "30778a7ed2c4661a4f74ee3c6ebd3659dab33d24",
+      "bytes": 28223,
+      "local": "UD_Albanian-STAF/sq_staf-ud-dev.conllu"
+    },
+    {
+      "language": "sq",
+      "repo": "UniversalDependencies/UD_Albanian-STAF",
+      "commit": "bb6c2086d18b0f2a4509e83bb8aa2314a11f4bc1",
+      "path": "sq_staf-ud-test.conllu",
+      "blobSha": "f59bf429b8415677da0ef1b79c1bc49741bb0257",
+      "bytes": 32768,
+      "local": "UD_Albanian-STAF/sq_staf-ud-test.conllu"
+    },
+    {
+      "language": "sq",
+      "repo": "UniversalDependencies/UD_Albanian-STAF",
+      "commit": "bb6c2086d18b0f2a4509e83bb8aa2314a11f4bc1",
+      "path": "README.md",
+      "blobSha": "f1385c765428c5dd56d87cc97e64bfadc679bce7",
+      "bytes": 2038,
+      "local": "UD_Albanian-STAF/README.md"
+    },
+    {
+      "language": "sq",
+      "repo": "UniversalDependencies/UD_Albanian-STAF",
+      "commit": "bb6c2086d18b0f2a4509e83bb8aa2314a11f4bc1",
+      "path": "LICENSE.txt",
+      "blobSha": "9af2e0b2f73cf29fe1f60cb6376b176d9c2ba846",
+      "bytes": 202,
+      "local": "UD_Albanian-STAF/LICENSE.txt"
+    },
+    {
+      "language": "en",
+      "repo": "UniversalDependencies/UD_English-EWT",
+      "commit": "491be069d36e378f67c29f183699eea88308ea42",
+      "path": "en_ewt-ud-train.conllu",
+      "blobSha": "e6202c973502063a42e7a1f114d5ae7a61f75ba8",
+      "bytes": 15040965,
+      "local": "UD_English-EWT/en_ewt-ud-train.conllu"
+    },
+    {
+      "language": "en",
+      "repo": "UniversalDependencies/UD_English-EWT",
+      "commit": "491be069d36e378f67c29f183699eea88308ea42",
+      "path": "en_ewt-ud-dev.conllu",
+      "blobSha": "dcd6281e66995543249cacf98789cbe664a42ca0",
+      "bytes": 1899904,
+      "local": "UD_English-EWT/en_ewt-ud-dev.conllu"
+    },
+    {
+      "language": "en",
+      "repo": "UniversalDependencies/UD_English-EWT",
+      "commit": "491be069d36e378f67c29f183699eea88308ea42",
+      "path": "en_ewt-ud-test.conllu",
+      "blobSha": "de059e15c875a44adf2a738ac2a6ed2d6bdd2c73",
+      "bytes": 1901339,
+      "local": "UD_English-EWT/en_ewt-ud-test.conllu"
+    },
+    {
+      "language": "en",
+      "repo": "UniversalDependencies/UD_English-EWT",
+      "commit": "491be069d36e378f67c29f183699eea88308ea42",
+      "path": "README.md",
+      "blobSha": "e8ef3f8a19d61db31f5a5b523d25d15f7313bac6",
+      "bytes": 25027,
+      "local": "UD_English-EWT/README.md"
+    },
+    {
+      "language": "en",
+      "repo": "UniversalDependencies/UD_English-EWT",
+      "commit": "491be069d36e378f67c29f183699eea88308ea42",
+      "path": "LICENSE.txt",
+      "blobSha": "547fb999d1fc888c7071f50a0cf6b7338eeae2fe",
+      "bytes": 20014,
+      "local": "UD_English-EWT/LICENSE.txt"
+    },
+    {
+      "language": "fr",
+      "repo": "UniversalDependencies/UD_French-GSD",
+      "commit": "7110d4660ba088b630eb5928a6a1d35523898e05",
+      "path": "fr_gsd-ud-train.conllu",
+      "blobSha": "9a15cb3559ca80bb0942909e48e7a752bbcfb026",
+      "bytes": 25775984,
+      "local": "UD_French-GSD/fr_gsd-ud-train.conllu"
+    },
+    {
+      "language": "fr",
+      "repo": "UniversalDependencies/UD_French-GSD",
+      "commit": "7110d4660ba088b630eb5928a6a1d35523898e05",
+      "path": "fr_gsd-ud-dev.conllu",
+      "blobSha": "9f712559f8d69dc9d7872b13b4fe6cec2d722f8b",
+      "bytes": 2595547,
+      "local": "UD_French-GSD/fr_gsd-ud-dev.conllu"
+    },
+    {
+      "language": "fr",
+      "repo": "UniversalDependencies/UD_French-GSD",
+      "commit": "7110d4660ba088b630eb5928a6a1d35523898e05",
+      "path": "fr_gsd-ud-test.conllu",
+      "blobSha": "9836b9a42396b49c661ba04e5462e15bcb5335dd",
+      "bytes": 729227,
+      "local": "UD_French-GSD/fr_gsd-ud-test.conllu"
+    },
+    {
+      "language": "fr",
+      "repo": "UniversalDependencies/UD_French-GSD",
+      "commit": "7110d4660ba088b630eb5928a6a1d35523898e05",
+      "path": "README.md",
+      "blobSha": "8149dea3ffa76967bae39da6a8d9357b091224b1",
+      "bytes": 9369,
+      "local": "UD_French-GSD/README.md"
+    },
+    {
+      "language": "fr",
+      "repo": "UniversalDependencies/UD_French-GSD",
+      "commit": "7110d4660ba088b630eb5928a6a1d35523898e05",
+      "path": "LICENSE.txt",
+      "blobSha": "9af2e0b2f73cf29fe1f60cb6376b176d9c2ba846",
+      "bytes": 202,
+      "local": "UD_French-GSD/LICENSE.txt"
+    }
+  ],
+  "cldrSources": [
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-core/supplemental/currencyData.json",
+      "blobSha": "3f66e0733c578ddea370fdcd2829263f31b40dfc",
+      "bytes": 71167,
+      "local": "cldr-json/cldr-json/cldr-core/supplemental/currencyData.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-core/supplemental/units.json",
+      "blobSha": "27b7c8cc07248d27c59d69a7c32bbd8304fb8853",
+      "bytes": 36485,
+      "local": "cldr-json/cldr-json/cldr-core/supplemental/units.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-core/supplemental/unitPreferenceData.json",
+      "blobSha": "511b0f2c5364316160acc046df7618660519dc70",
+      "bytes": 27975,
+      "local": "cldr-json/cldr-json/cldr-core/supplemental/unitPreferenceData.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "LICENSE",
+      "blobSha": "f56d93a38302cbedd632a983d2d2eaa8ac34970a",
+      "bytes": 2033,
+      "local": "cldr-json/LICENSE"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-numbers-full/main/en/currencies.json",
+      "blobSha": "278b16c8005fff6e83405df1a2c6668925716133",
+      "bytes": 71418,
+      "local": "cldr-json/cldr-json/cldr-numbers-full/main/en/currencies.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-numbers-full/main/fr/currencies.json",
+      "blobSha": "1c9352b1c0c00acaada133955ddb2e428f7d998a",
+      "bytes": 64121,
+      "local": "cldr-json/cldr-json/cldr-numbers-full/main/fr/currencies.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-numbers-full/main/sq/currencies.json",
+      "blobSha": "ed6e0e0e5ef1281d9961186ca03bdc918b734813",
+      "bytes": 38378,
+      "local": "cldr-json/cldr-json/cldr-numbers-full/main/sq/currencies.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-units-full/main/en/units.json",
+      "blobSha": "ba521dfb097503995b051a928f69063d09efd31e",
+      "bytes": 143362,
+      "local": "cldr-json/cldr-json/cldr-units-full/main/en/units.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-units-full/main/fr/units.json",
+      "blobSha": "495dd25db808dac7663af46a7573ca71d197b52c",
+      "bytes": 143702,
+      "local": "cldr-json/cldr-json/cldr-units-full/main/fr/units.json"
+    },
+    {
+      "repo": "unicode-org/cldr-json",
+      "commit": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+      "path": "cldr-json/cldr-units-full/main/sq/units.json",
+      "blobSha": "6c623d117343a8687f65c9d3da50faaa54b29843",
+      "bytes": 122081,
+      "local": "cldr-json/cldr-json/cldr-units-full/main/sq/units.json"
+    }
+  ],
+  "udLicense": "CC BY-SA 4.0 (published source notices; source text and original relations retained)",
+  "cldrLicense": "Unicode-3.0",
+  "selection": "UD exact raw-to-surface alignment; human-corrected direct subject/object/oblique roles; English and French official splits, source document or proxy blocks; Albanian source-author disjoint; capped group-balanced selection; source-derived CLDR currency/unit facts, entity pairs disjoint, authored query/card realizations. No claim of external truth or human QA.",
+  "counts": {
+    "ud": {
+      "train": {
+        "en": {
+          "sentences": 360,
+          "groups": 264,
+          "links": 1463
+        },
+        "fr": {
+          "sentences": 360,
+          "groups": 277,
+          "links": 1342
+        },
+        "sq": {
+          "sentences": 52,
+          "groups": 4,
+          "links": 191
+        }
+      },
+      "calibration": {
+        "en": {
+          "sentences": 140,
+          "groups": 101,
+          "links": 509
+        },
+        "fr": {
+          "sentences": 140,
+          "groups": 49,
+          "links": 522
+        },
+        "sq": {
+          "sentences": 17,
+          "groups": 1,
+          "links": 66
+        }
+      },
+      "challenge": {
+        "en": {
+          "sentences": 180,
+          "groups": 124,
+          "links": 684
+        },
+        "fr": {
+          "sentences": 74,
+          "groups": 15,
+          "links": 264
+        },
+        "sq": {
+          "sentences": 18,
+          "groups": 1,
+          "links": 82
+        }
+      }
+    },
+    "facts": {
+      "train": {
+        "pairs": 65,
+        "entities": 130,
+        "sourceFacts": 438,
+        "domains": {
+          "currency": 40,
+          "unit": 25
+        }
+      },
+      "calibration": {
+        "pairs": 22,
+        "entities": 44,
+        "sourceFacts": 148,
+        "domains": {
+          "currency": 13,
+          "unit": 9
+        }
+      },
+      "challenge": {
+        "pairs": 23,
+        "entities": 46,
+        "sourceFacts": 157,
+        "domains": {
+          "currency": 14,
+          "unit": 9
+        }
+      }
+    }
+  }
+}
