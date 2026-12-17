@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "policy": "Aligned localization strings used only as linguistic training data; no UI reconstruction. Filtered to 3+ words, length 12–450 characters, no placeholders or markup, distinct translations, and globally unique normalized strings in each language. Align by stable message ID, never by row position. Not a human-certified corpus; machine-assisted translations may be present.",
+  "sources": [
+    {
+      "id": "jitsi",
+      "repo": "jitsi/jitsi-meet",
+      "commit": "54b06931bfb524d149095d3f402985d8b691fc52",
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/JITSI-LICENSE.txt",
+      "files": [
+        {
+          "path": "lang/main.json",
+          "blobSha": "b91c202b210a25f7f2f5035030946cf570866ae0"
+        },
+        {
+          "path": "lang/main-sq.json",
+          "blobSha": "c4e5d3c5ac2d79da07930e969b218a84425f95c4"
+        },
+        {
+          "path": "lang/main-fr.json",
+          "blobSha": "8cf5254e06a9257c6efcceaaebb04e73627eecb5"
+        }
+      ],
+      "translationPolicy": "https://traduim.softcatala.org/projects/jitsi/jitsi-meet/sq/"
+    },
+    {
+      "id": "delta-app",
+      "repo": "PreventionWeb/delta",
+      "commit": "0f571fc7f5da9618e716acfed4b9c5dcc5fc9e44",
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/DELTA-LICENSE.txt",
+      "files": [
+        {
+          "path": "locales/app/en.json",
+          "blobSha": "717c381810602cf229589571b9e03fcbccb3092f"
+        },
+        {
+          "path": "locales/app/sq.json",
+          "blobSha": "9f68d12aae35f0360525ef3c1ae25114e47ab330"
+        },
+        {
+          "path": "locales/app/fr.json",
+          "blobSha": "93dcd00c106409a4ba7314bc43edadd2516f1a48"
+        }
+      ],
+      "translationPolicy": "https://weblate.undrr.org/projects/delta-resilience/delta-app/sq/"
+    },
+    {
+      "id": "delta-content",
+      "repo": "PreventionWeb/delta",
+      "commit": "0f571fc7f5da9618e716acfed4b9c5dcc5fc9e44",
+      "license": "Apache-2.0",
+      "licenseFile": "licenses/DELTA-LICENSE.txt",
+      "files": [
+        {
+          "path": "locales/content/en.json",
+          "blobSha": "7c0d87ba14150b95847a7710742b3a1f2ca22d73"
+        },
+        {
+          "path": "locales/content/sq.json",
+          "blobSha": "60d5301a970ee45337212537229d69f31ad9e64e"
+        },
+        {
+          "path": "locales/content/fr.json",
+          "blobSha": "0433c9bf6f2d5a3ec7c24c3a777c23c435b7d6b7"
+        }
+      ],
+      "translationPolicy": "https://tools.undrr.org/weblate/projects/delta-resilience/delta-content/sq/"
+    }
+  ],
+  "count": 1636,
+  "retrieved": "2026-12-17"
+}

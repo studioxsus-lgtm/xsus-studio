@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "parallel": {
+    "parallelTrain": {
+      "records": 1178,
+      "groups": 48,
+      "sources": {
+        "delta-app": 438,
+        "delta-content": 296,
+        "jitsi": 444
+      },
+      "sha256": "f73fd3cd1cc70de1836b7ba033353efff977e4df951fa8b6822451a5af49b88f"
+    },
+    "parallelCalibration": {
+      "records": 188,
+      "groups": 35,
+      "sources": {
+        "delta-app": 85,
+        "delta-content": 17,
+        "jitsi": 86
+      },
+      "sha256": "f2456319c5bbd9a17f6c55884b1154fb3a78793893158e252e8c18a8a2b8b6b2"
+    },
+    "parallelChallenge": {
+      "records": 270,
+      "groups": 32,
+      "sources": {
+        "delta-app": 85,
+        "delta-content": 99,
+        "jitsi": 86
+      },
+      "sha256": "6bc166d0ed65be02fec9b72c6096f93b06f0cb1a8b08aa1ca4efecb743a72475"
+    }
+  },
+  "parallelFiles": {
+    "part-00.jsonl": "380e46cc482bf476ed094b9fc4ebef2396f9bbdfdb41a93df6fbb4687b1e370e",
+    "part-01.jsonl": "7342df637ece300b62e75181254d6871c0df09ca8d16f019bf70b7d7699bcf75",
+    "part-02.jsonl": "184f9acb7466a7ded9322e6169c8495fd1018c219abd8062a593dcf32f428c74",
+    "part-03.jsonl": "bea46431b26c7541313c123a4ae0db241654d66b31b9fd71a49ceb43ee9567c3",
+    "part-04.jsonl": "5b1fac42946c093c5684511b8db1574c702ab93eb0cfc12675a6a2d34d3bcd2a",
+    "part-05.jsonl": "13130b37efd9afced14268cc0f9f6262899474cff052b146dabaff0ea574bd37",
+    "part-06.jsonl": "f1bb48ba885d13e96499febc3af944ed4bca3e0bf3a565c31035d865613b85d8",
+    "part-07.jsonl": "379b91eafb4c37cf42eb1b69a7df612ae9ef3983fa512ee4a5af70de2997fb2a",
+    "part-08.jsonl": "5d30e439b1140a1c5133c37707f8e507f2252bbc7845c388300e8725c2aa6ddb"
+  },
+  "provenanceSha256": "f057d688b54cc8076c335b0bab1398dff0994ea27f5356a66360be641e06beb7",
+  "evidence": {
+    "evidenceTrain": {
+      "topics": 40,
+      "cards": 120,
+      "sha256": "0e6337db869f9ab8cbe00c9cfdd2122b2f7b4308012e6042b96f6c3e0ad4c21c"
+    },
+    "verifierTrain": {
+      "topics": 14,
+      "cards": 42,
+      "sha256": "0c4a8c4372e280c20641202a5013dd1eed6ddc5488a38612972740fe19693d12"
+    },
+    "evidenceCalibration": {
+      "topics": 6,
+      "cards": 18,
+      "sha256": "55505f1616f608fdce07240ae1ed1c4deb737f54ec61de45a1084b059b2e88b9"
+    },
+    "evidenceChallenge": {
+      "topics": 10,
+      "cards": 30,
+      "sha256": "cfca2bcbbeb8f8d628eea6bc10f7d6ce08e41cf59e1d10e4497e94e66075e744"
+    }
+  },
+  "sourceManifestSha256": "825bae2ed9223233bbef3099a235e6e9cc612055b1787345205d21dd54fffbc1",
+  "priorManifests": {
+    "data/xsus-grounding-v9/source-facts.json": "03d606d3874e215fbee59c4b48aacd8d8c1b145e84302c33fefea0c6e8916446",
+    "data/xsus-grounding-v9/transfer-facts.json": "549d189c53d29401668265d9bd5ff775689683b75bc9aabb8c9864e8571e352f",
+    "data/xsus-evidence-v10/source-cards.json": "cd75831c4dfeab53c85e91285ff10c5ddd3efb928f4522c0835f31f92a2810c4",
+    "data/xsus-evidence-v10/followup-cards.json": "3f9f4daeb0ac001d076e03976887fd55f433ba4e5525d4dcc5fa1444726e7c9f"
+  },
+  "notes": "Aligned licensed project localization, not a fully human-certified or general-language corpus; source namespace holdouts, exact text disjoint. Source-derived factual evidence questions are authored paraphrases/translations. Prior topics development only. No human audit of evidence; related translations and repeated query views are correlated."
+}

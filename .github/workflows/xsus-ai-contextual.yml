@@ -1,0 +1,70 @@
+name: XSUS AI Multilingual Contextual CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/contextual*.py'
+      - 'training/xsus/test_contextual_encoder.py'
+      - 'training/xsus/grounding_data.py'
+      - 'training/xsus/evidence*.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-contextual-v11/**'
+      - 'data/xsus-grounding-v9/**'
+      - 'data/xsus-evidence-v10/**'
+      - '.github/workflows/xsus-ai-contextual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contextual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Verify isolation, gradients and prior regressions
+        run: |
+          python -m unittest discover -s training/xsus -p 'test_semantic*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_consistency.py' -v
+          python -m unittest discover -s training/xsus -p 'test_grounding.py' -v
+          python -m unittest discover -s training/xsus -p 'test_evidence*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_contextual_encoder.py' -v
+      - name: Train from scratch on CPU
+        run: python training/xsus/contextual_fit.py --output artifacts/xsus-contextual-v11/fit
+      - name: Lock policies and evaluate independent challenge
+        run: python training/xsus/contextual_eval.py --fit artifacts/xsus-contextual-v11/fit --output artifacts/xsus-contextual-v11/evaluation
+      - name: Exercise checksum-verified offline runtime, not a quality gate
+        run: |
+          PYTHONPATH=training/xsus python - <<'PY'
+          import json, pathlib
+          from contextual_data import evidence,card
+          from contextual_predict import open_study,predict
+          root=pathlib.Path('artifacts/xsus-contextual-v11')
+          topics=evidence()['evidenceChallenge']
+          row=json.loads((root/'evaluation'/'predictions.json').read_text())['parallel']['retrieval'][0]
+          docs=[dict(id=t['id'],language=row['documentLanguage'],text=card(t,row['documentLanguage'])['passage']) for t in topics]
+          engine,vm,policy=open_study(root/'fit',root/'evaluation','parallel')
+          result=predict(engine,vm,policy,row['question'],row['queryLanguage'],docs)
+          assert not result['productionReady'] and not result['sourceTruthVerified'] and result['generatedAnswer'] is None
+          assert bool(result['candidateEvidence'])==row['accepted']
+          if row['accepted']:
+              assert result['candidateEvidence']['id']==row['selectedTopic']
+          (root/'runtime.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          PY
+      - name: Preserve all experimental weights, predictions and reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-contextual-v11
+          path: artifacts/xsus-contextual-v11/
+          if-no-files-found: warn
+          retention-days: 30

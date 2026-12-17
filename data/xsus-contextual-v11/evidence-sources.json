@@ -1,0 +1,518 @@
+{
+  "schema": 1,
+  "policy": "Original source-based paraphrases and translations with authored questions and incorrect alternatives; no independent human review. URL provenance, not proof of factual truth. Retrieved on 2026-12-17.",
+  "topics": [
+    {
+      "id": "europa-clipper-launch",
+      "split": "calibration",
+      "source": "https://science.nasa.gov/jupiter/jupiter-moons/europa/",
+      "publisher": "NASA",
+      "cards": {
+        "en": [
+          "Europa Clipper departed Earth on 14 October 2024. The mission will investigate environments beneath the surface of Jupiter’s icy moon Europa.",
+          "When was Europa Clipper launched?",
+          "Give the departure date of the mission to Europa.",
+          "14 October 2024",
+          "How many samples has the spacecraft returned to Earth?",
+          "10 July 2023"
+        ],
+        "sq": [
+          "Europa Clipper u nis nga Toka më 14 tetor 2024. Misioni do të studiojë mjediset nën sipërfaqen e hënës së akullt Europa të Jupiterit.",
+          "Kur u nis Europa Clipper?",
+          "Jep datën e nisjes së misionit drejt Europës.",
+          "14 tetor 2024",
+          "Sa mostra ka kthyer anija në Tokë?",
+          "10 korrik 2023"
+        ],
+        "fr": [
+          "Europa Clipper a quitté la Terre le 14 octobre 2024. La mission étudiera les milieux sous la surface de la lune glacée Europe de Jupiter.",
+          "Quand Europa Clipper a-t-il été lancé ?",
+          "Donne la date du départ de la mission vers Europe.",
+          "14 octobre 2024",
+          "Combien d’échantillons la sonde a-t-elle rapportés sur Terre ?",
+          "10 juillet 2023"
+        ]
+      }
+    },
+    {
+      "id": "seamount-definition",
+      "split": "calibration",
+      "source": "https://prod-01-alb-www-oe.woc.noaa.gov/ocean-fact/seamounts/",
+      "publisher": "NOAA",
+      "cards": {
+        "en": [
+          "A seamount is a mountain beneath the ocean, rising steeply from the seafloor.",
+          "What type of landform is a seamount?",
+          "Describe the underwater relief known as a seamount.",
+          "mountain beneath the ocean",
+          "How old is a particular seamount?",
+          "valley on the continent"
+        ],
+        "sq": [
+          "Një mal nënujor është një mal nën oqean, që ngrihet me shpate të pjerrëta nga fundi i detit.",
+          "Çfarë lloj relievi është një mal nënujor?",
+          "Përshkruaj relievin që quhet mal nënujor.",
+          "mal nën oqean",
+          "Sa i vjetër është një mal i caktuar nënujor?",
+          "luginë në kontinent"
+        ],
+        "fr": [
+          "Un mont sous-marin est une montagne sous l’océan qui s’élève abruptement au-dessus du fond marin.",
+          "Quel type de relief est un mont sous-marin ?",
+          "Décris le relief appelé mont sous-marin.",
+          "montagne sous l’océan",
+          "Quel âge a un mont sous-marin précis ?",
+          "vallée sur le continent"
+        ]
+      }
+    },
+    {
+      "id": "grand-canyon-carving",
+      "split": "calibration",
+      "source": "https://www.nps.gov/grca/learn/nature/geologicformations.htm?fullweb=1",
+      "publisher": "NPS",
+      "cards": {
+        "en": [
+          "The Colorado River sculpted the Grand Canyon, dividing part of the Colorado Plateau into four smaller plateaus.",
+          "Which river carved the Grand Canyon?",
+          "Identify the watercourse responsible for shaping the canyon.",
+          "Colorado River",
+          "What is the exact water temperature today?",
+          "Mississippi River"
+        ],
+        "sq": [
+          "Lumi Colorado ka gdhendur Grand Canyon, duke ndarë një pjesë të Rrafshnaltës së Kolorados në katër rrafshnalta më të vogla.",
+          "Cili lumë gdhendi Grand Canyon?",
+          "Identifiko rrjedhën ujore përgjegjëse për formimin e kanionit.",
+          "Lumi Colorado",
+          "Sa është temperatura e saktë e ujit sot?",
+          "Lumi Mississippi"
+        ],
+        "fr": [
+          "Le fleuve Colorado a creusé le Grand Canyon, découpant une partie du plateau du Colorado en quatre plateaux plus petits.",
+          "Quel fleuve a creusé le Grand Canyon ?",
+          "Identifie le cours d’eau qui a façonné le canyon.",
+          "fleuve Colorado",
+          "Quelle est la température exacte de l’eau aujourd’hui ?",
+          "fleuve Mississippi"
+        ]
+      }
+    },
+    {
+      "id": "gaia-launch",
+      "split": "calibration",
+      "source": "https://www.esa.int/fr/missions/about-us/directorates/science/gaia/gaia",
+      "publisher": "ESA",
+      "cards": {
+        "en": [
+          "Gaia launched on 19 December 2013. Its observations enabled a detailed three-dimensional mapping of stars in the Milky Way.",
+          "When did Gaia launch?",
+          "Give the date on which the astrometry mission began its journey.",
+          "19 December 2013",
+          "How much did a particular detector cost?",
+          "7 March 2011"
+        ],
+        "sq": [
+          "Gaia u nis më 19 dhjetor 2013. Vëzhgimet e saj mundësuan hartëzim të hollësishëm tredimensional të yjeve në Rrugën e Qumështit.",
+          "Kur u nis Gaia?",
+          "Jep datën kur misioni astrometrik nisi udhëtimin.",
+          "19 dhjetor 2013",
+          "Sa kushtoi një detektor i caktuar?",
+          "7 mars 2011"
+        ],
+        "fr": [
+          "Gaia a été lancée le 19 décembre 2013. Ses observations ont permis une cartographie tridimensionnelle détaillée des étoiles de la Voie lactée.",
+          "Quand Gaia a-t-elle été lancée ?",
+          "Donne la date du départ de la mission astrométrique.",
+          "19 décembre 2013",
+          "Combien a coûté un détecteur précis ?",
+          "7 mars 2011"
+        ]
+      }
+    },
+    {
+      "id": "braille-cell",
+      "split": "calibration",
+      "source": "https://www.loc.gov/nls/services-and-resources/informational-publications/about-braille/",
+      "publisher": "Library of Congress",
+      "cards": {
+        "en": [
+          "Louis Braille developed a system of tactile reading whose standard cell contains six dots.",
+          "How many dots make up a Braille cell?",
+          "State the number of raised positions in the standard reading cell.",
+          "six dots",
+          "How many copies of his first book were distributed?",
+          "eight dots"
+        ],
+        "sq": [
+          "Louis Braille zhvilloi një sistem leximi me prekje, qeliza standarde e të cilit përmban gjashtë pika.",
+          "Sa pika përbëjnë qelizën Braille?",
+          "Jep numrin e pozicioneve të ngritura në qelizën standarde.",
+          "gjashtë pika",
+          "Sa kopje të librit të parë u shpërndanë?",
+          "tetë pika"
+        ],
+        "fr": [
+          "Louis Braille a élaboré un système de lecture tactile dont la cellule standard comporte six points.",
+          "Combien de points composent une cellule Braille ?",
+          "Indique le nombre de positions en relief dans la cellule standard.",
+          "six points",
+          "Combien d’exemplaires de son premier livre ont été distribués ?",
+          "huit points"
+        ]
+      }
+    },
+    {
+      "id": "gjirokaster-river",
+      "split": "calibration",
+      "source": "https://akt.gov.al/qytetet/gjirokaster/",
+      "publisher": "AKT",
+      "cards": {
+        "en": [
+          "Gjirokastër stands on the slopes of Mali i Gjerë in southern Albania, overlooking the valley of the Drino River.",
+          "Which river flows through the valley below Gjirokastër?",
+          "Identify the watercourse in the valley overlooked by the city.",
+          "Drino River",
+          "How many houses were built in one particular year?",
+          "Vjosa River"
+        ],
+        "sq": [
+          "Gjirokastra shtrihet në shpatet e Malit të Gjerë në jug të Shqipërisë, mbi luginën e lumit Drino.",
+          "Cili lumë rrjedh në luginën poshtë Gjirokastrës?",
+          "Identifiko rrjedhën ujore në luginën mbi të cilën ngrihet qyteti.",
+          "lumit Drino",
+          "Sa shtëpi u ndërtuan në një vit të caktuar?",
+          "lumit Vjosa"
+        ],
+        "fr": [
+          "Gjirokastër se trouve sur les pentes du Mali i Gjerë, au sud de l’Albanie, au-dessus de la vallée du Drino.",
+          "Quel cours d’eau traverse la vallée au-dessous de Gjirokastër ?",
+          "Identifie la rivière de la vallée dominée par la ville.",
+          "Drino",
+          "Combien de maisons ont été construites une année précise ?",
+          "Vjosa"
+        ]
+      }
+    },
+    {
+      "id": "boyne-complex",
+      "split": "challenge",
+      "source": "https://whc.unesco.org/en/list/659/",
+      "publisher": "UNESCO",
+      "cards": {
+        "en": [
+          "Newgrange, Knowth and Dowth form the three principal prehistoric sites of Brú na Bóinne, on the northern bank of the River Boyne.",
+          "On the bank of which river are the three prehistoric sites situated?",
+          "Name the watercourse beside the Brú na Bóinne monuments.",
+          "River Boyne",
+          "What was the exact population during construction?",
+          "River Shannon"
+        ],
+        "sq": [
+          "Newgrange, Knowth dhe Dowth përbëjnë tri sitet kryesore parahistorike të Brú na Bóinne, në bregun verior të lumit Boyne.",
+          "Në bregun e cilit lumë ndodhen tri sitet parahistorike?",
+          "Emërto rrjedhën ujore pranë monumenteve Brú na Bóinne.",
+          "lumit Boyne",
+          "Sa ishte popullsia e saktë gjatë ndërtimit?",
+          "lumit Shannon"
+        ],
+        "fr": [
+          "Newgrange, Knowth et Dowth sont les trois principaux sites préhistoriques de Brú na Bóinne, sur la rive nord de la rivière Boyne.",
+          "Sur la rive de quelle rivière se trouvent les trois sites préhistoriques ?",
+          "Nomme le cours d’eau voisin des monuments de Brú na Bóinne.",
+          "rivière Boyne",
+          "Quelle était la population exacte pendant la construction ?",
+          "rivière Shannon"
+        ]
+      }
+    },
+    {
+      "id": "avogadro-unit",
+      "split": "challenge",
+      "source": "https://www.nist.gov/system/files/documents/2019/07/10/nist_periodictable_june_2019-nocrop.pdf#page=1",
+      "publisher": "NIST",
+      "cards": {
+        "en": [
+          "The Avogadro constant has the exact numerical value 6.02214076 × 10²³, expressed per mole.",
+          "What unit is associated with the Avogadro constant?",
+          "State the reciprocal amount-of-substance unit for this constant.",
+          "per mole",
+          "What is the uncertainty of a particular laboratory measurement?",
+          "per second"
+        ],
+        "sq": [
+          "Konstantja e Avogadros ka vlerën numerike të saktë 6.02214076 × 10²³, e shprehur për mol.",
+          "Me cilën njësi lidhet konstantja e Avogadros?",
+          "Jep njësinë e anasjelltë të sasisë së lëndës.",
+          "për mol",
+          "Sa është pasiguria e një matjeje laboratorike të caktuar?",
+          "për sekondë"
+        ],
+        "fr": [
+          "La constante d’Avogadro possède la valeur numérique exacte 6,02214076 × 10²³, exprimée par mole.",
+          "Quelle unité est associée à la constante d’Avogadro ?",
+          "Indique l’unité inverse de quantité de matière pour cette constante.",
+          "par mole",
+          "Quelle est l’incertitude d’une mesure de laboratoire précise ?",
+          "par seconde"
+        ]
+      }
+    },
+    {
+      "id": "alhambra-city",
+      "split": "challenge",
+      "source": "https://whc.unesco.org/en/list/314/",
+      "publisher": "UNESCO",
+      "cards": {
+        "en": [
+          "The Alhambra and Albayzín belong to the medieval city of Granada, preserving traces of its historic Arabic quarter.",
+          "In which city are the Alhambra and Albayzín?",
+          "Identify the city containing these medieval districts.",
+          "Granada",
+          "How many people visited the Alhambra yesterday?",
+          "Seville"
+        ],
+        "sq": [
+          "Alhambra dhe Albayzín i përkasin qytetit mesjetar të Granadës, duke ruajtur gjurmë të lagjes së saj historike arabe.",
+          "Në cilin qytet ndodhen Alhambra dhe Albayzín?",
+          "Identifiko qytetin që përmban këto zona mesjetare.",
+          "Granadës",
+          "Sa njerëz vizituan Alhambrën dje?",
+          "Seviljes"
+        ],
+        "fr": [
+          "L’Alhambra et l’Albayzín appartiennent à la ville médiévale de Grenade, qui conserve des vestiges de son ancien quartier arabe.",
+          "Dans quelle ville se trouvent l’Alhambra et l’Albayzín ?",
+          "Identifie la ville contenant ces quartiers médiévaux.",
+          "Grenade",
+          "Combien de personnes ont visité l’Alhambra hier ?",
+          "Séville"
+        ]
+      }
+    },
+    {
+      "id": "postal-stamp-franklin",
+      "split": "challenge",
+      "source": "https://www.loc.gov/item/today-in-history/july-01/",
+      "publisher": "Library of Congress",
+      "cards": {
+        "en": [
+          "The United States issued its first general postage stamps on 1 July 1847. The five-cent design depicted Benjamin Franklin and the ten-cent design honored George Washington.",
+          "Who appeared on the five-cent stamp?",
+          "Identify the person honored by the lower-denomination issue.",
+          "Benjamin Franklin",
+          "What was the precise number of stamps sold that day?",
+          "George Washington"
+        ],
+        "sq": [
+          "Shtetet e Bashkuara emetuan pullat e para të përgjithshme postare më 1 korrik 1847. Pulla pesëcentëshe paraqiste Benjamin Franklin dhe ajo dhjetëcentëshe George Washington.",
+          "Kush paraqitej në pullën pesëcentëshe?",
+          "Identifiko personin e nderuar në pullën me vlerë më të ulët.",
+          "Benjamin Franklin",
+          "Sa pulla të sakta u shitën atë ditë?",
+          "George Washington"
+        ],
+        "fr": [
+          "Les États-Unis ont émis leurs premiers timbres postaux d’usage général le 1 juillet 1847. Le timbre de cinq cents représentait Benjamin Franklin et celui de dix cents George Washington.",
+          "Qui figurait sur le timbre de cinq cents ?",
+          "Identifie la personne honorée par la plus petite valeur faciale.",
+          "Benjamin Franklin",
+          "Quel était le nombre exact de timbres vendus ce jour-là ?",
+          "George Washington"
+        ]
+      }
+    },
+    {
+      "id": "sargasso-boundary",
+      "split": "challenge",
+      "source": "https://oceanservice.noaa.gov/facts/oceanorsea.html",
+      "publisher": "NOAA",
+      "cards": {
+        "en": [
+          "Unlike most seas, the Sargasso Sea has boundaries defined exclusively by ocean currents.",
+          "What defines the boundaries of the Sargasso Sea?",
+          "Identify what separates the Sargasso Sea from surrounding waters.",
+          "ocean currents",
+          "What is the exact water depth at its center?",
+          "coastal land"
+        ],
+        "sq": [
+          "Ndryshe nga shumica e deteve, Deti Sargasso ka kufij të përcaktuar vetëm nga rrymat oqeanike.",
+          "Çfarë përcakton kufijtë e Detit Sargasso?",
+          "Identifiko çfarë e ndan atë nga ujërat përreth.",
+          "rrymat oqeanike",
+          "Sa është thellësia e saktë në qendër?",
+          "toka bregdetare"
+        ],
+        "fr": [
+          "Contrairement à la plupart des mers, la mer des Sargasses est délimitée exclusivement par les courants océaniques.",
+          "Qu’est-ce qui délimite la mer des Sargasses ?",
+          "Identifie ce qui sépare cette mer des eaux voisines.",
+          "courants océaniques",
+          "Quelle est la profondeur exacte en son centre ?",
+          "terres côtières"
+        ]
+      }
+    },
+    {
+      "id": "burdock-hooks",
+      "split": "challenge",
+      "source": "https://lejournal.cnrs.fr/articles/regard-anthropologique-sur-le-biomimetisme",
+      "publisher": "CNRS",
+      "cards": {
+        "en": [
+          "The tiny hooks used in Velcro were inspired by the burdock plant. This is a familiar example of biomimicry.",
+          "Which plant inspired the hooks used in Velcro?",
+          "Identify the natural model for the fastener’s hooks.",
+          "burdock plant",
+          "How many prototypes were produced?",
+          "rose plant"
+        ],
+        "sq": [
+          "Grepat e vegjël të Velcro u frymëzuan nga bima e rodhes. Ky është një shembull i njohur i biomimikës.",
+          "Cila bimë frymëzoi grepat e Velcro?",
+          "Identifiko modelin natyror për grepat e mbërthyesit.",
+          "bima e rodhes",
+          "Sa prototipe u prodhuan?",
+          "bima e trëndafilit"
+        ],
+        "fr": [
+          "Les minuscules crochets du velcro ont été inspirés par la bardane. Il s’agit d’un exemple classique de biomimétisme.",
+          "Quelle plante a inspiré les crochets du velcro ?",
+          "Identifie le modèle naturel des crochets de cette fermeture.",
+          "bardane",
+          "Combien de prototypes ont été produits ?",
+          "rose"
+        ]
+      }
+    },
+    {
+      "id": "divjaka-pelican",
+      "split": "challenge",
+      "source": "https://akm.gov.al/wp-content/uploads/2022/03/web_raporti-mjedisit_17.pdf#page=267",
+      "publisher": "AKM",
+      "cards": {
+        "en": [
+          "Divjakë–Karavasta National Park is an important habitat for the Dalmatian pelican, according to Albania’s environmental report.",
+          "Which bird is specifically associated with this park in the report?",
+          "Name the pelican species highlighted for Divjakë–Karavasta.",
+          "Dalmatian pelican",
+          "How many chicks hatched this year?",
+          "great white pelican"
+        ],
+        "sq": [
+          "Parku Kombëtar Divjakë–Karavasta është një vendqëndrim i rëndësishëm i pelikanit kaçurrel, sipas raportit mjedisor shqiptar.",
+          "Cili shpend lidhet posaçërisht me këtë park në raport?",
+          "Emërto llojin e pelikanit të theksuar për Divjakë–Karavasta.",
+          "pelikanit kaçurrel",
+          "Sa zogj çelën këtë vit?",
+          "pelikanit rozë"
+        ],
+        "fr": [
+          "Le parc national de Divjakë–Karavasta constitue un habitat important du pélican frisé, selon le rapport environnemental albanais.",
+          "Quel oiseau est particulièrement associé à ce parc dans le rapport ?",
+          "Nomme l’espèce de pélican mise en avant pour Divjakë–Karavasta.",
+          "pélican frisé",
+          "Combien de poussins ont éclos cette année ?",
+          "pélican blanc"
+        ]
+      }
+    },
+    {
+      "id": "herschel-spectrum",
+      "split": "challenge",
+      "source": "https://www.esa.int/articles/about-us/directorates/operations/herschel-operations",
+      "publisher": "ESA",
+      "cards": {
+        "en": [
+          "Herschel observed the spectral range from far-infrared to sub-millimeter wavelengths. It was launched together with Planck in 2009.",
+          "Which spectral range did Herschel cover?",
+          "Identify the wavelengths observed by the space observatory.",
+          "far-infrared to sub-millimeter wavelengths",
+          "What was the temperature of a particular electronics component?",
+          "visible to ultraviolet wavelengths"
+        ],
+        "sq": [
+          "Herschel vëzhgoi diapazonin nga rrezet infra të largëta deri te valët nënmilimetrike. Ai u nis bashkë me Planck në 2009.",
+          "Cilin diapazon spektral mbuloi Herschel?",
+          "Identifiko valët e vëzhguara nga observatori hapësinor.",
+          "rrezet infra të largëta deri te valët nënmilimetrike",
+          "Sa ishte temperatura e një komponenti elektronik?",
+          "drita e dukshme deri te ultravjollca"
+        ],
+        "fr": [
+          "Herschel observait le domaine allant de l’infrarouge lointain aux longueurs d’onde submillimétriques. Il fut lancé avec Planck en 2009.",
+          "Quel domaine spectral Herschel couvrait-il ?",
+          "Identifie les longueurs d’onde observées par cet observatoire spatial.",
+          "l’infrarouge lointain aux longueurs d’onde submillimétriques",
+          "Quelle était la température d’un composant électronique précis ?",
+          "le visible à l’ultraviolet"
+        ]
+      }
+    },
+    {
+      "id": "palmyra-location",
+      "split": "challenge",
+      "source": "https://whc.unesco.org/en/list/23",
+      "publisher": "UNESCO",
+      "cards": {
+        "en": [
+          "Palmyra’s monumental ruins stand in an oasis of the Syrian desert, northeast of Damascus.",
+          "In which desert are the ruins of Palmyra situated?",
+          "Identify the desert containing the ancient oasis.",
+          "Syrian desert",
+          "How many individual merchants passed through in a particular year?",
+          "Sahara desert"
+        ],
+        "sq": [
+          "Rrënojat monumentale të Palmyrës ndodhen në një oaz të shkretëtirës siriane, në verilindje të Damaskut.",
+          "Në cilën shkretëtirë ndodhen rrënojat e Palmyrës?",
+          "Identifiko shkretëtirën ku gjendet oazi antik.",
+          "shkretëtirës siriane",
+          "Sa tregtarë kaluan në një vit të caktuar?",
+          "shkretëtirës së Saharasë"
+        ],
+        "fr": [
+          "Les ruines monumentales de Palmyre se dressent dans une oasis du désert syrien, au nord-est de Damas.",
+          "Dans quel désert se trouvent les ruines de Palmyre ?",
+          "Identifie le désert abritant cette oasis antique.",
+          "désert syrien",
+          "Combien de marchands sont passés une année précise ?",
+          "désert du Sahara"
+        ]
+      }
+    },
+    {
+      "id": "sublimation",
+      "split": "challenge",
+      "source": "https://www.usgs.gov/water-science-school/science/sublimation-and-water-cycle",
+      "publisher": "USGS",
+      "cards": {
+        "en": [
+          "Sublimation is the direct conversion of solid ice into water vapor, without an intervening liquid phase.",
+          "What does ice become during sublimation?",
+          "Identify the resulting state when ice changes directly from solid.",
+          "water vapor",
+          "How many grams sublimated in a specific experiment?",
+          "liquid water"
+        ],
+        "sq": [
+          "Sublimimi është kalimi i drejtpërdrejtë i akullit të ngurtë në avull uji, pa një fazë të ndërmjetme të lëngët.",
+          "Në çfarë shndërrohet akulli gjatë sublimimit?",
+          "Identifiko gjendjen përfundimtare kur akulli kalon drejtpërdrejt nga gjendja e ngurtë.",
+          "avull uji",
+          "Sa gramë u sublimuan në një eksperiment të caktuar?",
+          "ujë të lëngët"
+        ],
+        "fr": [
+          "La sublimation est la conversion directe de la glace solide en vapeur d’eau, sans phase liquide intermédiaire.",
+          "En quoi se transforme la glace pendant la sublimation ?",
+          "Identifie l’état résultant lorsque la glace quitte directement l’état solide.",
+          "vapeur d’eau",
+          "Combien de grammes se sont sublimés dans une expérience précise ?",
+          "eau liquide"
+        ]
+      }
+    }
+  ]
+}
