@@ -1,6 +1,11 @@
 import copy,json,tempfile,unittest
 from pathlib import Path
-import numpy as np
+try:
+    import numpy as np
+    import scipy
+    import sklearn
+except ModuleNotFoundError as e:
+    raise unittest.SkipTest("Optional relation CPU dependencies; dedicated CI requires them") from e
 from grounding_data import require
 from relation_data import DIR,load,surface,counts,MODES,LANGS
 from relation_cards import build,card_lines,candidate_pairs,RELATIONS

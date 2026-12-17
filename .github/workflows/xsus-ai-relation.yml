@@ -25,7 +25,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned CPU dependencies
-        run: python -m pip install -r training/xsus/requirements-semantic.txt
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
       - name: Verify pinned public source blobs and replay relation corpus
         run: python training/xsus/relation_replay.py --download
       - name: Regression tests
