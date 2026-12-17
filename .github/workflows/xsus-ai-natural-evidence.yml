@@ -1,0 +1,47 @@
+name: XSUS AI Natural Evidence CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/natural_evidence_*.py'
+      - 'training/xsus/test_natural_evidence.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-natural-v18/**'
+      - '.github/workflows/xsus-ai-natural-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  natural-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Regression tests
+        run: |
+          set -e
+          python -m py_compile training/xsus/natural_evidence_*.py
+          for pattern in 'test_semantic*.py' test_consistency.py test_grounding.py 'test_evidence*.py' test_contextual_encoder.py test_domain_evidence.py test_scope_evidence.py test_alignment.py test_contrast.py test_relation.py test_proof.py test_natural_evidence.py; do
+            python -m unittest discover -s training/xsus -p "$pattern" -v
+          done
+      - name: Cross-fit, lock policies, download pinned test-only benchmark and evaluate
+        run: python training/xsus/natural_evidence_study.py --output artifacts/xsus-natural-v18 --download
+      - name: Retain checkpoint, locks, offset-only predictions and metrics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-natural-v18
+          path: artifacts/xsus-natural-v18/
+          if-no-files-found: warn
+          retention-days: 30

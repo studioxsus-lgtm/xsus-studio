@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "repo": "facebook/belebele",
+  "revision": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+  "testOnly": true,
+  "license": "CC BY-SA 4.0",
+  "sources": [
+    {
+      "path": "data/als_Latn.jsonl",
+      "local": "als_Latn.jsonl",
+      "blobSha": "cbb9f0f2d116716b912b67892a07350a0085a26b",
+      "bytes": 1145834,
+      "sha256": "0cacd08b1d79dce8964a98c6af642accb9c87a3572001dceeafdcef55eb4153a"
+    },
+    {
+      "path": "data/eng_Latn.jsonl",
+      "local": "eng_Latn.jsonl",
+      "blobSha": "a678517e601a401ba28a8c51287b7e186b161ef6",
+      "bytes": 836071,
+      "sha256": "15af884c2b5994fdc71199e79d553a1864b08ce1b31894aa87f6be925a064a31"
+    },
+    {
+      "path": "data/fra_Latn.jsonl",
+      "local": "fra_Latn.jsonl",
+      "blobSha": "14a302455c98e0768bda44522bc1a126b0b03a52",
+      "bytes": 1084944,
+      "sha256": "11c3cd50907631642e6dca8396974e4d0dfbf6603e0f6e35d6c1e64eed662060"
+    }
+  ],
+  "selection": {
+    "records": 813,
+    "parallelQuestions": 271,
+    "passageGroups": 149,
+    "byLanguage": {
+      "en": 271,
+      "fr": 271,
+      "sq": 271
+    },
+    "sha256": "1ca2b0ade43755494265c03e519b8f1c43b450206d7529923821d603ba287aa0"
+  },
+  "notes": "Aligned test-only subset of the official 900 questions per language; curated benign Wikibooks/Wikivoyage titles and fixed text bounds. No result-based selection; no benchmark text persisted in training corpus."
+}
