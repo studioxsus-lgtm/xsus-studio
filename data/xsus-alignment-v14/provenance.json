@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "phase": "VIII.24",
+  "sources": [
+    {
+      "id": "squad",
+      "repo": "rajpurkar/SQuAD-explorer",
+      "commit": "eee5fdbf62f8613a7812b03419e6b29617b74fd1",
+      "path": "dataset/dev-v2.0.json",
+      "blobSha": "c6fa1a89a12c90b7fbfa8f6fb437cfff27af41ca",
+      "license": "CC BY-SA 4.0",
+      "author": "Pranav Rajpurkar, Robin Jia, Percy Liang; Wikipedia contributors",
+      "url": "https://rajpurkar.github.io/SQuAD-explorer/"
+    },
+    {
+      "id": "piaf",
+      "repo": "etalab-ia/piaf-code",
+      "commit": "86948a73b26498948e70ad92e4b9b0231eac81f7",
+      "path": "piaf-v1.0.json",
+      "blobSha": "da60bb6acaf9097573542fcb5c65953249ad7866",
+      "license": "CC BY-SA (publisher data page)",
+      "author": "Etalab PIAF contributors and French Wikipedia contributors",
+      "url": "https://piaf.netlify.app/dataset/"
+    }
+  ],
+  "counts": {
+    "squad": {
+      "paragraphs": 60,
+      "groups": 6,
+      "questions": 340,
+      "positive": 168,
+      "impossible": 172,
+      "articleIndices": [
+        0,
+        5,
+        9,
+        16,
+        17,
+        25
+      ]
+    },
+    "piaf": {
+      "paragraphs": 60,
+      "groups": 24,
+      "questions": 289,
+      "positive": 289,
+      "impossible": 0,
+      "articleIndices": [
+        22,
+        23,
+        34,
+        35,
+        39,
+        45,
+        52,
+        60,
+        62,
+        70,
+        73,
+        89,
+        93,
+        97,
+        111,
+        123,
+        139,
+        153,
+        158,
+        165,
+        173,
+        178,
+        179,
+        182
+      ]
+    }
+  },
+  "selection": {
+    "method": "GitHub exact upstream blobs; apply length and conservative topic/keyword filter, exact character offsets, deterministic FNV-1a ordering; previously unselected article IDs",
+    "parameters": [
+      {
+        "id": "squad",
+        "language": "en",
+        "sel": [
+          0,
+          5,
+          9,
+          16,
+          17,
+          25
+        ],
+        "maxP": 10,
+        "maxA": 3,
+        "maxN": 3
+      },
+      {
+        "id": "piaf",
+        "language": "fr",
+        "sel": [
+          22,
+          23,
+          34,
+          35,
+          39,
+          45,
+          52,
+          60,
+          62,
+          70,
+          73,
+          89,
+          93,
+          97,
+          111,
+          123,
+          127,
+          139,
+          153,
+          158,
+          165,
+          173,
+          178,
+          179,
+          182
+        ],
+        "maxP": 4,
+        "maxA": 5,
+        "maxN": 0
+      }
+    ]
+  },
+  "notes": "Source text and QA labels retained from upstream with attribution. SQuAD and Wikipedia CC BY-SA 4.0; PIAF CC BY-SA as published; selected data CC BY-SA 4.0. No external weights. New articles from same source releases and previously unselected, not independently collected. French negative examples constructed; SQ only previously authored regression. No claim about source truth."
+}

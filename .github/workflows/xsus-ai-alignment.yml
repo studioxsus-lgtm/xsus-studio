@@ -1,0 +1,56 @@
+name: XSUS AI Independent Answerability and Alignment CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/alignment_*.py'
+      - 'training/xsus/test_alignment.py'
+      - 'training/xsus/scope_*.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-alignment-v14/**'
+      - 'data/xsus-scope-v13/**'
+      - '.github/workflows/xsus-ai-alignment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alignment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Compile experimental modules
+        run: python -m py_compile training/xsus/alignment_data.py training/xsus/alignment_model.py training/xsus/alignment_study.py
+      - name: Verify new QA against exact upstream source blobs
+        run: python training/xsus/alignment_replay.py --download
+      - name: Run semantic, grounding, evidence, domain, scope and alignment regressions
+        run: |
+          python -m unittest discover -s training/xsus -p 'test_semantic*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_consistency.py' -v
+          python -m unittest discover -s training/xsus -p 'test_grounding.py' -v
+          python -m unittest discover -s training/xsus -p 'test_evidence*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_contextual_encoder.py' -v
+          python -m unittest discover -s training/xsus -p 'test_domain_evidence.py' -v
+          python -m unittest discover -s training/xsus -p 'test_scope_evidence.py' -v
+          python -m unittest discover -s training/xsus -p 'test_alignment.py' -v
+      - name: Cross-fit independent answerability and proposition heads
+        run: python training/xsus/alignment_study.py --output artifacts/xsus-alignment-v14
+      - name: Preserve frozen experimental checkpoint and detailed metrics
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-alignment-v14
+          path: artifacts/xsus-alignment-v14/
+          if-no-files-found: warn
+          retention-days: 30
