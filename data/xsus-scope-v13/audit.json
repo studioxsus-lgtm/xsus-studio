@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "files": {
+    "natural-qa/part-00.jsonl": "a0b14f56cc6ca177eba63d3638b38061fccec9ac19d1416862f0706c08db6af9",
+    "natural-qa/part-01.jsonl": "30332b543ab21e9a8af1d549fa822f03512e40bcf35b8801ab0a4ad9955b1a6b",
+    "natural-qa/part-02.jsonl": "69b44c7d46f51142d32be9a8810b68bb52cc479ee06682721c8c14ee1ea38d29",
+    "natural-qa/part-03.jsonl": "d68f36460ec8cbd4ae74ec606de118313624e55174e63e459a5020b2ac45f7e2",
+    "natural-qa/part-04.jsonl": "9c3a2043cbe5cbda26d49e43a724087b3ebb9f8f3cb785d03135e807a2241582",
+    "natural-qa/part-05.jsonl": "61cb0ce131ef7c08ade5e2059b6d74e598cbccebff9e60fce80bf2b75762b645",
+    "natural-qa/part-06.jsonl": "0c8f0670792f57b8345ef17f0be6c5b6d34c8cadd74d75fd0f24845ab118722e",
+    "natural-qa/part-07.jsonl": "b5293770faa3a48de77cd194709805e4c41b90ea6855f17fa4cd50ef244ce9b6",
+    "natural-qa/part-08.jsonl": "84e877d786db3b44b2ee25a774b2bf6ab263a6fc8b068e434790ff581a3975de",
+    "natural-qa/part-09.jsonl": "82c8fc056336e4c6b79df3e1c21bb797836d1f30dec0588f56d88ee081f88940",
+    "natural-qa/part-10.jsonl": "6712c2f446d04e87148da486a570cfaffe12aa889ed47e93f528ec40ec684af3",
+    "natural-qa/part-11.jsonl": "f3a7458928b08cd13d2764c554ef53c5f735814c01c1c7a62caab067f8a3de70",
+    "natural-qa/part-12.jsonl": "c5f030098cc8102959df8bd8b304a7841e97d917d3365cb2c9bfe439161eee8a",
+    "natural-qa/part-13.jsonl": "dc5f67928b5b92e451b36aee5e70984d05d39479c481eadc08dedc09ca6f1f8c",
+    "natural-qa/part-14.jsonl": "2ab12a2739709ab23340eccaf60f69d816af325e0370f52ba4e5af620bad2387",
+    "natural-qa/part-15.jsonl": "bbfb31dbb36626521dbadc9debda34f6d2f75d5d292d447ca7baf2076f7634fd",
+    "natural-qa/part-16.jsonl": "63f599e8b933340cf5f2428739f76e85df1cfa5444fdb3b32777158bf5c178bf",
+    "natural-qa/part-17.jsonl": "61625a146584c806266233870eedf3c09f301cf1aed5d46e392d7af41a922d0b",
+    "natural-qa/part-18.jsonl": "46adc9bd581dedefa353ed5e9fadba0a6619c9290404f649c747022bca83df0b",
+    "natural-qa/part-19.jsonl": "5d2cbf29b106708a72d7498943a28c99e1bcccd9ce45c3efe8593257be54a36b",
+    "natural-qa/part-20.jsonl": "ca339b9d90c46a8fd96a091fca57c23fe431cadad5e88a076f0c2865860f3dac",
+    "natural-qa/sq-challenge.jsonl": "54e92752b38ec447317c3ea18f13718d282a32bafdd6722dbe94195b8bc8a42e",
+    "fresh-known.jsonl": "7c8126f12ec7180419585c3a82012119012ab80f180ba739e67ed4ba187a9b1c",
+    "provenance.json": "3fea4ab1c497b1232479d4ed2d4584f6bb7fa30dc1060bffbbcf8bb2d983db3c",
+    "licenses/ud_albanian_tsa_selected_source.conllu": "a9d47aba680258d85f4d4ee5ea298d2d3d63d1db4b6ec52dfa5c4c2982e6decf"
+  },
+  "natural": {
+    "train": {
+      "paragraphs": 264,
+      "groups": 66,
+      "questions": 1453,
+      "sources": {
+        "piaf": 129,
+        "squad": 135
+      },
+      "sha256": "7c8aa48cd781458bb876ac4adbd452438664a7087735ceddfbae1bd635063952"
+    },
+    "calibration": {
+      "paragraphs": 89,
+      "groups": 28,
+      "questions": 486,
+      "sources": {
+        "piaf": 44,
+        "squad": 45
+      },
+      "sha256": "d57f413f81e6857d1745d22cf4535a4a86d2e65a47cd782c92a69ce0b1f6505a"
+    },
+    "challenge": {
+      "paragraphs": 89,
+      "groups": 27,
+      "questions": 486,
+      "sources": {
+        "piaf": 44,
+        "squad": 45
+      },
+      "sha256": "9797cc1c0dc5b6a3ca31391068fa07a0e49c8a05062b4b19c72f6e5644c93016"
+    },
+    "sqChallenge": {
+      "paragraphs": 35,
+      "groups": 8,
+      "questions": 35,
+      "sources": {
+        "ud-sq": 35
+      },
+      "sha256": "6a71ce756fc80c92d85605f835345cc33fbe0c42fe392d361a2e9cae4527add4"
+    }
+  },
+  "scope": {
+    "train": {
+      "records": 7476,
+      "known": 3714,
+      "unknown": 3762,
+      "kinds": {
+        "catalog": 3714,
+        "near-unknown": 1238,
+        "prior-city": 1071,
+        "natural-unknown": 1453
+      },
+      "sha256": "bb8b7e80c8205c8f14ca23d8cbe3a027d3904d22f436d8aeda62a9c43916f34c"
+    },
+    "calibration": {
+      "records": 1621,
+      "known": 588,
+      "unknown": 1033,
+      "kinds": {
+        "catalog": 588,
+        "near-unknown": 196,
+        "prior-city": 351,
+        "natural-unknown": 486
+      },
+      "sha256": "f95b3b203e3506bee1810acade28be3b7d3ad112fad6f0729f9c9d180d701d21"
+    },
+    "challenge": {
+      "records": 2086,
+      "known": 930,
+      "unknown": 1156,
+      "kinds": {
+        "catalog": 930,
+        "near-unknown": 310,
+        "prior-city": 360,
+        "natural-unknown": 486
+      },
+      "sha256": "3c1e698db492aa64fc1e557820aab954fa1ea9a0c5939d88312c4e0bc6d308dc"
+    },
+    "freshKnown": {
+      "records": 2388,
+      "known": 1791,
+      "unknown": 597,
+      "kinds": {
+        "fresh-catalog": 1791,
+        "near-unknown": 597
+      },
+      "sha256": "57841c0445ba8dd14fb6fff17a4fe0e4ac5067106ac185f1f75843ff2cd2ecff"
+    },
+    "sqChallenge": {
+      "records": 70,
+      "known": 0,
+      "unknown": 70,
+      "kinds": {
+        "natural-unknown": 70
+      },
+      "sha256": "d1a42a0879f4b9f6e1c6647262f261e1c2942a534fabb7664ee4cc787cb8a25c"
+    }
+  },
+  "claims": {
+    "train": {
+      "records": 3548,
+      "supported": 1048,
+      "unsupported": 2500,
+      "kinds": {
+        "human-supported": 1048,
+        "annotated-other-answer": 1047,
+        "wrong-document": 1048,
+        "human-impossible": 405
+      },
+      "sources": {
+        "piaf": 1929,
+        "squad": 1619
+      },
+      "sha256": "e54567d43c4d48dc1c2f77489d1a2309d7caf1fd59b2590548aec5b458246e86"
+    },
+    "calibration": {
+      "records": 1188,
+      "supported": 351,
+      "unsupported": 837,
+      "kinds": {
+        "human-supported": 351,
+        "annotated-other-answer": 351,
+        "wrong-document": 351,
+        "human-impossible": 135
+      },
+      "sources": {
+        "piaf": 648,
+        "squad": 540
+      },
+      "sha256": "db226738920ee1219d70b3f2302c740e415e5365c5562974629ca504109e9ef7"
+    },
+    "challenge": {
+      "records": 1188,
+      "supported": 351,
+      "unsupported": 837,
+      "kinds": {
+        "human-supported": 351,
+        "annotated-other-answer": 351,
+        "wrong-document": 351,
+        "human-impossible": 135
+      },
+      "sources": {
+        "piaf": 648,
+        "squad": 540
+      },
+      "sha256": "6e4f7e5ecc93f24a54ef4570f557d4ef6d1d721d1b42b2a03b46c6121d3fcaa3"
+    },
+    "sqChallenge": {
+      "records": 140,
+      "supported": 35,
+      "unsupported": 105,
+      "kinds": {
+        "authored-supported": 35,
+        "authored-rival": 35,
+        "authored-missing": 35,
+        "wrong-document": 35
+      },
+      "sources": {
+        "ud-sq": 140
+      },
+      "sha256": "753d3bd633e88ceba315d0743341c77b04f672c0692b6b316ff3c3c6c1216109"
+    }
+  },
+  "notes": "Natural SQuAD and PIAF sampled by source article, exact answer offsets verified. SQ authentic UD sentences but authored QA and conservative thematic groups, held out entirely. Constructed rivals/wrong-document labels are not independently reviewed. Parent CLDR/cities are development or prior-challenge regression; 199 new CLDR entities only fresh known challenge; fallback labels not translations. Domain gate tests scope not truth. No production."
+}

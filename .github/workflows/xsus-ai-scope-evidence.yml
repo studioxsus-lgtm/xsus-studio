@@ -1,0 +1,77 @@
+name: XSUS AI Domain Scope and Natural Evidence CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/scope_*.py'
+      - 'training/xsus/test_scope_evidence.py'
+      - 'training/xsus/domain_*.py'
+      - 'training/xsus/contextual*.py'
+      - 'training/xsus/requirements-semantic.txt'
+      - 'data/xsus-scope-v13/**'
+      - 'data/xsus-domain-evidence-v12/**'
+      - 'data/xsus-contextual-v11/**'
+      - '.github/workflows/xsus-ai-scope-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scope-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install -r training/xsus/requirements-semantic.txt
+          python -c "import numpy, scipy, sklearn; assert (numpy.__version__, scipy.__version__, sklearn.__version__) == ('2.3.5','1.17.0','1.8.0')"
+      - name: Run semantic, grounding, evidence, domain and scope regressions
+        run: |
+          python -m unittest discover -s training/xsus -p 'test_semantic*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_consistency.py' -v
+          python -m unittest discover -s training/xsus -p 'test_grounding.py' -v
+          python -m unittest discover -s training/xsus -p 'test_evidence*.py' -v
+          python -m unittest discover -s training/xsus -p 'test_contextual_encoder.py' -v
+          python -m unittest discover -s training/xsus -p 'test_domain_evidence.py' -v
+          python -m unittest discover -s training/xsus -p 'test_scope_evidence.py' -v
+      - name: Recreate frozen VIII.22 parent weights from scratch
+        run: python training/xsus/domain_fit.py --output artifacts/xsus-scope-v13/parent
+      - name: Train scope gates and natural claim heads, lock policies and evaluate
+        run: python training/xsus/scope_study.py --parent artifacts/xsus-scope-v13/parent --output artifacts/xsus-scope-v13/study
+      - name: Offline checksum-verified runtime smoke, not a quality gate
+        run: |
+          PYTHONPATH=training/xsus python - <<'PY'
+          import json,pathlib
+          from scope_data import datasets
+          from scope_predict import open_study,predict
+          root=pathlib.Path('artifacts/xsus-scope-v13')
+          _,sc,cl=datasets()
+          p=json.loads((root/'study'/'predictions.json').read_text())
+          model=open_study(root/'parent',root/'study')
+          row=p['gate:freshKnown']['hybrid-gate'][0]
+          d=next(x for x in sc['freshKnown'] if x['id']==row['id'])
+          r=predict(model,d['question'],d['language'],d['document'],d['documentLanguage'])
+          assert r['catalogGate']['catalogEligibleForReview']==row['strict']
+          assert abs(r['catalogGate']['score']-row['score'])<1e-4
+          claim=p['claim:sqChallenge']['hybrid-mlp'][0]
+          c=next(x for x in cl['sqChallenge'] if x['id']==claim['id'])
+          q=predict(model,c['question'],c['language'],c['passage'],c['language'],c['answer'])
+          assert abs(q['claim']['score']-claim['score'])<1e-4
+          assert bool(q['claim']['supportedCandidateForReview'])==claim['strict']
+          assert all(x['generatedAnswer'] is None and x['productionReady'] is False and x['sourceTruthVerified'] is False for x in (r,q))
+          (root/'runtime.json').write_text(json.dumps(dict(gate=r,claim=q),ensure_ascii=False,indent=2))
+          PY
+      - name: Preserve complete experimental weights, policies and predictions
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-scope-v13
+          path: artifacts/xsus-scope-v13/
+          if-no-files-found: warn
+          retention-days: 30
