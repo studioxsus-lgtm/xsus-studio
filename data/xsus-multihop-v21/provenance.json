@@ -1,0 +1,76 @@
+{
+  "revision": "daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0",
+  "officialCounts": {
+    "train": 1313,
+    "dev": 187,
+    "test": 340
+  },
+  "sourceFiles": {
+    "train": {
+      "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/train.jsonl",
+      "bytes": 10867722,
+      "gitBlob": "c508dea8c9256e7dfa78ce4c100177a815734839",
+      "sha256": "36cdb362c24755b9640ed54e671fc9c72427b6c918f79429551a0800e9055a1b"
+    },
+    "dev": {
+      "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/dev.jsonl",
+      "bytes": 1537951,
+      "gitBlob": "fc909f2f155892e863ba0becfa03e243477c88f5",
+      "sha256": "3271adc67c65149780adbd3729f6b19404ff288e1849905fc16c1c22814a28f7"
+    },
+    "test": {
+      "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/test.jsonl",
+      "bytes": 2872524,
+      "gitBlob": "f400415f8d5158882bf491351141b3372f8f90c1",
+      "sha256": "8bba350ef207f92f9d153e3b1651d90535586a157e444fe037756a8c1cb84f0f"
+    }
+  },
+  "priorQascExcludedStrings": 597,
+  "selection": {
+    "challenge": {
+      "filteredBeforeOverlap": 151,
+      "records": 151,
+      "steps": 594,
+      "depths": {
+        "2": 59,
+        "3": 36,
+        "4": 34,
+        "5": 14,
+        "6": 7,
+        "7": 1
+      },
+      "digest": "054cad510e32b948a589873cea29475a0c4a18e6d3df45ea1e290ee49b1bb61e"
+    },
+    "calibration": {
+      "filteredBeforeOverlap": 82,
+      "records": 78,
+      "steps": 317,
+      "depths": {
+        "2": 35,
+        "3": 16,
+        "4": 12,
+        "5": 8,
+        "6": 3,
+        "7": 4
+      },
+      "digest": "8c8775196d6d89fff7c491af0707c4b54b8a9591601c1863990e3ac22f56a9db"
+    },
+    "train": {
+      "filteredBeforeOverlap": 546,
+      "records": 508,
+      "steps": 1971,
+      "depths": {
+        "2": 193,
+        "3": 149,
+        "4": 95,
+        "5": 45,
+        "6": 19,
+        "7": 4,
+        "8": 1,
+        "10": 1,
+        "12": 1
+      },
+      "digest": "8bfd9ccca98b391a51612307a5c519de0f8fb0259a046075a38410e30a355c9d"
+    }
+  }
+}

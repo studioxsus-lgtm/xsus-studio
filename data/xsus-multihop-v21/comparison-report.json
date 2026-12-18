@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "training": {
+    "records": 508,
+    "leafRows": 12486,
+    "positiveLeaves": 2590,
+    "stepRows": 7880,
+    "positiveSteps": 1971,
+    "stepKinds": {
+      "annotated-step": 1971,
+      "premise-swap": 1971,
+      "claim-swap": 1971,
+      "missing-premise": 1967
+    }
+  },
+  "sourceAudit": {
+    "revision": "daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0",
+    "officialCounts": {
+      "train": 1313,
+      "dev": 187,
+      "test": 340
+    },
+    "sourceFiles": {
+      "train": {
+        "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/train.jsonl",
+        "bytes": 10867722,
+        "gitBlob": "c508dea8c9256e7dfa78ce4c100177a815734839",
+        "sha256": "36cdb362c24755b9640ed54e671fc9c72427b6c918f79429551a0800e9055a1b"
+      },
+      "dev": {
+        "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/dev.jsonl",
+        "bytes": 1537951,
+        "gitBlob": "fc909f2f155892e863ba0becfa03e243477c88f5",
+        "sha256": "3271adc67c65149780adbd3729f6b19404ff288e1849905fc16c1c22814a28f7"
+      },
+      "test": {
+        "url": "https://raw.githubusercontent.com/allenai/entailment_bank/daac2fdb7ab52ec3ef8f2953f59288c1edd7c2f0/data/public_dataset/entailment_trees_emnlp2021_data_v2/dataset/task_2/test.jsonl",
+        "bytes": 2872524,
+        "gitBlob": "f400415f8d5158882bf491351141b3372f8f90c1",
+        "sha256": "8bba350ef207f92f9d153e3b1651d90535586a157e444fe037756a8c1cb84f0f"
+      }
+    },
+    "priorQascExcludedStrings": 597,
+    "selection": {
+      "challenge": {
+        "filteredBeforeOverlap": 151,
+        "records": 151,
+        "steps": 594,
+        "depths": {
+          "2": 59,
+          "3": 36,
+          "4": 34,
+          "5": 14,
+          "6": 7,
+          "7": 1
+        },
+        "digest": "054cad510e32b948a589873cea29475a0c4a18e6d3df45ea1e290ee49b1bb61e"
+      },
+      "calibration": {
+        "filteredBeforeOverlap": 82,
+        "records": 78,
+        "steps": 317,
+        "depths": {
+          "2": 35,
+          "3": 16,
+          "4": 12,
+          "5": 8,
+          "6": 3,
+          "7": 4
+        },
+        "digest": "8c8775196d6d89fff7c491af0707c4b54b8a9591601c1863990e3ac22f56a9db"
+      },
+      "train": {
+        "filteredBeforeOverlap": 546,
+        "records": 508,
+        "steps": 1971,
+        "depths": {
+          "2": 193,
+          "3": 149,
+          "4": 95,
+          "5": 45,
+          "6": 19,
+          "7": 4,
+          "8": 1,
+          "10": 1,
+          "12": 1
+        },
+        "digest": "8bfd9ccca98b391a51612307a5c519de0f8fb0259a046075a38410e30a355c9d"
+      }
+    }
+  },
+  "parentCheckpointSha256": "4985bbd2a1d91d5a73428eaa307f33f98412354b792a96815f08d9a652ab8447",
+  "models": {
+    "leaf": {
+      "file": "leaf.npz",
+      "sha256": "aff747dcf1e6a15494e953d8ee088ec761175018bf4b3e441ab260bdbcf3d6e8",
+      "shapes": {
+        "mean": [
+          14
+        ],
+        "scale": [
+          14
+        ],
+        "coef": [
+          14
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 43
+    },
+    "step": {
+      "file": "step.npz",
+      "sha256": "b575b7d1b61f0682c2b2c7b71bea1e767c2ca6ecf905012b0e49c570d5aace22",
+      "shapes": {
+        "mean": [
+          24
+        ],
+        "scale": [
+          24
+        ],
+        "coef": [
+          24
+        ],
+        "bias": [
+          1
+        ]
+      },
+      "parameters": 73
+    }
+  },
+  "threshold": 0.9681360125541688,
+  "calibration": {
+    "records": 78,
+    "distinctSourceGroups": 78,
+    "leaf": {
+      "lexical-semantic": {
+        "ap": 0.6185763248300666,
+        "recall5": 0.5207200207200207,
+        "recall10": 0.7141488141488141,
+        "topGoldCountExact": 0.05128205128205128
+      },
+      "learned": {
+        "ap": 0.7126655920724411,
+        "recall5": 0.6263676138676139,
+        "recall10": 0.7812178562178561,
+        "topGoldCountExact": 0.08974358974358974
+      }
+    },
+    "steps": 1268,
+    "positiveSteps": 317,
+    "step": {
+      "baseline": {
+        "auc": 0.8508095413428334,
+        "ap": 0.6511690511865794
+      },
+      "learned": {
+        "auc": 0.9370909585460431,
+        "ap": 0.8361507589206634
+      }
+    },
+    "proof": {
+      "baseline": {
+        "goldBeatsAllValidCorruptions": 27,
+        "eligible": 78
+      },
+      "score": {
+        "goldBeatsAllValidCorruptions": 45,
+        "eligible": 78
+      }
+    },
+    "proofVariants": 468,
+    "structuralRejected": 156,
+    "strict": {
+      "accepted": 4,
+      "sourceAccepted": 4,
+      "corruptAccepted": 0
+    },
+    "byKind": {
+      "bridge-swap": {
+        "records": 78,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "cycle": {
+        "records": 78,
+        "structureRejected": 78,
+        "strictAccepted": 0
+      },
+      "leaf-swap": {
+        "records": 78,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "missing-premise": {
+        "records": 78,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "no-root": {
+        "records": 78,
+        "structureRejected": 78,
+        "strictAccepted": 0
+      },
+      "source": {
+        "records": 78,
+        "structureRejected": 0,
+        "strictAccepted": 4
+      }
+    }
+  },
+  "challenge": {
+    "records": 151,
+    "distinctSourceGroups": 151,
+    "leaf": {
+      "lexical-semantic": {
+        "ap": 0.5946613726391774,
+        "recall5": 0.4742555641562265,
+        "recall10": 0.6978739619468096,
+        "topGoldCountExact": 0.019867549668874173
+      },
+      "learned": {
+        "ap": 0.6751951770345918,
+        "recall5": 0.5782264461072408,
+        "recall10": 0.76330595453112,
+        "topGoldCountExact": 0.06622516556291391
+      }
+    },
+    "steps": 2373,
+    "positiveSteps": 594,
+    "step": {
+      "baseline": {
+        "auc": 0.8497141169991085,
+        "ap": 0.6522845707416204
+      },
+      "learned": {
+        "auc": 0.9372732382850428,
+        "ap": 0.8328321217803315
+      }
+    },
+    "proof": {
+      "baseline": {
+        "goldBeatsAllValidCorruptions": 55,
+        "eligible": 151
+      },
+      "score": {
+        "goldBeatsAllValidCorruptions": 98,
+        "eligible": 151
+      }
+    },
+    "proofVariants": 906,
+    "structuralRejected": 302,
+    "strict": {
+      "accepted": 0,
+      "sourceAccepted": 0,
+      "corruptAccepted": 0
+    },
+    "byKind": {
+      "bridge-swap": {
+        "records": 151,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "cycle": {
+        "records": 151,
+        "structureRejected": 151,
+        "strictAccepted": 0
+      },
+      "leaf-swap": {
+        "records": 151,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "missing-premise": {
+        "records": 151,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      },
+      "no-root": {
+        "records": 151,
+        "structureRejected": 151,
+        "strictAccepted": 0
+      },
+      "source": {
+        "records": 151,
+        "structureRejected": 0,
+        "strictAccepted": 0
+      }
+    }
+  },
+  "notes": "English, source hypothesis and candidate fact collection given; no intermediate generation. Gold proof trees and fixed constructed corruptions, not natural negatives. Strict gate is not proof of truth; repeated individual facts across rows allowed after exact question, hypothesis, step and source-ID split exclusion. No QASC challenge text fitted by new heads; no Belebele loaded. No production authorization."
+}
