@@ -1,0 +1,134 @@
+{
+  "dataset": "original synthetic controlled-language graph and composite query worlds",
+  "deep_query_duality": {
+    "base_labels": {
+      "conflict": 36,
+      "false": 89,
+      "true": 90,
+      "unknown": 25
+    },
+    "languages": {
+      "en": {
+        "dual_pairs": 240,
+        "passed": 480,
+        "total": 480
+      },
+      "fr": {
+        "dual_pairs": 240,
+        "passed": 480,
+        "total": 480
+      },
+      "mixed": {
+        "dual_pairs": 240,
+        "passed": 480,
+        "total": 480
+      },
+      "sq": {
+        "dual_pairs": 240,
+        "passed": 480,
+        "total": 480
+      }
+    },
+    "max_query_depth": 6,
+    "world_inventory_sha256": "8b09107b337aa7ef9b0ce54774122940cba13d0633933214cb8e3b8f913b4fa8",
+    "worlds": 240
+  },
+  "failures": [],
+  "families": {
+    "0": 80,
+    "1": 80,
+    "2": 80,
+    "3": 80,
+    "4": 80,
+    "5": 80,
+    "6": 80,
+    "7": 80
+  },
+  "invariant_worlds": 640,
+  "labels": {
+    "conflict": 160,
+    "false": 160,
+    "true": 160,
+    "unknown": 160
+  },
+  "languages": {
+    "en": {
+      "derived_atoms": 1760,
+      "exact_formalization": 640,
+      "four_variable_certificates": 520,
+      "multiround_certificates": 160,
+      "total": 640,
+      "verified_exact_closure_and_label": 640
+    },
+    "fr": {
+      "derived_atoms": 1760,
+      "exact_formalization": 640,
+      "four_variable_certificates": 520,
+      "multiround_certificates": 160,
+      "total": 640,
+      "verified_exact_closure_and_label": 640
+    },
+    "mixed": {
+      "derived_atoms": 1760,
+      "exact_formalization": 640,
+      "four_variable_certificates": 520,
+      "multiround_certificates": 160,
+      "total": 640,
+      "verified_exact_closure_and_label": 640
+    },
+    "sq": {
+      "derived_atoms": 1760,
+      "exact_formalization": 640,
+      "four_variable_certificates": 520,
+      "multiround_certificates": 160,
+      "total": 640,
+      "verified_exact_closure_and_label": 640
+    }
+  },
+  "mutation_checks": {
+    "binding_attempted": 640,
+    "binding_rejected": 640,
+    "duplicate_attempted": 640,
+    "duplicate_rejected": 640,
+    "input_replay_attempted": 640,
+    "input_replay_rejected": 640,
+    "label_attempted": 640,
+    "label_rejected": 640,
+    "missing_node_attempted": 640,
+    "missing_node_rejected": 640,
+    "polarity_attempted": 640,
+    "polarity_rejected": 640,
+    "premise_attempted": 540,
+    "premise_rejected": 540,
+    "query_evidence_attempted": 640,
+    "query_evidence_rejected": 640,
+    "source_attempted": 640,
+    "source_rejected": 640
+  },
+  "oracle_grounded_rules": 1793280,
+  "productionReady": false,
+  "reject_controls": {
+    "rejected": 26,
+    "total": 26
+  },
+  "schema": "xsus-compositional-v1",
+  "seed": 834012,
+  "sourceTruthVerified": false,
+  "stress": {
+    "cartesian_binding_candidates": 2560000,
+    "derived_paths": 37,
+    "entities": 40,
+    "exact_closure_atoms": 76,
+    "inference_budget_abstained": true,
+    "solver_join_work_units": 696,
+    "verification_budget_abstained": true,
+    "verification_passed": true
+  },
+  "training_records": 0,
+  "truth_table_checks": {
+    "passed": 96,
+    "total": 96
+  },
+  "world_inventory_sha256": "8fdebc7ed8ee305c99d1914dbee9faee3b0a9fd81ba53c3be0abdb6e1dbf1fdd",
+  "worlds": 640
+}

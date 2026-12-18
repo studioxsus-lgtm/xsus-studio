@@ -60,8 +60,8 @@ def surface(value):
     require(all(unicodedata.category(c)[0]!='C' or c in '\n\r\t' for c in value),'Control character')
     return ' '.join(unicodedata.normalize('NFC',value).replace('’',"'").split())
 
-def name(token, allow_variables):
-    if token in ('X','Y'):
+def name(token, allow_variables, variable_names=('X','Y')):
+    if token in variable_names:
         require(allow_variables,'Free variable')
         return '?'+token.lower()
     # Explicit, case-sensitive, single-token Latin proper names. No alias guessing.
@@ -70,11 +70,11 @@ def name(token, allow_variables):
     ) and token[1:].islower(),'Unsupported entity')
     return token
 
-def parse_atom(text,lang,allow_variables=False):
+def parse_atom(text,lang,allow_variables=False,variable_names=('X','Y')):
     require(lang in LANGUAGES,'Language')
     parts=text.split(' ',1)
     require(len(parts)==2,'Missing predicate')
-    subject=name(parts[0],allow_variables); tail=parts[1]; idx=LANGUAGES.index(lang)
+    subject=name(parts[0],allow_variables,variable_names); tail=parts[1]; idx=LANGUAGES.index(lang)
     for pred,forms in PROPERTIES.items():
         choices=(forms[0],) if idx==0 else forms[idx]
         for positive,verb in ((True,COPULA[lang][0]),(False,COPULA[lang][1])):
@@ -84,7 +84,7 @@ def parse_atom(text,lang,allow_variables=False):
         for positive,verb in ((True,forms[idx][0]),(False,forms[idx][1])):
             prefix=verb+' '
             if tail.startswith(prefix):
-                return (subject,pred,name(tail[len(prefix):],allow_variables),positive)
+                return (subject,pred,name(tail[len(prefix):],allow_variables,variable_names),positive)
     raise ValueError('Unsupported predicate or syntax')
 
 def variables(atom):
