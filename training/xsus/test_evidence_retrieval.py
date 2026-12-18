@@ -1,11 +1,19 @@
 """Mechanics and fail-closed regression tests for VIII.30 (not benchmark data)."""
 import tempfile,unittest
 from pathlib import Path
-import numpy as np
-from evidence_retrieval_model import FactIndex,fit_idf,fit_pairs,corpus,fact_id,FEATURES
-from evidence_retrieval_study import lock,summary,load_sources
-from multilingual_semantic_model import INPUT,LATENT
-from scope_model import safe_save,safe_load,linear_shapes
+try:
+    import numpy as np
+    import scipy
+    import sklearn
+    SCIENTIFIC=True
+except ModuleNotFoundError:
+    SCIENTIFIC=False
+if SCIENTIFIC:
+    from evidence_retrieval_model import FactIndex,fit_idf,fit_pairs,corpus,fact_id,FEATURES
+    from evidence_retrieval_study import lock,summary,load_sources
+    from multilingual_semantic_model import INPUT,LATENT
+    from scope_model import safe_save,safe_load,linear_shapes
+@unittest.skipUnless(SCIENTIFIC,'Dedicated scientific CPU CI')
 class RetrievalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
