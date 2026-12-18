@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "experimental": true,
+  "productionReady": false,
+  "sourceTruthVerified": false,
+  "training": {
+    "questions": 952,
+    "positivePairs": 759,
+    "trainingPairs": 49335,
+    "candidateRecall": 0.7972689075630253,
+    "negatives": "other candidate pairs; potentially valid alternative evidence"
+  },
+  "retriever": {
+    "file": "retriever.npz",
+    "sha256": "cf4b8b5249397a1b69535a7265677cd82e4864b947f69b7245c368d1c79c79d3",
+    "shapes": {
+      "mean": [
+        20
+      ],
+      "scale": [
+        20
+      ],
+      "coef": [
+        20
+      ],
+      "bias": [
+        1
+      ],
+      "idf": [
+        4096
+      ]
+    },
+    "parameters": 4157
+  },
+  "parentCheckpointSha256": "4985bbd2a1d91d5a73428eaa307f33f98412354b792a96815f08d9a652ab8447",
+  "sourceSelection": {
+    "records": 1417,
+    "groups": 325,
+    "counts": {
+      "train": {
+        "train": 952
+      },
+      "calibration": {
+        "train": 187
+      },
+      "challenge": {
+        "train": 148,
+        "validation": 130
+      }
+    },
+    "sha256": "ce5188b68c1648db7d73c504f70c0c316cd31e180354e6419f931eba2e4f8ddb"
+  },
+  "threshold": 0.31556975070093923,
+  "results": {
+    "calibration": {
+      "records": 187,
+      "exactPair": 12,
+      "oneFact": 61,
+      "shortlistBoth": 135,
+      "top5Exact": 43,
+      "lexicalExact": 9,
+      "heuristicExact": 20,
+      "correct": 55,
+      "jointCorrect": 10,
+      "strict": {
+        "accepted": 0,
+        "correctSupported": 0,
+        "wrongOrUnsupported": 0,
+        "abstained": 187
+      }
+    },
+    "calibration-no-gold": {
+      "records": 187,
+      "exactPair": 0,
+      "oneFact": 0,
+      "shortlistBoth": 0,
+      "top5Exact": 0,
+      "lexicalExact": 0,
+      "heuristicExact": 0,
+      "correct": 39,
+      "jointCorrect": 0,
+      "strict": {
+        "accepted": 0,
+        "correctSupported": 0,
+        "wrongOrUnsupported": 0,
+        "abstained": 187
+      }
+    },
+    "reserved-train": {
+      "records": 148,
+      "exactPair": 13,
+      "oneFact": 39,
+      "shortlistBoth": 105,
+      "top5Exact": 45,
+      "lexicalExact": 7,
+      "heuristicExact": 23,
+      "correct": 38,
+      "jointCorrect": 13,
+      "strict": {
+        "accepted": 1,
+        "correctSupported": 0,
+        "wrongOrUnsupported": 1,
+        "abstained": 147
+      }
+    },
+    "reserved-train-no-gold": {
+      "records": 148,
+      "exactPair": 0,
+      "oneFact": 0,
+      "shortlistBoth": 0,
+      "top5Exact": 0,
+      "lexicalExact": 0,
+      "heuristicExact": 0,
+      "correct": 26,
+      "jointCorrect": 0,
+      "strict": {
+        "accepted": 0,
+        "correctSupported": 0,
+        "wrongOrUnsupported": 0,
+        "abstained": 148
+      }
+    },
+    "official-validation": {
+      "records": 130,
+      "exactPair": 16,
+      "oneFact": 24,
+      "shortlistBoth": 109,
+      "top5Exact": 52,
+      "lexicalExact": 14,
+      "heuristicExact": 22,
+      "correct": 33,
+      "jointCorrect": 16,
+      "strict": {
+        "accepted": 1,
+        "correctSupported": 1,
+        "wrongOrUnsupported": 0,
+        "abstained": 129
+      }
+    },
+    "official-validation-no-gold": {
+      "records": 130,
+      "exactPair": 0,
+      "oneFact": 0,
+      "shortlistBoth": 0,
+      "top5Exact": 0,
+      "lexicalExact": 0,
+      "heuristicExact": 0,
+      "correct": 18,
+      "jointCorrect": 0,
+      "strict": {
+        "accepted": 0,
+        "correctSupported": 0,
+        "wrongOrUnsupported": 0,
+        "abstained": 130
+      }
+    }
+  },
+  "corpusSizes": {
+    "train": 1076,
+    "calibration": 1290,
+    "reserved-train": 1461,
+    "official-validation": 1451
+  },
+  "notes": "Closed retrieval against deduplicated annotated fact collections; no per-question oracle fact supplied. The bank includes held source facts, not held questions or labels. Alternative valid facts can be counted as unsupported, and gold removal is a diagnostic not independently annotated unanswerability. English only; no Belebele. No full QASC corpus or production claims."
+}
