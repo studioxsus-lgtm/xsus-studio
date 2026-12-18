@@ -1,0 +1,85 @@
+{
+  "counterfactual_triplets": {
+    "passed": 120,
+    "total": 120
+  },
+  "dataset": "original synthetic controlled-language graph worlds",
+  "failures": [],
+  "graph_families": {
+    "0": 100,
+    "1": 100,
+    "2": 100,
+    "3": 100,
+    "4": 100,
+    "5": 100,
+    "6": 100,
+    "7": 100
+  },
+  "invariant_worlds": 800,
+  "labels": {
+    "conflict": 200,
+    "false": 200,
+    "true": 200,
+    "unknown": 200
+  },
+  "languages": {
+    "en": {
+      "exact_formalization": 800,
+      "proofs": 800,
+      "total": 800,
+      "verified_exact_closure_and_label": 800
+    },
+    "fr": {
+      "exact_formalization": 800,
+      "proofs": 800,
+      "total": 800,
+      "verified_exact_closure_and_label": 800
+    },
+    "mixed": {
+      "exact_formalization": 800,
+      "proofs": 800,
+      "total": 800,
+      "verified_exact_closure_and_label": 800
+    },
+    "sq": {
+      "exact_formalization": 800,
+      "proofs": 800,
+      "total": 800,
+      "verified_exact_closure_and_label": 800
+    }
+  },
+  "mutation_checks": {
+    "binding_attempted": 800,
+    "binding_rejected": 800,
+    "closure_attempted": 800,
+    "closure_rejected": 800,
+    "input_replay_attempted": 800,
+    "input_replay_rejected": 800,
+    "label_attempted": 800,
+    "label_rejected": 800,
+    "query_replay_attempted": 800,
+    "query_replay_rejected": 800,
+    "root_attempted": 800,
+    "root_rejected": 800,
+    "source_attempted": 800,
+    "source_rejected": 800
+  },
+  "productionReady": false,
+  "proof_node_count_histogram": {
+    "2": 100,
+    "3": 321,
+    "4": 327,
+    "5": 22,
+    "6": 30
+  },
+  "reject_controls": {
+    "rejected": 39,
+    "total": 39
+  },
+  "schema": "xsus-formalization-v1",
+  "seed": 830331,
+  "sourceTruthVerified": false,
+  "training_records": 0,
+  "world_inventory_sha256": "5e4a82578295740702cf3ec4619ec6f0686ef808cd0886cb25ef6238dc87da6f",
+  "worlds": 800
+}
