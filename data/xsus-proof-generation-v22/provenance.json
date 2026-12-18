@@ -1,0 +1,99 @@
+{
+  "revision": "ea98110c48c674c3f8c2b35b4c6b66b2146f7f8e",
+  "sourceFiles": {
+    "train": {
+      "url": "https://huggingface.co/datasets/alexdeath53/proofwriter-source/resolve/ea98110c48c674c3f8c2b35b4c6b66b2146f7f8e/OWA-depth-3/train.parquet",
+      "rows": 4816,
+      "bytes": 26875962,
+      "sha256": "d0aa84364fb262ac8dad1685cc27f48b45593cda66852cbcbcd706ddb2527c20"
+    },
+    "dev": {
+      "url": "https://huggingface.co/datasets/alexdeath53/proofwriter-source/resolve/ea98110c48c674c3f8c2b35b4c6b66b2146f7f8e/OWA-depth-5/dev.parquet",
+      "rows": 482,
+      "bytes": 7371060,
+      "sha256": "3cd392b44a6cc411d03a5f60bd5fe6b7f1fdf23181c3053878f01e86d5a8aeff"
+    },
+    "test": {
+      "url": "https://huggingface.co/datasets/alexdeath53/proofwriter-source/resolve/ea98110c48c674c3f8c2b35b4c6b66b2146f7f8e/OWA-depth-5/test.parquet",
+      "rows": 948,
+      "bytes": 17103054,
+      "sha256": "1524d918062615efb4cc25252187502e8ffdffcc8a39aeb7fb050a4730f08698"
+    }
+  },
+  "selection": {
+    "challenge": {
+      "theories": 400,
+      "questions": 8506,
+      "exactDuplicatesSkipped": 0,
+      "byFamily": {
+        "AttNeg": 100,
+        "AttNoneg": 100,
+        "RelNeg": 100,
+        "RelNoneg": 100
+      },
+      "byLabel": {
+        "true": 2400,
+        "false": 2400,
+        "unknown": 3706
+      },
+      "depths": {
+        "0": 2666,
+        "1": 1943,
+        "2": 1215,
+        "3": 982,
+        "4": 875,
+        "5": 823,
+        "6": 2
+      },
+      "digest": "bdd4f73809626043a09432b40ca38ca92d8bbe7737069e93d6191118fb111ff4"
+    },
+    "calibration": {
+      "theories": 160,
+      "questions": 3448,
+      "exactDuplicatesSkipped": 0,
+      "byFamily": {
+        "AttNeg": 40,
+        "AttNoneg": 40,
+        "RelNeg": 40,
+        "RelNoneg": 40
+      },
+      "byLabel": {
+        "true": 960,
+        "false": 960,
+        "unknown": 1528
+      },
+      "depths": {
+        "0": 1084,
+        "1": 818,
+        "2": 494,
+        "3": 384,
+        "4": 340,
+        "5": 328
+      },
+      "digest": "912e458f758a6b4817f3f2c33259069a4fc938b708f33318a84cf4e0d87dd63a"
+    },
+    "train": {
+      "theories": 600,
+      "questions": 8642,
+      "exactDuplicatesSkipped": 0,
+      "byFamily": {
+        "AttNeg": 150,
+        "AttNoneg": 150,
+        "RelNeg": 150,
+        "RelNoneg": 150
+      },
+      "byLabel": {
+        "true": 2400,
+        "false": 2400,
+        "unknown": 3842
+      },
+      "depths": {
+        "0": 3583,
+        "1": 2292,
+        "2": 1481,
+        "3": 1286
+      },
+      "digest": "e961d134a10c9eba9dc0a8c03f82c9fbe8e89c58cb19d71f09d472211f73e2d7"
+    }
+  }
+}
