@@ -1,0 +1,106 @@
+{
+  "actionsExecuted": false,
+  "alternatives": 31660,
+  "bellman_rows": 96144,
+  "contingent_reachable_cases": 186,
+  "dataset": "original synthetic finite fully observed transition models",
+  "distinct_root_action_distributions": 2370,
+  "failures": [],
+  "families": {
+    "0": 50,
+    "1": 50,
+    "2": 50,
+    "3": 50,
+    "4": 50,
+    "5": 50,
+    "6": 50,
+    "7": 50
+  },
+  "grid": {
+    "passed": 100,
+    "total": 100
+  },
+  "hazard_constraint_disagreement_worlds": 36,
+  "invalid_controls": {
+    "passed": 30,
+    "total": 30
+  },
+  "inventorySha256": "2e4aa09e9a1cddfb7deccea9b83fa6abecb9c746d84693bce9f991f8ae782d4e",
+  "modes": {
+    "goal-first/hazards-allowed": {
+      "alternatives": 7915,
+      "feasible": 400,
+      "no_safe_policy": 0,
+      "passed": 400,
+      "rows": 24036
+    },
+    "goal-first/zero-hazard": {
+      "alternatives": 7915,
+      "feasible": 377,
+      "no_safe_policy": 23,
+      "passed": 400,
+      "rows": 24036
+    },
+    "utility-first/hazards-allowed": {
+      "alternatives": 7915,
+      "feasible": 400,
+      "no_safe_policy": 0,
+      "passed": 400,
+      "rows": 24036
+    },
+    "utility-first/zero-hazard": {
+      "alternatives": 7915,
+      "feasible": 377,
+      "no_safe_policy": 23,
+      "passed": 400,
+      "rows": 24036
+    }
+  },
+  "mutation_checks": {
+    "duplicate_row_attempted": 400,
+    "duplicate_row_rejected": 400,
+    "input_replay_attempted": 400,
+    "input_replay_rejected": 400,
+    "max_cost_attempted": 400,
+    "max_cost_rejected": 400,
+    "omit_row_attempted": 400,
+    "omit_row_rejected": 400,
+    "policy_attempted": 400,
+    "policy_rejected": 400,
+    "root_value_attempted": 400,
+    "root_value_rejected": 400,
+    "row_alternative_attempted": 400,
+    "row_alternative_rejected": 400,
+    "row_choice_attempted": 400,
+    "row_choice_rejected": 400,
+    "row_order_attempted": 400,
+    "row_order_rejected": 400,
+    "row_status_attempted": 400,
+    "row_status_rejected": 400,
+    "row_ties_attempted": 400,
+    "row_ties_rejected": 400,
+    "row_value_attempted": 400,
+    "row_value_rejected": 400,
+    "terminal_distribution_attempted": 400,
+    "terminal_distribution_rejected": 400
+  },
+  "objective_disagreement_worlds": 14,
+  "productionReady": false,
+  "schema": "xsus-finite-policy-v1",
+  "seed": 839031,
+  "sourceTruthVerified": false,
+  "stress": {
+    "budget": 24,
+    "goalProbability": "255/256",
+    "horizon": 8,
+    "inferenceBudgetAbstained": true,
+    "maxCost": 8,
+    "rows": 3600,
+    "states": 16,
+    "verificationPassed": true,
+    "verifierBudgetAbstained": true
+  },
+  "tied_initial_cases": 12,
+  "training_records": 0,
+  "worlds": 400
+}
