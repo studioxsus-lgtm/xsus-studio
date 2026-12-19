@@ -1,0 +1,61 @@
+name: XSUS AI Robust Decision Theory CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/decision_*.py'
+      - 'training/xsus/test_decision.py'
+      - 'training/xsus/probabilistic_*.py'
+      - 'training/xsus/counterfactual_*.py'
+      - 'training/xsus/quantified_*.py'
+      - 'training/xsus/compositional_*.py'
+      - 'training/xsus/formalization_model.py'
+      - 'training/xsus/formalization_study.py'
+      - 'training/xsus/test_probabilistic.py'
+      - 'data/xsus-robust-decision-v28/**'
+      - '.github/workflows/xsus-ai-decision.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: python -m pip install -r training/xsus/requirements-multilingual-semantic.txt
+      - name: Regression tests
+        run: |
+          set -e
+          python -m py_compile training/xsus/decision_*.py training/xsus/probabilistic_*.py training/xsus/counterfactual_model.py training/xsus/compositional_model.py training/xsus/formalization_model.py
+          for pattern in 'test_semantic*.py' test_consistency.py test_grounding.py 'test_evidence*.py' test_contextual_encoder.py test_domain_evidence.py test_scope_evidence.py test_alignment.py test_contrast.py test_relation.py test_proof.py test_natural_evidence.py test_multilingual_semantic.py test_multihop.py test_proof_generation.py test_formalization.py test_compositional.py test_quantified.py test_counterfactual.py test_probabilistic.py test_decision.py; do
+            python -m unittest discover -s training/xsus -p "$pattern" -v
+          done
+      - name: Standard-library-only contract tests
+        run: |
+          python -S -m unittest discover -s training/xsus -p 'test_formalization.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_compositional.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_quantified.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_counterfactual.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_probabilistic.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_decision.py' -v
+      - name: Independent robust decision microstate evaluation and exact report replay
+        run: |
+          python training/xsus/decision_study.py --output artifacts/xsus-robust-decision-v28
+          cmp data/xsus-robust-decision-v28/comparison-report.json artifacts/xsus-robust-decision-v28/comparison-report.json
+      - name: Retain experimental evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-robust-decision-v28
+          path: artifacts/xsus-robust-decision-v28/
+          if-no-files-found: warn
+          retention-days: 30

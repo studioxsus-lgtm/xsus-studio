@@ -1,0 +1,129 @@
+{
+  "actionsExecuted": false,
+  "classification": {
+    "feasible": 285,
+    "no-feasible-action": 91,
+    "zero-evidence-probability": 24
+  },
+  "dataset": "original synthetic conditional robust decision graph cases",
+  "defined_interior_checks": 322,
+  "different_policy_sets_worlds": 8,
+  "dominance_worlds": 165,
+  "exhaustive_grid": {
+    "en": {
+      "passed": 144,
+      "total": 144
+    },
+    "fr": {
+      "passed": 144,
+      "total": 144
+    },
+    "sq": {
+      "passed": 144,
+      "total": 144
+    }
+  },
+  "failures": [],
+  "families": {
+    "0": 50,
+    "1": 50,
+    "2": 50,
+    "3": 50,
+    "4": 50,
+    "5": 50,
+    "6": 50,
+    "7": 50
+  },
+  "interior_parameter_checks": 322,
+  "invariant_worlds": 400,
+  "languages": {
+    "en": {
+      "certificates": 376,
+      "correct_abstentions": 24,
+      "exact_formalization": 400,
+      "no_feasible_certificate": 91,
+      "parameter_corners": 1244,
+      "passed": 400,
+      "total": 400
+    },
+    "fr": {
+      "certificates": 376,
+      "correct_abstentions": 24,
+      "exact_formalization": 400,
+      "no_feasible_certificate": 91,
+      "parameter_corners": 1244,
+      "passed": 400,
+      "total": 400
+    },
+    "mixed": {
+      "certificates": 376,
+      "correct_abstentions": 24,
+      "exact_formalization": 400,
+      "no_feasible_certificate": 91,
+      "parameter_corners": 1244,
+      "passed": 400,
+      "total": 400
+    },
+    "sq": {
+      "certificates": 376,
+      "correct_abstentions": 24,
+      "exact_formalization": 400,
+      "no_feasible_certificate": 91,
+      "parameter_corners": 1244,
+      "passed": 400,
+      "total": 400
+    }
+  },
+  "mutation_checks": {
+    "corner_utility_attempted": 376,
+    "corner_utility_rejected": 376,
+    "cost_attempted": 376,
+    "cost_rejected": 376,
+    "dominance_attempted": 376,
+    "dominance_rejected": 376,
+    "duplicate_corner_attempted": 376,
+    "duplicate_corner_rejected": 376,
+    "feasibility_attempted": 376,
+    "feasibility_rejected": 376,
+    "input_replay_attempted": 376,
+    "input_replay_rejected": 376,
+    "maximin_attempted": 376,
+    "maximin_rejected": 376,
+    "minimax_attempted": 376,
+    "minimax_rejected": 376,
+    "omitted_corner_attempted": 376,
+    "omitted_corner_rejected": 376,
+    "regret_attempted": 376,
+    "regret_rejected": 376,
+    "structural_state_attempted": 376,
+    "structural_state_rejected": 376,
+    "utility_bound_attempted": 376,
+    "utility_bound_rejected": 376
+  },
+  "productionReady": false,
+  "reject_controls": {
+    "rejected": 26,
+    "total": 26
+  },
+  "schema": "xsus-robust-decision-v1",
+  "seed": 838027,
+  "sourceTruthVerified": false,
+  "stress": {
+    "actions": 3,
+    "baselineRisk": "1/4096",
+    "contexts": 4096,
+    "exogenousInputs": 12,
+    "inferenceBudgetAbstained": true,
+    "robustFeasible": [
+      "Safe"
+    ],
+    "verificationPassed": true,
+    "verifierBudgetAbstained": true
+  },
+  "tied_policy_worlds": 29,
+  "total_certified_parameter_corners": 4976,
+  "training_records": 0,
+  "utilitiesAssumed": true,
+  "world_inventory_sha256": "2c8cc05b211c6557e8dedea3cdc4d89656e5d83887810090607fbd41ae291461",
+  "worlds": 400
+}
