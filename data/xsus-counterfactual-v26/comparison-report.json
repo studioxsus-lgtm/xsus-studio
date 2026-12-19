@@ -1,0 +1,127 @@
+{
+  "causalModelAssumed": true,
+  "conditioning_vs_intervention_label_differences": 186,
+  "dataset": "original synthetic acyclic deterministic Boolean SCM graph cases",
+  "effects": {
+    "decrease-only": 128,
+    "increase-only": 77,
+    "invariant": 260,
+    "mixed-direction": 15
+  },
+  "failures": [],
+  "families": {
+    "0": 60,
+    "1": 60,
+    "2": 60,
+    "3": 60,
+    "4": 60,
+    "5": 60,
+    "6": 60,
+    "7": 60
+  },
+  "gate_table": {
+    "en": {
+      "compatible": 390,
+      "incompatible": 96,
+      "passed": 486,
+      "total": 486
+    },
+    "fr": {
+      "compatible": 390,
+      "incompatible": 96,
+      "passed": 486,
+      "total": 486
+    },
+    "sq": {
+      "compatible": 390,
+      "incompatible": 96,
+      "passed": 486,
+      "total": 486
+    }
+  },
+  "invariant_worlds": 480,
+  "labels": {
+    "false": 148,
+    "true": 134,
+    "undetermined": 198
+  },
+  "languages": {
+    "en": {
+      "compatible_world_pairs": 1911,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_worlds_and_effects": 480
+    },
+    "fr": {
+      "compatible_world_pairs": 1911,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_worlds_and_effects": 480
+    },
+    "mixed": {
+      "compatible_world_pairs": 1911,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_worlds_and_effects": 480
+    },
+    "sq": {
+      "compatible_world_pairs": 1911,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_worlds_and_effects": 480
+    }
+  },
+  "mutation_checks": {
+    "conditionCompatible_attempted": 480,
+    "conditionCompatible_rejected": 480,
+    "context_attempted": 480,
+    "context_rejected": 480,
+    "count_attempted": 480,
+    "count_rejected": 480,
+    "counterfactualOutcome_attempted": 480,
+    "counterfactualOutcome_rejected": 480,
+    "counterfactual_attempted": 480,
+    "counterfactual_rejected": 480,
+    "duplicate_attempted": 480,
+    "duplicate_rejected": 480,
+    "effect_attempted": 480,
+    "effect_rejected": 480,
+    "factualOutcome_attempted": 480,
+    "factualOutcome_rejected": 480,
+    "factual_attempted": 480,
+    "factual_rejected": 480,
+    "input_replay_attempted": 480,
+    "input_replay_rejected": 480,
+    "omission_attempted": 480,
+    "omission_rejected": 480
+  },
+  "probabilitiesEstimated": false,
+  "productionReady": false,
+  "reject_controls": {
+    "rejected": 32,
+    "total": 32
+  },
+  "schema": "xsus-counterfactual-v1",
+  "seed": 836021,
+  "sourceTruthVerified": false,
+  "stress": {
+    "compatibleContexts": 4096,
+    "examinedContexts": 4096,
+    "excess_inputs_abstained": true,
+    "exogenousInputs": 12,
+    "inferenceWorkUnits": 118784,
+    "inference_budget_abstained": true,
+    "transitions": {
+      "00": 1,
+      "01": 0,
+      "10": 4095,
+      "11": 0
+    },
+    "verification_passed": true,
+    "verifier_budget_abstained": true
+  },
+  "total_compatible_world_pairs": 7644,
+  "training_records": 0,
+  "world_inventory_sha256": "bd08cb5edbe2fadeec392bcc356919463d749096bf510dbf7b6393083e72825c",
+  "worlds": 480
+}
