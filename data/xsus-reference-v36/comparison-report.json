@@ -1,0 +1,12 @@
+{
+  "cases": 3564,
+  "inventory": "b75eceb6ace6b898600faf57f72d0a914acb8b2b8c3cc1f0bbff98b80c2225bd",
+  "languages": [
+    "sq",
+    "en",
+    "fr"
+  ],
+  "mutationsRejected": 7128,
+  "perLanguage": 1188,
+  "productionReady": false
+}
