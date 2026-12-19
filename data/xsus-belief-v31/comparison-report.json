@@ -1,0 +1,12 @@
+{
+  "differentNextChoices": 51,
+  "initialInformationActions": 192,
+  "inventory": "1c6c3d97d1bb4a6a14ab7c9bda3eabf66759422036da847fb8620d07fb9ac1f3",
+  "mutationsRejected": 2768,
+  "policyTrees": 45196,
+  "productionReady": false,
+  "seed": 841031,
+  "trainingRecords": 0,
+  "verifiedNodes": 5051,
+  "worlds": 400
+}
