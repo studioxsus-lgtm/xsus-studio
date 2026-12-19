@@ -1,0 +1,129 @@
+{
+  "classification": {
+    "interval": 132,
+    "point": 290,
+    "zero-evidence-probability": 58
+  },
+  "dataset": "original synthetic rational-prior deterministic Boolean SCM cases",
+  "empiricalCalibration": false,
+  "exhaustive_grid": {
+    "en": {
+      "abstained": 86,
+      "certified": 346,
+      "passed": 432,
+      "total": 432
+    },
+    "fr": {
+      "abstained": 86,
+      "certified": 346,
+      "passed": 432,
+      "total": 432
+    },
+    "sq": {
+      "abstained": 86,
+      "certified": 346,
+      "passed": 432,
+      "total": 432
+    }
+  },
+  "failures": [],
+  "families": {
+    "0": 60,
+    "1": 60,
+    "2": 60,
+    "3": 60,
+    "4": 60,
+    "5": 60,
+    "6": 60,
+    "7": 60
+  },
+  "independentPriorsAssumed": true,
+  "interior_parameter_checks": 2060,
+  "invariant_worlds": 480,
+  "languages": {
+    "en": {
+      "certificates": 422,
+      "correct_abstentions": 58,
+      "exact_formalization": 480,
+      "parameter_corners": 1472,
+      "passed": 480,
+      "total": 480
+    },
+    "fr": {
+      "certificates": 422,
+      "correct_abstentions": 58,
+      "exact_formalization": 480,
+      "parameter_corners": 1472,
+      "passed": 480,
+      "total": 480
+    },
+    "mixed": {
+      "certificates": 422,
+      "correct_abstentions": 58,
+      "exact_formalization": 480,
+      "parameter_corners": 1472,
+      "passed": 480,
+      "total": 480
+    },
+    "sq": {
+      "certificates": 422,
+      "correct_abstentions": 58,
+      "exact_formalization": 480,
+      "parameter_corners": 1472,
+      "passed": 480,
+      "total": 480
+    }
+  },
+  "mutation_checks": {
+    "bounds_attempted": 422,
+    "bounds_rejected": 422,
+    "condition_mass_attempted": 422,
+    "condition_mass_rejected": 422,
+    "corner_parameter_attempted": 422,
+    "corner_parameter_rejected": 422,
+    "defined_count_attempted": 422,
+    "defined_count_rejected": 422,
+    "duplicate_corner_attempted": 422,
+    "duplicate_corner_rejected": 422,
+    "evidence_mass_attempted": 422,
+    "evidence_mass_rejected": 422,
+    "input_replay_attempted": 422,
+    "input_replay_rejected": 422,
+    "omitted_corner_attempted": 422,
+    "omitted_corner_rejected": 422,
+    "prior_attempted": 422,
+    "prior_rejected": 422,
+    "structural_context_attempted": 422,
+    "structural_context_rejected": 422,
+    "transition_mass_attempted": 422,
+    "transition_mass_rejected": 422
+  },
+  "productionReady": false,
+  "reject_controls": {
+    "rejected": 26,
+    "total": 26
+  },
+  "schema": "xsus-probabilistic-v1",
+  "seed": 837031,
+  "sourceTruthVerified": false,
+  "stress": {
+    "fixedPriorChangeProbability": "4095/4096",
+    "fixedPriorContexts": 4096,
+    "fixedPriorExogenousInputs": 12,
+    "fixedPriorVerified": true,
+    "intervalCorners": 64,
+    "intervalInputs": 6,
+    "intervalProbability": {
+      "lower": "3367/4096",
+      "upper": "4095/4096"
+    },
+    "intervalVerified": true,
+    "lowVerifierBudgetAbstained": true,
+    "lowWeightBudgetAbstained": true
+  },
+  "total_certified_parameter_corners": 5888,
+  "training_records": 0,
+  "world_inventory_sha256": "1f0dd852c36bbafadc650b9fafaf2186de9d66882073cec2725480005aeca40d",
+  "worlds": 480,
+  "zero_evidence_interior_checks": 220
+}
