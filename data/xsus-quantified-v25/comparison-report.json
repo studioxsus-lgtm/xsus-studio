@@ -1,0 +1,102 @@
+{
+  "dataset": "original synthetic finite-domain controlled-language quantified graph worlds",
+  "failures": [],
+  "families": {
+    "0": 60,
+    "1": 60,
+    "2": 60,
+    "3": 60,
+    "4": 60,
+    "5": 60,
+    "6": 60,
+    "7": 60
+  },
+  "finiteDomainOnly": true,
+  "invariant_worlds": 480,
+  "labels": {
+    "conflict": 65,
+    "false": 193,
+    "true": 171,
+    "unknown": 51
+  },
+  "languages": {
+    "en": {
+      "evidence_nodes": 91884,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_closure_evidence_label": 480
+    },
+    "fr": {
+      "evidence_nodes": 91884,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_closure_evidence_label": 480
+    },
+    "mixed": {
+      "evidence_nodes": 91884,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_closure_evidence_label": 480
+    },
+    "sq": {
+      "evidence_nodes": 91884,
+      "exact_formalization": 480,
+      "total": 480,
+      "verified_exact_closure_evidence_label": 480
+    }
+  },
+  "max_query_evidence_nodes": 1621,
+  "mutation_checks": {
+    "branch_support_attempted": 480,
+    "branch_support_rejected": 480,
+    "count_attempted": 480,
+    "count_rejected": 480,
+    "domain_order_attempted": 480,
+    "domain_order_rejected": 480,
+    "duplicate_member_attempted": 480,
+    "duplicate_member_rejected": 480,
+    "input_replay_attempted": 480,
+    "input_replay_rejected": 480,
+    "label_attempted": 480,
+    "label_rejected": 480,
+    "missing_member_attempted": 480,
+    "missing_member_rejected": 480,
+    "root_support_attempted": 480,
+    "root_support_rejected": 480,
+    "source_dag_attempted": 480,
+    "source_dag_rejected": 480
+  },
+  "productionReady": false,
+  "reject_controls": {
+    "rejected": 32,
+    "total": 32
+  },
+  "schema": "xsus-quantified-v1",
+  "seed": 835019,
+  "sourceTruthVerified": false,
+  "stress": {
+    "domain": 48,
+    "larger_nested_query_abstained": true,
+    "low_query_budget_abstained": true,
+    "low_verifier_budget_abstained": true,
+    "ordered_pairs": 2304,
+    "verified_evidence_nodes": 2353
+  },
+  "threshold_table": {
+    "en": {
+      "passed": 1088,
+      "total": 1088
+    },
+    "fr": {
+      "passed": 1088,
+      "total": 1088
+    },
+    "sq": {
+      "passed": 1088,
+      "total": 1088
+    }
+  },
+  "training_records": 0,
+  "world_inventory_sha256": "7bd5110666de36b31541441dcb90b9d28474769850a59d72f3c05f6c24b0495b",
+  "worlds": 480
+}
