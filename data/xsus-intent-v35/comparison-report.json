@@ -1,0 +1,14 @@
+{
+  "cases": 1980,
+  "integratedExamples": 3,
+  "inventory": "f566f31c764ffa38f5574fc694b9690b9187a59ee2dba68d6821f500343dad87",
+  "languages": [
+    "sq",
+    "en",
+    "fr"
+  ],
+  "mutationsRejected": 3960,
+  "perLanguage": 660,
+  "productionReady": false,
+  "resolvedAlternatives": 396
+}
