@@ -1,0 +1,8 @@
+{
+  "cases": 720,
+  "inventory": "2469a6a9d9e92240439d9a8429540297ecdb708fb1d580aa093a6d7e6e09fa81",
+  "mutationsRejected": 1440,
+  "perLanguage": 240,
+  "productionReady": false,
+  "seed": "exhaustive-pairs"
+}
