@@ -1,0 +1,21 @@
+{
+  "answerChecks": 876,
+  "asks": 438,
+  "fields": [
+    "Access",
+    "Language",
+    "Platform",
+    "Storage"
+  ],
+  "inventory": "36757176d7814a999aa0049c710c71528b68482da8e8ee8ec40c1ac83cc74d84",
+  "languages": [
+    "sq",
+    "en",
+    "fr"
+  ],
+  "mutationsRejected": 3600,
+  "productionReady": false,
+  "seed": 843031,
+  "stops": 762,
+  "worlds": 400
+}
