@@ -1,0 +1,13 @@
+{
+  "answerDependentNextChoice": 85,
+  "ask": 87,
+  "inventory": "4b5a4ef901afe95966b2ae0e945f2c4393f486ed29137c9d942ccaabb4de2fe2",
+  "mutationsRejected": 4984,
+  "policyTrees": 22792,
+  "productionReady": false,
+  "seed": 842031,
+  "stop": 313,
+  "trainingRecords": 0,
+  "verifiedNodes": 4089,
+  "worlds": 400
+}
