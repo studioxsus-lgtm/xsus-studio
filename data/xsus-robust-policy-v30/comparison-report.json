@@ -1,0 +1,21 @@
+{
+  "actionsExecuted": false,
+  "inventorySha256": "797818cb4155d973ac161d69b6aa2ef97b767972c637a57f7ca526dc16b8ef8e",
+  "latticeChecks": 1809,
+  "productionReady": false,
+  "seed": 840031,
+  "stressGoal": "58975/65536",
+  "stressRows": 3600,
+  "totals": {
+    "boundedByNominal": 1544,
+    "changedInitialChoices": 48,
+    "fixedLawMatches": 1600,
+    "intervalCases": 1600,
+    "mutationsRejected": 1600,
+    "noSafePolicy": 56,
+    "verifiedRows": 92236,
+    "witnessMutationsRejected": 384
+  },
+  "trainingRecords": 0,
+  "worlds": 400
+}
