@@ -1,0 +1,13 @@
+{
+  "cleared": 252,
+  "decisionsChecked": 756,
+  "modifiedRejected": 2268,
+  "orderedPairs": 42,
+  "productionReady": false,
+  "reopened": 252,
+  "restoredOrigins": 252,
+  "reverseLookups": 756,
+  "sourceMatches": 2268,
+  "synthetic": true,
+  "transitions": 6
+}
