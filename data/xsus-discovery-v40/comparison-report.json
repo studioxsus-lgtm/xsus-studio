@@ -1,0 +1,21 @@
+{
+  "alteredBindingsRejected": 126,
+  "approvedAndRetrieved": 126,
+  "contradictionsBlocked": 126,
+  "controlledExtractions": 1008,
+  "duplicateClaimsBlocked": 126,
+  "labels": [
+    "requires",
+    "supports",
+    "related"
+  ],
+  "languages": [
+    "sq",
+    "en",
+    "fr"
+  ],
+  "productionReady": false,
+  "singleFamiliesBlocked": 126,
+  "staleReportsRejected": 126,
+  "synthetic": true
+}
