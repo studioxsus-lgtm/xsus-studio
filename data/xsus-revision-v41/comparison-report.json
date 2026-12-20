@@ -1,0 +1,18 @@
+{
+  "clonesHeld": 252,
+  "contradictionsHeld": 252,
+  "kept": 252,
+  "languages": [
+    "sq",
+    "en",
+    "fr"
+  ],
+  "orderedPairs": 42,
+  "productionReady": false,
+  "replacementsReopened": 252,
+  "retirements": 252,
+  "reversePreserved": 252,
+  "singleSourcesHeld": 252,
+  "staleRejected": 252,
+  "synthetic": true
+}
