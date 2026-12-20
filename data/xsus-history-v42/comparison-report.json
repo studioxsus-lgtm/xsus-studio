@@ -1,0 +1,13 @@
+{
+  "cleared": 252,
+  "inversePreserved": 252,
+  "orderedPairs": 42,
+  "productionReady": false,
+  "redone": 252,
+  "reopened": 252,
+  "replacementsUndone": 252,
+  "retirementsUndone": 252,
+  "staleRejected": 252,
+  "synthetic": true,
+  "transitions": 6
+}
