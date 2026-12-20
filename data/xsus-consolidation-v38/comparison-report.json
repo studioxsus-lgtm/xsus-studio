@@ -1,0 +1,13 @@
+{
+  "blockedReplacements": 400,
+  "deletions": 57,
+  "duplicateInputs": 1092,
+  "inventory": "dc9d99356dc0c3ccadb5e66e3b87841a939cc9103875130852e52180743788a9",
+  "productionReady": false,
+  "recordChecks": 2772,
+  "repeatDays": 222,
+  "reviewRows": 57,
+  "scopes": 12,
+  "seed": 848031,
+  "sessions": 800
+}

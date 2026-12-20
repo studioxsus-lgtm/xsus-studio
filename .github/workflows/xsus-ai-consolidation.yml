@@ -1,0 +1,91 @@
+name: XSUS AI Memory Consolidation CPU
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'training/xsus/consolidation_*.py'
+      - 'training/xsus/test_consolidation.py'
+      - 'training/xsus/semantic_memory_*.py'
+      - 'training/xsus/test_semantic_memory.py'
+      - 'training/xsus/reference_*.py'
+      - 'training/xsus/test_reference.py'
+      - 'training/xsus/intent_*.py'
+      - 'training/xsus/test_intent.py'
+      - 'training/xsus/dialogue_*.py'
+      - 'training/xsus/test_dialogue.py'
+      - 'training/xsus/clarification_*.py'
+      - 'training/xsus/test_clarification.py'
+      - 'training/xsus/information_*.py'
+      - 'training/xsus/test_information.py'
+      - 'training/xsus/belief_*.py'
+      - 'training/xsus/test_belief.py'
+      - 'training/xsus/robust_planning_*.py'
+      - 'training/xsus/test_robust_planning.py'
+      - 'training/xsus/planning_*.py'
+      - 'training/xsus/test_planning.py'
+      - 'training/xsus/decision_*.py'
+      - 'training/xsus/test_decision.py'
+      - 'training/xsus/probabilistic_*.py'
+      - 'training/xsus/counterfactual_*.py'
+      - 'training/xsus/quantified_*.py'
+      - 'training/xsus/compositional_*.py'
+      - 'training/xsus/formalization_model.py'
+      - 'training/xsus/formalization_study.py'
+      - 'training/xsus/test_probabilistic.py'
+      - 'data/xsus-consolidation-v38/**'
+      - '.github/workflows/xsus-ai-consolidation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consolidation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: python -m pip install -r training/xsus/requirements-multilingual-semantic.txt
+      - name: Regression tests
+        run: |
+          set -e
+          python -m py_compile training/xsus/consolidation_*.py training/xsus/semantic_memory_*.py training/xsus/reference_*.py training/xsus/intent_*.py training/xsus/dialogue_*.py training/xsus/clarification_*.py training/xsus/information_*.py training/xsus/belief_*.py training/xsus/robust_planning_*.py training/xsus/planning_*.py training/xsus/decision_*.py training/xsus/probabilistic_*.py training/xsus/counterfactual_model.py training/xsus/compositional_model.py training/xsus/formalization_model.py
+          for pattern in 'test_semantic*.py' test_consistency.py test_grounding.py 'test_evidence*.py' test_contextual_encoder.py test_domain_evidence.py test_scope_evidence.py test_alignment.py test_contrast.py test_relation.py test_proof.py test_natural_evidence.py test_multilingual_semantic.py test_multihop.py test_proof_generation.py test_formalization.py test_compositional.py test_quantified.py test_counterfactual.py test_probabilistic.py test_decision.py test_planning.py test_robust_planning.py test_belief.py test_information.py test_clarification.py test_dialogue.py test_intent.py test_reference.py test_consolidation.py; do
+            python -m unittest discover -s training/xsus -p "$pattern" -v
+          done
+      - name: Standard-library-only contract tests
+        run: |
+          python -S -m unittest discover -s training/xsus -p 'test_formalization.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_compositional.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_quantified.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_counterfactual.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_probabilistic.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_decision.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_planning.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_robust_planning.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_belief.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_information.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_clarification.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_dialogue.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_intent.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_reference.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_semantic_memory.py' -v
+          python -S -m unittest discover -s training/xsus -p 'test_consolidation.py' -v
+      - name: Confirmation and aging evaluation and exact report replay
+        run: |
+          python training/xsus/consolidation_study.py --output artifacts/xsus-consolidation-v38
+          cmp data/xsus-consolidation-v38/comparison-report.json artifacts/xsus-consolidation-v38/comparison-report.json
+      - name: Retain experimental evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-consolidation-v38
+          path: artifacts/xsus-consolidation-v38/
+          if-no-files-found: warn
+          retention-days: 30
