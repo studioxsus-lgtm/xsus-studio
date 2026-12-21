@@ -2,7 +2,7 @@
 /**
  * @vitest-environment jsdom
  *
- * XSUS AI V3 — Private History Integration
+ * XSUS AI V4.60 — Private History Integration
  * Phase: 22.16.5.6
  *
  * Tests:
@@ -414,15 +414,15 @@ function createApp(options = {}) {
 ============================================ */
 
 describe(
-  "XSUS AI V3 — Private History Integration",
+  "XSUS AI V4.60 — Private History Integration",
   () => {
 
     test(
-      "1. exposes application version 3.1.0",
+      "1. exposes application version 4.60.0",
       () => {
         expect(
           XSUS_APP_VERSION
-        ).toBe("3.1.0");
+        ).toBe("4.60.0");
       }
     );
 
