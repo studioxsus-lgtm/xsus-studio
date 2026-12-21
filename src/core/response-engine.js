@@ -267,7 +267,7 @@ export function createResponse({
   // Conservative relevance gate for long, specific requests. Avoid presenting
   // unrelated knowledge snippets as answers; short/general queries are unchanged.
   if (typeof query === "string" && query.trim().length >= 100) {
-    const tokens = value => new Set((value.toLowerCase().normalize("NFC").match(/[\\p{L}\\p{N}]{5,}/gu) || [])
+    const tokens = value => new Set((value.toLowerCase().normalize("NFC").match(/[\p{L}\p{N}]{5,}/gu) || [])
       .filter(word => !["duhet","mund","kërkesën","please","would","could","about","which","their","përgjigje"].includes(word)));
     const terms = tokens(query);
     if (terms.size >= 8) {
