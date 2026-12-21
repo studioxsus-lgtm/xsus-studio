@@ -1,7 +1,7 @@
 
 /**
  * XSUS AI V4.60 — Main Application Controller
- * Version: 4.60.0
+ * Version: 4.60.1
  * Phase: 22.16.5.5
  * Brand: THE X IDENTITY
  *
@@ -24,7 +24,7 @@
 
 import {
   createNavigation
-} from "./navigation.js?v=4.60.1";
+} from "./navigation.js";
 
 import {
   createPlusMenu
@@ -36,7 +36,7 @@ import {
 
 import {
   createChatController
-} from "./chat.js?v=4.60.1";
+} from "./chat.js";
 
 import {
   createXSUSCoreAdapter
@@ -52,7 +52,7 @@ import { createPrivateIdempotentWriteService } from "./adapters/xsus-private-ide
 import { createPrivateChatPersistence } from "./adapters/xsus-private-chat-persistence.js";
 import { createPrivateReplyBoundary } from "./adapters/xsus-private-reply-boundary.js";
 
-export const XSUS_APP_VERSION = "4.60.0";
+export const XSUS_APP_VERSION = "4.60.1";
 
 /* ============================================
    SELECTORS
