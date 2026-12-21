@@ -1677,6 +1677,7 @@ export async function processAIRequest(input = {}) {
     } else {
       standardizedResponse = createResponse({
         results,
+        query: requestContext.query,
         language,
         requestId,
         conversationId: conversationId || null
