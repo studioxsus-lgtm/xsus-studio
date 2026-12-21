@@ -11,6 +11,17 @@ import {
 } from "../../src/core/response-engine.js";
 
 describe("XSUS Response Engine", () => {
+  test("does not present unrelated JavaScript knowledge as Android app analysis", () => {
+    const query = "Dua të krijoj një aplikacion Android modern për menaxhimin e detyrave, me regjistrim përdoruesish, kalendar, njoftime dhe ruajtje të të dhënave. Analizo kërkesën, propozo arkitekturën, ndaj zhvillimin në faza dhe identifiko rreziqet teknike. Mos ndërto aplikacionin ende.";
+    const result = createResponse({query, language:"sq", results:[
+      {content:"Array ruan një koleksion elementesh sipas rendit. JavaScript përdor let, const dhe var. Promise përfaqëson rezultatin e ardhshëm të një operacioni asinkron.",source:"js"},
+      {content:"Për aplikacionin Android, menaxhimin e detyrave e ndajmë në faza: regjistrim përdoruesish, kalendar dhe njoftime.",source:"android"}
+    ]});
+    expect(result.success).toBe(true);
+    expect(result.answer).toContain("Android");
+    expect(result.answer).not.toContain("Array ruan");
+  });
+
   test("përdor versionin e pritshëm", () => {
     expect(RESPONSE_ENGINE_VERSION).toBe("1.3.0");
   });
