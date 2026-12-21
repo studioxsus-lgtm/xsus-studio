@@ -1,0 +1,11 @@
+{
+  "atomicUndos": 252,
+  "decisions": 756,
+  "mixedBatches": 252,
+  "orderedPairs": 42,
+  "productionReady": false,
+  "sourceMatches": 1512,
+  "staleRejected": 252,
+  "synthetic": true,
+  "transitions": 6
+}
