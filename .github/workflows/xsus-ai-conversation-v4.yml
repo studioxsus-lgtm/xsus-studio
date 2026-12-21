@@ -1,0 +1,31 @@
+name: XSUS AI V4 conversation checks
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'server.js'
+      - 'src/server/v4/**'
+      - 'scripts/v4/**'
+      - 'training/xsus/*.py'
+      - '.github/workflows/xsus-ai-conversation-v4.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          node --check server.js
+          node scripts/v4/conversation-check.mjs
+          node scripts/v4/private-check.mjs
+          python -S -m unittest discover -s training/xsus -p test_conversation_v4.py -v
+          python -S training/xsus/conversation_v4_study.py
