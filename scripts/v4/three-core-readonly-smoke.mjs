@@ -14,8 +14,7 @@ for(const [name,base] of targets){
   try{
     const status=await probe(base+'/health');
     console.log(name+' GET /health: HTTP '+status);
-    if(name==='XSUS AI')assert.equal(status,200);
-    if(status!==200)console.log(name+': health contract not confirmed; investigate service route.');
+    assert.equal(status,200,name+' /health must return HTTP 200; investigate the actual service health contract.');
   }catch(e){failures++;console.error(name+': health probe failed: '+e.message);}
 }
 try{
