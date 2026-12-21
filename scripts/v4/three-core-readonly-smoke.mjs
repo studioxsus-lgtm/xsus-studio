@@ -26,4 +26,14 @@ try{
   assert.ok([401,403,503].includes(status),'Unauthenticated bridge must fail closed');
   console.log('XSUS AI Hyper-Future unauthenticated access denied: HTTP '+status);
 }catch(e){failures++;console.error('Bridge fail-closed check failed: '+e.message);}
+
+try{
+  const status=await probe(targets[2][1]+'/api/xsus-app/hyper-future/plan',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({goal:'Test',steps:[{id:'one',task:'Check',dependsOn:[]}]})
+  });
+  assert.ok([401,403,503].includes(status),'Independent Hyper service must reject unauthenticated bridge requests');
+  console.log('Independent Hyper service bridge access without credentials: HTTP '+status);
+  if(status===503)console.log('Independent Hyper service bridge is unavailable/disabled; no server-to-server integration proven.');
+}catch(e){failures++;console.error('Independent Hyper bridge safety check failed: '+e.message);}
 if(failures)process.exitCode=1;
