@@ -1,0 +1,13 @@
+{
+  "adverseBlocked": 126,
+  "cleared": 252,
+  "heldOutDirectedPairs": 42,
+  "limitedProfiles": 252,
+  "productionReady": false,
+  "relations": 3,
+  "simulatedChecks": 1512,
+  "staleRejected": 252,
+  "supportedApproved": 126,
+  "synthetic": true,
+  "unknownHeld": 252
+}
