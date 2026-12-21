@@ -764,6 +764,8 @@
     }
     @media (max-width: 1050px) {
       .xsus-ai-sidebar { min-width: 0; }
+      /* Keep the composer glow inside the narrowest workspace gutter. */
+      .xsus-composer-area::before { inset-inline: -12px; }
       .xsus-chat-message { gap: 8px; }
       .xsus-chat-message .xsus-chat-bubble {
         font-size: 16px;
