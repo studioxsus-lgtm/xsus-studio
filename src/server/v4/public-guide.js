@@ -203,6 +203,14 @@ export function publicGuide(query, language, prior=[]) {
   if(!match && follow>=0 && Array.isArray(prior)){
     // Only the immediately preceding authorized turn may establish the topic.
     const last=lookup(prior.at(-1),langs[follow]);
+    if(/zgjedh|choose|choisir/.test(q) && last?.topic.source!==0){
+      const answer=[
+        'Mes cilave opsione po zgjedh? Më thuaj edhe për çfarë do t’i përdorësh.',
+        'Which options are you considering, and what do you want to do?',
+        'Entre quelles options hésitez-vous et pour quel usage ?'
+      ][follow];
+      return {answer,source:'clarification',language:langs[follow],metadata:{engine:'xsus-v4.60',references:[]}};
+    }
     if(!last)return null;
     const android=last.topic.source===0;
     if(/zgjedh|choose|choisir|telefon|google play/.test(q)&&!android)return null;

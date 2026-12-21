@@ -63,3 +63,9 @@ row.user_id='other';
 assert.equal((await scoped({authorization:'test',body})).status,503);
 assert.equal(saved,1);
 console.log('Scoped snapshot reads, citations, freshness, isolation and save checks passed');
+
+const androidQuestion='Cili është dallimi mes APK dhe AAB?';
+auth.readMemoryUserTexts=async({conversationId})=>conversationId===body.conversationId?[androidQuestion]:[];
+const choose=conversationId=>handle({authorization:'test',body:{...body,conversationId,query:'Cilin të zgjedh?',messages:[{role:'user',content:androidQuestion}]}});
+assert.match((await choose(body.conversationId)).data.answer,/APK.*AAB/);
+assert.match((await choose('30303030-3030-4030-8030-303030303030')).data.answer,/Mes cilave opsione/);

@@ -94,4 +94,15 @@ for(const [before,after,part] of [
  assert.equal(ask([{...turn,role:'assistant'}]),null);
  assert.equal(ask([turn,{role:'user',content:'Other topic'}]),null);
 }
-assert.equal(dispatchV4('Cilin të zgjedh?', [{role:'user',content:'SQLite'}],()=>null),null);
+for(const q of ['Cilin të zgjedh?', 'Cilen te zgjedh?', 'Which one should I choose?', 'Lequel choisir ?']){
+ const ask=messages=>dispatchV4(q,messages,()=>assert.fail('unrelated fallback'));
+ const turn={role:'user',content:'Cili është dallimi mes APK dhe AAB?'};
+ for(const messages of [[],[{...turn,role:'assistant'}],[turn,{role:'user',content:'SQLite'}]]){
+   const result=ask(messages);
+   assert.equal(result.source,'clarification');
+   assert.deepEqual(result.metadata.references,[]);
+ }
+ const result=ask([turn]);
+ assert.match(result.answer,/APK/);
+ assert.match(result.answer,/AAB/);
+}
