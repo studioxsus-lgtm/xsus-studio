@@ -259,11 +259,26 @@ export function createResponse({
   language = "sq",
   requestId = null,
   conversationId = null,
+  query = null,
 } = {}) {
   const normalizedLanguage = normalizeLanguage(language);
 
-  const normalizedResults =
-    normalizeResponseResults(results);
+  let normalizedResults = normalizeResponseResults(results);
+  // Conservative relevance gate for long, specific requests. Avoid presenting
+  // unrelated knowledge snippets as answers; short/general queries are unchanged.
+  if (typeof query === "string" && query.trim().length >= 100) {
+    const tokens = value => new Set((value.toLowerCase().normalize("NFC").match(/[\\p{L}\\p{N}]{5,}/gu) || [])
+      .filter(word => !["duhet","mund","kërkesën","please","would","could","about","which","their","përgjigje"].includes(word)));
+    const terms = tokens(query);
+    if (terms.size >= 8) {
+      normalizedResults = normalizedResults.filter(item => {
+        const answerTerms = tokens(item.content);
+        let matches = 0;
+        for (const word of terms) if (answerTerms.has(word)) matches++;
+        return matches >= 2;
+      });
+    }
+  }
 
   const success = normalizedResults.length > 0;
 
