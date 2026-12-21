@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { buildAndroidDebug } from "../services/src/build-worker/android-build-worker.js";
 
@@ -13,3 +15,24 @@ await writeFile("android-artifacts/receipt.json",JSON.stringify({
   signatureVerified:false,installationVerified:false
 },null,2));
 console.log("Debug APK generated:",artifact.size,"bytes",artifact.sha256);
+
+// Compile the restaurant profile too. The task build alone doesn't exercise its Compose UI.
+const restaurant = await buildAndroidDebug(
+  {applicationId:"com.xsus.restaurant", displayName:"XSUS Restorant"},
+  {minSdk:26,theme:"system",profile:"restaurant_orders",navigation:"bottom_bar"},
+  {gradleExecutable:process.env.XSUS_GRADLE_EXECUTABLE,timeoutMs:900000}
+);
+const apk = "android-artifacts/xsus-restaurant-debug.apk";
+await writeFile(apk,restaurant.bytes);
+const tools = join(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT,"build-tools","35.0.0");
+execFileSync(join(tools,"apksigner"),["verify",apk]);
+const badging = execFileSync(join(tools,"aapt2"),["dump","badging",apk],{encoding:"utf8"});
+if (!badging.includes("package: name='com.xsus.restaurant'") ||
+    !badging.includes("launchable-activity: name='com.xsus.restaurant.MainActivity'")) {
+  throw new Error("Restaurant package or launcher mismatch");
+}
+await writeFile("android-artifacts/restaurant-receipt.json",JSON.stringify({
+  kind:restaurant.kind,variant:restaurant.variant,size:restaurant.size,sha256:restaurant.sha256,
+  signatureVerified:true,applicationIdVerified:true,launcherVerified:true,installationVerified:false
+},null,2));
+console.log("Restaurant debug APK verified:",restaurant.size,"bytes",restaurant.sha256);
