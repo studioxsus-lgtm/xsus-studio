@@ -12,9 +12,10 @@ async function probe(url,opts={}){
 let failures=0;
 for(const [name,base] of targets){
   try{
-    const status=await probe(base+'/health');
-    console.log(name+' GET /health: HTTP '+status);
-    assert.equal(status,200,name+' /health must return HTTP 200; investigate the actual service health contract.');
+    const healthPath=name==='Future XSUS Core'?'/healthz':'/health';
+    const status=await probe(base+healthPath);
+    console.log(name+' GET '+healthPath+': HTTP '+status);
+    assert.equal(status,200,name+' '+healthPath+' must return HTTP 200; investigate the actual service health contract.');
   }catch(e){failures++;console.error(name+': health probe failed: '+e.message);}
 }
 try{
