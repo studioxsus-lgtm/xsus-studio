@@ -34,6 +34,7 @@ try{
   });
   assert.ok([401,403,503].includes(status),'Independent Hyper service must reject unauthenticated bridge requests');
   console.log('Independent Hyper service bridge access without credentials: HTTP '+status);
-  if(status===503)console.log('Independent Hyper service bridge is unavailable/disabled; no server-to-server integration proven.');
+  assert.notEqual(status,503,'Independent Hyper bridge is still disabled or unavailable');
+  assert.equal(status,401,'Enabled Hyper bridge must reject unauthenticated access with HTTP 401');
 }catch(e){failures++;console.error('Independent Hyper bridge safety check failed: '+e.message);}
 if(failures)process.exitCode=1;
