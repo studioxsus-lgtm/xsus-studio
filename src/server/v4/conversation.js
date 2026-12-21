@@ -8,7 +8,7 @@ const noun=s=>{
   return Object.hasOwn(nodes,key) ? nodes[key] : null;
 };
 const patterns=[
-  [/^cfare (?:kerkon|kerkojne) (.+)$/,0,'requires'],[/^cfare mbeshtet(?:in)? (.+)$/,0,'supports'],
+  [/^cfare (?:kerkon|kerkojne) (.+)$/,0,'requires'],[/^cfare mbeshte(?:t|sin) (.+)$/,0,'supports'],
   [/^what (?:do|does) (.+) (?:require|need)$/,1,'requires'],[/^what (?:do|does) (.+) support$/,1,'supports'],
   [/^que necessite(?:nt)? (.+)$/,2,'requires'],[/^que soutie(?:nt|nnent) (.+)$/,2,'supports'],
   [/^si lidhe(?:t|n) (.+?) me (.+)$/,0,'path'],[/^how (?:is|are) (.+?) (?:linked|connected|related) to (.+)$/,1,'path'],

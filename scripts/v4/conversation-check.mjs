@@ -42,3 +42,5 @@ assert.equal(ask(path+'Payments require orders. How are orders linked to access?
 const start=performance.now();
 for(let i=0;i<3000;i++)assert.equal(ask(queries[i%3][0]).source,'user-statements');
 console.log(JSON.stringify({loops:3000,elapsedMs:Math.round(performance.now()-start),checks:'passed'}));
+assert.match(ask('Porositë mbështesin ruajtjen. Çfarë mbështesin porositë?').answer,/Porositë mbështesin ruajtjen/);
+assert.match(ask('Ruajtja mbështet porositë. Çfarë mbështet ruajtja?').answer,/Ruajtja mbështet porositë/);

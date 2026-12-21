@@ -21,6 +21,7 @@ assert.equal(health?.status,'ok');
 assert.equal(health?.conversationEngine,'xsus-v4.60');
 console.log('HEALTH',health.conversationEngine,JSON.stringify(health.capabilities));
 const cases=[
+  ['sq','Porositë mbështesin ruajtjen. Çfarë mbështesin porositë?','user-statements','Porositë mbështesin ruajtjen.'],
   ['sq','Porositë kërkojnë ruajtjen. Çfarë kërkojnë porositë?','user-statements','Porositë kërkojnë ruajtjen.'],
   ['en','Orders require storage. Storage supports payments. How are orders linked to payments?','user-statements','indirect link'],
   ['fr','Les commandes nécessitent le stockage. Que nécessitent les commandes ?','user-statements','Les commandes nécessitent le stockage.'],
@@ -29,7 +30,12 @@ const cases=[
   ['en','Storage supports orders. What do orders support?','insufficient','insufficient']
 ];
 for(const [language,query,source,phrase] of cases){
-  const r=await get('/api/chat',{language,query});
+  let r=await get('/api/chat',{language,query});
+  // During a rolling update the previous V4.60 build can still serve requests.
+  for(let n=0;n<12 && r.metadata?.engine!=='xsus-v4.60';n++){
+    await wait(5000);
+    r=await get('/api/chat',{language,query});
+  }
   assert.equal(r.metadata?.engine,'xsus-v4.60');
   assert.equal(r.source,source);
   assert.ok(r.answer.includes(phrase));

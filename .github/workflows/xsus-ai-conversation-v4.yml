@@ -30,3 +30,7 @@ jobs:
           python -S -m unittest discover -s training/xsus -p test_conversation_v4.py -v
           python -S -m unittest discover -s training/xsus -p test_sync_conversation_v4.py -v
           python -S training/xsus/conversation_v4_study.py
+      - name: Verify the publisher against disposable PostgreSQL
+        run: |
+          python -m pip install 'psycopg[binary]>=3.1,<4'
+          bash scripts/v4/check-publisher.sh
