@@ -2,9 +2,12 @@
 
 Pass a fresh psycopg connection, verified identity and a host-side callback.
 Never accept SQLite bytes, SQL, arbitrary callbacks or approvals from chat.
-Use a dedicated backend connection with TLS and run this module daily for
-time-dependent revalidation. No reusable local files or client secrets.
+Use a dedicated TLS backend for reviews. Supabase Cron applies the dated
+projections. The CLI is an optional manual revalidation path. No reusable local files or client secrets.
 """
+import json
+from datetime import date, timedelta
+from consolidation_model import REVIEW_DAYS
 import os
 import zlib
 from conversation_v4 import ConversationMemory
@@ -29,6 +32,20 @@ def restore(memory, payload):
         if db.execute(f"select 1 from {table} where owner is not ? or project is not ? limit 1",
                       memory._scope).fetchone():
             raise ValueError("Scope mismatch")
+
+
+def projection_changes(memory, day):
+    """Emit only changes. Every relationship expires within REVIEW_DAYS."""
+    start = date.fromisoformat(day)
+    previous = None
+    for offset in range(REVIEW_DAYS + 1):
+        effective = start + timedelta(days=offset)
+        graph = memory.answer_graph(day=effective.isoformat())
+        if graph['edges'] != previous:
+            yield effective, graph['edges']
+            previous = graph['edges']
+    if previous:
+        raise ValueError("Unexpected projection beyond review period")
 
 
 def transact(conn, owner, conversation, session, review=None):
@@ -61,8 +78,19 @@ def transact(conn, owner, conversation, session, review=None):
                 updated_at=clock_timestamp()
                 where s.generation=%s and s.user_id=excluded.user_id returning generation""",
                 (*key, zlib.compress(raw), day, generation))
-            if not cur.fetchone():
+            saved = cur.fetchone()
+            if not saved:
                 raise RuntimeError("Concurrent change")
+            cur.execute("delete from xsus_ai_v4.projections where conversation_id=%s", (conversation,))
+            if graph['revision']:
+                until = date.fromisoformat(day) + timedelta(days=REVIEW_DAYS)
+                rows = [(conversation, saved[0], effective, until, graph['revision'], json.dumps(edges))
+                        for effective, edges in projection_changes(memory, day)]
+                cur.executemany("""insert into xsus_ai_v4.projections
+                    (conversation_id,generation,effective_on,valid_until,revision,edges)
+                    values(%s,%s,%s,%s,%s,%s::jsonb)""", rows)
+            if day != utc_day():
+                raise RuntimeError("Retry after UTC rollover")
             return result
 
 

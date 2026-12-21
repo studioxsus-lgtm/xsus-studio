@@ -61,6 +61,8 @@ from supabase_store_v4 import transact, refresh
 with psycopg.connect() as db:
     db.execute('create role service_role')
     db.execute(Path('supabase/migrations/20261221182336_xsus_ai_v4_private_sqlite_stores.sql').read_text())
+    # Local PostgreSQL has no cron extension. Exercise the exact function directly.
+    db.execute(Path('supabase/migrations/20261221182723_xsus_ai_v4_reviewed_refresh.sql').read_text().split('create extension if not exists pg_cron;')[0])
     db.execute('delete from ai_conversations where id=%s',(PROJECT,))
     db.execute('insert into ai_conversations values(%s,%s)',(PROJECT,OWNER))
 
@@ -79,6 +81,18 @@ with psycopg.connect() as db:
         raise AssertionError('Cross-owner write')
     assert transact(db,OWNER,PROJECT,'test',reviewed)['links']==2
     assert len(read(OWNER)[0][0]['edges'])==2 and not read(PROJECT)
+    with db.transaction():
+        projections=db.execute('select edges from xsus_ai_v4.projections order by effective_on').fetchall()
+        assert len(projections[0][0])==2 and projections[-1][0]==[]
+        db.execute("update xsus_ai_v4.stores set checked_on=checked_on-1")
+        db.execute("update public.xsus_ai_reviewed_graph set published_at=published_at-interval '1 day'")
+        db.execute("update xsus_ai_v4.projections set generation=generation+1")
+        assert db.execute('select xsus_ai_v4.refresh_reviewed()').fetchone()==(0,)
+        db.execute("update xsus_ai_v4.projections set generation=generation-1")
+        assert db.execute('select xsus_ai_v4.refresh_reviewed()').fetchone()==(1,)
+        assert db.execute('select xsus_ai_v4.refresh_reviewed()').fetchone()==(0,)
+    assert len(read(OWNER)[0][0]['edges'])==2 and not read(PROJECT)
+    print('Scheduled refresh, stale generation guard, expiry and idempotence passed')
     def cancel(memory):
         memory.clear(6,confirmed=True)
         raise RuntimeError('cancel')
@@ -94,4 +108,5 @@ with psycopg.connect() as db:
     assert read(OWNER)[0][0]['edges']==[]
     db.execute('delete from ai_conversations where id=%s',(PROJECT,))
     assert db.execute('select count(*) from xsus_ai_v4.stores').fetchone()==(0,)
+    assert db.execute('select count(*) from xsus_ai_v4.projections').fetchone()==(0,)
     print('Private SQLite persistence, isolation, refresh and deletion passed')
