@@ -1,0 +1,22 @@
+name: XSUS AI to Future Core authenticated production probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      XSUS_PROBE_TOKEN: ${{ secrets.XSUS_PROBE_TOKEN }}
+      XSUS_PROBE_CONVERSATION_ID: ${{ secrets.XSUS_PROBE_CONVERSATION_ID }}
+      XSUS_PROBE_OPERATION_ID: ${{ secrets.XSUS_PROBE_OPERATION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run authenticated production probe
+        run: node scripts/v4/future-bridge-production-probe.mjs
