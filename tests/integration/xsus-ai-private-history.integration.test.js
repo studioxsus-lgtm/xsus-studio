@@ -418,11 +418,11 @@ describe(
   () => {
 
     test(
-      "1. exposes application version 4.60.0",
+      "1. exposes application version 4.60.1",
       () => {
         expect(
           XSUS_APP_VERSION
-        ).toBe("4.60.0");
+        ).toBe("4.60.1");
       }
     );
 
