@@ -108,11 +108,11 @@ export function createPrivateChatPersistence({
       role: result.role
     });
   }
-  function invalidate() {
+  function invalidate({ preserveConversations = false } = {}) {
     if (destroyed) return false;
     epoch += 1;
     pendingConversations.clear();
-    committedConversations.clear();
+    if (!preserveConversations) committedConversations.clear();
     operations.clear();
     return true;
   }

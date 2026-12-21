@@ -509,8 +509,11 @@ export function createXSUSAIApp(options = {}) {
     if (privateWritesActive &&
         (status === "signed-out" || status === "identity-changed" ||
          status === "token-refreshed")) {
-      if (privateReplyBoundary) privateReplyBoundary.invalidate();
-      else privateChatPersistence?.invalidate();
+      // Token rotation cancels pending requests. Only an identity change or
+      // sign-out should detach an already committed thread from the UI.
+      const preserveConversations = status === "token-refreshed" && Boolean(userId);
+      if (privateReplyBoundary) privateReplyBoundary.invalidate({ preserveConversations });
+      else privateChatPersistence?.invalidate({ preserveConversations });
       privateWriteService?.invalidate();
     }
 

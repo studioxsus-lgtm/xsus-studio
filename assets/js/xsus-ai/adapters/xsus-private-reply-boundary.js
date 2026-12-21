@@ -15,11 +15,11 @@ export function createPrivateReplyBoundary({
   }
   let generation = 0;
   const pending = new Set();
-  function invalidate() {
+  function invalidate({ preserveConversations = false } = {}) {
     generation += 1;
     for (const controller of pending) controller.abort();
     pending.clear();
-    persistence.invalidate();
+    persistence.invalidate({ preserveConversations });
   }
   async function session() {
     const { data, error } = await supabase.auth.getSession();
@@ -43,7 +43,7 @@ export function createPrivateReplyBoundary({
     const afterWrite = await session();
     if (afterWrite.user.id !== initial.user.id ||
         afterWrite.access_token !== initial.access_token) {
-      invalidate();
+      if (token === generation) invalidate();
       throw new Error("Private chat session changed.");
     }
     if (!receipt || receipt.role !== "user" || receipt.content !== message ||
@@ -54,7 +54,7 @@ export function createPrivateReplyBoundary({
     const beforeReply = await session();
     if (beforeReply.user.id !== initial.user.id ||
         beforeReply.access_token !== initial.access_token) {
-      invalidate();
+      if (token === generation) invalidate();
       throw new Error("Private chat session changed.");
     }
     const controller = new AbortController();
@@ -76,9 +76,10 @@ export function createPrivateReplyBoundary({
     if (!response.ok) throw new Error("Private assistant reply was not persisted.");
     const result = await response.json();
     const latest = await session();
-    if (token !== generation || latest.user.id !== initial.user.id ||
+    if (token !== generation) throw new Error("Private chat session changed.");
+    if (latest.user.id !== initial.user.id ||
         latest.access_token !== initial.access_token) {
-      invalidate();
+      if (token === generation) invalidate();
       throw new Error("Private chat session changed.");
     }
     if (result?.persisted !== true ||
