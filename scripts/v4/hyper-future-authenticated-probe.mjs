@@ -22,7 +22,7 @@ assert.equal(data.language?.core,'future-xsus-core');
 assert.equal(data.safety?.executable,false);
 assert.equal(data.safety?.sideEffects,false);
 assert.ok(typeof data.requestId==='string'&&data.requestId.length>0);
-assert.ok(['review_required','planned','success','ok'].includes(data.status),'Unexpected bridge status');
+assert.ok(['review_required','completed'].includes(data.status),'Unexpected bridge status');
 if(data.status==='review_required')assert.equal(data.plan,null);
-else assert.ok(data.plan&&typeof data.plan==='object');
+else { assert.equal(data.plan?.core,'hyper-xsus-core'); assert.ok(data.plan&&typeof data.plan==='object'); }
 console.log('PASS: authenticated Future -> Hyper bridge contract validated; status='+data.status+'; no side effects.');
