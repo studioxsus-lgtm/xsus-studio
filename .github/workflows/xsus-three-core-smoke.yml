@@ -1,0 +1,22 @@
+name: XSUS three-core read-only production smoke
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'scripts/v4/three-core-readonly-smoke.mjs'
+      - '.github/workflows/xsus-three-core-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v4/three-core-readonly-smoke.mjs
