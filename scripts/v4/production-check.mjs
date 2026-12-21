@@ -21,6 +21,9 @@ assert.equal(health?.status,'ok');
 assert.equal(health?.conversationEngine,'xsus-v4.60');
 console.log('HEALTH',health.conversationEngine,JSON.stringify(health.capabilities));
 const cases=[
+  ['sq','Si funksionon XSUS Web?','public-guide','redaktuesin lokal'],
+  ['en','What is an APK?','public-guide','developer.android.com'],
+  ['fr','Explique-moi RLS dans Supabase','public-guide','supabase.com'],
   ['sq','Porositë mbështesin ruajtjen. Çfarë mbështesin porositë?','user-statements','Porositë mbështesin ruajtjen.'],
   ['sq','Porositë kërkojnë ruajtjen. Çfarë kërkojnë porositë?','user-statements','Porositë kërkojnë ruajtjen.'],
   ['en','Orders require storage. Storage supports payments. How are orders linked to payments?','user-statements','indirect link'],
@@ -32,7 +35,7 @@ const cases=[
 for(const [language,query,source,phrase] of cases){
   let r=await get('/api/chat',{language,query});
   // During a rolling update the previous V4.60 build can still serve requests.
-  for(let n=0;n<12 && r.metadata?.engine!=='xsus-v4.60';n++){
+  for(let n=0;n<30 && (r.metadata?.engine!=='xsus-v4.60'||(source==='public-guide' && r.source!==source));n++){
     await wait(5000);
     r=await get('/api/chat',{language,query});
   }

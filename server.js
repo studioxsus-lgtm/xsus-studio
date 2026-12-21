@@ -574,7 +574,7 @@ const server = http.createServer(
             const result = await dispatchV4(query, undefined, () => processAIRequest({
                 query,
                 language
-            }));
+            }), language);
 
             /**
              * Validate XSUS AI Core response
