@@ -33,3 +33,40 @@ it("builds the restaurant from its own menu and local order store", () => {
   expect(files.some(file=>file.path.endsWith("/TaskStore.kt"))).toBe(false);
   expect(()=>generateAndroidGradleProject(input,{profile:"restaurant_orders",navigation:"single_screen"})).toThrow();
 });
+
+it("keeps local reservations through checkout, rejects overlaps and releases cancelled tables",()=>{
+  const {files}=generateWorkerStaticPreview({name:"[XSUS restaurant orders] Restorant"});
+  const source=path=>files.find(f=>f.path===path).content;
+  const get=id=>document.getElementById(id);
+  function open(){
+    document.body.innerHTML=new DOMParser().parseFromString(source("index.html"),"text/html").body.innerHTML;
+    new Function(source("main.js"))();
+    document.querySelector('[data-page="bookings"]').click();
+  }
+  function book(party,time){
+    get("guest").value="<img src=x>";
+    get("party").value=String(party);
+    get("when").value="2099-01-01T"+time;
+    get("booking").dispatchEvent(new Event("submit",{cancelable:true}));
+  }
+  localStorage.clear();
+  const key="xsus-restaurant-v1:"+location.pathname;
+  localStorage.setItem(key,JSON.stringify({cart:[1,0,0,0],orders:["Old"]}));
+  open();
+  book(7,"18:00");book(6,"18:00");book(5,"19:29");
+  expect(get("schedule").querySelectorAll("article")).toHaveLength(1);
+  expect(get("schedule").querySelector("img")).toBeNull();
+  book(6,"19:30");book(2,"18:10");book(3,"18:20");
+  get("confirm").click();open();
+  expect(get("orders").textContent).toContain("Old");
+  expect(get("orders").textContent).toContain("8.50");
+  expect(get("schedule").querySelectorAll("article")).toHaveLength(4);
+  get("schedule").querySelector("button").click();open();
+  expect(get("schedule").querySelectorAll("article")).toHaveLength(3);
+  book(6,"18:00");
+  expect(get("schedule").querySelectorAll("article")).toHaveLength(4);
+  localStorage.setItem(key,"broken");open();
+  expect(get("reserve").disabled).toBe(true);
+  expect(localStorage.getItem(key)).toBe("broken");
+  localStorage.clear();
+});

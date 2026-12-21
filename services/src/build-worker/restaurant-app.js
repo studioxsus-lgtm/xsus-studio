@@ -10,9 +10,15 @@ export function restaurantPreview() {
 <section id="menu"><h1>Menuja</h1><div id="dishes" class="grid"></div></section>
 <section id="cart" hidden><h1>Porosia</h1><div id="lines"></div><p id="total"></p><button id="confirm">Konfirmo porosinë</button></section>
 <section id="history" hidden><h1>Historiku</h1><div id="orders"></div></section>
-<p id="status" role="status"></p><nav aria-label="Faqet"><button data-page="menu">Menuja</button><button data-page="cart">Porosia</button><button data-page="history">Historiku</button></nav>
+<section id="bookings" hidden><h1>Rezervimet</h1>
+<p>Vetëm në këtë pajisje · 90 minuta për tavolinë · 2, 4 ose 6 vende</p>
+<form id="booking"><label>Emri i klientit<input id="guest" required maxlength="60"></label>
+<label>Data dhe ora<input id="when" type="datetime-local" required></label>
+<label>Persona<input id="party" type="number" min="1" max="6" required value="2"></label>
+<button id="reserve">Rezervo tavolinë</button></form><p id="feedback" role="status"></p><div id="schedule"></div></section>
+<p id="status" role="status"></p><nav aria-label="Faqet"><button data-page="menu">Menuja</button><button data-page="cart">Porosia</button><button data-page="history">Historiku</button><button data-page="bookings">Rezervimet</button></nav>
 </main><script src="./main.js"></script></body></html>`;
-  const css = `:root{font:16px/1.5 system-ui,sans-serif;color:#232e27;background:#f8f6ef;--green:#20503c}*{box-sizing:border-box}body{margin:0}main{max-width:50rem;margin:auto;padding:1.25rem 1.15rem 7rem}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.05;margin:1.5rem 0}h2{margin:0;font-size:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.85rem}article{background:#fffdf7;border:1px solid #d7d8c8;border-radius:1.25rem;padding:1.2rem;margin-bottom:.6rem}article p{color:#48554a}.row,nav{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.row{justify-content:space-between}button{min-height:44px;min-width:44px;padding:.55rem 1rem;border:0;border-radius:2rem;background:var(--green);color:white;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}nav{position:fixed;left:50%;bottom:max(.75rem,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fffdf7;border:1px solid #c8cbbe;padding:.35rem;flex-wrap:nowrap;border-radius:2rem;box-shadow:0 4px 20px #21372822}nav button{color:#284234;background:transparent;padding:.55rem .8rem}nav [aria-current=page]{color:white;background:var(--green)}#total{font-size:1.35rem;font-weight:700}[hidden]{display:none!important}:focus-visible{outline:3px solid #ae691e;outline-offset:2px}`;
+  const css = `:root{font:16px/1.5 system-ui,sans-serif;color:#232e27;background:#f8f6ef;--green:#20503c}*{box-sizing:border-box}body{margin:0}main{max-width:50rem;margin:auto;padding:1.25rem 1.15rem 7rem}h1,h2{font-family:Georgia,serif}h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.05;margin:1.5rem 0}h2{margin:0;font-size:1.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.85rem}article{background:#fffdf7;border:1px solid #d7d8c8;border-radius:1.25rem;padding:1.2rem;margin-bottom:.6rem}article p{color:#48554a}.row,nav{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}.row{justify-content:space-between}button{min-height:44px;min-width:44px;padding:.55rem 1rem;border:0;border-radius:2rem;background:var(--green);color:white;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.5}nav{position:fixed;left:50%;bottom:max(.75rem,env(safe-area-inset-bottom));transform:translateX(-50%);background:#fffdf7;border:1px solid #c8cbbe;padding:.35rem;flex-wrap:nowrap;border-radius:2rem;box-shadow:0 4px 20px #21372822}nav button{color:#284234;background:transparent;padding:.55rem .8rem}form,label{display:grid;gap:.45rem;min-width:0}form{gap:1rem;margin-bottom:1rem}input{font:inherit;padding:.75rem;min-width:0;border-radius:.6rem;border:1px solid #879887;background:white}nav{max-width:96vw;box-sizing:border-box;gap:0}nav button{font-size:clamp(.7rem,3.35vw,1rem);padding:.5rem .35rem;flex:1}@media(max-width:350px){nav{display:grid;grid-template-columns:1fr 1fr;border-radius:1rem}main{padding-bottom:9rem}}nav [aria-current=page]{color:white;background:var(--green)}#total{font-size:1.35rem;font-weight:700}[hidden]{display:none!important}:focus-visible{outline:3px solid #ae691e;outline-offset:2px}`;
   return [{path:"index.html",content:html},{path:"styles.css",content:css},{path:"main.js",content:"("+runRestaurant.toString()+")("+JSON.stringify(menu)+");"}];
 }
 
@@ -21,18 +27,20 @@ function runRestaurant(menu) {
   const make = (tag,text) => { const node=document.createElement(tag); node.textContent=text; return node; };
   const money = cents => (cents / 100).toFixed(2) + " €";
   const key = "xsus-restaurant-v1:" + location.pathname;
-  let state = {cart:menu.map(()=>0),orders:[]}, ready = true;
+  let state = {cart:menu.map(()=>0),orders:[],bookings:[]}, ready = true;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved !== null) {
       if (!Array.isArray(saved.cart) || saved.cart.length !== menu.length || !saved.cart.every(n=>Number.isInteger(n)&&n>=0&&n<=99) || !Array.isArray(saved.orders) || !saved.orders.every(o=>typeof o==="string")) throw Error();
+      if (!("bookings" in saved)) saved.bookings=[];
+      if(!Array.isArray(saved.bookings)||saved.bookings.length>100||!saved.bookings.every(b=>typeof b.guest==="string"&&b.guest.trim()&&b.guest.length<=60&&Number.isSafeInteger(b.start)&&b.start>0&&b.start<8640000000000000&&[2,4,6].includes(b.table)&&Number.isInteger(b.party)&&b.party>=1&&b.party<=b.table))throw Error();
       state=saved;
     }
   } catch { ready=false; el("status").textContent="Të dhënat lokale nuk u lexuan."; }
   function save(next) {
     if (!ready) return false;
     try { localStorage.setItem(key,JSON.stringify(next)); state=next; render(); return true; }
-    catch { el("status").textContent="Porosia nuk u ruajt. Provo përsëri."; return false; }
+    catch { el("status").textContent="Ndryshimi nuk u ruajt. Provo përsëri."; return false; }
   }
   function change(index,delta) {
     const cart=state.cart.slice(); cart[index]=Math.max(0,Math.min(99,cart[index]+delta));
@@ -42,12 +50,40 @@ function runRestaurant(menu) {
     const b=make("button",text); b.type="button"; b.setAttribute("aria-label",label); b.onclick=action; b.disabled=disabled||!ready; return b;
   }
   function show(page) {
-    for(const id of ["menu","cart","history"]) el(id).hidden=id!==page;
+    for(const id of ["menu","cart","history","bookings"]) el(id).hidden=id!==page;
     document.querySelectorAll("[data-page]").forEach(b=>{if(b.dataset.page===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
     const heading=el(page).querySelector("h1");heading.tabIndex=-1;heading.focus();
   }
   const total=()=>menu.reduce((sum,d,i)=>sum+d.cents*state.cart[i],0);
+  const duration=90*60000;
+  el("booking").onsubmit=event=>{
+    event.preventDefault();
+    const guest=el("guest").value.trim(), party=Number(el("party").value);
+    const start=new Date(el("when").value).getTime(), now=Date.now();
+    const feedback=el("feedback");
+    if(!guest||guest.length>60||!Number.isInteger(party)||party<1||party>6||!Number.isFinite(start)||start<=now){
+      feedback.textContent="Kontrollo emrin, orarin e ardhshëm dhe numrin e personave.";return;
+    }
+    const active=state.bookings.filter(b=>b.start+duration>now);
+    const table=[2,4,6].find(n=>party<=n&&!active.some(b=>b.table===n&&Math.abs(start-b.start)<duration));
+    if(!table||active.length>=100){feedback.textContent="Nuk ka vend për këtë rezervim.";return;}
+    const bookings=[...active,{guest,party,start,table}].sort((a,b)=>a.start-b.start);
+    if(save({...state,bookings})){feedback.textContent="U rezervua tavolina me "+table+" vende.";el("booking").reset();}
+    else feedback.textContent="Rezervimi nuk u ruajt.";
+  };
   function render() {
+    el("reserve").disabled=!ready;
+    const schedule=el("schedule");schedule.replaceChildren();
+    for(const b of state.bookings){
+      if(b.start+duration<=Date.now())continue;
+      const card=make("article","");
+      card.append(make("h2",b.guest),make("p",new Date(b.start).toLocaleString("sq-AL")+" · Persona: "+b.party+" · Tavolina me "+b.table+" vende"),
+        button("Anulo","Anulo rezervimin për "+b.guest,()=>{
+          el("feedback").textContent=save({...state,bookings:state.bookings.filter(x=>x!==b)})?"Rezervimi u anulua.":"Anulimi dështoi.";
+        }));
+      schedule.append(card);
+    }
+    if(!schedule.childElementCount)schedule.append(make("p","Nuk ka rezervime aktive."));
     const dishes=el("dishes"),lines=el("lines"),history=el("orders");
     dishes.replaceChildren();lines.replaceChildren();history.replaceChildren();
     menu.forEach((d,i)=>{
@@ -67,7 +103,7 @@ function runRestaurant(menu) {
   el("confirm").onclick=()=>{
     if(!total())return;
     const receipt=menu.flatMap((d,i)=>state.cart[i]?[d.name+" × "+state.cart[i]]:[]).join(", ")+" · "+money(total());
-    if(save({cart:menu.map(()=>0),orders:[...state.orders.slice(-99),receipt]})){show("history");el("status").textContent="Porosia u ruajt.";}
+    if(save({...state,cart:menu.map(()=>0),orders:[...state.orders.slice(-99),receipt]})){show("history");el("status").textContent="Porosia u ruajt.";}
   };
   document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>show(b.dataset.page));
   render();show("menu");
@@ -90,6 +126,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.io.File
 import java.util.Locale
+import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -98,7 +135,13 @@ private val dishes = listOf(
     ${dishes}
 )
 private fun money(cents: Int) = String.format(Locale.ROOT, "%.2f €", cents / 100.0)
-private data class Orders(val cart: List<Int> = dishes.map { 0 }, val history: List<String> = emptyList())
+private const val durationMs = 5400000L
+private val capacities = listOf(2, 4, 6)
+private data class Booking(val guest: String, val party: Int, val start: Long, val table: Int) {
+    init { require(guest.isNotBlank() && guest.length <= 60 && table in capacities && party in 1..table && start in 1L..8640000000000000L) }
+    fun json() = JSONObject().put("guest",guest).put("party",party).put("start",start).put("table",table)
+}
+private data class Orders(val cart: List<Int> = dishes.map { 0 }, val history: List<String> = emptyList(), val bookings: List<Booking> = emptyList())
 private class OrderStore(private val file: AtomicFile) {
     fun load(): Orders {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return Orders()
@@ -106,11 +149,17 @@ private class OrderStore(private val file: AtomicFile) {
         val cart = json.getJSONArray("cart")
         val orders = json.getJSONArray("history")
         require(cart.length() == dishes.size && orders.length() <= 100)
+        val bookings = if (json.has("bookings")) json.getJSONArray("bookings") else JSONArray()
+        require(bookings.length() <= 100)
         return Orders(dishes.indices.map { cart.getInt(it).also { n -> require(n in 0..99) } },
-            (0 until orders.length()).map { orders.getString(it) })
+            (0 until orders.length()).map { orders.getString(it) },
+            (0 until bookings.length()).map {
+                val b = bookings.getJSONObject(it)
+                Booking(b.getString("guest"), b.getInt("party"), b.getLong("start"), b.getInt("table"))
+            })
     }
     fun save(state: Orders) {
-        val bytes = JSONObject().put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).toString().toByteArray()
+        val bytes = JSONObject().put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).put("bookings", JSONArray(state.bookings.map { it.json() })).toString().toByteArray()
         val stream = file.startWrite()
         try { stream.write(bytes); file.finishWrite(stream) }
         catch (e: Exception) { file.failWrite(stream); throw e }
@@ -125,11 +174,15 @@ fun AppScreen() {
     var state by remember(store) { mutableStateOf(loaded.getOrDefault(Orders())) }
     var status by remember { mutableStateOf(if (loaded.isFailure) "Të dhënat lokale nuk u lexuan." else "") }
     var page by rememberSaveable { mutableStateOf(0) }
-    val pages = listOf("Menuja", "Porosia", "Historiku")
+    val pages = listOf("Menuja", "Porosia", "Historiku", "Rezervime")
+    var guest by rememberSaveable { mutableStateOf("") }
+    var party by rememberSaveable { mutableStateOf("2") }
+    var start by rememberSaveable { mutableStateOf(0L) }
+    val format = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.ROOT)
     val total = dishes.indices.sumOf { dishes[it].cents * state.cart[it] }
     fun save(next: Orders): Boolean {
         if (loaded.isFailure) return false
-        return runCatching { store.save(next) }.fold({ state = next; true }, { status = "Porosia nuk u ruajt."; false })
+        return runCatching { store.save(next) }.fold({ state = next; true }, { status = "Ndryshimi nuk u ruajt."; false })
     }
     fun change(i: Int, delta: Int) {
         val cart = state.cart.toMutableList()
@@ -140,7 +193,7 @@ fun AppScreen() {
     Scaffold(bottomBar = {
         NavigationBar {
             pages.forEachIndexed { i, label -> NavigationBarItem(
-                selected = page == i, onClick = { page = i }, icon = { Text(listOf("☰","＋","◷")[i]) }, label = { Text(label) }) }
+                selected = page == i, onClick = { page = i }, icon = { Text(listOf("☰","＋","◷","▦")[i]) }, label = { Text(label) }) }
         }
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding = PaddingValues(20.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -168,8 +221,61 @@ fun AppScreen() {
                     Text("Totali: " + money(total),style = MaterialTheme.typography.titleLarge)
                     Button(enabled = loaded.isSuccess && total > 0, onClick = {
                         val receipt = dishes.indices.filter { state.cart[it] > 0 }.joinToString(", ") { dishes[it].name + " × " + state.cart[it] } + " · " + money(total)
-                        if (save(Orders(history = state.history.takeLast(99) + receipt))) { page = 2; status = "Porosia u ruajt." }
+                        if (save(state.copy(cart = dishes.map { 0 }, history = state.history.takeLast(99) + receipt))) { page = 2; status = "Porosia u ruajt." }
                     }) { Text("Konfirmo porosinë") }
+                }
+            }
+            if (page == 3) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Vetëm në këtë pajisje · 90 minuta për tavolinë · 2, 4 ose 6 vende")
+                        OutlinedTextField(value = guest, onValueChange = { if (it.length <= 60) guest = it },
+                            singleLine = true, label = { Text("Emri i klientit") })
+                        OutlinedTextField(value = party, onValueChange = { if (it.isEmpty() || (it.length == 1 && it[0] in '1'..'6')) party = it },
+                            singleLine = true, label = { Text("Persona (1–6)") })
+                        OutlinedButton(onClick = {
+                            val cal = Calendar.getInstance()
+                            if (start > 0) cal.timeInMillis = start
+                            android.app.DatePickerDialog(context, { _, y, m, d ->
+                                android.app.TimePickerDialog(context, { _, hour, minute ->
+                                    cal.clear()
+                                    cal.set(y,m,d,hour,minute)
+                                    start = cal.timeInMillis
+                                }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), true).show()
+                            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).apply {
+                                datePicker.minDate = System.currentTimeMillis()
+                            }.show()
+                        }) { Text(if (start == 0L) "Zgjidh datën dhe orën" else format.format(java.util.Date(start))) }
+                        Button(enabled = loaded.isSuccess, onClick = {
+                            val now = System.currentTimeMillis()
+                            val count = party.toIntOrNull() ?: 0
+                            val active = state.bookings.filter { it.start + durationMs > now }
+                            val table = capacities.firstOrNull { seats ->
+                                count <= seats && active.none { it.table == seats && kotlin.math.abs(it.start - start) < durationMs }
+                            }
+                            if (guest.isBlank() || count !in 1..6 || start <= now) {
+                                status = "Kontrollo emrin, orarin e ardhshëm dhe numrin e personave."
+                            } else if (table == null || active.size >= 100) {
+                                status = "Nuk ka vend për këtë rezervim."
+                            } else if (save(state.copy(bookings = (active + Booking(guest.trim(), count, start, table)).sortedBy { it.start }))) {
+                                guest = ""; party = "2"; start = 0L
+                                status = "U rezervua tavolina me " + table + " vende."
+                            }
+                        }) { Text("Rezervo tavolinë") }
+                    }
+                }
+                val upcoming = state.bookings.filter { it.start + durationMs > System.currentTimeMillis() }
+                if (upcoming.isEmpty()) item { Text("Nuk ka rezervime aktive.") }
+                items(upcoming) { b ->
+                    ElevatedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(b.guest, style = MaterialTheme.typography.titleLarge)
+                            Text(format.format(java.util.Date(b.start)) + " · Persona: " + b.party + " · Tavolina me " + b.table + " vende")
+                            TextButton(onClick = {
+                                if (save(state.copy(bookings = state.bookings - b))) status = "Rezervimi u anulua."
+                            }) { Text("Anulo") }
+                        }
+                    }
                 }
             }
             if (page == 2) {
