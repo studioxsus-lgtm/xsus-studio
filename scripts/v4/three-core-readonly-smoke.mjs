@@ -37,4 +37,18 @@ try{
   assert.notEqual(status,503,'Independent Hyper bridge is still disabled or unavailable');
   assert.equal(status,401,'Enabled Hyper bridge must reject unauthenticated access with HTTP 401');
 }catch(e){failures++;console.error('Independent Hyper bridge safety check failed: '+e.message);}
+
+for(const [name,base] of [targets[0],targets[2]]){
+  try{
+    // Deliberately invalid token: verifies Supabase rejects forged credentials.
+    // The bridge must never proceed to Future/Hyper planning.
+    const status=await probe(base+'/api/xsus-app/hyper-future/plan',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer invalid-test-token'},
+      body:JSON.stringify({goal:'Build a task list.',steps:[{id:'tasks',task:'Create tasks.',dependsOn:[]}]})
+    });
+    assert.equal(status,403,name+' must reject forged bearer credentials with HTTP 403');
+    console.log(name+' Hyper-Future forged bearer denied: HTTP '+status);
+  }catch(e){failures++;console.error(name+' forged bearer check failed: '+e.message);}
+}
 if(failures)process.exitCode=1;
