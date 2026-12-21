@@ -1,7 +1,7 @@
 
 /**
- * XSUS AI V3 — Main Application Controller
- * Version: 3.1.0
+ * XSUS AI V4.60 — Main Application Controller
+ * Version: 4.60.0
  * Phase: 22.16.5.5
  * Brand: THE X IDENTITY
  *
@@ -52,7 +52,7 @@ import { createPrivateIdempotentWriteService } from "./adapters/xsus-private-ide
 import { createPrivateChatPersistence } from "./adapters/xsus-private-chat-persistence.js";
 import { createPrivateReplyBoundary } from "./adapters/xsus-private-reply-boundary.js";
 
-export const XSUS_APP_VERSION = "3.1.0";
+export const XSUS_APP_VERSION = "4.60.0";
 
 /* ============================================
    SELECTORS
@@ -103,7 +103,7 @@ function required(root, selector) {
 
   if (!element) {
     throw new Error(
-      `XSUS AI V3: Required element missing: ${selector}`
+      `XSUS AI V4.60: Required element missing: ${selector}`
     );
   }
 
@@ -136,7 +136,7 @@ function createErrorPresenter(root) {
         : "An unexpected error occurred.";
 
     console.error(
-      "[XSUS AI V3]",
+      "[XSUS AI V4.60]",
       text
     );
 
@@ -201,7 +201,7 @@ function normalizeAIAdapter(adapter) {
 
   if (typeof adapter !== "function") {
     throw new TypeError(
-      "XSUS AI V3: AI adapter must be a function."
+      "XSUS AI V4.60: AI adapter must be a function."
     );
   }
 
@@ -235,7 +235,7 @@ export function createXSUSAIApp(options = {}) {
     app.dataset.xsusInitialized === "true"
   ) {
     throw new Error(
-      "XSUS AI V3 has already been initialized."
+      "XSUS AI V4.60 has already been initialized."
     );
   }
 
@@ -1014,7 +1014,7 @@ async function bootXSUSAI() {
 
   } catch (error) {
     console.error(
-      "[XSUS AI V3] Initialization failed:",
+      "[XSUS AI V4.60] Initialization failed:",
       error
     );
   }
