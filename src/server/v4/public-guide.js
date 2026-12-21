@@ -116,9 +116,10 @@ const normalize = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[-’']/gu,' ').replace(/\s+/g,' ').trim().replace(/[?.!]+$/,'').trim();
 const index = new Map();
 for (const [source, names, answers] of topics) {
+  const entry={source,answers};
   for (const name of names) {
     if (index.has(name)) throw Error('Repeated topic');
-    index.set(name,{source,answers});
+    index.set(name,entry);
   }
 }
 const prefixes = [
@@ -140,7 +141,7 @@ const actions=new Map([
     ['comment creer une application',['fr','xsus app']],
     ['comment creer un site web',['fr','xsus web']]
   ]);
-export function publicGuide(query, language) {
+function lookup(query, language) {
   if(typeof query!=='string'||query.length>240)return null;
   let key=normalize(query);
   const original=key;
@@ -157,7 +158,66 @@ export function publicGuide(query, language) {
   lang ??= 'en';
   const i=langs.indexOf(lang);
   if(i<0)return null;
+  return {topic,i,key};
+}
+
+const examples = new Map([
+  ['apk dhe aab', [
+    'Për shembull, nëse po krijon një aplikacion për porosi dhe do ta provosh sot në telefon, zgjidh një APK të nënshkruar. Nëse po e përgatit për Google Play, ngarko AAB. Play krijon paketën e përshtatshme për secilën pajisje. Skedari .aab nuk instalohet drejtpërdrejt.',
+    'For example, to test an ordering app on your own phone, use a signed APK. To publish through Google Play, upload the AAB. Play builds the package for each device. You cannot directly install the .aab file.',
+    'Pour tester une application de commandes sur votre téléphone, utilisez un APK signé. Pour la publier sur Google Play, envoyez le fichier AAB. Play crée le paquet adapté à chaque appareil. Le fichier .aab ne s’installe pas directement.'
+  ]],
+  ['xsus app', [
+    'Provo këtë kërkesë për një restorant. “Krijo tri faqe për menunë, porositë dhe klientët. Kur zgjedh një produkt, shtoje në porosi dhe përditëso totalin.” Pastaj provo dy produkte dhe kontrollo shumën.',
+    'Try this restaurant brief. “Create menu, orders and customers screens. Add a selected product to the order and update the total.” Then select two products and verify the sum.',
+    'Essayez cette demande pour un restaurant. « Crée trois écrans pour le menu, les commandes et les clients. Ajoute le produit choisi à la commande et recalcule le total. » Sélectionnez deux produits et vérifiez la somme.'
+  ]],
+  ['xsus web', [
+    'Për një portofol, shto një seksion për punimet dhe një për kontaktin. Lidhe butonin “Më kontakto” me seksionin e kontaktit. Provoje në pamjen e telefonit.',
+    'For a portfolio, add work and contact sections. Link the Contact me button to the contact section and try it in the phone preview.',
+    'Pour un portfolio, ajoutez des sections Réalisations et Contact. Reliez le bouton « Me contacter » à la section Contact et testez-le sur mobile.'
+  ]],
+  ['sqlite', [
+    'Në një listë detyrash mund të ruash për çdo detyrë një numër, titullin dhe gjendjen. Kur përdoruesi hap përsëri aplikacionin, lexo detyrat nga skedari lokal. Sinkronizimi me një telefon të dytë kërkon një mekanizëm shtesë.',
+    'A task list can store an ID, title and status for each task. On reopening, load the tasks from the local file. Syncing with a second phone requires a separate mechanism.',
+    'Une liste de tâches peut enregistrer un identifiant, un titre et un état par tâche. À la réouverture, lisez les tâches dans le fichier local. La synchronisation avec un autre téléphone demande un mécanisme supplémentaire.'
+  ]],
+  ['get dhe post', [
+    'Për shembull, GET /orders/42 lexon porosinë 42. POST /orders mund të krijojë një porosi. Nëse lidhja ndërpritet, kontrollo nëse porosia u krijua përpara se ta dërgosh përsëri.',
+    'For example, GET /orders/42 reads order 42. POST /orders can create an order. If the connection drops, check whether it was created before resending.',
+    'Par exemple, GET /orders/42 lit la commande 42. POST /orders peut créer une commande. Si la connexion est coupée, vérifiez la création avant de renvoyer la demande.'
+  ]]
+].map(([key,values])=>[index.get(key),values]));
+
+const followUps=[
+  /^(?:me jep nje shembull|nje shembull|ma shpjego me gjate|me trego me shume|me shpjego me shume|vazhdo|cilin te zgjedh|cilen te zgjedh|po per telefon|po per google play)$/,
+  /^(?:give me an example|show me an example|tell me more|explain further|which (?:one )?should i choose|what about google play)$/,
+  /^(?:donne moi un exemple|un exemple|explique davantage|dis m en plus|lequel choisir|et pour google play)$/
+];
+
+export function publicGuide(query, language, prior=[]) {
+  if(typeof query!=='string'||query.length>240)return null;
+  let match=lookup(query,language);
+  const q=normalize(query);
+  const follow=followUps.findIndex(re=>re.test(q));
+  if(!match && follow>=0 && Array.isArray(prior)){
+    // Only the immediately preceding authorized turn may establish the topic.
+    const last=lookup(prior.at(-1),langs[follow]);
+    if(!last)return null;
+    const android=last.topic.source===0;
+    if(/zgjedh|choose|choisir|telefon|google play/.test(q)&&!android)return null;
+    const topic=android?index.get('apk dhe aab'):last.topic;
+    const example=examples.get(topic)?.[follow];
+    if(!example)return null;
+    match={topic,i:follow};
+  }
+  if(!match)return null;
+  const {topic,i}=match;
   const ref=sources[topic.source];
-  return {answer:topic.answers[i]+'\n'+['Burimi','Source','Source'][i]+' · '+ref,
-    source:'public-guide',language:lang,metadata:{engine:'xsus-v4.60',references:[ref]}};
+  const detail=examples.get(topic)?.[i];
+  const answer=follow>=0?detail:topic===index.get('apk dhe aab')
+    ? topic.answers[i]+'\n\n'+['AAB nuk instalohet drejtpërdrejt në telefon. Për një provë lokale zgjidh një APK të nënshkruar.','You cannot install an AAB directly on a phone. Choose a signed APK for a local test.','Un AAB ne s’installe pas directement sur un téléphone. Pour un test local, choisissez un APK signé.'][i]
+    :topic.answers[i];
+  return {answer:answer+'\n'+['Burimi','Source','Source'][i]+' · '+ref,
+    source:'public-guide',language:langs[i],metadata:{engine:'xsus-v4.60',references:[ref]}};
 }

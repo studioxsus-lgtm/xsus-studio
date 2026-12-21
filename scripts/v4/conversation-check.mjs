@@ -79,3 +79,19 @@ for(const q of ['Why does SQLite fail?', 'Delete my XSUS App', 'Si funksionon pr
   assert.equal(dispatchV4(q,[],()=>42),42);
 assert.equal(dispatchV4('APK',[],()=>null,'sq').language,'sq');
 console.log('Public guide: 57 localized questions, sources and fallback passed');
+
+for(const [before,after,part] of [
+ ['APK vs AAB','Po për telefon?','porosi'],
+ ['What is SQLite?','Give me an example','task'],
+ ['Explique-moi XSUS Web','Un exemple ?','portfolio'],
+ ['Si funksionon XSUS App?','Më jep një shembull','restorant'],
+ ['GET vs POST','Tell me more','/orders/42']
+]){
+ const ask=(messages)=>dispatchV4(after,messages,()=>null);
+ const turn={role:'user',content:before};
+ assert.ok(ask([turn]).answer.includes(part));
+ assert.equal(ask([]),null);
+ assert.equal(ask([{...turn,role:'assistant'}]),null);
+ assert.equal(ask([turn,{role:'user',content:'Other topic'}]),null);
+}
+assert.equal(dispatchV4('Cilin të zgjedh?', [{role:'user',content:'SQLite'}],()=>null),null);
