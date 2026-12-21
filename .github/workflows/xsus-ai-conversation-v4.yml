@@ -28,4 +28,5 @@ jobs:
           node scripts/v4/conversation-check.mjs
           node scripts/v4/private-check.mjs
           python -S -m unittest discover -s training/xsus -p test_conversation_v4.py -v
+          python -S -m unittest discover -s training/xsus -p test_sync_conversation_v4.py -v
           python -S training/xsus/conversation_v4_study.py
