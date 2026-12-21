@@ -27,3 +27,39 @@ assert.equal(writes,1);
 assert.equal(dispatchV4(body.query,undefined,()=>42),42);
 assert.equal(dispatchV4(body.query,[{role:'assistant',content:'Orders require access.'}],()=>42),42);
 console.log('Private boundary passed with synthetic authorization and storage');
+
+import {createGraphResponder,validateGraph} from '../../src/server/v4/scoped-graph.js';
+const owner='30303030-3030-4030-8030-303030303030';
+const row={user_id:owner,conversation_id:body.conversationId,revision:7,published_at:new Date().toISOString(),
+  edges:[{source:'feature/orders',target:'Storage',relation:'requires',revision:6,sources:['D1','D2']}]};
+let requests=0,saved=0;
+const graphGenerate=createGraphResponder({supabaseUrl:'https://synthetic.invalid',supabaseKey:'test',
+  fetchImpl:async(url,options)=>{
+    requests++;
+    assert.equal(url.searchParams.get('user_id'),'eq.'+owner);
+    assert.equal(url.searchParams.get('conversation_id'),'eq.'+body.conversationId);
+    assert.equal(options.headers.Authorization,'Bearer test');
+    return {ok:true,json:async()=>[row]};
+  }});
+const scoped=createPrivateChatHandler({authorize:{...auth,verifyUser:async()=>({userId:owner,token:'test'})},
+  generate:()=>({answer:'fallback'}),graphGenerate,
+  writer:{async save({answer}){saved++;return {content:answer};}}});
+allow=false;
+assert.equal((await scoped({authorization:'test',body})).status,403);
+assert.equal(requests,0);
+allow=true;
+const verified=await scoped({authorization:'test',body});
+assert.equal(verified.status,200);
+assert.match(verified.data.answer,/r6\/D1/);
+assert.equal(requests,1);
+assert.equal(saved,1);
+assert.equal(await graphGenerate({query:'Hello'}),null);
+assert.equal(await graphGenerate({query:'Orders require access. What do orders require?'}),null);
+for(const patch of [{user_id:'other'},{conversation_id:'other'},{published_at:'2000-01-01'},
+  {edges:row.edges.concat(row.edges)},{revision:4},{edges:[{...row.edges[0],sources:['D1','D1']}]}]){
+  assert.throws(()=>validateGraph([{...row,...patch}],owner,body.conversationId));
+}
+row.user_id='other';
+assert.equal((await scoped({authorization:'test',body})).status,503);
+assert.equal(saved,1);
+console.log('Scoped snapshot reads, citations, freshness, isolation and save checks passed');

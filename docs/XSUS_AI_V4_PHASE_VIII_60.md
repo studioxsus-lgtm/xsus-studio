@@ -1,0 +1,9 @@
+# VIII.60 · Rollout scope
+
+The existing xsus-studio Node service routes validated chat questions through dispatchV4 with the previous engine as fallback. The private handler still checks ownership and the saved user operation before generation and again before persistence. Only its server-selected context reaches the private dispatcher. The existing Future adapter keeps its previous priority.
+
+The public endpoint takes no caller-supplied memory, graph or authorization data for V4. It supports self-contained relationship questions and documented policy questions. The health field conversationEngine identifies the release. The Render workflow verifies public responses using synthetic requests with no credentials or private writes.
+
+The private handler reads reviewed graph snapshots from public.xsus_ai_reviewed_graph using the existing user JWT and owner/conversation filters. The foreign key binds both IDs. RLS permits read access for the owner on the UTC publication day. Invalid snapshots fail closed. Self-contained premises remain attributed to the user.
+
+The trusted Python host must call publish_conversation_v4.publish with a scoped ConversationMemory and a privileged DB-API cursor. Owner and project must be verified user and conversation UUIDs. The host commits the publication, republishes after changes including removals and refreshes daily. No periodic publisher or private records are seeded here. A snapshot can remain visible until replaced, until its conversation is deleted or until UTC midnight. The database policy limits visibility, not storage duration. Public chat makes no claims based on private project records. Private account access and real persistence require an authorized end-to-end session before sign-off. Source checks are host supplied. The migration adds a separate table. Existing chat tables and the public frontend are unchanged.

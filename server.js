@@ -25,6 +25,8 @@ import { createHyperFutureBridge, HYPER_FUTURE_BRIDGE_PATH } from "./src/platfor
 import { createHyperNodeRuntimeRoute } from "./src/platform/xsus-app/hyper-v8235-node-runtime-route.js";
 import { createHyperAppBackendComposition } from "./src/platform/xsus-app/hyper-v8234-backend-composition.js";
 import { createHyperEvidenceOwnerAuthorizer } from "./src/platform/xsus-app/hyper-evidence-owner-authorizer.js";
+import { dispatchV4 } from "./src/server/v4/dispatch.js";
+import { createGraphResponder } from "./src/server/v4/scoped-graph.js";
 import { processAIRequest } from "./src/core/ai-core.js";
 import { createPrivateChatHandler } from "./src/server/private-chat-handler.js";
 import { createFutureAIAdapter } from "./src/server/future-ai-bridge.js";
@@ -85,8 +87,9 @@ const privateChatHandler = process.env.XSUS_PRIVATE_CHAT_ENABLED === "true"
     ? createPrivateChatHandler({
         supabaseUrl: process.env.SUPABASE_URL,
         supabaseKey: process.env.SUPABASE_ANON_KEY,
-        generate: privateReplyWriter ? ({ query, messages }) => processAIRequest({ query, messages }) : undefined,
+        generate: privateReplyWriter ? ({ query, messages }) => dispatchV4(query, messages, () => processAIRequest({ query, messages })) : undefined,
         contextualHistoryEnabled: true,
+        graphGenerate: createGraphResponder({supabaseUrl: process.env.SUPABASE_URL, supabaseKey: process.env.SUPABASE_ANON_KEY}),
         writer: privateReplyWriter || undefined,
         futureGenerate: createFutureAIAdapter({ enabled: process.env.XSUS_FUTURE_AI_BRIDGE_ENABLED === 'true' })
     })
@@ -315,6 +318,7 @@ const server = http.createServer(
                 status: "ok",
                 service: "xsus-ai-api",
                 apiVersion: "1.0.1",
+                conversationEngine: "xsus-v4.60",
                 capabilities: {
                     privateChat: Boolean(privateChatHandler),
                     privateReplyWrites: Boolean(privateChatHandler && privateReplyWriter)
@@ -567,10 +571,10 @@ const server = http.createServer(
              * The frontend may continue sending
              * conversationId for compatibility.
              */
-            const result = await processAIRequest({
+            const result = await dispatchV4(query, undefined, () => processAIRequest({
                 query,
                 language
-            });
+            }));
 
             /**
              * Validate XSUS AI Core response

@@ -20,6 +20,29 @@ class ConversationTests(unittest.TestCase):
         plan=self.m.plan_knowledge(self.docs,day=DAY)
         self.m.apply_knowledge(self.docs,plan,decisions(plan),confirmed=True,day=DAY)
 
+    def test_publisher_scope(self):
+        from publish_conversation_v4 import publish
+        from unittest.mock import Mock
+        with self.assertRaises(ValueError):
+            publish(self.m,Mock())
+
+    def test_publisher_clear_and_conflict(self):
+        from publish_conversation_v4 import publish
+        from unittest.mock import Mock
+        from association_study import FACTS
+        owner='30303030-3030-4030-8030-303030303030'
+        project='20202020-2020-4020-8020-202020202020'
+        with ConversationMemory(self.path,owner,project,'editor') as m:
+            m.commit(FACTS,0,confirmed=True)
+            m.clear(1,confirmed=True)
+            cursor=Mock()
+            cursor.fetchone.return_value=(2,)
+            self.assertEqual(publish(m,cursor),dict(revision=2,links=0))
+            self.assertEqual(cursor.execute.call_args.args[1],(project,owner,2,'[]'))
+            cursor.fetchone.return_value=None
+            with self.assertRaises(ValueError):
+                publish(m,cursor)
+
     def test_local_bridge(self):
         r=self.m.answer_question('What do orders support?',day=DAY)
         self.assertEqual(r['source'],'reviewed-graph')

@@ -1,0 +1,37 @@
+// Stateless synthetic requests only. No account tokens, conversations or private writes.
+import assert from 'node:assert/strict';
+import {setTimeout as wait} from 'node:timers/promises';
+const base='https://xsus-studio.onrender.com';
+async function get(path,body){
+  const res=await fetch(base+path,{method:body?'POST':'GET',redirect:'error',
+    headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,
+    signal:AbortSignal.timeout(15000)});
+  assert.equal(res.status,200);
+  return res.json();
+}
+let health;
+for(let i=0;i<35;i++){
+  try{
+    health=await get('/health');
+    if(health.status==='ok' && health.conversationEngine==='xsus-v4.60')break;
+  }catch{ /* wait for rolling deployment */ }
+  await wait(8000);
+}
+assert.equal(health?.status,'ok');
+assert.equal(health?.conversationEngine,'xsus-v4.60');
+console.log('HEALTH',health.conversationEngine,JSON.stringify(health.capabilities));
+const cases=[
+  ['sq','Porositë kërkojnë ruajtjen. Çfarë kërkojnë porositë?','user-statements','Porositë kërkojnë ruajtjen.'],
+  ['en','Orders require storage. Storage supports payments. How are orders linked to payments?','user-statements','indirect link'],
+  ['fr','Les commandes nécessitent le stockage. Que nécessitent les commandes ?','user-statements','Les commandes nécessitent le stockage.'],
+  ['sq','Si i vlerëson XSUS AI burimet?','xsus-policy','VIII.54'],
+  ['en','Orders require storage. Orders do not require storage. What do orders require?','conflict','conflict'],
+  ['en','Storage supports orders. What do orders support?','insufficient','insufficient']
+];
+for(const [language,query,source,phrase] of cases){
+  const r=await get('/api/chat',{language,query});
+  assert.equal(r.metadata?.engine,'xsus-v4.60');
+  assert.equal(r.source,source);
+  assert.ok(r.answer.includes(phrase));
+  console.log('PASS',language,source,JSON.stringify(r.metadata.references));
+}

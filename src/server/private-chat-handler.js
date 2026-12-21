@@ -8,7 +8,7 @@ import { createPrivateChatAuthorization } from "./private-chat-authorization.js"
 import { selectScopedMemoryHistory, MAX_PRIVATE_MEMORY_HISTORY } from "../core/memory-intelligence.js";
 
 export function createPrivateChatHandler({
-  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate, contextualHistoryEnabled = false
+  supabaseUrl, supabaseKey, fetchImpl, authorize, generate, writer, futureGenerate, graphGenerate, contextualHistoryEnabled = false
 } = {}) {
   const auth = authorize || createPrivateChatAuthorization({
     supabaseUrl, supabaseKey, fetchImpl
@@ -57,7 +57,10 @@ export function createPrivateChatHandler({
           if (!Array.isArray(texts) || texts.length > (extended ? MAX_PRIVATE_MEMORY_HISTORY : 6) || texts.some(text => typeof text !== "string" || !text.trim() || text.length > 8000)) throw new Error("Invalid scoped context.");
           messages = extended ? selectScopedMemoryHistory({query: input.query, texts}) : texts.slice().reverse().map(content => ({role: "user", content}));
         }
-        result = await generate({query: input.query, ...(messages ? {messages} : {})});
+        if (typeof graphGenerate === "function") {
+          result = await graphGenerate({query: input.query, messages, userId, token, conversationId: input.conversationId});
+        }
+        if (result == null) result = await generate({query: input.query, ...(messages ? {messages} : {})});
       }
       if (!result || typeof result.answer !== "string" || !result.answer.trim() || result.error) {
         return { status: 422, data: { error: "AI response unavailable." } };

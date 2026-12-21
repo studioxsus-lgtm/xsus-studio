@@ -143,3 +143,11 @@ export function converse(query,history=[],trustedEdges=[]){
   const note=kind==='path'&&lines.length>1?['Kjo është një lidhje e tërthortë.','This is an indirect link.','Ce lien est indirect.'][i]:'';
   return result(i,[lead[i],...lines,note].filter(Boolean).join('\n'),verified.length?'reviewed-graph':'user-statements',refs);
 }
+
+export function needsGraph(query){
+  if(typeof query!=='string'||query.length>1500)return false;
+  const items=split(query);
+  if(items.length!==1)return false;
+  const q=asQuestion(items[0]);
+  return Boolean(question(q)||/^(po|what about|et) (.+)$/.test(q)&&noun(q.split(/^(?:po|what about|et) /)[1]));
+}

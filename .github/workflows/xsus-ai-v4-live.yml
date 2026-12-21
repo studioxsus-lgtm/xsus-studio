@@ -1,0 +1,23 @@
+name: XSUS AI V4 Render verification
+on:
+  push:
+    branches: [feature/xsus-ai-core]
+    paths:
+      - 'server.js'
+      - 'src/server/v4/**'
+      - 'scripts/v4/production-check.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-chat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/v4/production-check.mjs
