@@ -578,7 +578,7 @@
        RESPONSIVE
     ===================================== */
 
-    @media (max-width: 900px) {
+    @media (max-width: 1050px) {
       .xsus-ai-sidebar {
         position: fixed;
         top: 72px;
@@ -608,7 +608,7 @@
       }
     }
 
-    @media (max-width: 850px) {
+    @media (max-width: 1050px) {
       .xsus-ai-menu-toggle {
         display: inline-flex;
       }
@@ -747,6 +747,36 @@
         width: 34px;
         height: 36px;
       }
+    }
+
+    @media (max-width: 370px) {
+      .xsus-v3-brand-link > div:last-child { display: none; }
+      .xsus-ai-header-actions { gap: 4px; }
+    }
+    .xsus-source-link {
+      display: block;
+      width: fit-content;
+      margin-top: .75em;
+      color: #74e6ff;
+      font-size: .92em;
+      text-underline-offset: .2em;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 1050px) {
+      .xsus-ai-sidebar { min-width: 0; }
+      .xsus-chat-message { gap: 8px; }
+      .xsus-chat-message .xsus-chat-bubble {
+        font-size: 16px;
+        line-height: 1.55;
+        padding: 12px 14px;
+      }
+      .xsus-chat-message.is-assistant .xsus-chat-bubble { max-width: calc(100% - 42px); }
+      .xsus-chat-input { font-size: 16px; }
+      .xsus-sidebar-history .xsus-sidebar-item { font-size: 15px; min-height: 44px; }
+      .xsus-private-history-status { font-size: 13px; }
+    }
+    @media (min-width: 700px) and (max-width: 1050px) and (orientation: portrait) and (pointer: coarse) {
+      .xsus-chat-message .xsus-chat-bubble, .xsus-chat-input { font-size: clamp(18px, 2.45vw, 25px); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1207,7 +1237,7 @@
 <!-- XSUS AI V4.60 Main Application -->
 <script
   type="module"
-  src="assets/js/xsus-ai/app.js?v=4.60.0"
+  src="assets/js/xsus-ai/app.js?v=4.60.1"
 ></script>
 
 <!-- ============================================= -->

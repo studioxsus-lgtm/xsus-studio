@@ -24,7 +24,7 @@
 
 import {
   createNavigation
-} from "./navigation.js";
+} from "./navigation.js?v=4.60.1";
 
 import {
   createPlusMenu
@@ -36,7 +36,7 @@ import {
 
 import {
   createChatController
-} from "./chat.js";
+} from "./chat.js?v=4.60.1";
 
 import {
   createXSUSCoreAdapter
@@ -336,8 +336,16 @@ export function createXSUSAIApp(options = {}) {
   ========================================== */
 
   function updateLanguage(language) {
-    app.dataset.language =
-      language;
+    app.dataset.language = language;
+    const labels = {
+      sq: ['Po ngarkohet historiku…', 'Historiku u ngarkua.', 'Hyr për të parë historikun.', 'Historiku nuk u ngarkua.', 'Sesioni ndryshoi. Historiku u hoq nga ekrani.', 'Rifreskimi u ndal për të ruajtur mesazhet.'],
+      fr: ['Chargement de l’historique…', 'Historique chargé.', 'Connectez-vous pour voir l’historique.', 'Historique indisponible.', 'Session modifiée. Historique masqué.', 'Actualisation suspendue pour préserver les messages.']
+    };
+    app.querySelectorAll('.xsus-private-history-status > span').forEach((el, i) => {
+      el.dataset.original ??= el.textContent;
+      el.textContent = labels[language]?.[i] ?? el.dataset.original;
+    });
+    chatController?.renderHistory?.();
   }
 
   function initializeLanguage() {

@@ -127,6 +127,14 @@ function createConversation() {
   };
 }
 
+function historyLabel(conversation) {
+  if (!/^new conversation$/i.test(conversation.title.trim())) return conversation.title;
+  const first = conversation.messages.find(m => m.role === 'user' && m.content.trim());
+  if (first) return formatTitle(first.content);
+  const lang = document.documentElement?.lang;
+  return lang === 'sq' ? 'Bisedë e re' : lang === 'fr' ? 'Nouvelle conversation' : 'New conversation';
+}
+
 function formatTitle(content) {
   const clean = content
     .trim()
@@ -386,6 +394,18 @@ export function createChatController(
     content.textContent =
       message.content;
 
+    // Link only public documentation from the assistant's final source line.
+    const citation = message.role === 'assistant' &&
+      /\n(Burimi|Source) · (https:\/\/(?:developer\.android\.com|developer\.mozilla\.org|www\.sqlite\.org|supabase\.com|git-scm\.com|www\.postgresql\.org|www\.xsusstudio\.com)\/[^\s]*)$/.exec(message.content);
+    if (citation) {
+      content.textContent = message.content.slice(0, citation.index);
+      const link = createElement('a', 'xsus-source-link', citation[1] + ' · ' + new URL(citation[2]).hostname.replace(/^www\./, ''));
+      link.href = citation[2];
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      content.append(link);
+    }
+
     content.style.whiteSpace =
       "pre-wrap";
 
@@ -497,8 +517,9 @@ export function createChatController(
       const item = createElement(
         "button",
         "xsus-sidebar-item",
-        conversation.title
+        historyLabel(conversation)
       );
+      item.title = item.textContent;
 
       item.type = "button";
 
@@ -1284,6 +1305,7 @@ export function createChatController(
     sendMessage,
 
     hydrateHistory,
+    renderHistory,
     clearHistory,
 
     getActiveConversationId: () =>

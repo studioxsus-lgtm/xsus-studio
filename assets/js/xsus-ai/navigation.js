@@ -26,8 +26,8 @@ export const NAVIGATION_SECTIONS = Object.freeze([
   "settings"
 ]);
 
-const MOBILE_SIDEBAR_BREAKPOINT = 900;
-const MOBILE_HEADER_BREAKPOINT = 850;
+const MOBILE_SIDEBAR_BREAKPOINT = 1050;
+const MOBILE_HEADER_BREAKPOINT = 1050;
 
 function isElement(value) {
   return value instanceof HTMLElement;

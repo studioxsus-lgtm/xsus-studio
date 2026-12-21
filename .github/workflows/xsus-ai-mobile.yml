@@ -1,0 +1,24 @@
+name: XSUS AI mobile layout
+on:
+  push:
+    branches: [main]
+    paths: ['ai.html', 'assets/js/xsus-ai/**', 'assets/css/xsus-ai/**', 'scripts/ai-mobile-check.py', '.github/workflows/xsus-ai-mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python -m venv "$RUNNER_TEMP/ai-browser"
+          source "$RUNNER_TEMP/ai-browser/bin/activate"
+          python -m pip install playwright==1.52.0
+          python -m http.server 8112 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          python scripts/ai-mobile-check.py
