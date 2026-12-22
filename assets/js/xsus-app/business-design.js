@@ -11,7 +11,7 @@ const tag=/\/\*xsus-design:([a-z.]+)\*\//;
 export function designRequest(goal){
  const m=goal.match(/^(.*?)(?:\n+|,\s*)(?=(?:dizajn[i]?|design|stil[i]?|style|tem[aë]|theme)\s*[: ]+)([\s\S]+)$/i);
  if(m&&/^(krijo|dua|nd[eë]rto|create|build|cr[eé]e)/i.test(goal))return [m[1].trim(),m[2]];
- if(/^(?:te lutem,? )?(?:ndrysho|ndero|nderro|vendos|beje|perdor|kthe|apliko|ndryshoje|dua dizajn|dizajn[i]?|stil[i]?|tema|ngjyra|navigim[i]?|modalitet[i]?|change|set|switch|make|use|design|theme|style|passe|modifie|mets)\b/.test(norm(goal)))return ["",goal];
+ if(/^(?:te lutem,? )?(?:ndrysho|ndero|nderro|vendos|beje|perdor|kthe|apliko|ndryshoje|dua dizajn|dizajn[i]?|stil[i]?|tema|ngjyra|navigim[i]?|modalitet[i]?|shkrim[i]?|font[i]?|change|set|switch|make|use|design|theme|style|passe|modifie|mets)\b/.test(norm(goal)))return ["",goal];
  return [goal,""];
 }
 export function restyle(files,request){
@@ -48,10 +48,11 @@ export function restyle(files,request){
 body[data-sector]{--a:${a};--ink:${ink};--bg:${dark?"#101114":"#f5f6f8"};--paper:${paper};--edge:${dark?"#393a40":"#dee2ea"};--fade:${dark?"#c7c7cd":"#505766"};--tint:color-mix(in srgb,var(--a) 14%,var(--paper));--round:${shape==="round"?20:4}px;color-scheme:${mode};font-family:${family}}
 body[data-sector] header{background:linear-gradient(112deg,#111319,#${palettes[color][0]});color:white}
 body[data-sector] :is(header h1,h2,h3,button,input,select,.brand h1){font-family:${family}}
-body[data-sector] :is(nav,nav button,nav button[aria-pressed],.calendar,.stat,.tile,.ticket,.agenda,.moneybox,.empty,.month,section,.square,input,select,form,form button[type=reset],li button,#xsus-record-summary span){background:var(--paper);color:var(--ink);border-color:var(--edge)}
+body[data-sector] :is(nav,nav button,nav button[aria-pressed],.calendar,.stat,.tile,.ticket,.agenda,.moneybox,.empty,.month,section,.square,input,select,form,form button[type=reset],li button),body[data-sector] #xsus-record-summary span{background:var(--paper);color:var(--ink);border-color:var(--edge)}
 body[data-sector] :is(.tiles .tile,.calendar,.stat,.ticket,.agenda,.moneybox,.empty,section,.primary){border-radius:var(--round)}
-body[data-sector] :is(.stat:first-child,nav button[aria-pressed=true]){background:var(--tint);color:var(--a);border-color:var(--a)}
+body[data-sector] .stat:first-child,body[data-sector] nav button[aria-pressed=true]{background:var(--tint);color:var(--a);border-color:var(--a)}
 body[data-sector] :is(.primary,form button[type=submit],.day[aria-pressed=true]){background:var(--a);color:${dark?"#101116":"#fff"}}
+body[data-sector] nav button[aria-pressed=true]{box-shadow:inset 0 -3px var(--a)}
 body[data-sector] :is(section h2,.moneyhead,output,#xsus-record-summary strong,.cta){color:var(--a)}
 body[data-sector] :is(label,li,form,section h3){color:var(--ink)}
 body[data-sector] .tiles{grid-template-columns:${layout==="grid"?"repeat(2,minmax(0,1fr))":"minmax(0,1fr)"}}

@@ -14,3 +14,25 @@ it("isolates edits, persists independent settings and restores original CSS",()=
  expect(restyle(next,"Ndrysho diçka")).toBeNull();
  expect(validDesign("gold.dark.serif.top.list.round;")).toBe(false);
 });
+
+import {createAndroidJobsRoute} from "../../services/src/deployment/android-jobs-route.js";
+import {Readable} from "node:stream";
+it("submits the saved design alongside the original business goal, and rejects stale revisions",async()=>{
+ const id="11111111-2222-4333-8444-555555555555",origin="https://example.test";
+ const snapshot={version:1,goal:"",session:{generatedFiles:restyle(src,"stil luksoz"),messages:[
+  {role:"user",text:"Krijo aplikacion Android për hotel"},
+  {role:"assistant",text:"Parapamja është gati. Hoteli"},
+  {role:"user",text:"Ndrysho stilin në luksoz"}
+ ]}};
+ const client={auth:{getUser:async()=>({data:{user:{id:"owner"}}})},from(){return this},select(){return this},eq(){return this},maybeSingle:async()=>({data:{id,owner_id:"owner",snapshot}})};
+ let job,status;
+ const route=createAndroidJobsRoute({allowedOrigins:[origin],createUserClient:()=>client,jobs:{submit:x=>{job=x;return {id}}}});
+ const req=Object.assign(Readable.from([Buffer.from(JSON.stringify({projectId:id,approved:true,displayName:"Hotel",applicationId:"com.xsus.stay"}))]),{method:"POST",url:"/api/android/jobs",headers:{origin,authorization:"Bearer "+"a".repeat(32),"content-type":"application/json"}});
+ await route(req,{writeHead:x=>status=x,end(){}});
+ expect(status).toBe(202);
+ expect(job.design).toBe("gold.dark.serif.bottom.grid.round");
+ expect(job.goal).toBe("Krijo aplikacion Android për hotel");
+ expect(await job.authorizeCurrentRevision()).toBe(true);
+ snapshot.session.generatedFiles=restyle(src,"Ngjyra blu");
+ expect(await job.authorizeCurrentRevision()).toBe(false);
+});

@@ -30,6 +30,7 @@ for i in range(5):
  assert p.locator(".tile").count()==2
  p.reload()
  p.wait_for_selector('.tile')
+ assert p.locator('nav button[aria-pressed=true]').evaluate('el=>getComputedStyle(el).boxShadow')!='none'
  shot(i)
  print(i,p.locator('.tile').count(),errors)
  assert p.locator('.tile').count()==2, p.locator('output').all_text_contents()
