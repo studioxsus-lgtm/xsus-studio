@@ -18,7 +18,9 @@ export function reviewAndroidSnapshot(body){
  const features=s.application.features;
  const tasks=features.includes("task_management")&&features.every(f=>["task_management","search","filter"].includes(f));
  const restaurant=features.length===1&&features[0]==="restaurant_orders";
- if(!tasks&&!restaurant)findings.push("unsupported_features");
+ const business=features.length===1&&["hotel_bookings","shop_inventory","gym_memberships"].includes(features[0])
+   &&s.application.action==="create"&&Array.isArray(s.design?.options)&&s.design.options.includes("bottom_navigation");
+ if(!tasks&&!restaurant&&!business)findings.push("unsupported_features");
  if(!Array.isArray(s.database)||s.database.length||s.security!==null)findings.push("unsupported_security_or_database");
  return {schema_version:"1.0",project_id:body.project_id,revision:body.revision,snapshot_digest:body.snapshot_digest,status:findings.length?"needs_changes":"accepted",findings};
 }

@@ -1,0 +1,23 @@
+import {it,expect} from "vitest";
+import {createHash} from "node:crypto";
+import {reviewAndroidSnapshot} from "../../src/platform/xsus-app/hyper-android-review-route.js";
+
+function request(features, options=["bottom_navigation"], database=[]){
+ const specification={application:{action:"create",features,platform:"android"},database,design:{options},project_id:"test",revision:2,security:null};
+ return {schema_version:"1.0",operation:"project.review",source:"future-xsus-core",destination:"hyper-xsus-core",execution_authorized:false,project_id:"test",revision:2,specification,snapshot_digest:createHash("sha256").update(JSON.stringify(specification)).digest("hex")};
+}
+for(const profile of ["hotel_bookings","shop_inventory","gym_memberships"]){
+ it("reviews only the standalone bottom-navigation profile "+profile,()=>{
+  const valid=request([profile]);
+  expect(reviewAndroidSnapshot(valid).status).toBe("accepted");
+  expect(reviewAndroidSnapshot(request([profile],[])).status).toBe("needs_changes");
+  expect(reviewAndroidSnapshot(request([profile,"payments"])).status).toBe("needs_changes");
+  expect(reviewAndroidSnapshot(request([profile],undefined,["remote"])).status).toBe("needs_changes");
+  valid.specification.application.features.push("search");
+  expect(()=>reviewAndroidSnapshot(valid)).toThrow();
+ });
+}
+it("keeps legacy task and restaurant review and rejects unknown profiles",()=>{
+ for(const profile of ["restaurant_orders","task_management"]) expect(reviewAndroidSnapshot(request([profile],[])).status).toBe("accepted");
+ expect(reviewAndroidSnapshot(request(["unknown"])).status).toBe("needs_changes");
+});
