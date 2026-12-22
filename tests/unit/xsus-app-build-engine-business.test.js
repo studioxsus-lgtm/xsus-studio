@@ -1,7 +1,7 @@
 import {it,expect} from "vitest";
 import {generateAndroidGradleProject} from "../../services/src/build-worker/android-gradle-generator.js";
 const target={applicationId:"com.xsus.business",displayName:"XSUS"};
-for(const [profile,marker] of [["hotel_bookings","start < it.end"],["shop_inventory","stock-1"],["gym_memberships","plusMonths(1)"]]){
+for(const [profile,marker] of [["hotel_bookings","start < it.end"],["shop_inventory","stock-1"],["gym_memberships","plusMonths(1)"],["salon_appointments","start < it.finish && it.start < finish"],["garage_orders","it.b == plate && it.count < 3"]]){
  it("builds "+profile+" with its own local store and controls",()=>{
   const files=generateAndroidGradleProject(target,{navigation:"bottom_bar",profile});
   const screen=files.find(f=>f.path.endsWith("/AppScreen.kt")).content;

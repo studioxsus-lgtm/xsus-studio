@@ -37,7 +37,7 @@ await writeFile("android-artifacts/restaurant-receipt.json",JSON.stringify({
 },null,2));
 console.log("Restaurant debug APK verified:",restaurant.size,"bytes",restaurant.sha256);
 
-for (const [id,profile,displayName] of [["hotel","hotel_bookings","XSUS Hotel"],["shop","shop_inventory","XSUS Dyqan"],["gym","gym_memberships","XSUS Palestër"]]) {
+for (const [id,profile,displayName] of [["hotel","hotel_bookings","XSUS Hotel"],["shop","shop_inventory","XSUS Dyqan"],["gym","gym_memberships","XSUS Palestër"],["salon","salon_appointments","XSUS Sallon"],["garage","garage_orders","XSUS Servis"]]) {
  const applicationId="com.xsus."+id;
  const {bytes,size,sha256}=await buildAndroidDebug({applicationId,displayName},
    {minSdk:26,theme:"system",profile,navigation:"bottom_bar"},
