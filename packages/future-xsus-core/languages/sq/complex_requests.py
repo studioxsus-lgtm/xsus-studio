@@ -44,6 +44,13 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
     if len(text) > 4096:
         return None
     original = " ".join(unicodedata.normalize("NFC", text).split()).removesuffix(".")
+    shop = re.fullmatch(r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?dyqan me (.+)", original.lower())
+    if shop:
+        terms = re.split(r" *, *| dhe ", shop[1])
+        features = {"inventar" if term == "stok" else term for term in terms}
+        if len(terms) == 5 and features == {"inventar", "shitje", "fatura", "pagesa", "shpenzime"}:
+            profile = form_profile("Shitje (Numri, Biznesi, Klienti, Kodi, Sasia:numër, Çmimi:numër, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Produkte (Kodi, Emri, Stok:numër, Çmimi:numër) dhe Hyrje (Kodi, Sasia:numër, Data:datë)")
+            return ApplicationRequirements("create", "android", (profile,)) if profile else None
     form = re.fullmatch(r"krijo (?:një )?(?:aplikacion|app) android me faqe (.+)", original, re.I)
     if form:
         profile = form_profile(form[1])

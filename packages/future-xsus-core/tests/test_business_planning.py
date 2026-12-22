@@ -43,3 +43,9 @@ class FormPlanning(unittest.TestCase):
         self.assertEqual(result["plan"]["functional"]["ui"]["android"]["features"], ("forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)",))
         for bad in ["A(X,x)", "A(X:script)", "A(X) dhe a(Y)", "A(X) dhe pagesa"]:
             self.assertNotEqual(plan("Krijo aplikacion Android me faqe "+bad)["status"], "draft_ready")
+
+    def test_shop_ledger(self):
+        for text in ["Krijo aplikacion Android për dyqan me inventar, shitje, fatura, pagesa dhe shpenzime", "Më krijo një aplikacion Android për një dyqan me fatura, shitje, stok, shpenzime dhe pagesa"]:
+            result = plan_payload(dict(project_id="store", prompts=[text], application_id="com.xsus.shopplus",
+                display_name="XSUS Dyqani", min_sdk=26, accept_storage_profile=True))
+            self.assertEqual(result["plan"]["functional"]["ui"]["android"]["features"], ("forms_v1:Shitje(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Produkte(Kodi:text,Emri:text,Stok:number,Çmimi:number);Hyrje(Kodi:text,Sasia:number,Data:date)",))
