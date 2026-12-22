@@ -4,17 +4,20 @@ import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 try {
  if(process.env.XSUS_ANDROID_LIVE_PROBE_APPROVED!=="true")throw Error("Explicit live probe approval required");
+ const composite=process.env.XSUS_COMPOSITE_PROBE==="true";
  const projectId="connectivity-probe";
  let approvals=0, navigation;
  const stages=new Map([[process.env.XSUS_ANDROID_PLANNING_URL,'planning'],[process.env.XSUS_ANDROID_REVIEW_URL,'review'],[process.env.XSUS_ANDROID_BUILD_URL,'build']]);
- const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){navigation=JSON.parse(options.body).navigation;if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
+ const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){const payload=JSON.parse(options.body);navigation=payload.navigation;if(composite&&payload.profile!=="hotel_bookings+shop_inventory")throw Error("Wrong module selection");if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
  // Check each business contract against the deployed peers without approving extra builds.
  const businesses = [
   ["hotel_bookings","hotel me dhoma dhe rezervime"],
   ["shop_inventory","dyqan me produkte, stok dhe shitje"],
   ["gym_memberships","palestër me anëtarë dhe abonime"],
   ["salon_appointments","sallon me takime dhe specialistë"],
-  ["garage_orders","servis makinash me urdhra pune dhe targa"]
+  ["garage_orders","servis makinash me urdhra pune dhe targa"],
+  ["hotel_bookings+shop_inventory","hotel me rezervime, inventar dhe shitje"],
+  ["salon_appointments+gym_memberships+shop_inventory","sallon me takime, abonime, inventar dhe shitje"]
  ];
  for(const [profile,goal] of businesses){
   let reviewed=false;
@@ -23,14 +26,14 @@ try {
    fetchImpl:async(url,options)=>{
     if(stages.get(String(url))==="review"){
      const features=JSON.parse(options.body).specification?.application?.features;
-     if(!Array.isArray(features)||features.length!==1||features[0]!==profile)throw Error("Unexpected business plan");
+     if(!Array.isArray(features)||JSON.stringify(features)!==JSON.stringify(profile.split("+")))throw Error("Unexpected business plan");
      reviewed=true;
     }
     return fetchImpl(url,options);
    },
    authorize:async()=>false
   });
-  const result=await check({project_id:projectId+"-"+profile,prompts:["Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+  const result=await check({project_id:projectId+"-"+profile.replaceAll("+","-"),prompts:["Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
   if(!reviewed||result.status!=="authorization_required"){
    console.error("Business review failed: "+profile);
    throw Error("Business plan or review rejected");
@@ -41,7 +44,7 @@ try {
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
  }});
- const result=await run({project_id:projectId,prompts:["Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+ const result=await run({project_id:projectId,prompts:[composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
  console.log('Orchestration status: '+(['compiled_pending_verification','review_required','authorization_required'].includes(result.status)?result.status:'unexpected'));
  if(result.status!=="compiled_pending_verification"||approvals!==1||navigation!=="bottom_bar")throw Error("Build not ready");
  const dir=await mkdir("android-live-artifacts",{recursive:false});

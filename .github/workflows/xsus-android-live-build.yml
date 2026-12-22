@@ -15,6 +15,8 @@ jobs:
     if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[xsus-live-probe]'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      XSUS_COMPOSITE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-composite]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,10 +48,15 @@ jobs:
           grep -q "^package: name='com.xsus.connectivity'" "$RUNNER_TEMP/apk-badging.txt"
           grep -q "^launchable-activity:" "$RUNNER_TEMP/apk-badging.txt"
           python3 - "$apk" <<'PYAPK'
-          import sys, zipfile
+          import sys, zipfile, os
           with zipfile.ZipFile(sys.argv[1]) as apk:
               dex = b"".join(apk.read(n) for n in apk.namelist() if n.startswith("classes") and n.endswith(".dex"))
-          for marker in (b"Task overview", b"View tasks", b"Save task", b"Search tasks"):
+          markers = (b"Task overview", b"View tasks", b"Save task", b"Search tasks")
+          if os.environ.get("XSUS_COMPOSITE_PROBE") == "true":
+              markers = (b"hotel_bookings-v1.json", b"shop_inventory-v1.json", b"Shit 1", b"Anulo rezervimin")
+              if b"gym_memberships-v1.json" in dex:
+                  raise SystemExit("Unexpected module in compiled APK")
+          for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")
           PYAPK
