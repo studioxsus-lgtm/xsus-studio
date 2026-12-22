@@ -71,3 +71,10 @@ it("keeps local reservations through checkout, rejects overlaps and releases can
   expect(localStorage.getItem(key)).toBe("broken");
   localStorage.clear();
 });
+
+it("emits a variable menu, isolated cart filtering and atomic checkout with long cent totals",()=>{
+  const files=generateAndroidGradleProject({applicationId:"com.xsus.restaurant.catalog",displayName:"XSUS Restorant Pro"},{profile:"restaurant_orders",navigation:"bottom_bar"});
+  const screen=files.find(f=>f.path.endsWith("/AppScreen.kt")).content;
+  for(const marker of ["entries.length() in 1..100","cart = state.cart + 0","if (page == 1) state.cart[i] > 0","value = d.value + d.cents.toLong() * cart[i]","save(state.checkout())",'put("confirmed",state.confirmed)','json.optLong("confirmed")','put("category",it.category)',"FilterChip("]) expect(screen).toContain(marker);
+  expect(screen).not.toContain("entries.length() == defaults.size");
+});

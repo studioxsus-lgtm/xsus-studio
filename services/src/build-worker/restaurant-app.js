@@ -116,6 +116,9 @@ export function restaurantScreen(pkg) {
 import android.util.AtomicFile
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -139,11 +142,13 @@ import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 
-private data class Dish(val name: String, val detail: String, val cents: Int, val photo: String = "")
+private data class Dish(val name: String, val detail: String, val cents: Int, val photo: String = "",
+    val category: String = "Të tjera", val units: Long = 0, val value: Long = 0)
+private val groups = listOf("Pica", "Pasta", "Sallata", "Ëmbëlsira")
 private val defaults = listOf(
     ${dishes}
-)
-private fun money(cents: Int) = String.format(Locale.ROOT, "%.2f €", cents / 100.0)
+).mapIndexed { i,d -> d.copy(category = groups.getOrElse(i) { "Të tjera" }) }
+private fun money(cents: Number) = java.math.BigDecimal.valueOf(cents.toLong(),2).toPlainString() + " €"
 private const val durationMs = 5400000L
 private val capacities = listOf(2, 4, 6)
 private data class Booking(val guest: String, val party: Int, val start: Long, val table: Int) {
@@ -151,14 +156,26 @@ private data class Booking(val guest: String, val party: Int, val start: Long, v
     fun json() = JSONObject().put("guest",guest).put("party",party).put("start",start).put("table",table)
 }
 private data class Orders(val cart: List<Int> = defaults.map { 0 }, val history: List<String> = emptyList(), val bookings: List<Booking> = emptyList(),
-    val menu: List<Dish> = defaults, val clients: List<String> = emptyList())
+    val menu: List<Dish> = defaults, val clients: List<String> = emptyList(), val confirmed: Long = 0) {
+    fun totalCents() = menu.indices.sumOf { menu[it].cents.toLong() * cart[it] }
+    fun checkout(): Orders {
+        require(totalCents() > 0)
+        val receipt = menu.indices.filter { cart[it] > 0 }.joinToString(", ") { menu[it].name + " × " + cart[it] } + " · " + money(totalCents())
+        val sold = menu.mapIndexed { i,d ->
+            d.copy(units = d.units + cart[i], value = d.value + d.cents.toLong() * cart[i])
+        }
+        return copy(menu = sold, cart = menu.map { 0 }, history = history.takeLast(99) + receipt, confirmed = confirmed + 1)
+    }
+}
 private fun readMenu(json: JSONObject): List<Dish> {
     if (!json.has("menu")) return defaults
     val entries = json.getJSONArray("menu")
-    require(entries.length() == defaults.size)
-    return defaults.indices.map { i ->
+    require(entries.length() in 1..100)
+    return (0 until entries.length()).map { i ->
         val d = entries.getJSONObject(i)
-        val dish = Dish(d.getString("name"), d.getString("detail"), d.getInt("cents"), d.optString("photo"))
+        val dish = Dish(d.getString("name"), d.getString("detail"), d.getInt("cents"), d.optString("photo"),
+            d.optString("category",groups.getOrElse(i) { "Të tjera" }), d.optLong("units"), d.optLong("value"))
+        require(dish.category.isNotBlank() && dish.category.length <= 32 && dish.units >= 0 && dish.value >= 0)
         require(dish.name.isNotBlank() && dish.name.length <= 60 && dish.detail.length <= 180 && dish.cents in 1..999999)
         require(dish.photo.isEmpty() || dish.photo.matches(Regex("dish-[a-zA-Z0-9-]+[.]jpg")))
         dish
@@ -207,11 +224,12 @@ private class OrderStore(private val file: AtomicFile) {
             (0 until bookings.length()).map {
                 val b = bookings.getJSONObject(it)
                 Booking(b.getString("guest"), b.getInt("party"), b.getLong("start"), b.getInt("table"))
-            }, dishes, clients)
+            }, dishes, clients, json.optLong("confirmed").also { require(it >= 0) })
     }
     fun save(state: Orders) {
-        val menu = JSONArray(state.menu.map { JSONObject().put("name",it.name).put("detail",it.detail).put("cents",it.cents).put("photo",it.photo) })
-        val bytes = JSONObject().put("menu",menu).put("clients",JSONArray(state.clients)).put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).put("bookings", JSONArray(state.bookings.map { it.json() })).toString().toByteArray()
+        val menu = JSONArray(state.menu.map { JSONObject().put("name",it.name).put("detail",it.detail).put("cents",it.cents).put("photo",it.photo)
+            .put("category",it.category).put("units",it.units).put("value",it.value) })
+        val bytes = JSONObject().put("confirmed",state.confirmed).put("menu",menu).put("clients",JSONArray(state.clients)).put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).put("bookings", JSONArray(state.bookings.map { it.json() })).toString().toByteArray()
         val stream = file.startWrite()
         try { stream.write(bytes); file.finishWrite(stream) }
         catch (e: Exception) { file.failWrite(stream); throw e }
@@ -232,7 +250,11 @@ fun AppScreen() {
     var start by rememberSaveable { mutableStateOf(0L) }
     val format = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.ROOT)
     val dishes = state.menu
-    val total = dishes.indices.sumOf { dishes[it].cents * state.cart[it] }
+    val total = state.totalCents()
+    var filter by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    val categories = dishes.map { it.category }.distinct()
+    val activeGroup = filter.takeIf { it in categories } ?: ""
     fun save(next: Orders): Boolean {
         if (loaded.isFailure) return false
         return runCatching { store.save(next) }.fold({ state = next; true }, { status = "Ndryshimi nuk u ruajt."; false })
@@ -291,6 +313,22 @@ fun AppScreen() {
             if (status.isNotEmpty()) item { Text(status, style = MaterialTheme.typography.bodySmall) }
             if (manage) {
                 item {
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("VLERA E POROSIVE TË KONFIRMUARA", style = MaterialTheme.typography.labelMedium)
+                            Text(money(dishes.sumOf { it.value }),style = MaterialTheme.typography.headlineLarge)
+                            Text("Porosi: " + state.confirmed + "   ·   Artikuj: " + dishes.sumOf { it.units })
+                            Text("Në këtë pajisje, që nga aktivizimi i statistikave. Pagesat nuk verifikohen.", style = MaterialTheme.typography.bodySmall)
+                            if (state.confirmed > 0) {
+                                Text("Më të porositurat", style = MaterialTheme.typography.titleMedium)
+                                dishes.filter { it.units > 0 }.sortedByDescending { it.units }.take(5).forEach {
+                                    Text(it.name + " × " + it.units + "  ·  " + money(it.value))
+                                }
+                            }
+                        }
+                    }
+                }
+                item {
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Klientët · " + state.clients.size, style = MaterialTheme.typography.titleLarge)
@@ -310,42 +348,89 @@ fun AppScreen() {
                         }
                     }
                 }
-                item { Text("Redakto menunë",style = MaterialTheme.typography.headlineSmall) }
-                items(dishes.indices.toList()) { i ->
-                    val d = dishes[i]
+                item { Text("Produktet · " + dishes.size + "/100",style = MaterialTheme.typography.headlineSmall) }
+                val editors = (if (dishes.size < 100) listOf(-1) else emptyList<Int>()) + dishes.indices
+                items(editors, key = { "editor-" + it }) { i ->
+                    val fresh = i == -1
+                    val d = if (fresh) Dish("","",0) else dishes[i]
+                    var group by rememberSaveable(d.category) { mutableStateOf(d.category) }
                     var name by rememberSaveable(d.name) { mutableStateOf(d.name) }
                     var detail by rememberSaveable(d.detail) { mutableStateOf(d.detail) }
-                    var price by rememberSaveable(d.cents) { mutableStateOf(money(d.cents).substringBefore(" ")) }
+                    var price by rememberSaveable(d.cents) { mutableStateOf(if (fresh) "" else money(d.cents).substringBefore(" ")) }
                     val cents = runCatching { price.replace(',','.').toBigDecimal().movePointRight(2).intValueExact() }.getOrNull() ?: 0
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DishImage(d)
+                            if (fresh) Text("Produkt i ri",style = MaterialTheme.typography.titleLarge)
+                            else {
+                                DishImage(d)
+                                Text("Sasia e porositur: " + d.units + " · " + money(d.value))
+                            }
+                            OutlinedTextField(group,{ if (it.length <= 32) group = it },label = { Text("Kategoria") }, singleLine = true)
                             OutlinedTextField(name,{ if (it.length <= 60) name = it },label = { Text("Emri") }, singleLine = true)
                             OutlinedTextField(detail,{ if (it.length <= 180) detail = it },label = { Text("Përshkrimi") })
                             OutlinedTextField(price,{ if (it.length <= 7 && it.all { c -> c in '0'..'9' || c == '.' || c == ',' }) price = it },label = { Text("Çmimi (€)") },singleLine = true, isError = cents !in 1..999999)
-                            OutlinedButton(enabled = selected == -1, onClick = { selected = i; picker.launch("image/*") }) { Text("Zgjidh foto") }
+                            if (!fresh) OutlinedButton(enabled = selected == -1, onClick = { selected = i; picker.launch("image/*") }) { Text("Zgjidh foto") }
                             if (d.photo.isNotEmpty()) TextButton(enabled = selected == -1, onClick = { changePhoto(i,null) }) { Text("Hiq foton") }
-                            if (state.cart[i] > 0) Text("Hiqe produktin nga shporta para ndryshimit.")
-                            Button(enabled = name.isNotBlank() && cents in 1..999999 && state.cart[i] == 0, onClick = {
-                                val updated = state.menu.toMutableList()
-                                updated[i] = updated[i].copy(name = name.trim(), detail = detail.trim(), cents = cents)
-                                if (save(state.copy(menu = updated))) status = "Menuja u ruajt."
-                            }) { Text("Ruaj produktin") }
+                            if (!fresh && state.cart[i] > 0) Text("Hiqe produktin nga shporta para ndryshimit.")
+                            val unique = dishes.indices.none { it != i && dishes[it].name.equals(name.trim(),true) }
+                            if (!unique) Text("Ky emër ekziston.")
+                            Button(enabled = unique && name.isNotBlank() && group.isNotBlank() && cents in 1..999999 && (fresh || state.cart[i] == 0), onClick = {
+                                val category = categories.firstOrNull { it.equals(group.trim(),true) } ?: group.trim()
+                                if (fresh && state.menu.size < 100) {
+                                    val product = Dish(name.trim(),detail.trim(),cents,category = category)
+                                    if (save(state.copy(menu = state.menu + product,cart = state.cart + 0))) {
+                                        name = ""; detail = ""; price = ""; filter = ""; query = ""
+                                        status = "Produkti u shtua."
+                                    }
+                                } else if (!fresh) {
+                                    val updated = state.menu.toMutableList()
+                                    updated[i] = updated[i].copy(name = name.trim(), detail = detail.trim(), cents = cents, category = category)
+                                    if (save(state.copy(menu = updated))) status = "Menuja u ruajt."
+                                }
+                            }) { Text(if (fresh) "Shto produkt" else "Ruaj produktin") }
                         }
                     }
                 }
             } else if (page == 0 || page == 1) {
-                items(dishes.indices.filter { page == 0 || state.cart[it] > 0 }) { i ->
+                if (page == 0) item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.primary,shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(20.dp)) {
+                                Text("NË SHPORTË  ·  " + state.cart.sum() + " ARTIKUJ", style = MaterialTheme.typography.labelLarge)
+                                Text(money(total), style = MaterialTheme.typography.headlineLarge)
+                                if (total > 0) FilledTonalButton(onClick = { page = 1 }) { Text("Shiko porosinë") }
+                            }
+                        }
+                        OutlinedTextField(query,{ if (it.length <= 80) query = it },modifier = Modifier.fillMaxWidth(),singleLine = true,label = { Text("Kërko në menu") })
+                        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            (listOf("") + categories).forEach { group ->
+                                FilterChip(selected = group == activeGroup,onClick = { filter = group }, label = { Text(group.ifEmpty { "Të gjitha" }) })
+                            }
+                        }
+                    }
+                }
+                val visible = dishes.indices.filter { i ->
+                    val d = dishes[i]
+                    if (page == 1) state.cart[i] > 0 else
+                        (activeGroup.isEmpty() || d.category == activeGroup) && (d.name + " " + d.detail + " " + d.category).contains(query.trim(),true)
+                }
+                if (page == 0 && visible.isEmpty()) item {
+                    TextButton(onClick = { filter = ""; query = "" }) { Text("Nuk ka rezultate · Pastro filtrat") }
+                }
+                items(visible, key = { "meal-" + it }) { i ->
                     val d = dishes[i]
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (page == 0) DishImage(d)
+                            if (page == 0) {
+                                DishImage(d)
+                                Text(d.category.uppercase(Locale.ROOT),color = MaterialTheme.colorScheme.primary,style = MaterialTheme.typography.labelLarge)
+                            }
                             Text(d.name, style = MaterialTheme.typography.titleLarge)
                             Text(if (page == 0) d.detail else "Sasia: " + state.cart[i])
-                            Text(money(d.cents * if (page == 0) 1 else state.cart[i]))
+                            Text(money(d.cents * if (page == 0) 1 else state.cart[i]),style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (page == 1) OutlinedButton(enabled = loaded.isSuccess,onClick = { change(i,-1) }) { Text("Hiq") }
-                                Button(enabled = loaded.isSuccess && state.cart[i] < 99,onClick = { change(i,1) }) { Text("Shto") }
+                                if (state.cart[i] > 0) OutlinedButton(enabled = loaded.isSuccess,onClick = { change(i,-1) }) { Text("Hiq") }
+                                Button(enabled = loaded.isSuccess && state.cart[i] < 99,onClick = { change(i,1) }) { Text(if (state.cart[i] == 0) "Shto" else "Shto · " + state.cart[i]) }
                             }
                         }
                     }
@@ -353,11 +438,10 @@ fun AppScreen() {
             }
             if (page == 1) item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (total == 0) Text("Porosia është bosh.")
+                    if (total == 0L) Text("Porosia është bosh.")
                     Text("Totali: " + money(total),style = MaterialTheme.typography.titleLarge)
                     Button(enabled = loaded.isSuccess && total > 0, onClick = {
-                        val receipt = dishes.indices.filter { state.cart[it] > 0 }.joinToString(", ") { dishes[it].name + " × " + state.cart[it] } + " · " + money(total)
-                        if (save(state.copy(cart = dishes.map { 0 }, history = state.history.takeLast(99) + receipt))) { page = 2; status = "Porosia u ruajt." }
+                        if (save(state.checkout())) { page = 2; status = "Porosia u ruajt." }
                     }) { Text("Konfirmo porosinë") }
                 }
             }
