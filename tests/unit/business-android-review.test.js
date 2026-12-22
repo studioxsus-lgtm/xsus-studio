@@ -6,7 +6,7 @@ function request(features, options=["bottom_navigation"], database=[]){
  const specification={application:{action:"create",features,platform:"android"},database,design:{options},project_id:"test",revision:2,security:null};
  return {schema_version:"1.0",operation:"project.review",source:"future-xsus-core",destination:"hyper-xsus-core",execution_authorized:false,project_id:"test",revision:2,specification,snapshot_digest:createHash("sha256").update(JSON.stringify(specification)).digest("hex")};
 }
-for(const profile of ["hotel_bookings","shop_inventory","gym_memberships"]){
+for(const profile of ["hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"]){
  it("reviews only the standalone bottom-navigation profile "+profile,()=>{
   const valid=request([profile]);
   expect(reviewAndroidSnapshot(valid).status).toBe("accepted");
