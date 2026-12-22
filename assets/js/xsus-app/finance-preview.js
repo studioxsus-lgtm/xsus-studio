@@ -1,6 +1,71 @@
+const sectors=[
+  {
+    "profile": "forms_v1:Rezervime(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Hyrja:date,Dalja:date,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Dhoma(Kodi:text,Emri:text,Çmimi për natë:number)",
+    "key": "hotel",
+    "title": "Hoteli",
+    "color": "14665C"
+  },
+  {
+    "profile": "forms_v1:Porosi(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Sasia:number,Tavolina:text,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Menu(Kodi:text,Emri:text,Çmimi:number)",
+    "key": "restorant",
+    "title": "Restoranti",
+    "color": "A34424"
+  },
+  {
+    "profile": "forms_v1:Termine(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Dita:date,Fillimi:text,Mbarimi:text,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Specialistë(Kodi:text,Emri:text,Tarifa:number)",
+    "key": "klinikë",
+    "title": "Klinika",
+    "color": "2457A1"
+  },
+  {
+    "profile": "forms_v1:Riparime(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Orë:number,Targa:text,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Shërbime(Kodi:text,Emri:text,Çmimi për orë:number)",
+    "key": "servis",
+    "title": "Servisi",
+    "color": "63429A"
+  }
+];
+export function serviceLedger(data,kind,amount){
+ const items=new Map(),spans=new Map();
+ if(!Array.isArray(data[3])||data[3].length>500)throw Error("Kontrollo katalogun.");
+ for(const r of data[3]){
+  if(r.length!==3||!r.every(v=>typeof v==="string")||!/^[-a-zA-Z0-9_]{1,24}$/.test(r[0])||!r[1].trim()||r[1].length>32||items.has(r[0].toLowerCase()))throw Error("Kontrollo kodin unik dhe emrin deri në 32 karaktere.");
+  amount(r[2]);items.set(r[0].toLowerCase(),r);
+ }
+ function day(v){
+  if(!/^(?!0000)\d{4}-\d\d-\d\d$/.test(v)||isNaN(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw Error("Data e pavlefshme.");
+  return Date.parse(v);
+ }
+ const invoices=data[0].map(r=>{
+  if(r.length!==(kind==="klinikë"?8:7)||!r.every(v=>typeof v==="string"&&v.trim()&&v.length<=72))throw Error("Plotëso të gjitha fushat.");
+  const key=r[3].toLowerCase(),item=items.get(key);
+  if(!item)throw Error("Zgjidh nga lista.");
+  let quantity=r[4],detail;
+  if(kind==="hotel"||kind==="klinikë"){
+   if(day(r[4])<day(r.at(-1)))throw Error("Data e faturës kalon ditën e rezervimit.");
+   let start=r[4],end=r[5];
+   if(kind==="hotel"){
+    quantity=String((day(end)-day(start))/86400000);
+    detail=start+" / "+end;
+   }else{
+    if(!r.slice(5,7).every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))throw Error("Përdor orën HH:mm.");
+    start=r[4]+" "+r[5];end=r[4]+" "+r[6];quantity="1";detail=start+"-"+r[6];
+   }
+   if(start>=end)throw Error("Mbarimi duhet të jetë pas fillimit.");
+   const list=spans.get(key)||[];
+   if(list.some(([a,b])=>a<end&&start<b))throw Error("Ky interval është i zënë.");
+   list.push([start,end]);spans.set(key,list);
+  }else{
+   if(r[5].length>18)throw Error("Përdor deri 18 karaktere.");
+   detail=(kind==="servis"?"Targa ":"Tavolina ")+r[5];
+  }
+  return [...r.slice(0,3),item[1]+" · "+detail,quantity,item[2],r.at(-1)];
+ });
+ return [invoices,data[1],data[2]];
+}
 export function financeMode(pages){
  if(!pages)return false;
  const profile="forms_v1:"+pages.map(p=>p.title+"("+p.fields.map(f=>f.label+":"+f.type).join(",")+")").join(";");
+ if(sectors.some(s=>s.profile.toLowerCase()===profile.toLowerCase()))return true;
  if(profile.toLowerCase()==="forms_v1:Shitje(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Produkte(Kodi:text,Emri:text,Stok:number,Çmimi:number);Hyrje(Kodi:text,Sasia:number,Data:date)".toLowerCase())return true;
  return profile.toLowerCase()==="forms_v1:Fatura(Numri:text,Biznesi:text,Klienti:text,Përshkrimi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date)".toLowerCase();
 }
@@ -103,7 +168,7 @@ export function invoicePdf(row,model){
  return pdf+xref+"trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n"+pdf.length+"\n%%EOF\n";
 }
 
-async function startFinance(namespace,compute,pdf){
+async function startFinance(namespace,compute,pdf,convert,kind){
  const sections=[...document.querySelectorAll("section[data-section]")];
  const nav=[...document.querySelectorAll("nav button")];
  const forms=sections.map(s=>s.querySelector("form"));
@@ -141,6 +206,12 @@ async function startFinance(namespace,compute,pdf){
  select.name=inputs[1][0].name;select.required=true;
  inputs[1][0].replaceWith(select);inputs[1][0]=select;
  const shop=forms.length===5;
+ const ledger=raw=>kind?convert(raw,kind,compute([[],[],[]]).cents):raw;
+ if(kind){
+  const picker=document.createElement("select");picker.name=inputs[0][3].name;picker.required=true;
+  inputs[0][3].replaceWith(picker);inputs[0][3]=picker;
+  if(kind==="klinikë")for(const i of [5,6])inputs[0][i].type="time";
+ }
  if(shop){
   for(const [p,j] of [[0,3],[4,0]]){
    const el=document.createElement("select");el.name=inputs[p][j].name;el.required=true;
@@ -158,7 +229,7 @@ async function startFinance(namespace,compute,pdf){
  forms[0].querySelector("[type=submit]").before(live);
  function recalc(){
   const m=compute([[],[],[]]);
-  try{live.textContent="Totali: "+m.eur(m.total(inputs[0].map(f=>f.value)))}
+  try{live.textContent="Totali: "+m.eur(m.total(ledger([[inputs[0].map(f=>f.value.trim())],[],[],data[3]])[0][0]))}
   catch{live.textContent="Totali: —"}
  }
  function lock(value){
@@ -166,7 +237,13 @@ async function startFinance(namespace,compute,pdf){
   sections.forEach(s=>s.querySelectorAll("input,button,select").forEach(el=>el.disabled=value));
  }
  function render(){
-  const m=compute(data),money=m.eur;
+  const records=ledger(data),m=compute(records),money=m.eur;
+  if(kind){
+   const picker=inputs[0][3],old=picker.value;
+   picker.replaceChildren(new Option(data[3].length?"Zgjidh nga lista":"Shto fillimisht te "+nav[3].textContent,""));
+   for(const resource of data[3])picker.add(new Option(resource.join(" · ")+" EUR",resource[0],false,resource[0]===old));
+   recalc();
+  }
   summary.replaceChildren();
   for(const [name,value] of [["Faturuar",m.billed],["Arkëtuar",m.paid],["Pa arkëtuar",m.unpaid],["Shpenzime",m.cost],["Rezultat para tatimit",m.profit],["Bilanci i arkës",m.cash]]){
    const el=document.createElement("span"),num=document.createElement("strong");
@@ -194,11 +271,12 @@ async function startFinance(namespace,compute,pdf){
   }
   sections.forEach((s,p)=>{
    const list=s.querySelector("ul");list.replaceChildren();
-   for(const r of data[p]){
+   for(const r of (p===0?records[0]:data[p])){
     if(!r.join(" ").toLowerCase().includes(search[p].value.toLowerCase()))continue;
     const li=document.createElement("li"),label=document.createElement("span");
     label.textContent=r[0]+" · "+r.at(-1)+" · ";li.append(label);
-    if(p===3)label.textContent=r[0]+" · "+r[1]+" · Stok: "+m.stock.get(r[0].toLowerCase())+" · "+money(m.cents(r[3]));
+    if(kind&&p===3)label.textContent=r[0]+" · "+r[1]+" · "+money(m.cents(r[2]));
+    else if(p===3)label.textContent=r[0]+" · "+r[1]+" · Stok: "+m.stock.get(r[0].toLowerCase())+" · "+money(m.cents(r[3]));
     else if(p===4)label.textContent+="+"+r[1];
     else if(p)label.textContent+=money(m.cents(r[1]));
     else{
@@ -222,7 +300,11 @@ async function startFinance(namespace,compute,pdf){
   const row=inputs[p].map(f=>f.value.trim()),next=data.slice();
   if(p!==3&&row.at(-1)>today()){messages[p].textContent="Data nuk mund të jetë në të ardhmen.";return}
   next[p]=[row,...data[p]];
-  try{compute(next)}catch(e){messages[p].textContent=e.message;return}
+  if(!p&&(kind==="hotel"||kind==="klinikë")){
+   const d=new Date(),time=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(11,16);
+   if(row[4]<today()||(kind==="klinikë"&&row[4]===today()&&row[5]<time)){messages[p].textContent="Fillimi ka kaluar.";return}
+  }
+  try{compute(ledger(next))}catch(e){messages[p].textContent=e.message;return}
   if(!remote&&JSON.stringify(next).length>43000){messages[p].textContent="Kufiri i ruajtjes në parapamje.";return}
   lock(true);
   try{
@@ -237,16 +319,16 @@ async function startFinance(namespace,compute,pdf){
  nav.forEach((button,p)=>{
   button.onclick=()=>sections.forEach((s,j)=>{s.hidden=p!==j;nav[j].setAttribute("aria-pressed",String(p===j))});
   inputs[p].forEach((f,j)=>{
-   if(f.type==="date"){f.defaultValue=today();f.max=today()}
+   if(f.type==="date"){f.defaultValue=today();if(kind&&p===0&&j<inputs[p].length-1)f.min=today();else f.max=today()}
    if(f.type==="number"){f.min=j===4?"1":"0.01";f.step=j===4?"1":"0.01";f.max=j===4?"999":"99999999.99"}
-   if((p===3&&j===2)||(p===4&&j===1)){f.min=p===3?"0":"1";f.step="1";f.max="999999"}
+   if(shop&&((p===3&&j===2)||(p===4&&j===1))){f.min=p===3?"0":"1";f.step="1";f.max="999999"}
    if(f.type==="text")f.maxLength=72;
   });
-  forms[p].querySelector("[type=submit]").textContent=shop&&p===0?"Shit dhe faturo":"Regjistro";
+  forms[p].querySelector("[type=submit]").textContent=kind&&p===0?"Regjistro dhe faturo":shop&&p===0?"Shit dhe faturo":"Regjistro";
   forms[p].onsubmit=e=>{e.preventDefault();save(p)};
   search[p].oninput=render;
  });
- nav[shop?3:0].click();lock(true);
+ nav[(shop||kind)?3:0].click();lock(true);
  try{
   data=await Promise.all(ids.map(async(id,p)=>{
    const r=remote?await exchange(id,"read"):{rows:JSON.parse(localStorage.getItem(keys[p])||"[]")};
@@ -256,8 +338,13 @@ async function startFinance(namespace,compute,pdf){
  }catch{messages.forEach(m=>m.textContent="Leximi dështoi. Rihap projektin për të mbrojtur të dhënat.")}
 }
 
-export function financePreview(files,namespace){
- files.set("index.html",files.get("index.html").replace(/<h1>[^<]*<\/h1>/,"<h1>"+(files.get("index.html").includes(">Produkte</button>")?"Dyqani":"Financa")+"</h1><small>EUR · Regjistër i brendshëm pa TVSH</small>"));
- files.set("main.js","("+startFinance.toString()+")("+JSON.stringify(namespace)+","+report.toString()+","+invoicePdf.toString()+");");
+export function financePreview(files,namespace,pages=[]){
+ const sector=sectors.find(s=>s.profile.toLowerCase().startsWith("forms_v1:"+pages[0]?.title.toLowerCase()+"(")&&pages.length===4);
+ if(sector){
+  const theme="#"+sector.color;
+  files.set("styles.css",files.get("styles.css")+'\nbody header{background:linear-gradient(125deg,#102439,'+theme+')} body nav button[aria-pressed=true],body form button[type=submit]{background:'+theme+'}body #xsus-record-summary span{border-top-color:'+theme+'}body section h2{color:'+theme+'}body header h1{letter-spacing:-.03em}body nav{display:grid;grid-template-columns:repeat(4,1fr)}@media(max-width:600px){body nav{grid-template-columns:repeat(2,1fr)}}');
+ }
+ files.set("index.html",files.get("index.html").replace(/<h1>[^<]*<\/h1>/,"<h1>"+(sector?sector.title:files.get("index.html").includes(">Produkte</button>")?"Dyqani":"Financa")+"</h1><small>EUR · Regjistër i brendshëm pa TVSH</small>"));
+ files.set("main.js","("+startFinance.toString()+")("+JSON.stringify(namespace)+","+report.toString()+","+invoicePdf.toString()+","+serviceLedger.toString()+","+JSON.stringify(sector?.key||"")+");");
  files.set("styles.css",files.get("styles.css")+"\nselect{padding:10px;border:1px solid #cbd5e1;border-radius:8px;min-height:44px}output{display:block;color:#164b64;padding:8px 0}li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}li span{flex:1 1 180px}li button:last-child{color:#134e4a;border-color:#99d6cb}#xsus-record-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#xsus-record-summary span{font-size:13px;font-weight:400;overflow-wrap:anywhere}#xsus-record-summary strong{display:block;font-size:16px;margin-top:5px;color:#114964}header{background:linear-gradient(115deg,#112c46,#076756)}");
 }

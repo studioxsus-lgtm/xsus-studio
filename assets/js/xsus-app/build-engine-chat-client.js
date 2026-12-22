@@ -1,8 +1,8 @@
-import {financeMode,financePreview} from "./finance-preview.js?v=shop2";
-import {bookingMode,calendarPreview} from "./calendar-preview.js?v=shop2";
-import {stockRules,stockPreview} from "./stock-preview.js?v=shop2";
-import {isLibrary,libraryPreview} from "./library-preview.js?v=shop2";
-import {androidForms} from "./android-forms.js?v=shop2";
+import {financeMode,financePreview} from "./finance-preview.js?v=billing1";
+import {bookingMode,calendarPreview} from "./calendar-preview.js?v=billing1";
+import {stockRules,stockPreview} from "./stock-preview.js?v=billing1";
+import {isLibrary,libraryPreview} from "./library-preview.js?v=billing1";
+import {androidForms} from "./android-forms.js?v=billing1";
 import {businessModules,previewPages,businessLabels} from "./business-modules.js?v=1";
 import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite3";
 import {compileUniversalApplicationDraft} from "./universal-application-pipeline.js?v=20261210-v6";
@@ -97,7 +97,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const files=new Map(result.files.map(file=>[file.path,file.content]));
   if(files.size!==3||!['index.html','styles.css','main.js'].every(p=>typeof files.get(p)==='string'&&files.get(p).length>0&&files.get(p).length<=250000))throw new Error('Invalid generated files');
   const finance=financeMode(forms?.pages);
-  if(finance)financePreview(files,"xsus-finance:"+crypto.randomUUID());
+  if(finance)financePreview(files,"xsus-finance:"+crypto.randomUUID(),forms.pages);
   const mode=bookingMode(forms?.pages);
   if(mode)calendarPreview(files,"xsus-calendar:"+crypto.randomUUID(),mode);
   const signs=stockRules(forms?.pages);
@@ -135,7 +135,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:finance && forms.pages.length===5 ? "Produkte · Hyrje · Shitje me faturë PDF · Pagesa · Shpenzime" : finance ? "Fatura PDF · Pagesa · Detyrime · Shpenzime" : mode ? forms.pages.map(p=>p.title).join(" · ")+" · Kontroll i disponueshmërisë" : signs ? forms.pages.map(p=>p.title).join(" · ")+" · Stok automatik" : isLibrary(forms) ? "Libra · Huazime · Kthime dhe gjendje automatike" : forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:finance && forms.pages.length===4 ? forms.pages.map(p=>p.title).join(" · ")+" · Fatura PDF" : finance && forms.pages.length===5 ? "Produkte · Hyrje · Shitje me faturë PDF · Pagesa · Shpenzime" : finance ? "Fatura PDF · Pagesa · Detyrime · Shpenzime" : mode ? forms.pages.map(p=>p.title).join(" · ")+" · Kontroll i disponueshmërisë" : signs ? forms.pages.map(p=>p.title).join(" · ")+" · Stok automatik" : isLibrary(forms) ? "Libra · Huazime · Kthime dhe gjendje automatike" : forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
 }
 
 

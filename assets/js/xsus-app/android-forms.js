@@ -2,6 +2,53 @@ import {compileApplicationSpec} from "./application-spec-compiler.js?v=20261208-
 
 export function androidForms(goal){
  let normalized=goal.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
+ const sector=/^(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?(hotel|restorant|klinikë|servis) me (.+)$/.exec(normalized.toLowerCase());
+ if(sector){
+  const [labels,schema]={
+  "hotel": [
+    [
+      "dhoma",
+      "rezervime",
+      "fatura",
+      "pagesa",
+      "shpenzime"
+    ],
+    "Rezervime (Numri, Biznesi, Klienti, Kodi, Hyrja:datë, Dalja:datë, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Dhoma (Kodi, Emri, Çmimi për natë:numër)"
+  ],
+  "restorant": [
+    [
+      "menu",
+      "porosi",
+      "fatura",
+      "pagesa",
+      "shpenzime"
+    ],
+    "Porosi (Numri, Biznesi, Klienti, Kodi, Sasia:numër, Tavolina, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Menu (Kodi, Emri, Çmimi:numër)"
+  ],
+  "klinikë": [
+    [
+      "specialistë",
+      "termine",
+      "fatura",
+      "pagesa",
+      "shpenzime"
+    ],
+    "Termine (Numri, Biznesi, Klienti, Kodi, Dita:datë, Fillimi, Mbarimi, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Specialistë (Kodi, Emri, Tarifa:numër)"
+  ],
+  "servis": [
+    [
+      "shërbime",
+      "riparime",
+      "fatura",
+      "pagesa",
+      "shpenzime"
+    ],
+    "Riparime (Numri, Biznesi, Klienti, Kodi, Orë:numër, Targa, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Shërbime (Kodi, Emri, Çmimi për orë:numër)"
+  ]
+}[sector[1]];
+  const terms=sector[2].split(/ *, *| dhe /);
+  if(terms.length===labels.length&&labels.every(t=>terms.includes(t)))normalized="Krijo aplikacion Android me faqe "+schema;
+ }
  const shop=/^(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?dyqan me (.+)$/.exec(normalized.toLowerCase());
  if(shop){
   const terms=shop[1].split(/ *, *| dhe /).map(t=>t==="stok"?"inventar":t);
