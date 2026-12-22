@@ -22,6 +22,7 @@ jobs:
       XSUS_CALENDAR_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-calendar]') }}
       XSUS_FINANCE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-finance]') }}
       XSUS_SHOP_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-shop]') }}
+      XSUS_BILLING_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-billing]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,6 +80,8 @@ jobs:
                   raise SystemExit("Unexpected preset in finance build")
           if os.environ.get("XSUS_SHOP_PROBE") == "true":
               markers = (b"Shitje", b"Pagesa", b"Shpenzime", b"Produkte", b"Hyrje", b"application/pdf", b"shop-ledger-v1.json", b"Shit dhe faturo", b"AtomicFile")
+          if os.environ.get("XSUS_BILLING_PROBE") == "true":
+              markers = (b"Dhoma", b"Pagesa", b"Shpenzime", b"Rezervime", b"application/pdf", b"Regjistro dhe faturo", b"AtomicFile")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")
