@@ -8,6 +8,33 @@ try {
  let approvals=0, navigation;
  const stages=new Map([[process.env.XSUS_ANDROID_PLANNING_URL,'planning'],[process.env.XSUS_ANDROID_REVIEW_URL,'review'],[process.env.XSUS_ANDROID_BUILD_URL,'build']]);
  const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){navigation=JSON.parse(options.body).navigation;if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
+ // Check each business contract against the deployed peers without approving extra builds.
+ const businesses = [
+  ["hotel_bookings","hotel me dhoma dhe rezervime"],
+  ["shop_inventory","dyqan me produkte, stok dhe shitje"],
+  ["gym_memberships","palestër me anëtarë dhe abonime"]
+ ];
+ for(const [profile,goal] of businesses){
+  let reviewed=false;
+  const check=createRemoteAndroidOrchestrator({
+   env:{...process.env,XSUS_ANDROID_ORCHESTRATION_ENABLED:"true"},
+   fetchImpl:async(url,options)=>{
+    if(stages.get(String(url))==="review"){
+     const features=JSON.parse(options.body).specification?.application?.features;
+     if(!Array.isArray(features)||features.length!==1||features[0]!==profile)throw Error("Unexpected business plan");
+     reviewed=true;
+    }
+    return fetchImpl(url,options);
+   },
+   authorize:async()=>false
+  });
+  const result=await check({project_id:projectId+"-"+profile,prompts:["Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+  if(!reviewed||result.status!=="authorization_required"){
+   console.error("Business review failed: "+profile);
+   throw Error("Business plan or review rejected");
+  }
+  console.log("Accepted business plan and review: "+profile+" (no build requested)");
+ }
  const run=createRemoteAndroidOrchestrator({env:{...process.env,XSUS_ANDROID_ORCHESTRATION_ENABLED:"true"},fetchImpl,authorize:async binding=>{
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
