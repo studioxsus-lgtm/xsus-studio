@@ -17,7 +17,9 @@ export function reviewAndroidSnapshot(body){
  if(s.application.platform!=="android")findings.push("unsupported_platform");
  const features=s.application.features;
  const tasks=features.includes("task_management")&&features.every(f=>["task_management","search","filter"].includes(f));
- const business=features.length===1&&["restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(features[0])
+ const modules=["hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"];
+ const business=((features.length===1&&features[0]==="restaurant_orders")||
+   (features.length>0&&features.length<=modules.length&&new Set(features).size===features.length&&features.every(f=>modules.includes(f))))
    &&s.application.action==="create"&&Array.isArray(s.design?.options)&&s.design.options.includes("bottom_navigation");
  if(!tasks&&!business)findings.push("unsupported_features");
  if(!Array.isArray(s.database)||s.database.length||s.security!==null)findings.push("unsupported_security_or_database");

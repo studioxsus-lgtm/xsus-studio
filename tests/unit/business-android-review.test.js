@@ -12,3 +12,11 @@ it("reviews standalone business profiles only",()=>{
   expect(review([profile,"payments"]).status).toBe("needs_changes");
  }
 });
+
+it("reviews combinations without accepting duplicates, mixed tasks or extra features",()=>{
+ const check=features=>review(features);
+ expect(check(["hotel_bookings","shop_inventory"]).status).toBe("accepted");
+ expect(check(["salon_appointments","gym_memberships","shop_inventory"]).status).toBe("accepted");
+ for(const bad of ["payments","task_management","restaurant_orders","hotel_bookings"])
+  expect(check(["hotel_bookings",bad]).status).toBe("needs_changes");
+});
