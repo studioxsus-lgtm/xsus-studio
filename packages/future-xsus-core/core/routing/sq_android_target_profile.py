@@ -10,7 +10,7 @@ def prepare_atomic_json_profile(plan: PersistenceSecurityPlan, *, accept_storage
     ui = plan.functional.ui
     features = set(ui.android.features)
     tasks = "task_management" in features and features <= {"task_management", "search", "filter"}
-    business = len(features) == 1 and features <= {"restaurant_orders", "hotel_bookings", "shop_inventory", "gym_memberships"} and ui.navigation == "bottom_bar"
+    business = len(features) == 1 and features <= {"restaurant_orders", "hotel_bookings", "shop_inventory", "gym_memberships", "salon_appointments", "garage_orders"} and ui.navigation == "bottom_bar"
     if (not (tasks or business)
         or plan.unresolved or plan.database or plan.requested_controls or plan.suggested_controls or plan.permissions
         or plan.execution_authorized is not False):

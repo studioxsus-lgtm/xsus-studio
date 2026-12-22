@@ -9,7 +9,11 @@ class BusinessPlanning(unittest.TestCase):
     def test_exact_profiles(self):
         for request, profile in [("hotel me dhoma dhe rezervime","hotel_bookings"),
                                  ("dyqan me produkte, stok dhe shitje","shop_inventory"),
-                                 ("palestër me anëtarë dhe abonime","gym_memberships")]:
+                                 ("palestër me anëtarë dhe abonime","gym_memberships"),
+                                 ("sallon me takime dhe specialistë","salon_appointments"),
+                                 ("sallon bukurie me rezervime, klientë dhe orare","salon_appointments"),
+                                 ("servis makinash me urdhra pune dhe targa","garage_orders"),
+                                 ("autoservis me riparime, preventiv dhe status","garage_orders")]:
             result = self.plan(request)
             self.assertEqual(result["status"], "draft_ready")
             self.assertFalse(result["execution_authorized"])

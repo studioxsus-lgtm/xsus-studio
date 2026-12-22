@@ -19,14 +19,17 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
     value = " ".join(normalize(text).split()).removesuffix(".")
     business = re.fullmatch(
         r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për "
-        r"(?:një )?(hotel|dyqan|palestër|palester)(?:,? me (.+))?", value)
+        r"(?:një )?(hotel|dyqan|palestër|palester|sallon|sallon bukurie|servis makinash|autoservis)(?:,? me (.+))?", value)
     if business:
         profiles = {
             "hotel": ("hotel_bookings", {"dhoma", "rezervime", "klientë", "datat e qëndrimit"}),
             "dyqan": ("shop_inventory", {"produkte", "stok", "shitje", "inventar", "çmime"}),
             "palestër": ("gym_memberships", {"anëtarë", "abonime", "hyrje", "anetare", "vizita"}),
+            "sallon": ("salon_appointments", {"takime", "rezervime", "specialistë", "specialiste", "klientë", "kliente", "orare", "kohëzgjatje"}),
+            "servis makinash": ("garage_orders", {"urdhra pune", "targa", "klientë", "kliente", "riparime", "preventiv", "preventiva", "status"}),
         }
-        profile, supported = profiles[business[1].replace("palester", "palestër")]
+        aliases = {"palester": "palestër", "sallon bukurie": "sallon", "autoservis": "servis makinash"}
+        profile, supported = profiles[aliases.get(business[1], business[1])]
         if business[2]:
             terms = set(re.split(r"\s*,\s*(?:dhe\s+)?|\s+dhe\s+", business[2]))
             if not terms <= supported:
