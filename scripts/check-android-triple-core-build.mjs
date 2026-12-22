@@ -12,7 +12,9 @@ try {
  const businesses = [
   ["hotel_bookings","hotel me dhoma dhe rezervime"],
   ["shop_inventory","dyqan me produkte, stok dhe shitje"],
-  ["gym_memberships","palestër me anëtarë dhe abonime"]
+  ["gym_memberships","palestër me anëtarë dhe abonime"],
+  ["salon_appointments","sallon me takime dhe specialistë"],
+  ["garage_orders","servis makinash me urdhra pune dhe targa"]
  ];
  for(const [profile,goal] of businesses){
   let reviewed=false;
