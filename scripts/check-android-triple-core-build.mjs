@@ -1,16 +1,20 @@
 import {createRemoteAndroidOrchestrator} from "../services/src/build-worker/android-remote-orchestrator.js";
 import {requestAndroidWorkerHttps} from "../services/src/build-worker/android-worker-https.js";
-import {mkdir,writeFile} from "node:fs/promises";
+import {mkdir,writeFile,readFile} from "node:fs/promises";
 import {join} from "node:path";
 try {
  if(process.env.XSUS_ANDROID_LIVE_PROBE_APPROVED!=="true")throw Error("Explicit live probe approval required");
+ const forms=process.env.GITHUB_EVENT_NAME==="push" && JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,"utf8")).head_commit?.message?.includes("[xsus-forms]");
+ const formProfile="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)";
+ const formGoal="Krijo aplikacion Android me faqe Libra (Titulli, Autori, Kopje:numër) dhe Huazime (Lexuesi, Libri, Afati:datë)";
  const composite=process.env.XSUS_COMPOSITE_PROBE==="true";
  const projectId="connectivity-probe";
  let approvals=0, navigation;
  const stages=new Map([[process.env.XSUS_ANDROID_PLANNING_URL,'planning'],[process.env.XSUS_ANDROID_REVIEW_URL,'review'],[process.env.XSUS_ANDROID_BUILD_URL,'build']]);
- const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){const payload=JSON.parse(options.body);navigation=payload.navigation;if(composite&&payload.profile!=="hotel_bookings+shop_inventory")throw Error("Wrong module selection");if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
+ const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){const payload=JSON.parse(options.body);navigation=payload.navigation;if(forms&&payload.profile!==formProfile)throw Error("Wrong form schema");if(composite&&payload.profile!=="hotel_bookings+shop_inventory")throw Error("Wrong module selection");if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
  // Check each business contract against the deployed peers without approving extra builds.
  const businesses = [
+  [formProfile,formGoal],
   ["hotel_bookings","hotel me dhoma dhe rezervime"],
   ["shop_inventory","dyqan me produkte, stok dhe shitje"],
   ["gym_memberships","palestër me anëtarë dhe abonime"],
@@ -33,7 +37,7 @@ try {
    },
    authorize:async()=>false
   });
-  const result=await check({project_id:projectId+"-"+profile.replaceAll("+","-"),prompts:["Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+  const result=await check({project_id:projectId+"-"+(profile===formProfile?"forms":profile.replaceAll("+","-")),prompts:[profile===formProfile?goal:"Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
   if(!reviewed||result.status!=="authorization_required"){
    console.error("Business review failed: "+profile);
    throw Error("Business plan or review rejected");
@@ -44,7 +48,7 @@ try {
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
  }});
- const result=await run({project_id:projectId,prompts:[composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+ const result=await run({project_id:projectId,prompts:[forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:forms?"XSUS Biblioteka":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
  console.log('Orchestration status: '+(['compiled_pending_verification','review_required','authorization_required'].includes(result.status)?result.status:'unexpected'));
  if(result.status!=="compiled_pending_verification"||approvals!==1||navigation!=="bottom_bar")throw Error("Build not ready");
  const dir=await mkdir("android-live-artifacts",{recursive:false});
