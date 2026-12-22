@@ -1,10 +1,10 @@
 import {createRemoteAndroidOrchestrator} from "../services/src/build-worker/android-remote-orchestrator.js";
 import {requestAndroidWorkerHttps} from "../services/src/build-worker/android-worker-https.js";
-import {mkdir,writeFile,readFile} from "node:fs/promises";
+import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 try {
  if(process.env.XSUS_ANDROID_LIVE_PROBE_APPROVED!=="true")throw Error("Explicit live probe approval required");
- const forms=process.env.GITHUB_EVENT_NAME==="push" && JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,"utf8")).head_commit?.message?.includes("[xsus-forms]");
+ const forms=process.env.XSUS_FORMS_PROBE==="true";
  const formProfile="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)";
  const formGoal="Krijo aplikacion Android me faqe Libra (Titulli, Autori, Kopje:numër) dhe Huazime (Lexuesi, Libri, Afati:datë)";
  const composite=process.env.XSUS_COMPOSITE_PROBE==="true";

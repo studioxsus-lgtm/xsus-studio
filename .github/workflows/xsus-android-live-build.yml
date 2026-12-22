@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 25
     env:
       XSUS_COMPOSITE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-composite]') }}
+      XSUS_FORMS_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-forms]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +57,10 @@ jobs:
               markers = (b"hotel_bookings-v1.json", b"shop_inventory-v1.json", b"Shit 1", b"Anulo rezervimin")
               if b"gym_memberships-v1.json" in dex:
                   raise SystemExit("Unexpected module in compiled APK")
+          if os.environ.get("XSUS_FORMS_PROBE") == "true":
+              markers = (b"Libra", b"Huazime", b"Titulli", b"Autori", b"Kopje", b"Lexuesi", b"Libri", b"Afati", b"AtomicFile")
+              if b"Task overview" in dex or b"hotel_bookings-v1.json" in dex:
+                  raise SystemExit("Unexpected preset in dynamic forms APK")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")
