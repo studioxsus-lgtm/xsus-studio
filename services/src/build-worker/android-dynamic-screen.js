@@ -1,8 +1,10 @@
+import {stockRules,stockBody} from "./android-stock.js";
 import {libraryBody} from "./android-library.js";
 import {parseForms} from "./android-business-modules.js";
 export function dynamicScreen(pkg,profile) {
  const pages=parseForms(profile);
  if(!pages)throw Error("Invalid forms");
+ const signs=stockRules(pages);
  const schema=pages.map(p=>'Sheet("'+p.title+'", listOf('+p.fields.map(f=>'Field("'+f.label+'","'+f.type+'")').join(",")+'))').join(",\n");
  return `package ${pkg}.ui
 
@@ -24,7 +26,7 @@ private data class Field(val label:String,val kind:String)
 private data class Sheet(val title:String,val fields:List<Field>)
 private val sheets = listOf(${schema})
 
-` + (profile==="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)" ? libraryBody : `private fun valid(field:Field, value:String):Boolean {
+` + (signs ? stockBody(signs) : profile==="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)" ? libraryBody : `private fun valid(field:Field, value:String):Boolean {
     if(value.isBlank() || value.length>160) return false
     return when(field.kind){
         "number" -> value.replace(',','.').toBigDecimalOrNull()?.let { it.scale() in 0..12 && it.precision() <= 24 } == true
