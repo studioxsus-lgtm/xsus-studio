@@ -1,3 +1,4 @@
+import {financeBody,financeProfile} from "./android-finance.js";
 import {bookingMode,bookingBody} from "./android-calendar.js";
 import {stockRules,stockBody} from "./android-stock.js";
 import {libraryBody} from "./android-library.js";
@@ -28,7 +29,7 @@ private data class Field(val label:String,val kind:String)
 private data class Sheet(val title:String,val fields:List<Field>)
 private val sheets = listOf(${schema})
 
-` + (mode ? bookingBody(mode) : signs ? stockBody(signs) : profile==="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)" ? libraryBody : `private fun valid(field:Field, value:String):Boolean {
+` + (profile.toLowerCase()===financeProfile.toLowerCase() ? financeBody : mode ? bookingBody(mode) : signs ? stockBody(signs) : profile==="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)" ? libraryBody : `private fun valid(field:Field, value:String):Boolean {
     if(value.isBlank() || value.length>160) return false
     return when(field.kind){
         "number" -> value.replace(',','.').toBigDecimalOrNull()?.let { it.scale() in 0..12 && it.precision() <= 24 } == true
