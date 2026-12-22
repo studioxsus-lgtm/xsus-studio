@@ -18,6 +18,7 @@ jobs:
     env:
       XSUS_COMPOSITE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-composite]') }}
       XSUS_FORMS_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-forms]') }}
+      XSUS_STOCK_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-stock]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +62,10 @@ jobs:
               markers = (b"Libra", b"Huazime", b"Titulli", b"Autori", b"Kopje", b"Lexuesi", b"Libri", b"Afati", b"AtomicFile", b"Konfirmo kthimin", b"Kthe librin", b"Zgjidh librin")
               if b"Task overview" in dex or b"hotel_bookings-v1.json" in dex:
                   raise SystemExit("Unexpected preset in dynamic forms APK")
+          if os.environ.get("XSUS_STOCK_PROBE") == "true":
+              markers = (b"Artikuj", b"Hyrje", b"Dalje", b"Stok fillestar", b"AtomicFile", b"Zgjidh artikullin", b"Stoku aktual", b"stock-v1-")
+              if b"Konfirmo kthimin" in dex or b"Task overview" in dex:
+                  raise SystemExit("Unexpected preset in stock build")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")
