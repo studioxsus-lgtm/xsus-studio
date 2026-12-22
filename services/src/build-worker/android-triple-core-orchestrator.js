@@ -1,3 +1,4 @@
+import {parseForms} from "./android-business-modules.js";
 import { requestAndroidHyperReview } from "./android-hyper-review-adapter.js";
 import { assessAndroidCompatibility } from "./android-compatibility-gateway.js";
 import { buildAndroidDebug } from "./android-build-worker.js";
@@ -15,7 +16,7 @@ export async function orchestrateAndroidBuild(input, dependencies) {
   const android = ui.android;
   const buildInput = {applicationId:android.application_id,displayName:android.display_name};
   const options = {minSdk:android.min_sdk,theme:ui.theme,primarySeed:ui.primary_seed,navigation:ui.navigation};
-  if (["restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(android.features[0])) options.profile = android.features.join("+");
+  if ((android.features.length===1 && parseForms(android.features[0])) || ["restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(android.features[0])) options.profile = android.features.join("+");
   const binding = {projectId:android.project_id,revision:android.revision,snapshotDigest:android.snapshot_digest,
     buildDigest:createHash("sha256").update(JSON.stringify({buildInput,options})).digest("hex")};
   if (await authorize(structuredClone(binding)) !== true) return {status:"authorization_required"};

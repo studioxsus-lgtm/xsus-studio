@@ -1,4 +1,4 @@
-import {isBusinessList} from "./android-business-modules.js";
+import {isBusinessList,parseForms} from "./android-business-modules.js";
 // Compatibility gate only; review authenticity and execution authorization belong to the trusted server.
 export function assessAndroidCompatibility(plan, review) {
   const ui = plan?.functional?.ui;
@@ -18,7 +18,7 @@ export function assessAndroidCompatibility(plan, review) {
   const tasks = android.features.includes("task_management") &&
     android.features.every(f => ["task_management","search","filter"].includes(f));
   const restaurant = android.features.length === 1 && android.features[0] === "restaurant_orders" && ui.navigation === "bottom_bar";
-  const business = isBusinessList(android.features) && ui.navigation === "bottom_bar" && android.min_sdk >= 26;
+  const business = (isBusinessList(android.features) || (android.features.length===1 && !!parseForms(android.features[0]))) && ui.navigation === "bottom_bar" && android.min_sdk >= 26;
   if (!tasks && !restaurant && !business) issues.push("unsupported_features");
   if (plan.storage.length !== 1 || plan.storage[0] !== "atomic_json") issues.push("unsupported_storage");
   if (plan.database.length || plan.requested_controls.length || plan.suggested_controls.length || plan.permissions.length)

@@ -1,3 +1,4 @@
+import {dynamicScreen} from "./android-dynamic-screen.js";
 import {isBusinessList} from "./android-business-modules.js";
 import {businessScreen} from "./android-business-screen.js";
 import { taskPages } from "./task-pages.js";
@@ -7,6 +8,12 @@ import { generateAndroidTasks } from "./android-task-generator.js";
 
 // Separate opt-in generator preserves the existing in-memory template.
 export function generatePersistentAndroidTasks(input, options = {}) {
+  if (typeof options.profile==="string" && options.profile.startsWith("forms_v1:")) {
+    if(options.navigation!=="bottom_bar" || (options.minSdk??26)<26)throw Error("Invalid forms target");
+    const files=generateAndroidUI(input,options);
+    files[2].content=dynamicScreen(input.applicationId,options.profile);
+    return files;
+  }
   if (typeof options.profile === "string" && options.profile.includes("+")) {
     const modules = options.profile.split("+");
     if (!isBusinessList(modules) || options.navigation !== "bottom_bar" || (options.minSdk ?? 26) < 26) throw Error("Invalid module combination");

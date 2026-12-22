@@ -37,7 +37,7 @@ await writeFile("android-artifacts/restaurant-receipt.json",JSON.stringify({
 },null,2));
 console.log("Restaurant debug APK verified:",restaurant.size,"bytes",restaurant.sha256);
 
-for (const [id,profile,displayName] of [["suite","hotel_bookings+shop_inventory","XSUS Hotel Pro"],["studio","salon_appointments+gym_memberships+shop_inventory","XSUS Studio Fit"],["hotel","hotel_bookings","XSUS Hotel"],["shop","shop_inventory","XSUS Dyqan"],["gym","gym_memberships","XSUS Palestër"],["salon","salon_appointments","XSUS Sallon"],["garage","garage_orders","XSUS Servis"]]) {
+for (const [id,profile,displayName] of [["libraryapp","forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)","XSUS Biblioteka"],["suite","hotel_bookings+shop_inventory","XSUS Hotel Pro"],["studio","salon_appointments+gym_memberships+shop_inventory","XSUS Studio Fit"],["hotel","hotel_bookings","XSUS Hotel"],["shop","shop_inventory","XSUS Dyqan"],["gym","gym_memberships","XSUS Palestër"],["salon","salon_appointments","XSUS Sallon"],["garage","garage_orders","XSUS Servis"]]) {
  const applicationId="com.xsus."+id;
  const {bytes,size,sha256}=await buildAndroidDebug({applicationId,displayName},
    {minSdk:26,theme:"system",profile,navigation:"bottom_bar"},
