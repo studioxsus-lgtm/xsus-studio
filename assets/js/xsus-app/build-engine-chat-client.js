@@ -1,3 +1,4 @@
+import {businessModules,previewPages,businessLabels} from "./business-modules.js?v=1";
 import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite3";
 import {compileUniversalApplicationDraft} from "./universal-application-pipeline.js?v=20261210-v6";
 import {getUserAccessToken} from './auth-session.js';
@@ -60,8 +61,9 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
     collectBuildIntelligence(goal,{language,signal})
   ]);
   signal?.throwIfAborted();
+  const modules = businessModules(goal);
   const buildGoal = plannedBuildGoal(goal, plan);
-  onPlan?.(plan,intelligence);
+  onPlan?.(plan,intelligence,modules ? businessLabels(modules) : null);
   if (plan.status === 'review_required' || plan.language?.review_required || plan.plan.requiresHumanReview) {
     const labels = {sq:'Të krijohet parapamja sipas këtij plani?', fr:'Créer l’aperçu à partir de ce plan ?', en:'Build a preview from this plan?'};
     const question = labels[document.documentElement.lang] || labels.en;
@@ -69,17 +71,17 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
       throw new Error('Plan review cancelled.');
     }
   }
-  const appSpec = buildGoal.startsWith("[XSUS restaurant orders]") ? null : reservationAppSpec(goal, plan);
-  const compiled = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
+  const appSpec = modules || buildGoal.startsWith("[XSUS restaurant orders]") ? null : reservationAppSpec(goal, plan);
+  const compiled = !modules && !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUnifiedApplication(goal,{language,plan,intelligence}) : null;
   const requestedComposite = appSpec ? compileCompositeApplication(goal,{language,plan,reservation:appSpec}) : null;
   const compositeSpec = requestedComposite;
   const explicitAdvanced = /^\s*(?:relation|lidhje|workflow|rrjedhë|processus|navigation|navigim|home|kreu|accueil)\s*:/imu.test(goal);
   const explicitModule = /^\s*(?:title|titulli|titre|page|faqe|module|modul)\s*:/imu.test(goal);
-  const universal = !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUniversalApplicationDraft(goal,{language,plan}) : null;
+  const universal = !modules && !appSpec && !buildGoal.startsWith("[XSUS restaurant orders]") ? compileUniversalApplicationDraft(goal,{language,plan}) : null;
   if ((explicitAdvanced || explicitModule) && universal?.status !== "draft_ready") throw new Error("Application specification requires review; requested modules cannot be silently discarded.");
   if (universal?.status === "draft_ready" && (universal.draft.spec.relations?.length || universal.draft.workflow || explicitAdvanced)) throw new Error("Advanced application draft requires a verified runtime before build.");
   const unifiedSpec = universal?.status === "draft_ready" ? universal.draft.spec : compiled?.spec ?? null;
-  const payload = compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
+  const payload = modules ? {goal:("[XSUS modules "+modules.join("+")+"] "+goal.trim()).slice(0,100)} : compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
   const token=await getUserAccessToken();
   if(!token)throw new Error('Sign in to XSUS Studio to generate an application.');
   const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',cache:'no-store',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(payload),signal});
@@ -89,6 +91,16 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const files=new Map(result.files.map(file=>[file.path,file.content]));
   if(files.size!==3||!['index.html','styles.css','main.js'].every(p=>typeof files.get(p)==='string'&&files.get(p).length>0&&files.get(p).length<=250000))throw new Error('Invalid generated files');
   const doc=new DOMParser().parseFromString(files.get('index.html'),'text/html');
+  if(modules){
+    const pages=previewPages(modules);
+    if(!pages.every(id=>doc.querySelector('[data-section="'+id+'"]') && doc.querySelector('[data-page="'+id+'"]')) ||
+       doc.querySelectorAll("section[data-section]").length!==pages.length){
+      throw Error("Parapamja nuk përmban të gjitha modulet: "+businessLabels(modules)+". Provo përsëri.");
+    }
+    // The editor scopes preview data by the generated source. Keep separate builds isolated.
+    const namespace=crypto.randomUUID();
+    files.set("index.html",files.get("index.html").replace("<head>",'<head><meta name="xsus-preview-instance" content="'+namespace+'">'));
+  }
   const expectedApplication = compositeSpec?.application ?? unifiedSpec;
   if (expectedApplication && !expectedApplication.pages.every(page=>{const section=doc.querySelector('[data-section="'+page.id+'"]');return section && page.fields.every(field=>section.querySelector('[name="'+field.id+'"]'));})) throw new Error("Build Engine did not return the requested application structure.");
   if (appSpec) {
@@ -110,7 +122,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, specificationEvidence:compiled?.evidence ?? []};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
 }
 
 

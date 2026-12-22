@@ -1,6 +1,6 @@
 import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
 import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
-import { buildFromChatGoal } from './build-engine-chat-client.js?v=unified20261206';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=modules1';
 import { appendSourceRevision } from './code-generation/source-history.js';
 import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
@@ -499,8 +499,13 @@ async function send() {
     try {
       const generated = await buildFromChatGoal(goal, {
         steps, signal: controller.signal,
-        onPlan(result, intelligence) {
+        onPlan(result, intelligence, businessSummary) {
           if (requestController !== controller || sessionId !== activeId) return;
+          if(businessSummary){
+            session.messages.push({role:'assistant',text:"Modulet e kërkuara · "+businessSummary});
+            renderMessages();
+            return;
+          }
           const steps = result.plan.steps.map((step, index) => (index + 1) + '. ' + step.task);
           const summary = {sq:'Njohuri mbështetëse',fr:'Connaissances complémentaires',en:'Supporting knowledge'}[lang] || 'Supporting knowledge';
           const matches = intelligence?.hyper?.results?.map(item=>item.title) || [];
@@ -514,7 +519,7 @@ async function send() {
         session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,generated.files);
         storeSourceFiles(session);
         showGeneratedFiles(generated.files,true);
-        session.messages.push({role:'assistant',text:'Application generated. Open Code or Preview to inspect index.html, styles.css and main.js.'});
+        session.messages.push({role:'assistant',text:generated.businessSummary ? "Parapamja është gati. "+generated.businessSummary+". Për APK-në, ruaj projektin dhe hap Ndërtuesin Android." : 'Application generated. Open Code or Preview to inspect index.html, styles.css and main.js.'});
         renderMessages();
         saveRefreshState('builder');
       }
