@@ -35,9 +35,9 @@ for i in range(5):
  if i in (0,2):
   click('[aria-label="Java tjetër"]')
   day=p.locator('.day[aria-pressed=true]').get_attribute('aria-label')
- click('.tile')
+ p.locator('.tile').filter(has_text='101' if i in (0,2,4) else ('Makarona' if i==1 else 'Diagnostikim')).click()
  f=p.locator('form').first
- assert f.locator('select').input_value()=='101'
+ assert f.locator('select').input_value()=='101',f.locator('select').input_value()
  if i in (0,2):
   assert f.locator('input[type=date]').first.input_value()==day
  if i==4:
