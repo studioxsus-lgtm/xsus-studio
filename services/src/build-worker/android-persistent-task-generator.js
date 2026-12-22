@@ -1,3 +1,4 @@
+import {businessScreen} from "./android-business-screen.js";
 import { taskPages } from "./task-pages.js";
 import { restaurantScreen } from "./restaurant-app.js";
 import { generateAndroidUI } from "./android-ui-generator.js";
@@ -5,6 +6,12 @@ import { generateAndroidTasks } from "./android-task-generator.js";
 
 // Separate opt-in generator preserves the existing in-memory template.
 export function generatePersistentAndroidTasks(input, options = {}) {
+  if (["hotel_bookings","shop_inventory","gym_memberships"].includes(options.profile)) {
+    if (options.navigation !== "bottom_bar" || (options.minSdk ?? 26) < 26) throw Error("Business profile requires bottom navigation and SDK 26");
+    const files = generateAndroidUI(input, options);
+    files[2].content = businessScreen(input.applicationId,options.profile);
+    return files;
+  }
   if (options.profile === "restaurant_orders") {
     if (options.navigation !== "bottom_bar") throw new Error("Restaurant requires bottom navigation");
     const files = generateAndroidUI(input, options);

@@ -36,3 +36,16 @@ await writeFile("android-artifacts/restaurant-receipt.json",JSON.stringify({
   signatureVerified:true,applicationIdVerified:true,launcherVerified:true,installationVerified:false
 },null,2));
 console.log("Restaurant debug APK verified:",restaurant.size,"bytes",restaurant.sha256);
+
+for (const [id,profile,displayName] of [["hotel","hotel_bookings","XSUS Hotel"],["shop","shop_inventory","XSUS Dyqan"],["gym","gym_memberships","XSUS Palestër"]]) {
+ const applicationId="com.xsus."+id;
+ const {bytes,size,sha256}=await buildAndroidDebug({applicationId,displayName},
+   {minSdk:26,theme:"system",profile,navigation:"bottom_bar"},
+   {gradleExecutable:process.env.XSUS_GRADLE_EXECUTABLE,timeoutMs:900000});
+ const file="android-artifacts/"+id+".apk";
+ await writeFile(file,bytes);
+ execFileSync(join(tools,"apksigner"),["verify",file]);
+ const info=execFileSync(join(tools,"aapt2"),["dump","badging",file],{encoding:"utf8"});
+ if(!info.includes("package: name='"+applicationId+"'")||!info.includes("launchable-activity: name='"+applicationId+".MainActivity'"))throw Error("Invalid "+profile+" package");
+ console.log("Verified business APK",id,size,sha256);
+}

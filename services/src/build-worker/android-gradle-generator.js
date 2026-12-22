@@ -3,7 +3,7 @@ import { generatePersistentAndroidTasks } from "./android-persistent-task-genera
 export function generateAndroidGradleProject(input, options = {}) {
   const { minSdk = 26, ...ui } = options;
   if (!Number.isInteger(minSdk) || minSdk < 23 || minSdk > 35) throw new Error("Unsupported minimum SDK");
-  const files = generatePersistentAndroidTasks(input, ui);
+  const files = generatePersistentAndroidTasks(input, {...ui,minSdk});
   const id = input.applicationId;
   const xml = input.displayName.trim().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
   // Android resource strings require additional escaping beyond XML.
