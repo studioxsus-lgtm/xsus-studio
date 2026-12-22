@@ -20,6 +20,7 @@ jobs:
       XSUS_FORMS_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-forms]') }}
       XSUS_STOCK_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-stock]') }}
       XSUS_CALENDAR_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-calendar]') }}
+      XSUS_FINANCE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-finance]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,6 +72,10 @@ jobs:
               markers = (b"Termine", b"Pacienti", b"Fillimi", b"Mbarimi", b"AtomicFile", b"Konfirmo anulimin", b"calendar-v1-")
               if b"Task overview" in dex or b"stock-v1-" in dex:
                   raise SystemExit("Unexpected preset in calendar build")
+          if os.environ.get("XSUS_FINANCE_PROBE") == "true":
+              markers = (b"Fatura", b"Pagesa", b"Shpenzime", b"application/pdf", b"finance-v1.json", b"Ruaj PDF", b"AtomicFile")
+              if b"Task overview" in dex or b"stock-v1-" in dex:
+                  raise SystemExit("Unexpected preset in finance build")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")

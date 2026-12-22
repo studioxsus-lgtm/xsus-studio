@@ -4,6 +4,9 @@ import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 try {
  if(process.env.XSUS_ANDROID_LIVE_PROBE_APPROVED!=="true")throw Error("Explicit live probe approval required");
+ const finance=process.env.XSUS_FINANCE_PROBE==="true";
+ const financeGoal="Krijo aplikacion Android me faqe Fatura (Numri, Biznesi, Klienti, Përshkrimi, Sasia:numër, Çmimi:numër, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë)";
+ const financeProfile="forms_v1:Fatura(Numri:text,Biznesi:text,Klienti:text,Përshkrimi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date)";
  const calendar=process.env.XSUS_CALENDAR_PROBE==="true";
  const calendars=[
   [
@@ -33,11 +36,12 @@ try {
  const projectId="connectivity-probe";
  let approvals=0, navigation;
  const stages=new Map([[process.env.XSUS_ANDROID_PLANNING_URL,'planning'],[process.env.XSUS_ANDROID_REVIEW_URL,'review'],[process.env.XSUS_ANDROID_BUILD_URL,'build']]);
- const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){const payload=JSON.parse(options.body);navigation=payload.navigation;if(calendar&&payload.profile!==calendars[1][0])throw Error("Wrong calendar profile");if(stock&&payload.profile!==stockProfile)throw Error("Wrong stock profile");if(forms&&payload.profile!==formProfile)throw Error("Wrong form schema");if(composite&&payload.profile!=="hotel_bookings+shop_inventory")throw Error("Wrong module selection");if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
+ const fetchImpl=async (url,options)=>{const stage=stages.get(String(url))??'unknown';console.log('Starting '+stage);if(stage==='build'){const payload=JSON.parse(options.body);navigation=payload.navigation;if(finance&&payload.profile!==financeProfile)throw Error("Wrong finance profile");if(calendar&&payload.profile!==calendars[1][0])throw Error("Wrong calendar profile");if(stock&&payload.profile!==stockProfile)throw Error("Wrong stock profile");if(forms&&payload.profile!==formProfile)throw Error("Wrong form schema");if(composite&&payload.profile!=="hotel_bookings+shop_inventory")throw Error("Wrong module selection");if(navigation!=="bottom_bar")throw Error("Multi-page plan required");}try{const response=await (stage==="build"?requestAndroidWorkerHttps:fetch)(url,options);console.log(stage+' HTTP '+response.status);if(stage==='build'&&response.status===503){let reason='unknown';try{const reader=(typeof response.clone==="function"?response.clone():response).body.getReader();const {value,done}=await reader.read();if(value&&value.length<=1024){const parsed=JSON.parse(new TextDecoder().decode(value));if(['build_worker_not_configured','android_build_failed'].includes(parsed.error))reason=parsed.error;}void reader.cancel().catch(()=>{});}catch{}console.log('Build failure category: '+reason);}return response;}catch{const code=error?.cause?.code??error?.code??error?.name;console.error(stage+' transport failed '+(/^[A-Z_]{1,60}$/.test(code??'')?code:'transport_error'));throw Error('Transport failed');}};
  // Check each business contract against the deployed peers without approving extra builds.
  const businesses = [
   [formProfile,formGoal],
   [stockProfile,stockGoal],
+  [financeProfile,financeGoal],
   ...calendars,
   ["forms_v1:Produkte(Kodi:text,Emri:text,Stok:number);Shitje(Kodi:text,Sasia:number,Data:date)","Krijo aplikacion Android me faqe Produkte (Kodi, Emri, Stok:numër) dhe Shitje (Kodi, Sasia:numër, Data:datë)"],
   ["hotel_bookings","hotel me dhoma dhe rezervime"],
@@ -62,7 +66,7 @@ try {
    },
    authorize:async()=>false
   });
-  const result=await check({project_id:projectId+"-"+(calendars.some(([id])=>id===profile)?"calendar-"+calendars.findIndex(([id])=>id===profile):profile===formProfile?"forms":profile===stockProfile?"warehouse":profile.startsWith("forms_v1:")?"sales":profile.replaceAll("+","-")),prompts:[profile.startsWith("forms_v1:")?goal:"Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+  const result=await check({project_id:projectId+"-"+(calendars.some(([id])=>id===profile)?"calendar-"+calendars.findIndex(([id])=>id===profile):profile===financeProfile?"finance":profile===formProfile?"forms":profile===stockProfile?"warehouse":profile.startsWith("forms_v1:")?"sales":profile.replaceAll("+","-")),prompts:[profile.startsWith("forms_v1:")?goal:"Krijo aplikacion Android për "+goal],application_id:"com.xsus.connectivity",display_name:"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
   if(!reviewed||result.status!=="authorization_required"){
    console.error("Business review failed: "+profile);
    throw Error("Business plan or review rejected");
@@ -73,7 +77,7 @@ try {
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
  }});
- const result=await run({project_id:projectId,prompts:[calendar?calendars[1][1]:stock?stockGoal:forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:calendar?"XSUS Termine":stock?"XSUS Magazina":forms?"Biblioteka Plus":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+ const result=await run({project_id:projectId,prompts:[finance?financeGoal:calendar?calendars[1][1]:stock?stockGoal:forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:finance?"XSUS Financa":calendar?"XSUS Termine":stock?"XSUS Magazina":forms?"Biblioteka Plus":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
  console.log('Orchestration status: '+(['compiled_pending_verification','review_required','authorization_required'].includes(result.status)?result.status:'unexpected'));
  if(result.status!=="compiled_pending_verification"||approvals!==1||navigation!=="bottom_bar")throw Error("Build not ready");
  const dir=await mkdir("android-live-artifacts",{recursive:false});
