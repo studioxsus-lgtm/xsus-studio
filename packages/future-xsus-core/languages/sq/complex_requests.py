@@ -44,6 +44,19 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
     if len(text) > 4096:
         return None
     original = " ".join(unicodedata.normalize("NFC", text).split()).removesuffix(".")
+    sector = re.fullmatch(r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?(hotel|restorant|klinikë|servis) me (.+)", original.lower())
+    if sector:
+        options = {
+            "hotel": (["dhoma","rezervime","fatura","pagesa","shpenzime"], "Rezervime (Numri, Biznesi, Klienti, Kodi, Hyrja:datë, Dalja:datë, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Dhoma (Kodi, Emri, Çmimi për natë:numër)"),
+            "restorant": (["menu","porosi","fatura","pagesa","shpenzime"], "Porosi (Numri, Biznesi, Klienti, Kodi, Sasia:numër, Tavolina, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Menu (Kodi, Emri, Çmimi:numër)"),
+            "klinikë": (["specialistë","termine","fatura","pagesa","shpenzime"], "Termine (Numri, Biznesi, Klienti, Kodi, Dita:datë, Fillimi, Mbarimi, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Specialistë (Kodi, Emri, Tarifa:numër)"),
+            "servis": (["shërbime","riparime","fatura","pagesa","shpenzime"], "Riparime (Numri, Biznesi, Klienti, Kodi, Orë:numër, Targa, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Shërbime (Kodi, Emri, Çmimi për orë:numër)"),
+        }
+        labels, schema = options[sector[1]]
+        terms = re.split(r" *, *| dhe ", sector[2])
+        if sorted(terms) == sorted(labels):
+            profile = form_profile(schema)
+            return ApplicationRequirements("create", "android", (profile,)) if profile else None
     shop = re.fullmatch(r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?dyqan me (.+)", original.lower())
     if shop:
         terms = re.split(r" *, *| dhe ", shop[1])
