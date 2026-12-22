@@ -33,3 +33,13 @@ class BusinessPlanning(unittest.TestCase):
             self.assertEqual(plan["reviewRequest"]["specification"]["application"]["features"],modules)
             self.assertEqual(list(plan["plan"]["functional"]["ui"]["android"]["features"]),modules)
             self.assertNotEqual(self.plan(goal+" dhe pagesa online")["status"],"draft_ready")
+
+class FormPlanning(unittest.TestCase):
+    def test_explicit_fields(self):
+        def plan(text):
+            return plan_payload(dict(project_id="forms", prompts=[text], application_id="com.xsus.forms",
+                display_name="Biblioteka", min_sdk=26, accept_storage_profile=True))
+        result = plan("Krijo aplikacion Android me faqe Libra (Titulli, Autori, Kopje:numër) dhe Huazime (Lexuesi, Libri, Afati:datë)")
+        self.assertEqual(result["plan"]["functional"]["ui"]["android"]["features"], ("forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)",))
+        for bad in ["A(X,x)", "A(X:script)", "A(X) dhe a(Y)", "A(X) dhe pagesa"]:
+            self.assertNotEqual(plan("Krijo aplikacion Android me faqe "+bad)["status"], "draft_ready")

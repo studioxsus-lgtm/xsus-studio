@@ -1,6 +1,7 @@
 """Bounded composition of application requirements using the technical registry."""
 from dataclasses import dataclass
 import re
+import unicodedata
 from .text import normalize
 from .technical_lexicon import lookup_technical_term
 from .technical_requests import analyze_technical_request
@@ -11,11 +12,42 @@ class ApplicationRequirements:
     platform: str | None
     features: tuple[str, ...]
 
+def form_profile(body):
+    kinds = {"tekst":"text", "numër":"number", "numer":"number", "datë":"date", "date":"date", "email":"email"}
+    label = r"[A-Za-zËëÇç][A-Za-zËëÇç0-9 ]{0,31}"
+    pages, seen = [], set()
+    for part in re.split(r"(?<=\))\s*(?:;|\s+dhe\s+)\s*", body, flags=re.I):
+        match = re.fullmatch(r"([^()]+)\(([^()]+)\)", part.strip())
+        if not match:
+            return None
+        name = match[1].strip()
+        if not re.fullmatch(label, name) or name.lower() in seen or len(pages) >= 5:
+            return None
+        seen.add(name.lower())
+        fields, used = [], set()
+        for field in match[2].split(","):
+            key, colon, kind = field.partition(":")
+            key = key.strip()
+            fmt = kinds.get(kind.strip().lower()) if colon else "text"
+            if not fmt or not re.fullmatch(label, key) or key.lower() in used or len(fields) >= 8:
+                return None
+            used.add(key.lower())
+            fields.append(key + ":" + fmt)
+        pages.append(name + "(" + ",".join(fields) + ")")
+    feature = "forms_v1:" + ";".join(pages)
+    return feature if len(feature) <= 1200 else None
+
+
 def analyze_requirements(text: str) -> ApplicationRequirements | None:
     if not isinstance(text, str):
         raise TypeError("Expected text")
     if len(text) > 4096:
         return None
+    original = " ".join(unicodedata.normalize("NFC", text).split()).removesuffix(".")
+    form = re.fullmatch(r"krijo (?:një )?(?:aplikacion|app) android me faqe (.+)", original, re.I)
+    if form:
+        profile = form_profile(form[1])
+        return ApplicationRequirements("create", "android", (profile,)) if profile else None
     value = " ".join(normalize(text).split()).removesuffix(".")
     business = re.fullmatch(
         r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për "

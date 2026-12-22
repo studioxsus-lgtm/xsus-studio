@@ -11,6 +11,8 @@ def prepare_atomic_json_profile(plan: PersistenceSecurityPlan, *, accept_storage
     features = set(ui.android.features)
     tasks = "task_management" in features and features <= {"task_management", "search", "filter"}
     business = len(features) == 1 and features <= {"restaurant_orders", "hotel_bookings", "shop_inventory", "gym_memberships", "salon_appointments", "garage_orders"} and ui.navigation == "bottom_bar"
+    if len(ui.android.features)==1 and ui.android.features[0].startswith("forms_v1:"):
+        business = ui.navigation == "bottom_bar" and ui.android.min_sdk >= 26
     if len(features) > 1 and len(features) == len(ui.android.features) and features <= {"hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"}:
         business = ui.navigation == "bottom_bar" and ui.android.min_sdk >= 26
     if (not (tasks or business)

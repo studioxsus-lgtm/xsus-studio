@@ -4,6 +4,7 @@ from core.routing.sq_android_ui import AndroidUIPlan, prepare_android_ui
 from languages.sq.project_context import ProjectContext
 
 _CAPABILITIES = {
+    "forms_v1": ("record_forms", "search_input", "local_storage"),
     "salon_appointments": ("appointments", "staff_availability", "duration", "cancellation", "local_storage"),
     "garage_orders": ("repair_orders", "plate_lookup", "estimate", "work_status", "local_storage"),
     "hotel_bookings": ("rooms", "date_range", "reservation_conflicts", "local_storage"),
@@ -36,8 +37,8 @@ def prepare_functional_plan(context: ProjectContext, application_id: str, displa
     ui = prepare_android_ui(context, application_id, display_name, min_sdk)
     features = ui.android.features
     capabilities = tuple(dict.fromkeys(("screen_state","event_dispatch","input_validation","error_state") +
-        tuple(capability for feature in features for capability in _CAPABILITIES.get(feature, ()))))
-    unresolved = tuple(feature for feature in features if feature not in _CAPABILITIES)
+        tuple(capability for feature in features for capability in _CAPABILITIES.get("forms_v1" if feature.startswith("forms_v1:") else feature, ()))))
+    unresolved = tuple(feature for feature in features if feature not in _CAPABILITIES and not feature.startswith("forms_v1:"))
     source = "app/src/main/java/" + application_id.replace(".", "/")
     files = ui.required_files + tuple(source + path for path in (
         "/state/AppState.kt", "/state/AppEvent.kt", "/state/AppViewModel.kt",
