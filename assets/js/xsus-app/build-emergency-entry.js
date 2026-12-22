@@ -63,7 +63,7 @@ async function recoverBuild(){
   button.disabled=true;
   message('Generating your application…');
   try{
-    const [{buildFromChatGoal}]=await Promise.all([import('./build-engine-chat-client.js?v=billing1')]);
+    const [{buildFromChatGoal}]=await Promise.all([import('./build-engine-chat-client.js?v=design1')]);
     const result=await buildFromChatGoal(goal);
     recoveryProjectId=crypto.randomUUID().replaceAll('-','');
     renderBuild(goal,result.files);

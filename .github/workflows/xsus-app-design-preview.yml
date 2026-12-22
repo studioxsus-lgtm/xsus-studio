@@ -1,0 +1,31 @@
+name: XSUS mobile design checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - assets/js/xsus-app/sector-dashboard.js
+      - assets/js/xsus-app/finance-preview.js
+      - scripts/generate-design-checks.mjs
+      - scripts/check-mobile-design.py
+      - .github/workflows/xsus-app-design-preview.yml
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/generate-design-checks.mjs
+      - run: python -m pip install playwright==1.51.0
+      - run: python scripts/check-mobile-design.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-mobile-design
+          path: design-shots/*.png

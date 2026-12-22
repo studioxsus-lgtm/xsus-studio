@@ -1,3 +1,4 @@
+import {sectorDashboard,dashboardCss} from "./sector-dashboard.js?v=design1";
 const sectors=[
   {
     "profile": "forms_v1:Rezervime(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Hyrja:date,Dalja:date,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Dhoma(Kodi:text,Emri:text,Çmimi për natë:number)",
@@ -168,7 +169,7 @@ export function invoicePdf(row,model){
  return pdf+xref+"trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n"+pdf.length+"\n%%EOF\n";
 }
 
-async function startFinance(namespace,compute,pdf,convert,kind){
+async function startFinance(namespace,compute,pdf,convert,kind,dashboard){
  const sections=[...document.querySelectorAll("section[data-section]")];
  const nav=[...document.querySelectorAll("nav button")];
  const forms=sections.map(s=>s.querySelector("form"));
@@ -263,6 +264,7 @@ async function startFinance(namespace,compute,pdf,convert,kind){
    }
    price();
   }
+  refreshDashboard(data,m);
   const old=select.value;
   select.replaceChildren(new Option(m.unpaid?"Zgjidh faturën":"Nuk ka fatura të hapura",""));
   for(const r of data[0]){
@@ -328,6 +330,7 @@ async function startFinance(namespace,compute,pdf,convert,kind){
   forms[p].onsubmit=e=>{e.preventDefault();save(p)};
   search[p].oninput=render;
  });
+ const refreshDashboard=(kind||shop)?dashboard({kind,shop,nav,forms,inputs,sections,summary,today,namespace}):()=>{};
  nav[(shop||kind)?3:0].click();lock(true);
  try{
   data=await Promise.all(ids.map(async(id,p)=>{
@@ -345,6 +348,7 @@ export function financePreview(files,namespace,pages=[]){
   files.set("styles.css",files.get("styles.css")+'\nbody header{background:linear-gradient(125deg,#102439,'+theme+')} body nav button[aria-pressed=true],body form button[type=submit]{background:'+theme+'}body #xsus-record-summary span{border-top-color:'+theme+'}body section h2{color:'+theme+'}body header h1{letter-spacing:-.03em}body nav{display:grid;grid-template-columns:repeat(4,1fr)}@media(max-width:600px){body nav{grid-template-columns:repeat(2,1fr)}}');
  }
  files.set("index.html",files.get("index.html").replace(/<h1>[^<]*<\/h1>/,"<h1>"+(sector?sector.title:files.get("index.html").includes(">Produkte</button>")?"Dyqani":"Financa")+"</h1><small>EUR · Regjistër i brendshëm pa TVSH</small>"));
- files.set("main.js","("+startFinance.toString()+")("+JSON.stringify(namespace)+","+report.toString()+","+invoicePdf.toString()+","+serviceLedger.toString()+","+JSON.stringify(sector?.key||"")+");");
+ files.set("main.js","("+startFinance.toString()+")("+JSON.stringify(namespace)+","+report.toString()+","+invoicePdf.toString()+","+serviceLedger.toString()+","+JSON.stringify(sector?.key||"")+","+sectorDashboard.toString()+");");
  files.set("styles.css",files.get("styles.css")+"\nselect{padding:10px;border:1px solid #cbd5e1;border-radius:8px;min-height:44px}output{display:block;color:#164b64;padding:8px 0}li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}li span{flex:1 1 180px}li button:last-child{color:#134e4a;border-color:#99d6cb}#xsus-record-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#xsus-record-summary span{font-size:13px;font-weight:400;overflow-wrap:anywhere}#xsus-record-summary strong{display:block;font-size:16px;margin-top:5px;color:#114964}header{background:linear-gradient(115deg,#112c46,#076756)}");
+ if(sector||pages.length===5||files.get("index.html").includes(">Produkte</button>"))files.set("styles.css",files.get("styles.css")+"\n"+dashboardCss);
 }
