@@ -1,3 +1,5 @@
+import {validDesign} from "./design-contract.js";
+import {serviceProfiles,shopProfile} from "./android-finance.js";
 import {isWorkerProfile} from "./android-business-modules.js";
 import {timingSafeEqual,createHash} from "node:crypto";
 import {isAbsolute} from "node:path";
@@ -21,13 +23,13 @@ export function createAndroidWorkerRoute({enabled=false,token,gradleExecutable,c
    for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:"payload_too_large"});chunks.push(chunk);}
    let body;
    try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return send(400,{error:"invalid_json"});}
-   if(!body||!(Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,primarySeed,theme" ||
+   if(!body||!((Object.keys(body).sort().join(",")==="applicationId,design,displayName,minSdk,navigation,primarySeed,profile,theme" && validDesign(body.design) && body.navigation==="bottom_bar" && body.minSdk>=26 && [shopProfile,...serviceProfiles].some(x=>x.toLowerCase()===String(body.profile).toLowerCase()) && typeof body.profile==="string") || Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,primarySeed,theme" ||
       (Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,navigation,primarySeed,theme" && body.navigation==="bottom_bar") ||
       (Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,navigation,primarySeed,profile,theme" && body.navigation==="bottom_bar" && isWorkerProfile(body.profile) && (body.profile==="restaurant_orders" || body.minSdk>=26)))||
       typeof body.applicationId!=="string"||typeof body.displayName!=="string"||!Number.isInteger(body.minSdk)||body.minSdk<23||body.minSdk>35||
       !["system","light","dark"].includes(body.theme)||!/^#[a-fA-F0-9]{6}$/.test(body.primarySeed??""))return send(400,{error:"invalid_request"});
    stage="gradle";console.info("[android-worker] gradle_started",requestId);
-   const artifact=await compiler({applicationId:body.applicationId,displayName:body.displayName},{...(body.profile?{profile:body.profile}:{}),minSdk:body.minSdk,theme:body.theme,primarySeed:body.primarySeed,navigation:body.navigation??"single_screen"},{gradleExecutable});
+   const artifact=await compiler({applicationId:body.applicationId,displayName:body.displayName},{...(body.design?{design:body.design}:{}),...(body.profile?{profile:body.profile}:{}),minSdk:body.minSdk,theme:body.theme,primarySeed:body.primarySeed,navigation:body.navigation??"single_screen"},{gradleExecutable});
    stage="artifact_integrity";
    if(artifact?.kind!=="apk"||artifact.variant!=="debug"||!Buffer.isBuffer(artifact.bytes)||artifact.bytes.length<4||artifact.bytes.length>128*1024*1024||artifact.bytes.subarray(0,4).toString("hex")!=="504b0304"||artifact.size!==artifact.bytes.length||artifact.sha256!==createHash("sha256").update(artifact.bytes).digest("hex"))throw Error("Invalid artifact");
    if(verifier!==null){

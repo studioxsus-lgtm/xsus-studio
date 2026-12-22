@@ -1,3 +1,4 @@
+import {styleBusiness} from "./android-design.js";
 import {dynamicScreen} from "./android-dynamic-screen.js";
 import {isBusinessList} from "./android-business-modules.js";
 import {businessScreen} from "./android-business-screen.js";
@@ -12,6 +13,7 @@ export function generatePersistentAndroidTasks(input, options = {}) {
     if(options.navigation!=="bottom_bar" || (options.minSdk??26)<26)throw Error("Invalid forms target");
     const files=generateAndroidUI(input,options);
     files[2].content=dynamicScreen(input.applicationId,options.profile);
+    if(options.design)styleBusiness(files,options.design);
     return files;
   }
   if (typeof options.profile === "string" && options.profile.includes("+")) {
