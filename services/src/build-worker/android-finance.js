@@ -180,6 +180,138 @@ private fun invoicePdf(out:java.io.OutputStream,r:List<String>,due:Long){
     }finally{pdf.close()}
 }
 
+private val dining=industry && kind=="porosi"
+private val garage=industry && kind=="riparime"
+private val brand=when {
+    hotel->"Hoteli"
+    clinic->"Klinika"
+    dining->"Restoranti"
+    garage->"Servisi"
+    shop->"Dyqani"
+    else->"Financa"
+}
+private val dashboardTitle=when {
+    hotel->"Kalendari i dhomave"
+    clinic->"Agjenda e ditës"
+    dining->"Tavolinat dhe porositë"
+    garage->"Punët në servis"
+    else->"Katalogu i produkteve"
+}
+private val workflow=if(dining)listOf("Porositur","Në përgatitje","Gati","Shërbyer") else listOf("Pranuar","Në punë","Gati","Dorëzuar")
+
+@Composable
+private fun Overview(data:List<Rows>,summary:Report,selected:String,changeDay:(String)->Unit,pick:(String)->Unit){
+    val date=LocalDate.parse(selected)
+    val today=LocalDate.now()
+    val scheduled=when{
+        hotel->data[0].filter { it[4]<=selected && selected<it[5] }
+        clinic->data[0].filter { it[4]==selected }.sortedBy { it[5] }
+        else->emptyList()
+    }
+    val catalog=data[3]
+    val context=LocalContext.current
+    val prefs=remember { context.getSharedPreferences("progress-"+kind,android.content.Context.MODE_PRIVATE) }
+    var revision by remember { mutableStateOf(0) }
+    val stages=remember(data,revision){ data[0].associate { it[0] to prefs.getInt(it[0],0).coerceIn(0,3) } }
+    var archive by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("") }
+    var limit by remember { mutableStateOf(8) }
+    val matches=catalog.filter { it.take(2).any { value->value.contains(filter,true) } }
+    val white=androidx.compose.ui.graphics.Color.White
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+        Surface(color=accent,shape=MaterialTheme.shapes.large,modifier=Modifier.fillMaxWidth()){
+            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                Text("XSUS   /   "+brand.uppercase(),color=white,style=MaterialTheme.typography.labelMedium)
+                Text(dashboardTitle,color=white,style=MaterialTheme.typography.headlineSmall)
+                Text(when {
+                    hotel->(catalog.size-scheduled.size).toString()+" të lira  ·  "+scheduled.size+" të zëna"
+                    clinic->scheduled.size.toString()+" termine  ·  "+catalog.size+" specialistë"
+                    shop->catalog.size.toString()+" produkte  ·  "+summary.stock.values.count { it==0L }+" pa stok"
+                    else->stages.values.count { it<3 }.toString()+" aktive  ·  "+stages.values.count { it==3 }+" përfunduar"
+                },color=white)
+            }
+        }
+        if(hotel||clinic){
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                TextButton(onClick={changeDay(date.minusDays(1).toString())}){Text("‹")}
+                TextButton(onClick={changeDay(today.toString())}){Text(selected+" · Kthehu sot")}
+                TextButton(onClick={changeDay(date.plusDays(1).toString())}){Text("›")}
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                for(offset in -2L..2L){
+                    val d=date.plusDays(offset)
+                    Surface(onClick={changeDay(d.toString())},color=if(offset==0L)accent else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.weight(1f)){
+                        Column(Modifier.padding(vertical=9.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally){
+                            val ink=if(offset==0L)white else MaterialTheme.colorScheme.onSurfaceVariant
+                            Text(listOf("Hën","Mar","Mër","Enj","Pre","Sht","Die")[d.dayOfWeek.value-1],color=ink,style=MaterialTheme.typography.labelSmall)
+                            Text(d.dayOfMonth.toString(),color=ink,style=MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+            }
+            if(clinic){
+                if(scheduled.isEmpty())Text("Asnjë termin për këtë datë.")
+                scheduled.take(limit).forEach { r ->
+                    OutlinedCard(Modifier.fillMaxWidth()){
+                        Column(Modifier.padding(12.dp)){
+                            Text(r[5]+" – "+r[6]+"   /   "+r[3],style=MaterialTheme.typography.titleMedium)
+                            Text(r[2])
+                        }
+                    }
+                }
+            }
+        }
+        if(dining||garage){
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+                Text(if(dining)"Porositë" else "Automjetet",style=MaterialTheme.typography.titleLarge)
+                TextButton(onClick={archive=!archive}){Text(if(archive)"Aktive" else "Historiku")}
+            }
+            val queue=data[0].filter { (stages[it[0]]==3)==archive }
+            if(queue.isEmpty())Text(if(archive)"Historiku është bosh." else "Asnjë regjistrim aktiv.")
+            queue.take(limit).forEach { r ->
+                val stage=stages.getValue(r[0])
+                OutlinedCard(Modifier.fillMaxWidth()){
+                    Column(Modifier.padding(12.dp)){
+                        Text((if(dining)"Tavolina " else "Targa ")+r[5]+"  /  "+r[0],style=MaterialTheme.typography.titleMedium)
+                        Text(r[4]+(if(dining)" × " else " orë · ")+r[3]+" · "+workflow[stage])
+                        LinearProgressIndicator(progress={ (stage+1)/4f },modifier=Modifier.fillMaxWidth().padding(vertical=8.dp))
+                        Row {
+                            if(stage>0)TextButton(onClick={if(prefs.edit().putInt(r[0],stage-1).commit())revision++}){Text("Kthe")}
+                            if(stage<3)Button(onClick={if(prefs.edit().putInt(r[0],stage+1).commit())revision++}){Text(workflow[stage+1])}
+                        }
+                    }
+                }
+            }
+        }
+        Text(sheets[3].title+"  ·  "+catalog.size,style=MaterialTheme.typography.titleLarge)
+        if(catalog.isEmpty())Text("Plotëso formularin më poshtë për të filluar.")
+        if(catalog.size>4)OutlinedTextField(value=filter,onValueChange={filter=it},label={Text("Kërko në katalog")},modifier=Modifier.fillMaxWidth())
+        matches.take(limit).chunked(if(hotel||dining)2 else 1).forEach { pair ->
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                pair.forEach { r ->
+                    val booked=scheduled.count { it[3].equals(r[0],true) }
+                    val stock=summary.stock[r[0].lowercase()]
+                    val enabled=(!hotel||booked==0) && (!shop||stock!=0L) && (!(hotel||clinic)||date>=today)
+                    OutlinedCard(onClick={pick(r[0])},enabled=enabled,modifier=Modifier.weight(1f)){
+                        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                            Text(r[0]+"  ·  "+r[1],style=MaterialTheme.typography.titleMedium)
+                            Text(eur(cents(r.last()))+when{ hotel->" / natë";garage->" / orë";else->"" })
+                            Text(when{
+                                hotel->if(booked>0)"Zënë" else "E lirë"
+                                clinic->booked.toString()+" termine"
+                                shop->"Stok: "+stock
+                                dining->"+ Porosit"
+                                else->"+ Regjistro punë"
+                            },style=MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+        if(maxOf(matches.size,data[0].size)>limit)TextButton(onClick={limit+=12}){Text("Shfaq më shumë")}
+    }
+}
+
 @Composable
 fun AppScreen(){
     val context=LocalContext.current
@@ -193,6 +325,8 @@ fun AppScreen(){
     val invoices=remember(data){ledger(data)[0]}
     val summary=remember(data){report(data)}
     var page by rememberSaveable { mutableStateOf(if(shop||industry)3 else 0) }
+    var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var selected by rememberSaveable { mutableStateOf("") }
     var pdfId by rememberSaveable { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     val exportPdf=androidx.activity.compose.rememberLauncherForActivityResult(
@@ -210,7 +344,7 @@ fun AppScreen(){
     Scaffold(bottomBar={
         NavigationBar {
             sheets.forEachIndexed { i,s ->
-                NavigationBarItem(selected=page==i,onClick={page=i;status=""},icon={Text((i+1).toString())},label={Text(s.title)})
+                NavigationBarItem(selected=page==i,onClick={if(page!=i)selected="";page=i;status=""},icon={Text(listOf("＋","€","−","◈","↓")[i],style=MaterialTheme.typography.titleLarge)},label={Text(s.title)})
             }
         }
     }) { padding ->
@@ -218,7 +352,15 @@ fun AppScreen(){
             val rows=if(page==0)invoices else data[page]
             val fields=sheets[page].fields
             fun blank()=fields.map { if(it.kind=="date") LocalDate.now().toString() else "" }
-            var form by remember { mutableStateOf(blank()) }
+            var form by remember { mutableStateOf(blank().toMutableList().apply {
+                if(page==0 && selected.isNotBlank()){
+                    set(3,selected)
+                    if(hotel||clinic)set(4,date) else set(4,"1")
+                    if(hotel)set(5,LocalDate.parse(date).plusDays(1).toString())
+                    if(shop)set(5,data[3].first { it[0]==selected }[3])
+                }
+            }.toList()) }
+            var expanded by remember { mutableStateOf(!shop && !industry) }
             var menu by remember { mutableStateOf(false) }
             var search by remember { mutableStateOf("") }
             fun save(){
@@ -234,15 +376,20 @@ fun AppScreen(){
                     val stream=file.startWrite()
                     try {stream.write(bytes);file.finishWrite(stream)}
                     catch(e:Exception){file.failWrite(stream);throw e}
-                    data=next;form=blank();search="";status=if(shop && page==0)"Shitja dhe fatura u ruajtën." else "U ruajt në pajisje."
+                    data=next;selected="";form=blank();search="";status=if(shop && page==0)"Shitja dhe fatura u ruajtën." else "U ruajt në pajisje."
                 }catch(e:Exception){status="Ruajtja dështoi."}
             }
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp).imePadding(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 item {
-                    if(industry) Surface(color=accent,shape=MaterialTheme.shapes.medium,modifier=Modifier.fillMaxWidth()){
-                        Text(sheets[3].title+"  /  "+sheets[0].title+"  ·  EUR",color=androidx.compose.ui.graphics.Color.White,modifier=Modifier.padding(16.dp))
+                    if(page==3 && (shop||industry)){
+                        Overview(data,summary,date,{date=it}){ code->selected=code;status="";page=0 }
+                    }else{
+                        Text(brand+"   /   "+sheets[page].title,style=MaterialTheme.typography.headlineSmall)
                     }
-                    Text(sheets[page].title,style=MaterialTheme.typography.headlineMedium)
+                    if(shop||industry)TextButton(onClick={expanded=!expanded}){
+                        Text((if(expanded)"Mbyll financat" else "Financat")+"  ·  "+eur(summary.paid)+" arkëtuar")
+                    }
+                    if(expanded)
                     Card(Modifier.fillMaxWidth()){
                         Column(Modifier.padding(14.dp)){
                             if(shop)Text("Stoku aktual: "+summary.stock.values.sum()+" · Pa stok: "+summary.stock.values.count { it==0L })
@@ -253,6 +400,17 @@ fun AppScreen(){
                             Text("Rezultat para tatimit: "+eur(summary.billed-summary.cost))
                             Text("Bilanci i arkës: "+eur(summary.paid-summary.cost))
                         }
+                    }
+                }
+                if(page==3)item { Text("Shto te "+sheets[3].title,style=MaterialTheme.typography.titleMedium) }
+                if(shop && page==0)item {
+                    Text("Shporta · një produkt",style=MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                        val qty=form[4].toIntOrNull() ?: 0
+                        val left=summary.stock[form[3].lowercase()] ?: 0L
+                        OutlinedButton(enabled=qty>1,onClick={form=form.toMutableList().apply { set(4,(qty-1).toString()) }}){Text("−")}
+                        Text(qty.toString()+" / "+left,Modifier.padding(top=14.dp))
+                        OutlinedButton(enabled=qty<999 && qty.toLong()<left,onClick={form=form.toMutableList().apply { set(4,(qty+1).toString()) }}){Text("+")}
                     }
                 }
                 itemsIndexed(fields){ j,f ->
@@ -317,8 +475,8 @@ fun AppScreen(){
                     }
                     Text(status)
                 }
-                item { OutlinedTextField(value=search,onValueChange={search=it},label={Text("Kërko")},modifier=Modifier.fillMaxWidth()) }
-                itemsIndexed(rows){ _,r ->
+                if(page!=3)item { OutlinedTextField(value=search,onValueChange={search=it},label={Text("Kërko")},modifier=Modifier.fillMaxWidth()) }
+                if(page!=3)itemsIndexed(rows){ _,r ->
                     if(r.any { it.contains(search,true) }) Card(Modifier.fillMaxWidth()){
                         Column(Modifier.padding(12.dp)){
                             Text(r[0]+" · "+if(page==3)r[1] else r.last(),style=MaterialTheme.typography.titleMedium)

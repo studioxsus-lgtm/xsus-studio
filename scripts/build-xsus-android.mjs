@@ -47,5 +47,9 @@ for (const [id,profile,displayName] of [["staybiz","forms_v1:Rezervime(Numri:tex
  execFileSync(join(tools,"apksigner"),["verify",file]);
  const info=execFileSync(join(tools,"aapt2"),["dump","badging",file],{encoding:"utf8"});
  if(!info.includes("package: name='"+applicationId+"'")||!info.includes("launchable-activity: name='"+applicationId+".MainActivity'"))throw Error("Invalid "+profile+" package");
+ if(["staybiz","carebiz","repairbiz","foodbiz","shopplus"].includes(id)){
+   const dex=execFileSync("unzip",["-p",file,"classes*.dex"],{maxBuffer:128*1024*1024});
+   if(!dex.includes(Buffer.from("Kalendari i dhomave"))||!dex.includes(Buffer.from("Katalogu i produkteve")))throw Error("Missing dashboard UI");
+ }
  console.log("Verified business APK",id,size,sha256);
 }
