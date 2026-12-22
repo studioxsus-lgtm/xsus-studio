@@ -1,3 +1,4 @@
+import {businessPreview} from "./business-preview.js";
 import {repairGeneratedPreview} from "./preview-repair.js";
 import {compositeReservationFiles} from "./composite-reservation-preview.js";
 import {unifiedAppFiles} from "./unified-app-preview.js";
@@ -17,6 +18,8 @@ const categories=[
  {match:/expense|budget|finance|shpenz|buxhet/i,type:"budget",heading:"Budget Tracker",description:"Track expenses and budgets.",fields:["Description","Category","Amount"]}
 ];
 function makeGoalFiles(name){
+ const business=/^\[XSUS modules ([a-z+]+)\](?:\s|$)/.exec(name);
+ if(business)return businessPreview(business[1].split("+"));
  if (/^\[XSUS restaurant orders\](?:\s|$)/.test(name)) return restaurantPreview();
  if (/^\[XSUS tasks(?: search)? pages\](?:\s|$)/.test(name)) return taskPagesPreview();
  const brief=/^\[XSUS (booking|store|budget|tasks)( search)?\](?:\s|$)/.exec(name);
