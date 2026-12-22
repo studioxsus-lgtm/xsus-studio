@@ -1,3 +1,4 @@
+import {isLibrary,libraryPreview} from "./library-preview.js?v=loans1";
 import {androidForms} from "./android-forms.js?v=forms1";
 import {businessModules,previewPages,businessLabels} from "./business-modules.js?v=1";
 import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite3";
@@ -92,6 +93,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   if(result?.kind!=='static-preview'||result.requiresReview!==true||!Array.isArray(result.files)||result.files.length!==3)throw new Error('Invalid Build Engine response');
   const files=new Map(result.files.map(file=>[file.path,file.content]));
   if(files.size!==3||!['index.html','styles.css','main.js'].every(p=>typeof files.get(p)==='string'&&files.get(p).length>0&&files.get(p).length<=250000))throw new Error('Invalid generated files');
+  if(isLibrary(forms))libraryPreview(files,"xsus-library:"+crypto.randomUUID());
   const doc=new DOMParser().parseFromString(files.get('index.html'),'text/html');
   if(modules){
     const pages=previewPages(modules);
@@ -124,7 +126,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:isLibrary(forms) ? "Libra · Huazime · Kthime dhe gjendje automatike" : forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
 }
 
 
