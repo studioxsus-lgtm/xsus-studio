@@ -1,3 +1,4 @@
+import {isWorkerProfile} from "./android-business-modules.js";
 import {timingSafeEqual,createHash} from "node:crypto";
 import {isAbsolute} from "node:path";
 import {buildAndroidDebug} from "./android-build-worker.js";
@@ -22,7 +23,7 @@ export function createAndroidWorkerRoute({enabled=false,token,gradleExecutable,c
    try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return send(400,{error:"invalid_json"});}
    if(!body||!(Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,primarySeed,theme" ||
       (Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,navigation,primarySeed,theme" && body.navigation==="bottom_bar") ||
-      (Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,navigation,primarySeed,profile,theme" && body.navigation==="bottom_bar" && ["restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(body.profile) && (body.profile==="restaurant_orders" || body.minSdk>=26)))||
+      (Object.keys(body).sort().join(",")==="applicationId,displayName,minSdk,navigation,primarySeed,profile,theme" && body.navigation==="bottom_bar" && isWorkerProfile(body.profile) && (body.profile==="restaurant_orders" || body.minSdk>=26)))||
       typeof body.applicationId!=="string"||typeof body.displayName!=="string"||!Number.isInteger(body.minSdk)||body.minSdk<23||body.minSdk>35||
       !["system","light","dark"].includes(body.theme)||!/^#[a-fA-F0-9]{6}$/.test(body.primarySeed??""))return send(400,{error:"invalid_request"});
    stage="gradle";console.info("[android-worker] gradle_started",requestId);

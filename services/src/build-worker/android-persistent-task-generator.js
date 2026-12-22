@@ -1,3 +1,4 @@
+import {isBusinessList} from "./android-business-modules.js";
 import {businessScreen} from "./android-business-screen.js";
 import { taskPages } from "./task-pages.js";
 import { restaurantScreen } from "./restaurant-app.js";
@@ -6,6 +7,55 @@ import { generateAndroidTasks } from "./android-task-generator.js";
 
 // Separate opt-in generator preserves the existing in-memory template.
 export function generatePersistentAndroidTasks(input, options = {}) {
+  if (typeof options.profile === "string" && options.profile.includes("+")) {
+    const modules = options.profile.split("+");
+    if (!isBusinessList(modules) || options.navigation !== "bottom_bar" || (options.minSdk ?? 26) < 26) throw Error("Invalid module combination");
+    const files = generateAndroidUI(input,options);
+    const pkg = input.applicationId;
+    const root = "app/src/main/java/"+pkg.replaceAll(".","/");
+    const labels = {hotel_bookings:"Dhoma",shop_inventory:"Inventar",gym_memberships:"Abonime",salon_appointments:"Takime",garage_orders:"Servis"};
+    for (const id of modules) {
+      files.push({path:root+"/"+id+"/ui/AppScreen.kt",content:businessScreen(pkg+"."+id,id)});
+    }
+    const imports = modules.map((id,i)=>"import "+pkg+"."+id+".ui.AppScreen as Module"+i).join("\n");
+    files[2].content = `package ${pkg}.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+${imports}
+
+@Composable
+fun AppScreen() {
+    var selected by rememberSaveable { mutableStateOf(0) }
+    val holder = rememberSaveableStateHolder()
+    val pages = listOf(${modules.map(id=>JSON.stringify(labels[id])).join(", ")})
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),
+            horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            pages.forEachIndexed { index,title ->
+                FilterChip(selected=selected==index,onClick={selected=index},label={Text(title)})
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            holder.SaveableStateProvider(selected) {
+                when(selected) {
+${modules.map((id,i)=>"                    "+i+" -> Module"+i+"()").join("\n")}
+                    else -> Module0()
+                }
+            }
+        }
+    }
+}
+`;
+    return files;
+  }
   if (["hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(options.profile)) {
     if (options.navigation !== "bottom_bar" || (options.minSdk ?? 26) < 26) throw Error("Business profile requires bottom navigation and SDK 26");
     const files = generateAndroidUI(input, options);
