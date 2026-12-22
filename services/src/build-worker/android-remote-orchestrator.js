@@ -1,3 +1,4 @@
+import {isWorkerProfile} from "./android-business-modules.js";
 import {createHash,randomUUID} from "node:crypto";
 import {requestAndroidWorkerHttps} from "./android-worker-https.js";
 import {createCoreTransport} from "./android-core-transport.js";
@@ -7,9 +8,10 @@ export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=requestAnd
  if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash||typeof token!=="string"||!/^[A-Za-z0-9._~-]{32,256}$/.test(token)||!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>900000)throw Error("Invalid worker configuration");
  return async (input,options,context)=>{
   if(!["single_screen","bottom_bar"].includes(options.navigation))throw Error("Unsupported navigation");
+  if(options.profile!==undefined&&!isWorkerProfile(options.profile))throw Error("Invalid Android profile");
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
-   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(typeof context?.requestId==="string"&&/^[a-f0-9-]{36}$/.test(context.requestId)?{"X-Request-ID":context.requestId}:{})},body:JSON.stringify({...input,...(["restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"].includes(options.profile)?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
+   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(typeof context?.requestId==="string"&&/^[a-f0-9-]{36}$/.test(context.requestId)?{"X-Request-ID":context.requestId}:{})},body:JSON.stringify({...input,...(isWorkerProfile(options.profile)?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
    console.info("[android-remote] worker_http",response.status);
    const digest=response.headers.get("x-xsus-sha256");
    if(!response.ok||response.headers.get("content-type")!=="application/octet-stream"||response.headers.get("x-xsus-artifact-status")!=="compiled_pending_verification"||!/^[a-f0-9]{64}$/.test(digest??"")||!response.body){await response.body?.cancel();throw Error("Invalid worker response");}
@@ -51,6 +53,7 @@ export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetch
   const reviewedFeatures=reviewedSpec?.application?.features;
   const plannedFeatures=proposed?.features;
   if(!Array.isArray(reviewedFeatures)||!Array.isArray(plannedFeatures)||
+     (plannedFeatures.length>1 && plannedFeatures.includes("task_management")===false && JSON.stringify(reviewedFeatures)!==JSON.stringify(plannedFeatures))||
      JSON.stringify([...reviewedFeatures].sort())!==JSON.stringify([...plannedFeatures].sort())||
      (draft.plan.functional.ui.navigation==="bottom_bar")!==(reviewedSpec.design?.options?.includes("bottom_navigation")===true))
    throw Error("Build options do not match the Hyper review snapshot");
