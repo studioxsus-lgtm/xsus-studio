@@ -17,6 +17,21 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
     if len(text) > 4096:
         return None
     value = " ".join(normalize(text).split()).removesuffix(".")
+    business = re.fullmatch(
+        r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për "
+        r"(?:një )?(hotel|dyqan|palestër|palester)(?:,? me (.+))?", value)
+    if business:
+        profiles = {
+            "hotel": ("hotel_bookings", {"dhoma", "rezervime", "klientë", "datat e qëndrimit"}),
+            "dyqan": ("shop_inventory", {"produkte", "stok", "shitje", "inventar", "çmime"}),
+            "palestër": ("gym_memberships", {"anëtarë", "abonime", "hyrje", "anetare", "vizita"}),
+        }
+        profile, supported = profiles[business[1].replace("palester", "palestër")]
+        if business[2]:
+            terms = set(re.split(r"\s*,\s*(?:dhe\s+)?|\s+dhe\s+", business[2]))
+            if not terms <= supported:
+                return None
+        return ApplicationRequirements("create", "android", (profile,))
     restaurant = re.fullmatch(
         r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app) android për "
         r"(?:(?:një )?restorant|restorantin tim)(?:,? me (.+))?", value)

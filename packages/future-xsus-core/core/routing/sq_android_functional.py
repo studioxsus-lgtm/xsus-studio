@@ -4,6 +4,9 @@ from core.routing.sq_android_ui import AndroidUIPlan, prepare_android_ui
 from languages.sq.project_context import ProjectContext
 
 _CAPABILITIES = {
+    "hotel_bookings": ("rooms", "date_range", "reservation_conflicts", "local_storage"),
+    "shop_inventory": ("products", "stock", "sales", "local_storage"),
+    "gym_memberships": ("members", "expiry", "visits", "local_storage"),
     "restaurant_orders": ("menu_screen", "cart_screen", "order_history", "quantity_controls", "order_total", "local_storage"),
     "task_management": ("task_list","task_form","create_task","update_task","delete_task","local_storage"),
     "search": ("search_input","search_state","search_results"),
