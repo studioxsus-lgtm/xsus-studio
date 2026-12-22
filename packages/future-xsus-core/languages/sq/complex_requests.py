@@ -20,7 +20,9 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
     business = re.fullmatch(
         r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për "
         r"(?:një )?(hotel|dyqan|palestër|palester|sallon|sallon bukurie|servis makinash|autoservis)(?:,? me (.+))?", value)
-    if business:
+    generic = re.fullmatch(
+        r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? me (.+)", value)
+    if business or generic:
         profiles = {
             "hotel": ("hotel_bookings", {"dhoma", "rezervime", "klientë", "datat e qëndrimit"}),
             "dyqan": ("shop_inventory", {"produkte", "stok", "shitje", "inventar", "çmime"}),
@@ -29,12 +31,33 @@ def analyze_requirements(text: str) -> ApplicationRequirements | None:
             "servis makinash": ("garage_orders", {"urdhra pune", "targa", "klientë", "kliente", "riparime", "preventiv", "preventiva", "status"}),
         }
         aliases = {"palester": "palestër", "sallon bukurie": "sallon", "autoservis": "servis makinash"}
-        profile, supported = profiles[aliases.get(business[1], business[1])]
-        if business[2]:
-            terms = set(re.split(r"\s*,\s*(?:dhe\s+)?|\s+dhe\s+", business[2]))
-            if not terms <= supported:
+        base = aliases.get(business[1], business[1]) if business else None
+        tail = business[2] if business else generic[1]
+        terms = re.split(r"\s*,\s*(?:dhe\s+)?|\s+dhe\s+", tail) if tail else []
+        if len(terms) > 24 or "" in terms:
+            return None
+        selected = [base] if base else []
+        # Shared words such as "klientë" cannot select a business on their own.
+        signals = {
+            "hotel": {"dhoma", "rezervime hoteli", "rezervime dhomash", "datat e qëndrimit"},
+            "dyqan": {"produkte", "inventar", "stok", "shitje"},
+            "palestër": {"abonime", "anëtarë", "anetare", "hyrje në palestër"},
+            "sallon": {"takime", "rezervime salloni", "specialistë", "specialiste"},
+            "servis makinash": {"urdhra pune", "riparime", "targa"},
+        }
+        for term in terms:
+            for name, words in signals.items():
+                if term in words and name not in selected:
+                    selected.append(name)
+        if selected and (base or len(selected) >= 2):
+            supported = set().union(*(profiles[n][1] | signals[n] for n in selected))
+            if not set(terms) <= supported:
                 return None
-        return ApplicationRequirements("create", "android", (profile,))
+            if "rezervime" in terms and "hotel" in selected and "sallon" in selected and base not in ("hotel", "sallon"):
+                return None
+            return ApplicationRequirements("create", "android", tuple(profiles[n][0] for n in selected))
+        if business:
+            return None
     restaurant = re.fullmatch(
         r"(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app) android për "
         r"(?:(?:një )?restorant|restorantin tim)(?:,? me (.+))?", value)

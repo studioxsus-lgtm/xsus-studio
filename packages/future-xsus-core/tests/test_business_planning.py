@@ -22,3 +22,14 @@ class BusinessPlanning(unittest.TestCase):
             self.assertEqual(list(ui["android"]["features"]), [profile])
             self.assertEqual(result["reviewRequest"]["specification"]["application"]["features"], [profile])
             self.assertNotEqual(self.plan(request+" dhe pagesa online")["status"], "draft_ready")
+
+    def test_combinations(self):
+        for goal, modules in [
+            ("hotel me rezervime, inventar dhe shitje",["hotel_bookings","shop_inventory"]),
+            ("sallon me takime, abonime, inventar dhe shitje",["salon_appointments","gym_memberships","shop_inventory"]),
+            ("servis makinash me urdhra pune dhe inventar",["garage_orders","shop_inventory"])]:
+            plan = self.plan(goal)
+            self.assertEqual(plan["status"],"draft_ready")
+            self.assertEqual(plan["reviewRequest"]["specification"]["application"]["features"],modules)
+            self.assertEqual(list(plan["plan"]["functional"]["ui"]["android"]["features"]),modules)
+            self.assertNotEqual(self.plan(goal+" dhe pagesa online")["status"],"draft_ready")

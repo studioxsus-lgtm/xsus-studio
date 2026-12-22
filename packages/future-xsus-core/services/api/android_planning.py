@@ -27,7 +27,7 @@ def plan_payload(data):
             prompts = [match[1].strip(), "Krijo një dizajn modern me navigim të poshtëm"]
         else:
             application = analyze_requirements(prompts[0])
-            if application and application.features in (("restaurant_orders",), ("hotel_bookings",), ("shop_inventory",), ("gym_memberships",), ("salon_appointments",), ("garage_orders",)):
+            if application and application.features and set(application.features) <= {"restaurant_orders","hotel_bookings","shop_inventory","gym_memberships","salon_appointments","garage_orders"}:
                 prompts = [prompts[0], "Krijo një dizajn modern me navigim të poshtëm"]
     outcome=plan_android_application(ProjectContext(data["project_id"]),tuple(prompts),data["application_id"],data["display_name"],data["min_sdk"])
     if outcome.status != "draft_ready":
