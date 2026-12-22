@@ -1,7 +1,13 @@
 import {compileApplicationSpec} from "./application-spec-compiler.js?v=20261208-composite3";
 
 export function androidForms(goal){
- const normalized=goal.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
+ let normalized=goal.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
+ const shop=/^(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?dyqan me (.+)$/.exec(normalized.toLowerCase());
+ if(shop){
+  const terms=shop[1].split(/ *, *| dhe /).map(t=>t==="stok"?"inventar":t);
+  if(terms.length===5&&["inventar","shitje","fatura","pagesa","shpenzime"].every(t=>terms.includes(t)))
+   normalized="Krijo aplikacion Android me faqe Shitje (Numri, Biznesi, Klienti, Kodi, Sasia:numër, Çmimi:numër, Data:datë) dhe Pagesa (Numri, Shuma:numër, Data:datë) dhe Shpenzime (Përshkrimi, Shuma:numër, Data:datë) dhe Produkte (Kodi, Emri, Stok:numër, Çmimi:numër) dhe Hyrje (Kodi, Sasia:numër, Data:datë)";
+ }
  const match=/^krijo (?:një )?(?:aplikacion|app) android me faqe (.+)$/i.exec(normalized);
  if(!match)return null;
  const invalid=()=>{throw Error("Kontrollo faqet dhe fushat. Shembull: Libra (Titulli, Kopje:numër) dhe Huazime (Libri, Afati:datë)");};
