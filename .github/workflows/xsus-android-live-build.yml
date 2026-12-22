@@ -58,7 +58,7 @@ jobs:
               if b"gym_memberships-v1.json" in dex:
                   raise SystemExit("Unexpected module in compiled APK")
           if os.environ.get("XSUS_FORMS_PROBE") == "true":
-              markers = (b"Libra", b"Huazime", b"Titulli", b"Autori", b"Kopje", b"Lexuesi", b"Libri", b"Afati", b"AtomicFile")
+              markers = (b"Libra", b"Huazime", b"Titulli", b"Autori", b"Kopje", b"Lexuesi", b"Libri", b"Afati", b"AtomicFile", b"Konfirmo kthimin", b"Kthe librin", b"Zgjidh librin")
               if b"Task overview" in dex or b"hotel_bookings-v1.json" in dex:
                   raise SystemExit("Unexpected preset in dynamic forms APK")
           for marker in markers:

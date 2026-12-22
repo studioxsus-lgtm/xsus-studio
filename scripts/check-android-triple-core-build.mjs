@@ -48,7 +48,7 @@ try {
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
  }});
- const result=await run({project_id:projectId,prompts:[forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:forms?"XSUS Biblioteka":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
+ const result=await run({project_id:projectId,prompts:[forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:forms?"Biblioteka Plus":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true});
  console.log('Orchestration status: '+(['compiled_pending_verification','review_required','authorization_required'].includes(result.status)?result.status:'unexpected'));
  if(result.status!=="compiled_pending_verification"||approvals!==1||navigation!=="bottom_bar")throw Error("Build not ready");
  const dir=await mkdir("android-live-artifacts",{recursive:false});
