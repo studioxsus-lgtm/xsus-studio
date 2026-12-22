@@ -30,6 +30,7 @@ it("builds the restaurant from its own menu and local order store", () => {
   const screen=files.find(file=>file.path.endsWith("/AppScreen.kt")).content;
   expect(screen).toContain("restaurant-v1.json");
   expect(screen).toContain('"Margherita"');
+  for(const marker of ['if (!json.has("menu")) return defaults','if (json.has("clients"))','createConfirmDeviceCredentialIntent','ActivityResultContracts.GetContent()', 'state.cart[i] == 0', 'guest = name','put("clients",JSONArray(state.clients))']) expect(screen).toContain(marker);
   expect(files.some(file=>file.path.endsWith("/TaskStore.kt"))).toBe(false);
   expect(()=>generateAndroidGradleProject(input,{profile:"restaurant_orders",navigation:"single_screen"})).toThrow();
 });

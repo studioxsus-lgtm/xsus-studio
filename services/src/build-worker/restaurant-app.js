@@ -114,6 +114,15 @@ export function restaurantScreen(pkg) {
   return `package ${pkg}.ui
 
 import android.util.AtomicFile
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -130,8 +139,8 @@ import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 
-private data class Dish(val name: String, val detail: String, val cents: Int)
-private val dishes = listOf(
+private data class Dish(val name: String, val detail: String, val cents: Int, val photo: String = "")
+private val defaults = listOf(
     ${dishes}
 )
 private fun money(cents: Int) = String.format(Locale.ROOT, "%.2f €", cents / 100.0)
@@ -141,13 +150,55 @@ private data class Booking(val guest: String, val party: Int, val start: Long, v
     init { require(guest.isNotBlank() && guest.length <= 60 && table in capacities && party in 1..table && start in 1L..8640000000000000L) }
     fun json() = JSONObject().put("guest",guest).put("party",party).put("start",start).put("table",table)
 }
-private data class Orders(val cart: List<Int> = dishes.map { 0 }, val history: List<String> = emptyList(), val bookings: List<Booking> = emptyList())
+private data class Orders(val cart: List<Int> = defaults.map { 0 }, val history: List<String> = emptyList(), val bookings: List<Booking> = emptyList(),
+    val menu: List<Dish> = defaults, val clients: List<String> = emptyList())
+private fun readMenu(json: JSONObject): List<Dish> {
+    if (!json.has("menu")) return defaults
+    val entries = json.getJSONArray("menu")
+    require(entries.length() == defaults.size)
+    return defaults.indices.map { i ->
+        val d = entries.getJSONObject(i)
+        val dish = Dish(d.getString("name"), d.getString("detail"), d.getInt("cents"), d.optString("photo"))
+        require(dish.name.isNotBlank() && dish.name.length <= 60 && dish.detail.length <= 180 && dish.cents in 1..999999)
+        require(dish.photo.isEmpty() || dish.photo.matches(Regex("dish-[a-zA-Z0-9-]+[.]jpg")))
+        dish
+    }
+}
+private suspend fun importPhoto(context: android.content.Context, uri: android.net.Uri): File = withContext(Dispatchers.IO) {
+    require(uri.scheme == "content")
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,options) }
+    require(options.outWidth in 1..16000 && options.outHeight in 1..16000)
+    options.inJustDecodeBounds = false
+    while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize.coerceAtLeast(1) > 1024)
+        options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
+    val bitmap = requireNotNull(context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,options) })
+    val target = File.createTempFile("dish-", ".jpg", context.filesDir)
+    try {
+        target.outputStream().use { check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 86, it)) }
+        target
+    } catch (e: Exception) { target.delete(); throw e }
+    finally { bitmap.recycle() }
+}
+@Composable
+private fun DishImage(d: Dish) {
+    if (d.photo.isEmpty()) return
+    val dir = LocalContext.current.filesDir
+    val image by produceState<android.graphics.Bitmap?>(null, d.photo) {
+        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(File(dir,d.photo).path) }
+    }
+    image?.let { Image(it.asImageBitmap(), d.name, Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Crop) }
+}
 private class OrderStore(private val file: AtomicFile) {
     fun load(): Orders {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return Orders()
         val json = JSONObject(file.openRead().bufferedReader().use { it.readText() })
         val cart = json.getJSONArray("cart")
         val orders = json.getJSONArray("history")
+        val dishes = readMenu(json)
+        val names = if (json.has("clients")) json.getJSONArray("clients") else JSONArray()
+        require(names.length() <= 200)
+        val clients = (0 until names.length()).map { names.getString(it).also { name -> require(name.isNotBlank() && name.length <= 60) } }
         require(cart.length() == dishes.size && orders.length() <= 100)
         val bookings = if (json.has("bookings")) json.getJSONArray("bookings") else JSONArray()
         require(bookings.length() <= 100)
@@ -156,10 +207,11 @@ private class OrderStore(private val file: AtomicFile) {
             (0 until bookings.length()).map {
                 val b = bookings.getJSONObject(it)
                 Booking(b.getString("guest"), b.getInt("party"), b.getLong("start"), b.getInt("table"))
-            })
+            }, dishes, clients)
     }
     fun save(state: Orders) {
-        val bytes = JSONObject().put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).put("bookings", JSONArray(state.bookings.map { it.json() })).toString().toByteArray()
+        val menu = JSONArray(state.menu.map { JSONObject().put("name",it.name).put("detail",it.detail).put("cents",it.cents).put("photo",it.photo) })
+        val bytes = JSONObject().put("menu",menu).put("clients",JSONArray(state.clients)).put("cart", JSONArray(state.cart)).put("history", JSONArray(state.history)).put("bookings", JSONArray(state.bookings.map { it.json() })).toString().toByteArray()
         val stream = file.startWrite()
         try { stream.write(bytes); file.finishWrite(stream) }
         catch (e: Exception) { file.failWrite(stream); throw e }
@@ -179,6 +231,7 @@ fun AppScreen() {
     var party by rememberSaveable { mutableStateOf("2") }
     var start by rememberSaveable { mutableStateOf(0L) }
     val format = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.ROOT)
+    val dishes = state.menu
     val total = dishes.indices.sumOf { dishes[it].cents * state.cart[it] }
     fun save(next: Orders): Boolean {
         if (loaded.isFailure) return false
@@ -189,21 +242,104 @@ fun AppScreen() {
         cart[i] = (cart[i] + delta).coerceIn(0, 99)
         if (save(state.copy(cart = cart))) status = dishes[i].name + " × " + cart[i]
     }
-    BackHandler(enabled = page != 0) { page = 0 }
+    var manage by remember { mutableStateOf(false) }
+    var client by remember { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf(-1) }
+    val scope = rememberCoroutineScope()
+    val unlock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        manage = it.resultCode == android.app.Activity.RESULT_OK
+        status = if (manage) "" else "Hyrja u anulua."
+    }
+    fun changePhoto(i: Int, file: File?) {
+        val old = state.menu[i].photo
+        val updated = state.menu.toMutableList()
+        updated[i] = updated[i].copy(photo = file?.name ?: "")
+        if (save(state.copy(menu = updated))) {
+            if (old.isNotEmpty()) File(context.filesDir,old).delete()
+            status = "Fotografia u përditësua."
+        } else file?.delete()
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val i = selected
+        if (uri == null || i !in dishes.indices) selected = -1
+        else scope.launch {
+            try { changePhoto(i, importPhoto(context,uri)) }
+            catch (e: Exception) { status = "Fotografia nuk u lexua." }
+            finally { selected = -1 }
+        }
+    }
+    BackHandler(enabled = manage || page != 0) { manage = false; page = 0; client = "" }
     Scaffold(bottomBar = {
         NavigationBar {
             pages.forEachIndexed { i, label -> NavigationBarItem(
-                selected = page == i, onClick = { page = i }, icon = { Text(listOf("☰","＋","◷","▦")[i]) }, label = { Text(label) }) }
+                selected = page == i, onClick = { manage = false; client = ""; page = i; status = "" }, icon = { Text(listOf("☰","＋","◷","▦")[i]) }, label = { Text(label) }) }
         }
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding = PaddingValues(20.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(pages[page], style = MaterialTheme.typography.headlineLarge) }
+            item {
+                Text(if (manage) "Administrimi" else pages[page], style = MaterialTheme.typography.headlineLarge)
+                if (page == 0) TextButton(enabled = loaded.isSuccess, onClick = {
+                    if (manage) { manage = false; client = "" }
+                    else {
+                        val lock = context.getSystemService(android.app.KeyguardManager::class.java)
+                        val intent = lock?.createConfirmDeviceCredentialIntent("Administrimi", "Konfirmo kyçjen e pajisjes")
+                        if (intent != null) unlock.launch(intent)
+                        else status = "Aktivizo kyçjen e telefonit për të administruar menunë."
+                    }
+                }) { Text(if (manage) "Kthehu te menuja" else "Administro") }
+            }
             if (status.isNotEmpty()) item { Text(status, style = MaterialTheme.typography.bodySmall) }
-            if (page == 0 || page == 1) {
+            if (manage) {
+                item {
+                    ElevatedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Klientët · " + state.clients.size, style = MaterialTheme.typography.titleLarge)
+                            Text("Porosi të ruajtura: " + state.history.size + " · Rezervime aktive: " + state.bookings.count { it.start + durationMs > System.currentTimeMillis() })
+                            OutlinedTextField(client, { if (it.length <= 60) client = it }, singleLine = true, label = { Text("Kërko ose shto emrin") })
+                            Button(enabled = client.isNotBlank() && state.clients.size < 200 && state.clients.none { it.equals(client.trim(),true) },
+                                onClick = { if (save(state.copy(clients = (state.clients + client.trim()).sorted()))) client = "" }) { Text("Shto klient") }
+                        }
+                    }
+                }
+                items(state.clients.filter { it.contains(client.trim(),true) }) { name ->
+                    Column {
+                        Text(name,style = MaterialTheme.typography.titleMedium)
+                        Row {
+                            TextButton(onClick = { guest = name; manage = false; client = ""; page = 3 }) { Text("Rezervo") }
+                            TextButton(onClick = { save(state.copy(clients = state.clients - name)) }) { Text("Hiq nga lista") }
+                        }
+                    }
+                }
+                item { Text("Redakto menunë",style = MaterialTheme.typography.headlineSmall) }
+                items(dishes.indices.toList()) { i ->
+                    val d = dishes[i]
+                    var name by rememberSaveable(d.name) { mutableStateOf(d.name) }
+                    var detail by rememberSaveable(d.detail) { mutableStateOf(d.detail) }
+                    var price by rememberSaveable(d.cents) { mutableStateOf(money(d.cents).substringBefore(" ")) }
+                    val cents = runCatching { price.replace(',','.').toBigDecimal().movePointRight(2).intValueExact() }.getOrNull() ?: 0
+                    ElevatedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DishImage(d)
+                            OutlinedTextField(name,{ if (it.length <= 60) name = it },label = { Text("Emri") }, singleLine = true)
+                            OutlinedTextField(detail,{ if (it.length <= 180) detail = it },label = { Text("Përshkrimi") })
+                            OutlinedTextField(price,{ if (it.length <= 7 && it.all { c -> c in '0'..'9' || c == '.' || c == ',' }) price = it },label = { Text("Çmimi (€)") },singleLine = true, isError = cents !in 1..999999)
+                            OutlinedButton(enabled = selected == -1, onClick = { selected = i; picker.launch("image/*") }) { Text("Zgjidh foto") }
+                            if (d.photo.isNotEmpty()) TextButton(enabled = selected == -1, onClick = { changePhoto(i,null) }) { Text("Hiq foton") }
+                            if (state.cart[i] > 0) Text("Hiqe produktin nga shporta para ndryshimit.")
+                            Button(enabled = name.isNotBlank() && cents in 1..999999 && state.cart[i] == 0, onClick = {
+                                val updated = state.menu.toMutableList()
+                                updated[i] = updated[i].copy(name = name.trim(), detail = detail.trim(), cents = cents)
+                                if (save(state.copy(menu = updated))) status = "Menuja u ruajt."
+                            }) { Text("Ruaj produktin") }
+                        }
+                    }
+                }
+            } else if (page == 0 || page == 1) {
                 items(dishes.indices.filter { page == 0 || state.cart[it] > 0 }) { i ->
                     val d = dishes[i]
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (page == 0) DishImage(d)
                             Text(d.name, style = MaterialTheme.typography.titleLarge)
                             Text(if (page == 0) d.detail else "Sasia: " + state.cart[i])
                             Text(money(d.cents * if (page == 0) 1 else state.cart[i]))
