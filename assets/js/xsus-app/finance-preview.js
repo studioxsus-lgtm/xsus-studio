@@ -1,4 +1,4 @@
-import {sectorDashboard,dashboardCss} from "./sector-dashboard.js?v=design1";
+import {sectorDashboard,dashboardCss} from "./sector-dashboard.js?v=design2";
 const sectors=[
   {
     "profile": "forms_v1:Rezervime(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Hyrja:date,Dalja:date,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Dhoma(Kodi:text,Emri:text,Çmimi për natë:number)",

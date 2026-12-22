@@ -12,7 +12,7 @@ export function readSavedProjectGoal(snapshot){
   let first,current,generated;
   for(const entry of snapshot.session.messages.slice(0,2000)){
    if(entry?.role==="user"){current=entry;first??=entry;}
-   else if(entry?.role==="assistant"&&entry.text==="Application generated. Open Code or Preview to inspect index.html, styles.css and main.js.")generated=current;
+   else if(entry?.role==="assistant"&&(entry.text==="Application generated. Open Code or Preview to inspect index.html, styles.css and main.js."||entry.text?.startsWith?.("Parapamja është gati.")))generated=current;
   }
   const text=(generated??first)?.text;
   if(typeof text==="string")goal=text.split(/\r?\n\r?\n/,1)[0].trim();

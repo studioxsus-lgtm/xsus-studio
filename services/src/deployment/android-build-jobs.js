@@ -11,7 +11,7 @@ export function createAndroidBuildJobs({env=process.env,orchestratorFactory=crea
  function status(j){return {id:j.id,projectId:j.projectId,status:j.status,...(j.receipt?{artifactId:j.receipt.id,size:j.receipt.size,sha256:j.receipt.sha256,expiresAt:j.receipt.expiresAt,signatureVerified:true,installationVerified:false}:{}),...(j.artifact?{size:j.artifact.size,sha256:j.artifact.sha256,signatureVerified:false,installationVerified:false}:{})};}
  return Object.freeze({
   // Only a trusted caller that has checked authentication and project ownership may submit.
-  submit({owner,projectId,goal,applicationId,displayName,approved,authorizeCurrentRevision}={}){
+  submit({design,owner,projectId,goal,applicationId,displayName,approved,authorizeCurrentRevision}={}){
    prune();
    if(typeof owner!=="string"||!owner||typeof projectId!=="string"||!projectId||typeof goal!=="string"||!goal.trim()||goal.length>2000||typeof applicationId!=="string"||! /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(applicationId)||applicationId.length>150||typeof displayName!=="string"||!displayName.trim()||displayName.length>80||/[\x00-\x1f\x7f]/.test(displayName)||approved!==true)throw Error("Invalid approved build request");
    if(active)throw Error("Build capacity unavailable");
@@ -30,7 +30,7 @@ export function createAndroidBuildJobs({env=process.env,orchestratorFactory=crea
    jobs.set(id,j);active=true;
    void Promise.resolve().then(async()=>{
     j.status="building";console.info("[android-job] building",id);
-    const result=await run({project_id:projectId,prompts:[goal],application_id:applicationId,display_name:displayName,min_sdk:26,accept_storage_profile:true},{requestId:id});
+    const result=await run({project_id:projectId,prompts:[goal],application_id:applicationId,display_name:displayName,min_sdk:26,accept_storage_profile:true},{requestId:id,...(design?{design}:{})});
     if(result?.status==="review_required"||result?.status==="authorization_required"){j.status=result.status;console.info("[android-job] blocked",id,result.status,Array.isArray(result.issues)?result.issues.slice(0,10).map(issue=>typeof issue==="string"&&/^[a-z_]{1,80}$/.test(issue)?issue:"unspecified_issue"):[]);return;}
     const a=result?.artifact;
     if(!authorized||result?.status!=="compiled_pending_verification"||!Buffer.isBuffer(a?.bytes)||a.bytes.length<4||a.bytes.length>128*1024*1024||a.bytes.subarray(0,4).toString("hex")!=="504b0304"||a.size!==a.bytes.length||a.sha256!==createHash("sha256").update(a.bytes).digest("hex"))throw Error("Invalid artifact");

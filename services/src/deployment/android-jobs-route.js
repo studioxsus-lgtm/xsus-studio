@@ -1,3 +1,4 @@
+import {validDesign} from "../build-worker/design-contract.js";
 import {readSavedProjectGoal} from "./production-core-orchestrator.js";
 import {digestPersistedSnapshot} from "./snapshot-revision-digest.js";
 import {isPersistedBuilderProjectId} from "./project-id-contract.js";
@@ -40,6 +41,9 @@ export function createAndroidJobsRoute({jobs,createUserClient,allowedOrigins=[]}
    if(error)return send(503,{error:"project_unavailable"});
    if(!data||data.id!==body.projectId||data.owner_id!==owner)return send(404,{error:"not_found"});
    const goal=readSavedProjectGoal(data.snapshot);
+   const css=data.snapshot?.session?.generatedFiles?.["styles.css"];
+   const designToken=typeof css==="string"&&css.match(/\/\*xsus-design:([a-z.]+)\*\//)?.[1];
+   const design=validDesign(designToken)?designToken:undefined;
    const revision=digestPersistedSnapshot(data.snapshot);
    if(!goal||!revision)return send(422,{error:"invalid_saved_project"});
    const authorizeCurrentRevision=async()=>{
@@ -47,7 +51,7 @@ export function createAndroidJobsRoute({jobs,createUserClient,allowedOrigins=[]}
     return !current.error&&current.data?.id===body.projectId&&current.data?.owner_id===owner&&digestPersistedSnapshot(current.data.snapshot)===revision;
    };
    let job;
-   try{job=jobs.submit({owner,projectId:body.projectId,goal,applicationId:body.applicationId,displayName:body.displayName.trim(),approved:true,authorizeCurrentRevision});}
+   try{job=jobs.submit({...(design?{design}:{}),owner,projectId:body.projectId,goal,applicationId:body.applicationId,displayName:body.displayName.trim(),approved:true,authorizeCurrentRevision});}
    catch(e){return e?.message==="Build capacity unavailable"?send(429,{error:"build_capacity_unavailable"}):send(503,{error:"android_build_unavailable"});}
    return send(202,job);
   }catch{return send(503,{error:"android_build_unavailable"});}

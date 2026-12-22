@@ -1,6 +1,7 @@
+import {designRequest,restyle} from "./business-design.js?v=2";
 import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
 import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
-import { buildFromChatGoal } from './build-engine-chat-client.js?v=design1';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=design2';
 import { appendSourceRevision } from './code-generation/source-history.js';
 import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
@@ -452,6 +453,19 @@ async function send() {
   const input = $('#prompt'); const goal = input.value.trim();
   if (!goal) { toast(({sq:'Shkruaj kërkesën për aplikacionin.',fr:'Décrivez votre application.',en:'Describe your application.'})[document.documentElement.lang] || 'Describe your application.'); input.focus(); return; }
   const session = current();
+  const [baseGoal,design]=designRequest(goal);
+  if(!baseGoal&&session.generatedFiles?.["styles.css"]?.includes("body[data-sector]")){
+    const updated=restyle(session.generatedFiles,design);
+    if(!updated||updated["styles.css"].length>250000){toast("Provo p.sh. Ndrysho dizajnin në të zezë dhe të artë, navigim poshtë.");return}
+    session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,session.generatedFiles);
+    session.generatedFiles=updated;
+    session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,updated);
+    showGeneratedFiles(updated,true);
+    session.generatedHtml=getGeneratedPreviewHtml();
+    storeSourceFiles(session);
+    session.messages.push({role:"user",text:goal},{role:"assistant",text:"Dizajni u përditësua. Ruaj projektin për APK-në."});
+    input.value="";updateCount();renderMessages();saveRefreshState("builder");return;
+  }
   const original = session.generatedHtml;
   const rawSteps = $('#planSteps').value;
   const intent = requestedBoardEdit(goal);
@@ -488,7 +502,7 @@ async function send() {
   try { steps = edit ? parsePlanSteps(editStep) : rawSteps.trim() ? parsePlanSteps(rawSteps) : undefined; }
   catch (error) { toast(t('Add 1–100 non-empty plan steps, each no longer than 4096 characters.')); $('#planSteps').focus(); return; }
   if (!session.messages.length) session.name = goal.slice(0, 35) + (goal.length > 35 ? '…' : '');
-  session.messages.push({ role: 'user', text: edit ? goal : `${goal}\n\n${t('Plan steps')}:\n${(steps?.map(step => `• ${step.task}`).join('\n') || t('Steps will be proposed by Hyper XSUS Core'))}` });
+  session.messages.push({ role: 'user', text: edit ? goal : `${baseGoal||goal}${baseGoal&&design?"\n\n"+design:""}\n\n${t('Plan steps')}:\n${(steps?.map(step => `• ${step.task}`).join('\n') || t('Steps will be proposed by Hyper XSUS Core'))}` });
   input.value = ''; $('#planSteps').value = ''; updateCount(); renderMessages();
   busy = true;
   const controller = new AbortController();
@@ -497,7 +511,7 @@ async function send() {
   const sessionId = activeId;
   if (!edit) {
     try {
-      const generated = await buildFromChatGoal(goal, {
+      const generated = await buildFromChatGoal(baseGoal||goal, {
         steps, signal: controller.signal,
         onPlan(result, intelligence, businessSummary) {
           if (requestController !== controller || sessionId !== activeId) return;
@@ -514,11 +528,13 @@ async function send() {
         }
       });
       if(requestController===controller && sessionId===activeId){
+        if(baseGoal&&design)generated.files=restyle(generated.files,design)||generated.files;
         session.generatedHtml=generated.html;
         session.generatedFiles=generated.files;
         session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,generated.files);
         storeSourceFiles(session);
         showGeneratedFiles(generated.files,true);
+        if(baseGoal&&design)session.generatedHtml=getGeneratedPreviewHtml();
         session.messages.push({role:'assistant',text:generated.businessSummary ? "Parapamja është gati. "+generated.businessSummary+". Për APK-në, ruaj projektin dhe hap Ndërtuesin Android." : 'Application generated. Open Code or Preview to inspect index.html, styles.css and main.js.'});
         renderMessages();
         saveRefreshState('builder');

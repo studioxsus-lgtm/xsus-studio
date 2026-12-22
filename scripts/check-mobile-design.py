@@ -25,6 +25,11 @@ for i in range(5):
  shot(str(i)+'empty')
  add("101",["Dhomë dyshe","Makarona me pesto","Dr. Era Dema","Diagnostikim","Kafe"][i],i)
  add("102",["Suitë familjare","Sallatë e freskët","Dr. Ardi Kola","Mirëmbajtje","Çaj"][i],i)
+ assert p.locator("nav").evaluate("el=>getComputedStyle(el).position") == ('fixed' if i in (0,3,4) else 'sticky')
+ p.evaluate("""async()=>{const l=document.querySelector("link");await new Promise(r=>{l.onload=r;l.href="v1.css"})}""")
+ assert p.locator(".tile").count()==2
+ p.reload()
+ p.wait_for_selector('.tile')
  shot(i)
  print(i,p.locator('.tile').count(),errors)
  assert p.locator('.tile').count()==2, p.locator('output').all_text_contents()

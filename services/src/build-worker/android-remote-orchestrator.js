@@ -11,7 +11,7 @@ export function createRemoteAndroidCompiler({endpoint,token,fetchImpl=requestAnd
   if(options.profile!==undefined&&!isWorkerProfile(options.profile))throw Error("Invalid Android profile");
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
-   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(typeof context?.requestId==="string"&&/^[a-f0-9-]{36}$/.test(context.requestId)?{"X-Request-ID":context.requestId}:{})},body:JSON.stringify({...input,...(isWorkerProfile(options.profile)?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
+   const response=await fetchImpl(url.href,{method:"POST",redirect:"error",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(typeof context?.requestId==="string"&&/^[a-f0-9-]{36}$/.test(context.requestId)?{"X-Request-ID":context.requestId}:{})},body:JSON.stringify({...input,...(options.design?{design:options.design}:{}),...(isWorkerProfile(options.profile)?{profile:options.profile}:{}),minSdk:options.minSdk,theme:options.theme,primarySeed:options.primarySeed,...(options.navigation==="bottom_bar"?{navigation:"bottom_bar"}:{})})});
    console.info("[android-remote] worker_http",response.status);
    const digest=response.headers.get("x-xsus-sha256");
    if(!response.ok||response.headers.get("content-type")!=="application/octet-stream"||response.headers.get("x-xsus-artifact-status")!=="compiled_pending_verification"||!/^[a-f0-9]{64}$/.test(digest??"")||!response.body){await response.body?.cancel();throw Error("Invalid worker response");}
@@ -29,7 +29,7 @@ export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetch
  const planning=createCoreTransport({endpoint:env.XSUS_ANDROID_PLANNING_URL,token:env.XSUS_ANDROID_PLANNING_TOKEN,fetchImpl});
  const reviewTransport=createCoreTransport({endpoint:env.XSUS_ANDROID_REVIEW_URL,token:env.XSUS_ANDROID_REVIEW_TOKEN,fetchImpl});
  const compiler=createRemoteAndroidCompiler({endpoint:env.XSUS_ANDROID_BUILD_URL,token:env.XSUS_ANDROID_BUILD_TOKEN,fetchImpl:compilerFetchImpl});
- return async (input,{requestId=randomUUID()}={})=>{
+ return async (input,{requestId=randomUUID(),design}={})=>{
   const context={requestId:typeof requestId==="string"&&/^[a-f0-9-]{36}$/.test(requestId)?requestId:randomUUID()};
   const trace=(stage,operation)=>async (...args)=>{
    const start=Date.now();
@@ -58,6 +58,7 @@ export function createRemoteAndroidOrchestrator({env=process.env,authorize,fetch
      (draft.plan.functional.ui.navigation==="bottom_bar")!==(reviewedSpec.design?.options?.includes("bottom_navigation")===true))
    throw Error("Build options do not match the Hyper review snapshot");
   return orchestrateAndroidBuild(input,{
+   design,
    planProject:async()=>draft,
    reviewTransport:trace("hyper_review",request=>reviewTransport(request,context)),
    authorize,
