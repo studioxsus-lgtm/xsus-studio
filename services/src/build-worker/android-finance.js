@@ -1,3 +1,4 @@
+export const shopProfile="forms_v1:Shitje(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Produkte(Kodi:text,Emri:text,Stok:number,Çmimi:number);Hyrje(Kodi:text,Sasia:number,Data:date)";
 export const financeProfile="forms_v1:Fatura(Numri:text,Biznesi:text,Klienti:text,Përshkrimi:text,Sasia:number,Çmimi:number,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date)";
 export const financeBody=`private typealias Rows=List<List<String>>
 private fun cents(raw:String):Long {
@@ -11,24 +12,51 @@ private fun total(r:List<String>):Long {
     require(Regex("[1-9][0-9]{0,2}").matches(r[4])) { "Sasia duhet të jetë 1–999." }
     return r[4].toLong()*cents(r[5])
 }
-private data class Report(val billed:Long,val paid:Long,val cost:Long,val dues:Map<String,Long>)
+private val shop=sheets.size==5
+private fun units(raw:String):Long {
+    require(Regex("[0-9]{1,6}").matches(raw)) { "Stoku duhet të jetë numër i plotë deri 999999." }
+    return raw.toLong()
+}
+private data class Report(val billed:Long,val paid:Long,val cost:Long,val dues:Map<String,Long>,val stock:Map<String,Long>)
 private fun report(data:List<Rows>):Report {
     val dues=mutableMapOf<String,Long>()
     val dates=mutableMapOf<String,String>()
     var billed=0L
     var paid=0L
     var cost=0L
-    for((p,rows) in data.withIndex()){
+    val stock=mutableMapOf<String,Long>()
+    val prices=mutableMapOf<String,Long>()
+    val order=if(shop)listOf(3,4,0,1,2) else listOf(0,1,2)
+    for(p in order){
+        val rows=data[p]
         require(rows.size<=500) { "Kufiri është 500 regjistrime për faqe." }
         for(r in rows){
             require(r.size==sheets[p].fields.size && r.all { it.isNotBlank() && it.length<=72 }) { "Plotëso të gjitha fushat." }
-            require(r.last().length==10 && runCatching { LocalDate.parse(r.last()).year in 1..9999 }.getOrDefault(false)) { "Përdor datën YYYY-MM-DD." }
+            if(p!=3)require(r.last().length==10 && runCatching { LocalDate.parse(r.last()).year in 1..9999 }.getOrDefault(false)) { "Përdor datën YYYY-MM-DD." }
             val key=r[0].lowercase()
             when(p){
+                3->{
+                    require(Regex("[A-Za-z0-9_-]{1,24}").matches(r[0]) && key !in stock) { "Kod i pavlefshëm ose i përsëritur." }
+                    stock[key]=units(r[2])
+                    prices[key]=cents(r[3])
+                }
+                4->{
+                    val before=requireNotNull(stock[key]) { "Zgjidh produktin." }
+                    val n=units(r[1])
+                    require(n>0) { "Sasia duhet të jetë pozitive." }
+                    stock[key]=before+n
+                }
                 0->{
                     require(Regex("[a-zA-Z0-9_-]{1,24}").matches(r[0])) { "Numri pranon 1–24 shkronja latine, shifra, - ose _." }
                     require(key !in dues) { "Numri i faturës ekziston." }
                     val n=total(r)
+                    if(shop){
+                        val code=r[3].lowercase()
+                        val left=requireNotNull(stock[code]) { "Zgjidh produktin." }-r[4].toLong()
+                        require(prices[code]==cents(r[5])) { "Çmimi nuk përputhet me produktin." }
+                        require(left>=0) { "Stok i pamjaftueshëm." }
+                        stock[code]=left
+                    }
                     dues[key]=n;dates[key]=r.last();billed+=n
                 }
                 1->{
@@ -42,7 +70,7 @@ private fun report(data:List<Rows>):Report {
             }
         }
     }
-    return Report(billed,paid,cost,dues)
+    return Report(billed,paid,cost,dues,stock)
 }
 private fun loadFinance(file:AtomicFile):List<Rows>{
     val data=try { JSONArray(file.readFully().toString(Charsets.UTF_8)) }
@@ -50,7 +78,7 @@ private fun loadFinance(file:AtomicFile):List<Rows>{
             if(file.baseFile.exists())throw e
             return sheets.map { emptyList<List<String>>() }
         }
-    require(data.length()==3)
+    require(data.length()==sheets.size)
     return sheets.indices.map { p ->
         val rows=data.getJSONArray(p)
         List(rows.length()){ i ->
@@ -80,7 +108,7 @@ private fun invoicePdf(out:java.io.OutputStream,r:List<String>,due:Long){
         }
         try {
             line("FATURA  "+r[0],22f);line(r[6])
-            line("Biznesi: "+r[1]);line("Klienti: "+r[2]);line(r[3])
+            line("Biznesi: "+r[1]);line("Klienti: "+r[2]);line((if(shop)"Kodi: " else "")+r[3])
             line(r[4]+" × "+eur(cents(r[5])))
             line("Totali: "+eur(total(r)),18f)
             line("Paguar: "+eur(total(r)-due))
@@ -94,7 +122,7 @@ private fun invoicePdf(out:java.io.OutputStream,r:List<String>,due:Long){
 @Composable
 fun AppScreen(){
     val context=LocalContext.current
-    val file=remember { AtomicFile(File(context.filesDir,"finance-v1.json")) }
+    val file=remember { AtomicFile(File(context.filesDir,if(shop)"shop-ledger-v1.json" else "finance-v1.json")) }
     val loaded=remember { runCatching { loadFinance(file) } }
     if(loaded.isFailure){
         Text("Leximi dështoi. Ruajtja u bllokua për të mbrojtur të dhënat.",Modifier.padding(24.dp))
@@ -102,7 +130,7 @@ fun AppScreen(){
     }
     var data by remember { mutableStateOf(loaded.getOrThrow()) }
     val summary=remember(data){report(data)}
-    var page by rememberSaveable { mutableStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(if(shop)3 else 0) }
     var pdfId by rememberSaveable { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     val exportPdf=androidx.activity.compose.rememberLauncherForActivityResult(
@@ -133,7 +161,7 @@ fun AppScreen(){
             var search by remember { mutableStateOf("") }
             fun save(){
                 val row=form.map { it.trim() }
-                if(row.last()>LocalDate.now().toString()){status="Data nuk mund të jetë në të ardhmen.";return}
+                if(page!=3 && row.last()>LocalDate.now().toString()){status="Data nuk mund të jetë në të ardhmen.";return}
                 val next=data.toMutableList()
                 next[page]=listOf(row)+rows
                 try { report(next) }
@@ -143,7 +171,7 @@ fun AppScreen(){
                     val stream=file.startWrite()
                     try {stream.write(bytes);file.finishWrite(stream)}
                     catch(e:Exception){file.failWrite(stream);throw e}
-                    data=next;form=blank();search="";status="U ruajt në pajisje."
+                    data=next;form=blank();search="";status=if(shop && page==0)"Shitja dhe fatura u ruajtën." else "U ruajt në pajisje."
                 }catch(e:Exception){status="Ruajtja dështoi."}
             }
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp).imePadding(),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -151,6 +179,7 @@ fun AppScreen(){
                     Text(sheets[page].title,style=MaterialTheme.typography.headlineMedium)
                     Card(Modifier.fillMaxWidth()){
                         Column(Modifier.padding(14.dp)){
+                            if(shop)Text("Stoku aktual: "+summary.stock.values.sum()+" · Pa stok: "+summary.stock.values.count { it==0L })
                             Text("Faturuar: "+eur(summary.billed))
                             Text("Arkëtuar: "+eur(summary.paid))
                             Text("Pa arkëtuar: "+eur(summary.billed-summary.paid))
@@ -161,7 +190,26 @@ fun AppScreen(){
                     }
                 }
                 itemsIndexed(fields){ j,f ->
-                    if(page==1 && j==0){
+                    if(shop && ((page==0 && j==3)||(page==4 && j==0))){
+                        Box {
+                            OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth()){
+                                Text(form[j].ifBlank { "Zgjidh produktin" })
+                            }
+                            DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                                if(data[3].isEmpty()) Text("Shto produktin fillimisht.",Modifier.padding(12.dp))
+                                data[3].forEach { product ->
+                                    val available=summary.stock.getValue(product[0].lowercase())
+                                    DropdownMenuItem(text={Text(product[0]+" · "+product[1]+" · Stok: "+available)},enabled=page==4||available>0,onClick={
+                                        form=form.toMutableList().apply {
+                                            set(j,product[0])
+                                            if(page==0)set(5,product[3])
+                                        }
+                                        menu=false
+                                    })
+                                }
+                            }
+                        }
+                    } else if(page==1 && j==0){
                         Box {
                             OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth()){
                                 Text(if(form[0].isBlank())"Zgjidh faturën" else form[0]+" · "+eur(summary.dues.getValue(form[0].lowercase())))
@@ -176,15 +224,15 @@ fun AppScreen(){
                                 }
                             }
                         }
-                    } else OutlinedTextField(value=form[j],onValueChange={ v->
+                    } else OutlinedTextField(readOnly=shop && page==0 && j==5,value=form[j],onValueChange={ v->
                         if(v.length<=72)form=form.toMutableList().apply { set(j,v) }
-                    },label={Text(f.label+when{f.kind=="date"->" (YYYY-MM-DD)";f.kind=="number"&&j!=4->" (EUR)";else->""})},
+                    },label={Text(f.label+when{f.kind=="date"->" (YYYY-MM-DD)";f.kind=="number"&&j!=4&&page!=4&&!(page==3 && j==2)->" (EUR)";else->""})},
                     singleLine=true,modifier=Modifier.fillMaxWidth())
                 }
                 item {
                     if(page==0)Text("Totali: "+runCatching { eur(total(form)) }.getOrDefault("—"))
                     Row {
-                        Button(onClick={save()}){Text("Regjistro")}
+                        Button(onClick={save()}){Text(if(shop && page==0)"Shit dhe faturo" else "Regjistro")}
                         TextButton(onClick={form=blank();status=""}){Text("Pastro")}
                     }
                     Text(status)
@@ -193,12 +241,14 @@ fun AppScreen(){
                 itemsIndexed(rows){ _,r ->
                     if(r.any { it.contains(search,true) }) Card(Modifier.fillMaxWidth()){
                         Column(Modifier.padding(12.dp)){
-                            Text(r[0]+" · "+r.last(),style=MaterialTheme.typography.titleMedium)
+                            Text(r[0]+" · "+if(page==3)r[1] else r.last(),style=MaterialTheme.typography.titleMedium)
                             if(page==0){
                                 Text(r[2]+" · "+r[3])
                                 Text("Totali: "+eur(total(r))+" · Mbeten: "+eur(summary.dues.getValue(r[0].lowercase())))
                                 TextButton(onClick={pdfId=r[0];exportPdf.launch("Fatura-"+r[0]+".pdf")}){Text("Ruaj PDF")}
-                            } else Text(eur(cents(r[1])))
+                            } else if(page==3)Text("Stok: "+summary.stock[r[0].lowercase()]+" · "+eur(cents(r[3])))
+                            else if(page==4)Text("Hyrje: +"+r[1])
+                            else Text(eur(cents(r[1])))
                         }
                     }
                 }
