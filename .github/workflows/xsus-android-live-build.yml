@@ -81,7 +81,7 @@ jobs:
           if os.environ.get("XSUS_SHOP_PROBE") == "true":
               markers = (b"Shitje", b"Pagesa", b"Shpenzime", b"Produkte", b"Hyrje", b"application/pdf", b"shop-ledger-v1.json", b"Shit dhe faturo", b"AtomicFile")
           if os.environ.get("XSUS_BILLING_PROBE") == "true":
-              markers = (b"Dhoma", b"Pagesa", b"Shpenzime", b"Rezervime", b"application/pdf", b"Regjistro dhe faturo", b"AtomicFile", b"Kalendari i dhomave", b"Katalogu i produkteve", bytes.fromhex("71C6EBFF"))
+              markers = (b"Dhoma", b"Pagesa", b"Shpenzime", b"Rezervime", b"application/pdf", b"Regjistro dhe faturo", b"AtomicFile", b"Kalendari i dhomave", b"Katalogu i produkteve", bytes.fromhex("71C6EBFF"), "Gjithë periudha".encode(), "☰  Menu".encode(), b"Gjendja")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")
