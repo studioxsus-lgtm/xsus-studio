@@ -28,8 +28,8 @@ describe('XSUS Web public publishing',()=>{
  it('search indexing is separate opt-in and only shows the verified scoped sitemap',async()=>{
   const f=fixture();await f.open();expect(f.checks[2].checked).toBe(false);f.select(2);expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);
   f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)[1].indexable).toBe(true);
-  const links=[...f.root.querySelectorAll('a')];expect(links[1].hidden).toBe(false);expect(links[1].href).toBe('https://example.test/sites/a/sitemap.xml');
-  f.button('Unpublish website').click();await tick();expect(links[1].hidden).toBe(true);f.view.dispose()
+  const sitemap=[...f.root.querySelectorAll('a')].find(x=>x.textContent==='Open XML sitemap');expect(sitemap.hidden).toBe(false);expect(sitemap.href).toBe('https://example.test/sites/a/sitemap.xml');
+  f.button('Unpublish website').click();await tick();expect(sitemap.hidden).toBe(true);f.view.dispose()
  });
  it('uses Albanian and French and catalog opt-in remains off by default',async()=>{
   const f=fixture();await f.open();expect(f.checks[1].checked).toBe(false);document.documentElement.lang='sq';f.view.translate();expect(f.root.textContent).toContain('Publiko website-in');document.documentElement.lang='fr';f.view.translate();expect(f.root.textContent).toContain('Publier le site');f.view.dispose()

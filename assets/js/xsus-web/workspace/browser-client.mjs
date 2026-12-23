@@ -10,7 +10,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  const headers={Authorization:'Bearer '+token,Accept:binary?'application/zip':'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
  const response=await fetchImpl(new URL(path,base),{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(90000)});
- if(!response.ok){const error=new Error('Website request failed');error.status=response.status;if([400,409,422,507].includes(response.status)){try{const detail=await response.json();if(['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result','Insufficient capacity','Booking capacity not configured','Revision conflict','Operational record quota exceeded','Feature not available for this website','Unsupported public source'].includes(detail.error))error.code=detail.error}catch{}}throw error}
+ if(!response.ok){const error=new Error('Website request failed');error.status=response.status;if([400,409,422,507].includes(response.status)){try{const detail=await response.json();if(['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result','Insufficient capacity','Booking capacity not configured','Revision conflict','Operational record quota exceeded','Feature not available for this website','Unsupported public source','Domain already reserved','Disconnect domain first','Domain challenge expired','Invalid domain transition'].includes(detail.error))error.code=detail.error}catch{}}throw error}
  const type=response.headers.get('content-type')||'';
  if(binary){if(!type.startsWith('application/zip'))throw Error('Invalid archive response');return response.blob()}
  if(!type.startsWith('application/json'))throw Error('Invalid JSON response');
@@ -25,6 +25,8 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  if(typeof name!=='string'||!name.trim()||name.length>120||typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||!['en','sq','fr'].includes(language)||!files||typeof files!=='object'||Array.isArray(files))throw TypeError('Invalid proposal');
  return request('/projects/'+projectId(id)+'/regenerate',{method:'POST',body:{name,prompt,files,expectedRevision:revisionId(expectedRevision,0),language,executionAllowed:false}});
  },
+ getDomain:id=>request('/projects/'+projectId(id)+'/domain'),
+ mutateDomain:(id,input)=>request('/projects/'+projectId(id)+'/domain',{method:'POST',body:input}),
  getPublication:id=>request('/projects/'+projectId(id)+'/publication'),
  mutatePublication:(id,input)=>request('/projects/'+projectId(id)+'/publication',{method:'POST',body:input}),
  publicationUrl(id,path){const expected='/sites/'+projectId(id)+'/index.html';if(path!==expected)throw Error('Invalid public path');return new URL(expected,base).href},
@@ -36,4 +38,5 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  restoreVersion:(id,revision,expectedRevision)=>request(versionPath(id)+'/'+revisionId(revision)+'/restore',{method:'POST',body:{expectedRevision:revisionId(expectedRevision,0)}})
  });
 }
+
 

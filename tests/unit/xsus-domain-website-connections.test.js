@@ -1,0 +1,29 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {mountDomainConnections} from '../../assets/js/xsus-domain/website-connections.mjs';
+const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',host='qa.example.com',token='xsus-verification='+'a'.repeat(64),tick=()=>new Promise(r=>setTimeout(r,0));
+function fixture(initialProject=a){
+ document.documentElement.lang='en';document.body.innerHTML='<select id="language-select"><option>en</option><option>sq</option></select><div id="container"></div>';
+ const container=document.querySelector('#container'),calls=[],session={user:{id:'owner'},access_token:'test-owner-token'};let state={stage:'unbound',revision:0,domain:null},identityListener;
+ const auth={getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{identityListener=fn;return{data:{subscription:{unsubscribe(){}}}}}};
+ const fetchImpl=async(url,o)=>{const path=new URL(url).pathname;calls.push({path,auth:o.headers.Authorization,body:o.body?JSON.parse(o.body):null});if(path==='/projects')return Response.json([{id:a,status:'completed',name:'QA site'},{id:b,status:'completed',name:'Other site'}]);if(path==='/projects/'+b+'/domain')return Response.json({stage:'unbound',revision:0});if(path!=='/projects/'+a+'/domain')return Response.json({error:'Not found'},{status:404});if(o.method==='POST'){const input=JSON.parse(o.body);if(input.action==='begin')state={stage:'pending_dns',revision:1,domain:host,recordName:'_xsus-verification.'+host,token,expiresAt:Date.now()+900000,dnsTarget:'future-xsus-web-build-engine.onrender.com',apexAddress:'216.24.57.1',engineRevision:'domain-core'};if(input.action==='verify')state={...state,stage:'verified',revision:2};if(input.action==='activate')state={...state,stage:'active',revision:3,activeUrl:'https://'+host+'/'};if(input.action==='disconnect')state={stage:'unbound',revision:0};}return Response.json(state)};
+ const view=mountDomainConnections({document,container,auth,fetchImpl,initialProject});
+ const root=container.querySelector('section'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),fill=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input'))};
+ return {root,view,calls,button,fill,identityListener};
+}
+describe('XSUS Domain website connection',()=>{
+ it('selects the exact authorized website, sends owner-authenticated TXT request, verifies and requires explicit hosting approval',async()=>{
+  const f=fixture();await tick();await tick();expect(f.root.querySelector('select').value).toBe(a);
+  const domain=f.root.querySelector('input:not([readonly]):not([type=checkbox])');f.fill(domain,host);f.button('Create TXT verification').click();await tick();
+  expect(f.calls.at(-1)).toEqual({path:'/projects/'+a+'/domain',auth:'Bearer test-owner-token',body:{action:'begin',expectedRevision:0,domain:host}});
+  expect(f.root.querySelectorAll('input[readonly]')[0].value).toBe('_xsus-verification.'+host);
+  f.button('Verify domain ownership').click();await tick();expect(f.root.textContent).toContain('DNS ownership verified');
+  expect(f.button('Verify HTTPS and connect').disabled).toBe(true);const approve=f.root.querySelector('input[type=checkbox]');approve.checked=true;approve.dispatchEvent(new Event('change'));
+  f.button('Verify HTTPS and connect').click();await tick();expect(f.calls.at(-1).body).toEqual({action:'activate',expectedRevision:2,approved:true});const active=[...f.root.querySelectorAll('a')].find(x=>x.textContent==='Open connected website');expect(active.href).toBe('https://'+host+'/');
+  f.button('Disconnect domain').click();await tick();expect(active.hidden).toBe(true);f.view.dispose()
+ });
+ it('never sends unowned query IDs and clears challenge on project switch',async()=>{
+  const f=fixture('33333333-3333-4333-8333-333333333333');await tick();await tick();expect(f.calls.every(c=>!c.path.includes('33333333'))).toBe(true);
+  f.fill(f.root.querySelector('input:not([readonly]):not([type=checkbox])'),host);f.button('Create TXT verification').click();await tick();const project=f.root.querySelector('select');project.value=b;project.dispatchEvent(new Event('change'));await tick();expect(f.root.querySelectorAll('input[readonly]')[0].value).toBe('');expect(f.calls.at(-1).path).toBe('/projects/'+b+'/domain');f.view.dispose()
+ });
+});

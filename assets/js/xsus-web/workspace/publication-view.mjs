@@ -1,4 +1,5 @@
 const labels={
+ 'Connect domain in XSUS Domain':['Lidh domain-in në XSUS Domain','Connecter le domaine dans XSUS Domain'],
  'Allow search engines to index this public website (optional).':['Lejo indeksimin nga motorët e kërkimit (opsionale).','Autoriser l’indexation par les moteurs de recherche (facultatif).'],
  'Search indexing permitted; discovery is not guaranteed.':['Indeksimi lejohet, por shfaqja në rezultate nuk garantohet.','Indexation autorisée ; la présence dans les résultats n’est pas garantie.'],
  'Search indexing not permitted.':['Indeksimi nuk lejohet.','Indexation non autorisée.'],
@@ -40,8 +41,9 @@ export function mountPublication({document,container,app}){
  const approvalLabel=make('label'),catalogLabel=make('label'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices and stock in the public website.'));
  const publish=make('button','Publish saved version'),refresh=make('button','Refresh publication'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
  const sitemap=make('a','Open XML sitemap');sitemap.target='_blank';sitemap.rel='noopener noreferrer';sitemap.hidden=true;
+ const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
- root.append(make('summary','Publish website'),note,info,features,approvalLabel,catalogLabel,indexLabel,publish,refresh,unpublish,link,indexStatus,sitemap,make('p','No online payments. Reservation requests require owner confirmation.'),status);
+ root.append(make('summary','Publish website'),note,info,features,approvalLabel,catalogLabel,indexLabel,publish,refresh,unpublish,link,domainLink,indexStatus,sitemap,make('p','No online payments. Reservation requests require owner confirmation.'),status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='';
  const setStatus=k=>{statusKey=k;status.textContent=t(k)};
@@ -50,6 +52,7 @@ export function mountPublication({document,container,app}){
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id?s.id+':'+s.revision:null;
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
   root.hidden=!s.id;
+  domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
   const blocked=busy||s.busy||s.dirty||!!s.proposal;
   refresh.disabled=busy||!s.id;approve.disabled=blocked||!state||!ops;catalog.disabled=approve.disabled||!ops?.features.catalog;indexing.disabled=approve.disabled;
   publish.disabled=blocked||!state||!ops||!approve.checked;

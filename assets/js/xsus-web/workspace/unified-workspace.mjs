@@ -1,4 +1,4 @@
-import {createWebClient} from './browser-client.mjs?v=10';
+import {createWebClient} from './browser-client.mjs?v=15';
 import {createWorkspaceController} from './workspace-controller.mjs?v=11';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
