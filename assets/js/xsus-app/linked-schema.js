@@ -5,6 +5,13 @@ export function projectGoal(text){
  const raw=text.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
  const m=/^(?:krijo|nderto|zhvillo|dua) (?:nje )?(?:app|aplikacion)(?: android)? per (?:nje )?(.+?) me (.+)$/.exec(fold(raw));
  if(m){
+  // A named parent is stored once. Each child records its parent's code.
+  const rel=/^.+? me ([A-Za-zËëÇç ]{1,32}) dhe ([A-Za-zËëÇç ]{1,32}) t[eë] lidhur[ao]? me ([A-Za-zËëÇç ]{1,32})$/i.exec(raw);
+  if(rel&&fold(rel[1])===fold(rel[3])&&fold(rel[1])!==fold(rel[2])&&!["kodi","data","pershkrimi"].includes(fold(rel[1]))){
+   const cap=s=>s[0].toUpperCase()+s.slice(1);
+   const parent=cap(rel[1]);
+   return "Krijo aplikacion Android me faqe "+parent+" (Kodi, Emri) dhe "+cap(rel[2])+" ("+parent+", Përshkrimi, Data:datë)";
+  }
   const parts=m[2].split(/ *, *| dhe /);
   if(parts.length===6&&["punetore","projekte","materiale","ore pune","paga","raporte mujore"].every(x=>parts.includes(x)))return workGoal;
   if(parts.length===2&&parts.includes("parcela")&&parts.includes("mbjellje"))
@@ -24,6 +31,7 @@ export function linkedSchema(pages){
  return {links,goal,work:profile.toLowerCase()===workProfile.toLowerCase()};
 }
 export function savedLinked(files){
+ if(typeof files?.["main.js"]!=="string")return null;
  const line=files?.["main.js"]?.split("\n",1)[0];
  if(!line?.startsWith("//xsus-linked-v4 "))return null;
  try{

@@ -95,9 +95,13 @@ async function run(schema,namespace,validate,report){
  function stats(){
   summary.replaceChildren();box.hidden=active!==0;
   if(!work){for(const [p,rows] of data.entries())summary.append(make("span",pages[p].title+" · "+rows.length));return}
-  const m=report(data,month),bar=make("div"),date=make("input");
-  date.type="month";date.value=month;date.setAttribute("aria-label","Muaji");
-  date.onchange=()=>{if(/^\d{4}-\d{2}$/.test(date.value)){month=date.value;stats()}};
+  const m=report(data,month),bar=make("div"),date=make("div");
+  const [year,index]=month.split("-").map(Number);
+  const names="Janar Shkurt Mars Prill Maj Qershor Korrik Gusht Shtator Tetor Nëntor Dhjetor".split(" ");
+  function move(n){const d=new Date(year,index-1+n,1,12);month=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");stats()}
+  const prev=button("‹",()=>move(-1)),next=button("›",()=>move(1));
+  prev.setAttribute("aria-label","Muaji i kaluar");next.setAttribute("aria-label","Muaji tjetër");
+  date.className="period";date.append(prev,make("b",names[index-1]+" "+year),next);
   bar.append(make("h2","Raporti mujor"),date);summary.append(bar);
   for(const [label,value] of [["Orë pune",fmt(m.hours)],["Paga të llogaritura",money(m.earned)],["Paguar",money(m.paid)],["Diferenca",money(m.balance)],["Materiale",money(m.materials)],["Kosto gjithsej",money(m.cost)]]){
    const el=make("span",label);el.append(make("strong",value));summary.append(el);
@@ -183,7 +187,7 @@ export function linkedPreview(files,pages,namespace){
  #xsus-record-summary>div,#xsus-record-summary>details{grid-column:1/-1}
  #xsus-record-summary>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
  #xsus-record-summary h2{margin:0;font-size:18px}
- #xsus-record-summary input{width:158px}
+  .period{display:flex;align-items:center;gap:6px;font-size:13px}.period button{background:#e2f1ee;color:#165e69;min-width:40px;min-height:44px;padding:4px;font-size:20px}
  #xsus-record-summary span{font-size:13px;border-top:3px solid #187569;overflow-wrap:anywhere}
  #xsus-record-summary strong{display:block;font-size:17px;color:#10384a;margin-top:5px}
  details{padding:10px;color:#164851;background:#e4f2ee;border-radius:10px;font-size:14px}
