@@ -1,3 +1,4 @@
+import {savedLinked} from "./linked-schema.js";
 import {withStructure} from "./business-structure.js";
 import {createProjectPageDataSync} from './project-page-data-sync.js';
 import {attachProjectPageRuntimeBridge} from './project-page-runtime-bridge.js';
@@ -33,7 +34,9 @@ function runtimeContext(){
 // Isolated preview data store. It never modifies generated source files or account projects.
 function previewDataKey(){
  if(!generatedFiles)return null;
- const source=generatedFiles['index.html']+'\\0'+generatedFiles['main.js'];
+ const linked=savedLinked(generatedFiles);
+ // Each V4 project has its own random namespace, preserved on page additions.
+ const source=linked?linked.namespace:generatedFiles['index.html']+'\\0'+generatedFiles['main.js'];
  let h=2166136261;
  for(let i=0;i<source.length;i++)h=Math.imul(h^source.charCodeAt(i),16777619);
  return 'xsus-app:preview-records:v2:'+(h>>>0).toString(16);

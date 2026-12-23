@@ -1,8 +1,10 @@
+import {linkedPreview} from "./linked-preview.js";
+import {linkedSchema,projectGoal} from "./linked-schema.js";
 import {financeMode,financePreview} from "./finance-preview.js?v=design3";
-import {bookingMode,calendarPreview} from "./calendar-preview.js?v=design3";
-import {stockRules,stockPreview} from "./stock-preview.js?v=design3";
-import {isLibrary,libraryPreview} from "./library-preview.js?v=design3";
-import {androidForms} from "./android-forms.js?v=design3";
+import {bookingMode,calendarPreview} from "./calendar-preview.js?v=work4";
+import {stockRules,stockPreview} from "./stock-preview.js?v=work4";
+import {isLibrary,libraryPreview} from "./library-preview.js?v=work4";
+import {androidForms} from "./android-forms.js?v=work4";
 import {businessModules,previewPages,businessLabels} from "./business-modules.js?v=1";
 import {compileUnifiedApplication,compileCompositeApplication} from "./application-spec-compiler.js?v=20261208-composite3";
 import {compileUniversalApplicationDraft} from "./universal-application-pipeline.js?v=20261210-v6";
@@ -58,7 +60,7 @@ export async function collectBuildIntelligence(goal,{language="en",signal}={}){
  return {ai:ai.status==="fulfilled"?ai.value:null,hyper:hyper.status==="fulfilled"?hyper.value:null};
 }
 const ENDPOINT='https://xsus-app-build-api-staging.onrender.com/api/build/from-goal';
-export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
+export async function buildFromChatGoal(goal,{steps,signal,onPlan,namespace}={}){
   if(typeof goal!=='string'||!goal.trim()||goal.length>2000)throw new TypeError('Invalid application goal');
   const language=["sq","en","fr"].includes(document.documentElement.lang)?document.documentElement.lang:"en";
   const [plan,intelligence] = await Promise.all([
@@ -67,6 +69,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   ]);
   signal?.throwIfAborted();
   const forms=androidForms(goal);
+  const linked=linkedSchema(forms?.pages);
   const modules = forms ? null : businessModules(goal);
   const buildGoal = plannedBuildGoal(goal, plan);
   onPlan?.(plan,intelligence,forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null);
@@ -87,7 +90,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   if ((explicitAdvanced || explicitModule) && universal?.status !== "draft_ready") throw new Error("Application specification requires review; requested modules cannot be silently discarded.");
   if (universal?.status === "draft_ready" && (universal.draft.spec.relations?.length || universal.draft.workflow || explicitAdvanced)) throw new Error("Advanced application draft requires a verified runtime before build.");
   const unifiedSpec = forms ?? (universal?.status === "draft_ready" ? universal.draft.spec : compiled?.spec ?? null);
-  const payload = modules ? {goal:("[XSUS modules "+modules.join("+")+"] "+goal.trim()).slice(0,100)} : compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
+  const payload = modules ? {goal:("[XSUS modules "+modules.join("+")+"] "+goal.trim()).slice(0,100)} : compositeSpec ? {goal:goal.trim(),compositeSpec} : unifiedSpec ? {goal:linked?projectGoal(goal):goal.trim(),unifiedSpec} : appSpec ? {goal:plan.language.text.trim().slice(0,100), appSpec} : {goal:buildGoal};
   const token=await getUserAccessToken();
   if(!token)throw new Error('Sign in to XSUS Studio to generate an application.');
   const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',cache:'no-store',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(payload),signal});
@@ -103,6 +106,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const signs=stockRules(forms?.pages);
   if(signs)stockPreview(files,"xsus-stock:"+crypto.randomUUID(),signs);
   if(isLibrary(forms))libraryPreview(files,"xsus-library:"+crypto.randomUUID());
+  if(linked&&!finance&&!mode&&!signs&&!isLibrary(forms))linkedPreview(files,forms.pages,namespace||"xsus-linked:"+crypto.randomUUID());
   const doc=new DOMParser().parseFromString(files.get('index.html'),'text/html');
   if(modules){
     const pages=previewPages(modules);
@@ -135,7 +139,7 @@ export async function buildFromChatGoal(goal,{steps,signal,onPlan}={}){
   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";doc.head.prepend(csp);
   const style=doc.createElement('style');style.textContent=files.get('styles.css');doc.head.append(style);
   const script=doc.createElement('script');script.textContent=files.get('main.js');doc.body.append(script);
-  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:finance && forms.pages.length===4 ? forms.pages.map(p=>p.title).join(" · ")+" · Fatura PDF" : finance && forms.pages.length===5 ? "Produkte · Hyrje · Shitje me faturë PDF · Pagesa · Shpenzime" : finance ? "Fatura PDF · Pagesa · Detyrime · Shpenzime" : mode ? forms.pages.map(p=>p.title).join(" · ")+" · Kontroll i disponueshmërisë" : signs ? forms.pages.map(p=>p.title).join(" · ")+" · Stok automatik" : isLibrary(forms) ? "Libra · Huazime · Kthime dhe gjendje automatike" : forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,files:Object.fromEntries(files),requiresReview:true,intelligence, businessSummary:linked?forms.pages.map(p=>p.title).join(' · ')+(linked.work?' · Raporte mujore':' · Faqe të lidhura'):finance && forms.pages.length===4 ? forms.pages.map(p=>p.title).join(" · ")+" · Fatura PDF" : finance && forms.pages.length===5 ? "Produkte · Hyrje · Shitje me faturë PDF · Pagesa · Shpenzime" : finance ? "Fatura PDF · Pagesa · Detyrime · Shpenzime" : mode ? forms.pages.map(p=>p.title).join(" · ")+" · Kontroll i disponueshmërisë" : signs ? forms.pages.map(p=>p.title).join(" · ")+" · Stok automatik" : isLibrary(forms) ? "Libra · Huazime · Kthime dhe gjendje automatike" : forms ? forms.pages.map(p=>p.title).join(" · ") : modules ? businessLabels(modules) : null, specificationEvidence:compiled?.evidence ?? []};
 }
 
 

@@ -1,7 +1,8 @@
+import {appendPage,savedLinked} from "./linked-schema.js";
 import {designRequest,restyle} from "./business-design.js?v=3";
 import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
 import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
-import { buildFromChatGoal } from './build-engine-chat-client.js?v=design3';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=work4';
 import { appendSourceRevision } from './code-generation/source-history.js';
 import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
@@ -453,7 +454,9 @@ async function send() {
   const input = $('#prompt'); const goal = input.value.trim();
   if (!goal) { toast(({sq:'Shkruaj kërkesën për aplikacionin.',fr:'Décrivez votre application.',en:'Describe your application.'})[document.documentElement.lang] || 'Describe your application.'); input.focus(); return; }
   const session = current();
-  const [baseGoal,design]=designRequest(goal);
+  let addition;
+  try{addition=appendPage(session.generatedFiles,goal)}catch(error){toast(error.message);return}
+  const [baseGoal,design]=addition?[addition.goal,""]:designRequest(goal);
   if(!baseGoal&&session.generatedFiles?.["styles.css"]?.includes("body[data-sector]")){
     const updated=restyle(session.generatedFiles,design);
     if(!updated||updated["styles.css"].length>250000){toast("Provo p.sh. Ndrysho dizajnin në të zezë dhe të artë, navigim poshtë.");return}
@@ -502,7 +505,7 @@ async function send() {
   try { steps = edit ? parsePlanSteps(editStep) : rawSteps.trim() ? parsePlanSteps(rawSteps) : undefined; }
   catch (error) { toast(t('Add 1–100 non-empty plan steps, each no longer than 4096 characters.')); $('#planSteps').focus(); return; }
   if (!session.messages.length) session.name = goal.slice(0, 35) + (goal.length > 35 ? '…' : '');
-  session.messages.push({ role: 'user', text: edit ? goal : `${baseGoal||goal}${baseGoal&&design?"\n\n"+design:""}\n\n${t('Plan steps')}:\n${(steps?.map(step => `• ${step.task}`).join('\n') || t('Steps will be proposed by Hyper XSUS Core'))}` });
+  session.messages.push({ role: 'user', text: edit||addition ? goal : `${baseGoal||goal}${baseGoal&&design?"\n\n"+design:""}\n\n${t('Plan steps')}:\n${(steps?.map(step => `• ${step.task}`).join('\n') || t('Steps will be proposed by Hyper XSUS Core'))}` });
   input.value = ''; $('#planSteps').value = ''; updateCount(); renderMessages();
   busy = true;
   const controller = new AbortController();
@@ -512,7 +515,7 @@ async function send() {
   if (!edit) {
     try {
       const generated = await buildFromChatGoal(baseGoal||goal, {
-        steps, signal: controller.signal,
+        steps, signal: controller.signal,namespace:addition?.namespace,
         onPlan(result, intelligence, businessSummary) {
           if (requestController !== controller || sessionId !== activeId) return;
           if(businessSummary){
@@ -528,6 +531,11 @@ async function send() {
         }
       });
       if(requestController===controller && sessionId===activeId){
+        if(addition){
+          const updated=savedLinked(generated.files);
+          if(!updated||updated.namespace!==addition.namespace)throw Error("Faqja nuk u shtua. Projekti mbetet i pandryshuar.");
+          session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,session.generatedFiles);
+        }
         if(baseGoal&&design)generated.files=restyle(generated.files,design)||generated.files;
         session.generatedHtml=generated.html;
         session.generatedFiles=generated.files;

@@ -1,0 +1,30 @@
+name: XSUS linked project check
+on:
+  push:
+    branches: [main]
+    paths:
+      - assets/js/xsus-app/linked-*.js
+      - assets/js/xsus-app/android-forms.js
+      - scripts/linked-check.*
+      - .github/workflows/xsus-app-linked-check.yml
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/linked-check.mjs
+      - run: python -m pip install playwright==1.51.0
+      - run: python scripts/linked-check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xsus-linked-check
+          path: linked-out/*.png

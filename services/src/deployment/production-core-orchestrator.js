@@ -1,3 +1,4 @@
+import {savedLinked} from "../../../assets/js/xsus-app/linked-schema.js";
 import {randomUUID} from "node:crypto";
 import {createCoreTransport} from "../build-worker/android-core-transport.js";
 import {createRemoteAndroidOrchestrator} from "../build-worker/android-remote-orchestrator.js";
@@ -7,6 +8,8 @@ import {compileApplicationSpec} from "../../../assets/js/xsus-app/application-sp
 import {isPersistedBuilderProjectId} from "./project-id-contract.js";
 
 export function readSavedProjectGoal(snapshot){
+ const linked=snapshot?.version===1&&savedLinked(snapshot.session?.generatedFiles);
+ if(linked)return linked.goal;
  let goal=snapshot?.goal;
  if(snapshot?.version===1&&typeof goal==="string"&&!goal.trim()&&Array.isArray(snapshot.session?.messages)){
   let first,current,generated;

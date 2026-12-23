@@ -1,7 +1,8 @@
+import {projectGoal} from "./linked-schema.js";
 import {compileApplicationSpec} from "./application-spec-compiler.js?v=20261208-composite3";
 
 export function androidForms(goal){
- let normalized=goal.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
+ let normalized=projectGoal(goal).normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
  const sector=/^(?:(?:më )?(?:krijo|ndërto|zhvillo)|dua) (?:një )?(?:aplikacion|app)(?: android)? për (?:një )?(hotel|restorant|klinikë|servis) me (.+)$/.exec(normalized.toLowerCase());
  if(sector){
   const [labels,schema]={
