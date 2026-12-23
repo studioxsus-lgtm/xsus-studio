@@ -1,8 +1,8 @@
-import {appendPage,savedLinked} from "./linked-schema.js";
+import {appendPage,savedLinked} from "./linked-schema.js?v=tickets42";
 import {designRequest,restyle} from "./business-design.js?v=3";
 import {appendGeneratedSourceRevision,findGeneratedSourceRevision} from './generated-source-history.js';
 import { SOURCE_PATHS, validProjectSource, copyProjectSource, restoreProjectSource } from './project-source-snapshot.js';
-import { buildFromChatGoal } from './build-engine-chat-client.js?v=work4';
+import { buildFromChatGoal } from './build-engine-chat-client.js?v=tickets42';
 import { appendSourceRevision } from './code-generation/source-history.js';
 import { registerRefreshState, saveRefreshState, restoreWorkspacePart, readWorkspacePart, currentWorkspaceOwner } from './refresh-state.js?v=20261122-unified2';
 import { showGeneratedHtml, showGeneratedFiles, getGeneratedPreviewHtml } from './editor.js?v=20261123-toolbar31';
@@ -455,7 +455,8 @@ async function send() {
   if (!goal) { toast(({sq:'Shkruaj kërkesën për aplikacionin.',fr:'Décrivez votre application.',en:'Describe your application.'})[document.documentElement.lang] || 'Describe your application.'); input.focus(); return; }
   const session = current();
   let addition;
-  try{addition=appendPage(session.generatedFiles,goal)}catch(error){toast(error.message);return}
+  try{addition=appendPage(session.generatedFiles,goal,session.generatedSourceHistory)}catch(error){toast(error.message);return}
+  if(addition?.recovered&&!window.confirm("U gjet muzeu te historiku i kësaj bisede. Ta rikthej me faqen Bileta? Pamja aktuale do të mbetet në historik."))return;
   const [baseGoal,design]=addition?[addition.goal,""]:designRequest(goal);
   if(!baseGoal&&session.generatedFiles?.["styles.css"]?.includes("body[data-sector]")){
     const updated=restyle(session.generatedFiles,design);
@@ -533,8 +534,8 @@ async function send() {
       if(requestController===controller && sessionId===activeId){
         if(addition){
           const updated=savedLinked(generated.files);
-          if(!updated||updated.namespace!==addition.namespace)throw Error("Faqja nuk u shtua. Projekti mbetet i pandryshuar.");
-          session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,session.generatedFiles);
+          if(!updated||updated.namespace!==addition.namespace||addition.recovered!==undefined&&updated.goal!==addition.goal)throw Error("Faqja nuk u shtua. Projekti mbetet i pandryshuar.");
+          if(validSourceFiles(session.generatedFiles))session.generatedSourceHistory=appendGeneratedSourceRevision(session.generatedSourceHistory,session.generatedFiles);
         }
         if(baseGoal&&design)generated.files=restyle(generated.files,design)||generated.files;
         session.generatedHtml=generated.html;

@@ -1,4 +1,4 @@
-import {projectGoal} from "./linked-schema.js";
+import {projectGoal} from "./linked-schema.js?v=tickets42";
 import {compileApplicationSpec} from "./application-spec-compiler.js?v=20261208-composite3";
 
 export function androidForms(goal){

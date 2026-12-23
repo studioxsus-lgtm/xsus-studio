@@ -57,4 +57,32 @@ with sync_playwright() as pw:
  assert "Grurë" in p.locator("ul").nth(1).inner_text()
  shot("Ferma")
  assert not errors,errors
+ load("museum")
+ add(0,["K1","Arkeologji"])
+ add(1,["K1","Ekspozita","2026-12-10"])
+ add(2,["K1","Era","2026-12-10"])
+ load("tickets")
+ assert p.locator("nav button").all_text_contents()==["Koleksione","Ekspozita","Vizita","Bileta"]
+ for i,text in enumerate(["Arkeologji","Ekspozita","Era"]):
+  tab(i)
+  assert text in p.locator("ul").nth(i).inner_text()
+ add(3,["5.25","18","2026-12-10"])
+ add(3,["8","32","2026-12-11"])
+ add(3,["3","168","2026-12-11"])
+ add(3,["3","1","2026-12-11"],"Kufiri ditor")
+ assert p.locator("ul").nth(3).locator("li").count()==3
+ p.reload()
+ f=p.locator("form").nth(3)
+ f.locator("input").nth(2).fill("2026-12-11")
+ for text in ["760.00 EUR","854.50 EUR","200"]:assert text in p.locator("aside").inner_text(),p.locator("aside").inner_text()
+ p.locator("li:visible").first.get_by_text("Modifiko").click()
+ f.locator("input").nth(1).fill("10")
+ f.locator("[type=submit]").click()
+ f.locator("input").nth(2).fill("2026-12-11")
+ assert "380.50 EUR" in p.locator("aside").inner_text()
+ f.locator("input").nth(0).fill("7.50")
+ f.locator("input").nth(1).fill("2")
+ assert p.locator("#xs-total").inner_text()=="Totali · 15.00 EUR"
+ shot("Muzeu")
+ assert not errors,errors
  browser.close()

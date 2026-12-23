@@ -5,6 +5,7 @@ export function projectGoal(text){
  const raw=text.normalize("NFC").trim().replace(/\s+/g," ").replace(/\.$/,"");
  const m=/^(?:krijo|nderto|zhvillo|dua) (?:nje )?(?:app|aplikacion)(?: android)? per (?:nje )?(.+?) me (.+)$/.exec(fold(raw));
  if(m){
+  if(m[1]==="muze"&&/^koleksione, ekspozita, vizita dhe bileta(?: me kufi 200 vizitore ne dite)?$/.test(m[2]))return "Krijo aplikacion Android me faqe Koleksione (Kodi, Emri) dhe Ekspozita (Koleksione, Përshkrimi, Data:datë) dhe Vizita (Koleksione, Vizitori, Data:datë) dhe Bileta 200 (Çmimi:numër, Sasia:numër, Data:datë)";
   // A named parent is stored once. Each child records its parent's code.
   const rel=/^.+? me ([A-Za-zËëÇç ]{1,32}) dhe ([A-Za-zËëÇç ]{1,32}) t[eë] lidhur[ao]? me ([A-Za-zËëÇç ]{1,32})$/i.exec(raw);
   if(rel&&fold(rel[1])===fold(rel[3])&&fold(rel[1])!==fold(rel[2])&&!["kodi","data","pershkrimi"].includes(fold(rel[1]))){
@@ -28,7 +29,8 @@ export function linkedSchema(pages){
  if(!links.flat().some(i=>i>=0))return null;
  const profile="forms_v1:"+pages.map(p=>p.title+"("+p.fields.map(f=>f.label+":"+f.type).join(",")+")").join(";");
  const goal="Krijo aplikacion Android me faqe "+pages.map(p=>p.title+" ("+p.fields.map(f=>f.label+({number:":numër",date:":datë",email:":email",text:""})[f.type]).join(", ")+")").join(" dhe ");
- return {links,goal,work:profile.toLowerCase()===workProfile.toLowerCase()};
+ const ticket=pages.findIndex(p=>/^Bileta [1-9][0-9]{0,4}$/.test(p.title)&&p.fields.map(f=>f.label+":"+f.type).join(",")==="Çmimi:number,Sasia:number,Data:date");
+ return {links,goal,ticket,capacity:ticket<0?0:Number(pages[ticket].title.split(" ")[1]),work:profile.toLowerCase()===workProfile.toLowerCase()};
 }
 export function savedLinked(files){
  if(typeof files?.["main.js"]!=="string")return null;
@@ -40,7 +42,29 @@ export function savedLinked(files){
  }catch{}
  return null;
 }
-export function appendPage(files,command){
+export function appendPage(files,command,history=[]){
+ const text=fold(command).replace(/\s+/g," ");
+ const current=savedLinked(files);
+ if(/^(?:rikthe muzeun dhe )?shto\b/.test(text)&&/\bbilet/.test(text)&&!/^shto (?:nje )?faqe /.test(text)){
+  const restore=text.startsWith("rikthe muzeun");
+  const isMuseum=meta=>/^Krijo aplikacion Android me faqe Koleksione \(/i.test(meta?.goal)&&/ dhe Ekspozita \(/i.test(meta.goal);
+  let prev=current,recovered=false;
+  if(!prev||restore&&!isMuseum(prev)){
+    const entries=Array.isArray(history)?history.slice(-20).reverse():[];
+    prev=entries.map(r=>savedLinked(r?.files)).find(isMuseum);
+    if(!prev)throw Error("Muzeu nuk u gjet në këtë bisedë. Hap projektin e ruajtur dhe provo përsëri.");
+    recovered=true;
+  }
+  const cap=/(?:me shume se|kufi(?:ri)?|maksimumi|deri ne)\s+([1-9][0-9]{0,4})\s+(?:vizitor|bilet)/.exec(text);
+  if(/\d/.test(text)&&(!cap||text.match(/\d+/g).length!==1))throw Error("Specifiko kufirin ditor, p.sh. maksimumi 200 vizitorë në ditë.");
+  if(/ dhe Bileta(?: \d+)? \(/i.test(prev.goal)){
+    if(!recovered)throw Error("Faqja Bileta ekziston. Hape nga menuja.");
+    return {...prev,recovered};
+  }
+  if((prev.goal.match(/\(/g)||[]).length>=5)throw Error("Projekti ka arritur kufirin prej pesë faqesh.");
+  return {...prev,recovered,goal:prev.goal+" dhe Bileta "+(cap?.[1]||200)+" (Çmimi:numër, Sasia:numër, Data:datë)"};
+ }
+ if(current&&/^(?:shto|llogarit|mos lejo|ndrysho|modifiko|fshi|hiq)\b/.test(text)&&!/^shto (?:nje )?faqe /.test(text))throw Error("Ky ndryshim nuk mbështetet ende. Projekti mbetet i pandryshuar.");
  const m=/^shto (?:një )?faqe (.+)$/i.exec(command.trim());
  if(!m)return null;
  const prev=savedLinked(files);

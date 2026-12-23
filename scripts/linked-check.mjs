@@ -17,3 +17,10 @@ gen("site","Krijo një aplikacion për kompani ndërtimi me punëtorë, projekte
 const farm=gen("farm","Krijo aplikacion Android për fermë me parcela dhe mbjellje");
 const plus=appendPage(farm,"Shto faqe Korrje (Parcela, Sasia:numër, Data:datë)");
 gen("extended",plus.goal,plus.namespace);
+
+const museum=gen("museum","Krijo aplikacion Android me faqe Koleksione (Kodi, Emri) dhe Ekspozita (Koleksione, Përshkrimi, Data:datë) dhe Vizita (Koleksione, Vizitori, Data:datë)");
+const tickets=appendPage({"index.html":"My Application"},"Shto shitjen e biletave me çmimin, sasinë dhe totalin automatik. Llogarit të ardhurat ditore dhe mujore. Mos lejo më shumë se 200 vizitorë në ditë.",[{files:museum}]);
+assert.equal(tickets.recovered,true);
+assert.equal(tickets.goal,"Krijo aplikacion Android me faqe Koleksione (Kodi, Emri) dhe Ekspozita (Koleksione, Përshkrimi, Data:datë) dhe Vizita (Koleksione, Vizitori, Data:datë) dhe Bileta 200 (Çmimi:numër, Sasia:numër, Data:datë)");
+assert.equal(tickets.namespace,savedLinked(museum).namespace);
+gen("tickets",tickets.goal,tickets.namespace);

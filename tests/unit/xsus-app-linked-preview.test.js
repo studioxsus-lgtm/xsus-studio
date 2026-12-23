@@ -27,3 +27,22 @@ it("generates a linked register for a business name outside the sector list",()=
  expect(spec.pages.map(p=>p.title)).toEqual(["Koleksione","Ekspozita"]);
  expect(linkedSchema(spec.pages).links[1]).toEqual([0,-1,-1]);
 });
+import {appendPage} from "../../assets/js/xsus-app/linked-schema.js";
+it("guards linked projects from generic regeneration and validates per-day capacity",()=>{
+ const namespace="xsus-linked:12345678-1234-1234-1234-123456789012";
+ const files=new Map([["index.html","<h1>Muzeu</h1>"],["styles.css",""]]);
+ linkedPreview(files,androidForms("Krijo aplikacion Android me faqe Koleksione (Kodi, Emri) dhe Ekspozita (Koleksione, Përshkrimi, Data:datë) dhe Vizita (Koleksione, Vizitori, Data:datë)").pages,namespace);
+ const original=Object.fromEntries(files);
+ expect(()=>appendPage(original,"Shto një funksion tjetër")).toThrow();
+ expect(()=>appendPage({},"Rikthe muzeun dhe shto biletat",[])).toThrow();
+ const changed=appendPage({},"Rikthe muzeun dhe shto biletat",[{files:original}]);
+ expect(changed.namespace).toBe(namespace);
+ const pages=androidForms(changed.goal).pages;
+ const schema={pages,...linkedSchema(pages)};
+ const rows=[[],[],[],[["0.10","200","2026-12-23"],["10","1","2026-12-24"]]];
+ validateRows(rows,schema);
+ rows[3].push(["1","1","2026-12-23"]);
+ expect(()=>validateRows(rows,schema)).toThrow(/200/);
+ rows[3][2][1]="1.5";
+ expect(()=>validateRows(rows,schema)).toThrow(/plotë/);
+});
