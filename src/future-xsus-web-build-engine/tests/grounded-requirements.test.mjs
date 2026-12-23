@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../intelligence.mjs';
+const generic={pages:[{path:'index.html',title:'Home',sections:[{type:'hero',title:'Start a conversation',text:'Tell us about your project'}]}]};
+const adapters={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:generic})};
+const examples=[['sq','Me bëj një web per muze. Ku shfaqen reklamat biletat dhe shitjet e biletave','Muzeu','Shitja e biletave'],['en','Build a museum website for announcements, tickets and ticket sales','Museum','Ticket sales'],['fr','Crée un site pour un musée avec annonces, billets et vente de billets','Musée','Vente de billets']];
+for(const [language,prompt,name,title] of examples)test('museum requirements '+language,async()=>{
+ const out=await generateFromPrompt({prompt,name:prompt.slice(0,65),language},adapters);
+ assert.equal(out.status,'draft');assert.equal(out.result.plan.name,name);
+ assert.equal(out.result.runtimeConnected,false);assert.equal(out.publicationAuthorized,false);
+ const files=out.result.project.files;
+ assert.deepEqual(Object.keys(files).filter(x=>x.endsWith('.html')).sort(),['announcements.html','index.html','ticket-sales.html','tickets.html']);
+ assert.match(files['index.html'],new RegExp('<html lang="'+language+'"'));assert.ok(!files['index.html'].includes('Start a conversation'));
+ assert.ok(files['ticket-sales.html'].includes(title));assert.ok(!files['ticket-sales.html'].includes('<form'));
+ assert.ok(files['index.html'].includes('href="tickets.html"'));assert.ok(out.result.plan.integrations.some(x=>x.engine==='commerce'&&!x.wired));
+ assert.equal(out.result.project.validation.valid,true);
+});
+test('unrelated requests retain reviewed plan',async()=>{const out=await generateFromPrompt({prompt:'Create a research portal',name:'Research'},adapters);assert.ok(out.result.project.files['index.html'].includes('Start a conversation'));assert.equal(out.result.plan.pages.length,1)});
+test('museum admissions without sales do not advertise sale',async()=>{const out=await generateFromPrompt({prompt:'Krijo website për muze me bileta',name:'Muzeu i qytetit',language:'sq'},adapters);assert.equal(out.result.plan.name,'Muzeu i qytetit');assert.equal(out.result.project.files['ticket-sales.html'],undefined);});
+test('invalid upstream plan remains rejected',async()=>assert.rejects(generateFromPrompt({prompt:'Krijo web për muze me bileta',name:'Muzeu',language:'sq'},{...adapters,plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{}})})));
