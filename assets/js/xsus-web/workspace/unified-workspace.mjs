@@ -1,4 +1,4 @@
-import {createWebClient} from './browser-client.mjs?v=9';
+import {createWebClient} from './browser-client.mjs?v=10';
 import {createWorkspaceController} from './workspace-controller.mjs?v=8';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
@@ -27,6 +27,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  }
  return Object.freeze({
  workspace,
+ publication:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getPublication(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||input.action==='publish'&&(s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision))throw Error('Revision conflict');return client.mutatePublication(id,input)},url:client.publicationUrl}),
  operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
  generate(input){return run(async check=>{const result=await client.generate(input);check();if(result?.job?.status!=='completed')throw Error('Draft unavailable');return load(result.job.id,input,check)})},
@@ -36,3 +37,4 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  snapshot:()=>({busy:busy||workspace.snapshot().busy,metadata:metadata?{...metadata}:null,workspace:workspace.snapshot()})
  });
 }
+

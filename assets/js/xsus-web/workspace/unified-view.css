@@ -168,3 +168,6 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-ops-form textarea{min-height:84px;resize:vertical}
 #xsus-ai-workspace .studio-ops-record{padding:10px;border:1px solid #405069;border-radius:9px;min-width:0;overflow-wrap:anywhere}
 #xsus-ai-workspace .studio-ops-record button{margin:6px 6px 0 0}
+
+
+.studio-publication{padding:1rem;margin:.75rem 0;border:1px solid #334155;border-radius:.9rem;background:rgba(20,28,44,.7)}.studio-publication summary{cursor:pointer;font-weight:600}.studio-publication label{display:flex;align-items:flex-start;gap:.6rem;margin:.75rem 0;line-height:1.5}.studio-publication input[type=checkbox]{flex:0 0 auto;width:1.1rem;height:1.1rem;margin:.2rem 0}.studio-publication button,.studio-publication a{display:inline-block;margin:.35rem .5rem .35rem 0;padding:.65rem .85rem;border-radius:.55rem}.studio-publication a{color:#65dfeb;overflow-wrap:anywhere}.studio-publication [hidden]{display:none!important}.studio-publication p{line-height:1.55}.studio-publication button:disabled{opacity:.55}
