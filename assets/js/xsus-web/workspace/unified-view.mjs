@@ -29,11 +29,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const promptSettings=make('details');promptSettings.className='studio-prompt-settings';promptSettings.append(make('summary','Project settings'),name,language);
  intelligence.append(prompt,promptSettings,buttons.Generate,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
- root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
+ intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
  let draft=false;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  let busy=false,disposed=false;
- function render(){if(disposed)return;const s=app.workspace.snapshot();for(const b of Object.values(buttons))b.disabled=busy||s.busy||draft;
+ function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||s.busy||draft;
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
  for(const k of ['Propose replacement','Download current ZIP'])buttons[k].disabled||=!s.id;
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].disabled||=!s.proposal;
