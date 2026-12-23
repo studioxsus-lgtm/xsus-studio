@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {request} from 'node:http';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {generateUnifiedProject} from '../pipeline.mjs';
+import {verifyOwnership} from '../../future-xsus-domain-engine/ownership.mjs';
+import {DOMAIN_ENGINE_REVISION} from '../domain-binding.mjs';
+const mainHost='future-xsus-web-build-engine.onrender.com',hostname='qa-owned.example.com';
+const pages=['index','contact','menu'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p,body:'Confirmed '+p}]}));
+const generation=async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Domain QA',pages,language:'en',design:{visualProfile:'restaurant'}})}});
+async function fixture(t){
+ const directory=await mkdtemp(join(tmpdir(),'xsus-domain-'));let expectedTxt=null,probeReady=false,port,now=Date.now();
+ const call=(path,{host=mainHost,method='GET',token,body,headers={}}={})=>new Promise((resolve,reject)=>{const r=request({hostname:'127.0.0.1',port,path,method,headers:{Host:host,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text:Buffer.concat(chunks).toString('utf8')}))});r.on('error',reject);r.end(body?JSON.stringify(body):undefined)});
+ const config={directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:generation,domainAdapters:{clock:()=>now,verify:(c,o)=>verifyOwnership(c,{...o,resolver:{resolveTxt:async name=>expectedTxt&&name===expectedTxt.name?[[expectedTxt.value]]:[]}}),probe:async(domain,token)=>{if(!probeReady)return {status:'not_ready',reason:'tls_or_connection'};const r=await call('/.well-known/xsus-domain/'+token,{host:domain});return r.status===200&&r.text==='xsus-domain-route='+token?{status:'verified'}:{status:'not_ready',reason:'route_not_verified'}}}};
+ const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,primaryHost:mainHost,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));port=server.address().port;t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rm(directory,{force:true,recursive:true})});
+ const [first,second]=await Promise.all([runtime.generate('owner',{name:'Domain QA',prompt:'restaurant'}),runtime.generate('other',{name:'Other QA',prompt:'restaurant'})]);const id=first.job.id,otherId=second.job.id;
+ const mutate=(action,body={},token='owner',project=id)=>call('/projects/'+project+'/domain',{method:'POST',token,body:{action,...body}});
+ const get=(token='owner',project=id)=>call('/projects/'+project+'/domain',{token});
+ return {runtime,config,id,otherId,call,mutate,get,setTxt:r=>{expectedTxt={name:r.recordName,value:r.token}},ready:()=>{probeReady=true},advance:ms=>{now+=ms},removeTxt:()=>{expectedTxt=null}}
+}
+test('real domain engine TXT contract, exact owner/project isolation, TLS/routing gate, host isolation and canonical custom URL',async t=>{
+ const f=await fixture(t);assert.equal((await f.get()).status,200);assert.equal((await f.get('other')).status,404);assert.equal((await f.call('/projects/'+f.id+'/domain')).status,401);
+ assert.equal((await f.mutate('begin',{domain:'xsusstudio.com',expectedRevision:0})).status,400);
+ const one=JSON.parse((await f.mutate('begin',{domain:hostname,expectedRevision:0})).text);
+ assert.equal(one.engineRevision,DOMAIN_ENGINE_REVISION);assert.equal(one.stage,'pending_dns');assert.equal(one.recordName,'_xsus-verification.'+hostname);
+ assert.equal((await f.mutate('begin',{domain:hostname,expectedRevision:0},'other',f.otherId)).status,409);
+ assert.equal((await f.call('/',{host:hostname})).status,404);
+ assert.equal((await f.mutate('activate',{approved:true,expectedRevision:one.revision})).status,409);
+ const rejected=JSON.parse((await f.mutate('verify',{expectedRevision:one.revision})).text);assert.equal(rejected.stage,'pending_dns');assert.equal(rejected.hostingReason,'txt_not_verified');
+ f.setTxt(one);const verified=JSON.parse((await f.mutate('verify',{expectedRevision:rejected.revision})).text);assert.equal(verified.stage,'verified');assert.equal(verified.activeUrl,null);
+ const pending=JSON.parse((await f.mutate('activate',{approved:true,expectedRevision:verified.revision})).text);assert.equal(pending.stage,'verified');assert.equal(pending.hostingReason,'tls_or_connection');
+ f.ready();const active=JSON.parse((await f.mutate('activate',{approved:true,expectedRevision:pending.revision})).text);assert.equal(active.stage,'active');assert.equal(active.activeUrl,'https://'+hostname+'/');
+ assert.equal((await f.call('/',{host:hostname})).status,404); // still private
+ const pub=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,indexable:true,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ const home=await f.call('/',{host:hostname});assert.equal(home.status,200);assert.match(home.text,/href="\/menu.html"/);assert.match(home.text,/rel="canonical" href="https:\/\/qa-owned.example.com\/"/);
+ const defaultPage=await f.call('/sites/'+f.id+'/index.html');assert.match(defaultPage.text,/rel="canonical" href="https:\/\/qa-owned.example.com\/"/);
+ const sitemap=await f.call('/sitemap.xml',{host:hostname});assert.equal(sitemap.status,200);assert.match(sitemap.text,/<loc>https:\/\/qa-owned.example.com\/<\/loc>/);
+ assert.doesNotMatch(sitemap.text,/sites\/|onrender.com/);assert.equal((await f.call('/projects/'+f.id+'/domain',{host:hostname,token:'owner'})).status,404);
+ assert.equal((await f.call('/sites/'+f.id+'/index.html',{host:hostname})).status,404);
+ assert.equal((await f.call('/',{host:'unrelated.example.com',headers:{'X-Forwarded-Host':hostname}})).status,404);
+ const restarted=await createPersistentRuntime(f.config);assert.equal((await restarted.getDomain('owner',f.id)).stage,'active');
+ f.advance(86400001);f.removeTxt();assert.equal((await f.call('/',{host:hostname})).status,404);const revoked=JSON.parse((await f.get()).text);assert.equal(revoked.stage,'verified');assert.equal(revoked.activeUrl,null);
+ await f.runtime.mutatePublication('owner',f.id,{action:'unpublish',expectedRelease:pub.release});assert.equal((await f.call('/',{host:hostname})).status,404);
+ assert.equal((await f.mutate('disconnect',{approved:false,expectedRevision:revoked.revision})).status,400);
+ assert.equal((await f.mutate('disconnect',{approved:true,expectedRevision:revoked.revision})).status,200);assert.equal(JSON.parse((await f.get()).text).stage,'unbound');
+});
+test('expired challenges do not activate or permit a second project to overwrite a live binding',async t=>{
+ const f=await fixture(t);const one=JSON.parse((await f.mutate('begin',{domain:'www.example.com',expectedRevision:0})).text);
+ assert.equal((await f.mutate('verify',{expectedRevision:0})).status,409);assert.equal(one.dnsTarget,mainHost);assert.equal(one.apexAddress,'216.24.57.1');
+ assert.equal((await f.mutate('begin',{domain:'different.example.com',expectedRevision:one.revision})).status,409);
+ f.advance(900001);assert.equal((await f.mutate('verify',{expectedRevision:one.revision})).status,409);const renewed=JSON.parse((await f.mutate('begin',{domain:'www.example.com',expectedRevision:one.revision})).text);assert.notEqual(renewed.token,one.token);
+});

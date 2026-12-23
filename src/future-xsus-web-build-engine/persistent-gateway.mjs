@@ -6,7 +6,7 @@ export function acceptsGzip(value){if(typeof value!=='string')return false;let w
 import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[]}={}){
+export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[],primaryHost=null}={}){
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
@@ -24,6 +24,20 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
  if(!ready)return send(503,{error:'Service unavailable'});
+ let routeUrl=req.url,custom=false;
+ if(primaryHost){
+  const host=String(req.headers.host||'').toLowerCase().replace(/:\d+$/,'');
+  if(host!==primaryHost){
+   if(typeof runtime.domainRoute!=='function'||! /^[a-z0-9.-]{3,253}$/.test(host))return send(404,{error:'Not found'});
+   const route=await runtime.domainRoute(host,req.url);if(!route)return send(404,{error:'Not found'});
+   if(route.proof){if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:route.proof)}
+   if(req.url==='/robots.txt'){if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});const body='User-agent: *\nDisallow: /projects/\nDisallow: /.well-known/\nAllow: /\n';res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});return res.end(req.method==='HEAD'?undefined:body)}
+   if(!/^\/(?:|(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|sitemap\.xml|contact|booking)$/.test(req.url))return send(404,{error:'Not found'});
+   if((req.url==='/contact'||req.url==='/booking')&&req.method!=='POST')return send(405,{error:'Method not allowed'});
+   routeUrl='/sites/'+route.project+(req.url==='/'?'/index.html':req.url);custom=true;
+  }
+ }
+
  if((req.method==='GET'||req.method==='HEAD')&&req.url==='/robots.txt'){
  const body='User-agent: *\nDisallow: /projects/\nDisallow: /health\nDisallow: /ready\nAllow: /sites/\n';
  res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body)
@@ -35,16 +49,16 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
   res.writeHead(200,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':'Accept-Encoding',...(compressed?{'Content-Encoding':'gzip'}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
   return res.end(req.method==='HEAD'?undefined:body)
  };
- const sitemapMatch=/^\/sites\/([a-f0-9-]{36})\/sitemap\.xml$/.exec(req.url);
+ const sitemapMatch=/^\/sites\/([a-f0-9-]{36})\/sitemap\.xml$/.exec(routeUrl);
  if(sitemapMatch){
   if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});if(typeof runtime.publicSitemap!=='function')return send(404,{error:'Not found'});
   release=admission.acquire('public-read:'+sitemapMatch[1]);return await publicResponse(await runtime.publicSitemap(sitemapMatch[1]),'application/xml; charset=utf-8')
  }
- const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking)$/.exec(req.url);
+ const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking)$/.exec(routeUrl);
  if(publicMatch){
   if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
   const [,id,path]=publicMatch;
-  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return await publicResponse(await runtime.publicPage(id,path),'text/html; charset=utf-8')}
+  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return await publicResponse(await runtime.publicPage(id,path,custom),'text/html; charset=utf-8')}
   if(req.method!=='POST'||!['contact','booking'].includes(path))return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
@@ -53,14 +67,16 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
   const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8')),keys=path==='contact'?['release','requestId','name','email','message']:['release','requestId','name','email','slot','quantity'];
   if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
   const payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
-  return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload}),'text/html; charset=utf-8',{receipt:true});
+  return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom),'text/html; charset=utf-8',{receipt:true});
  }
+ if(custom)return send(404,{error:'Not found'});
+ const domainMatch=/^\/projects\/([a-f0-9-]{36})\/domain$/.exec(req.url);
  const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication$/.exec(req.url);
  const match=/^\/projects(?:\/([a-f0-9-]{36})(\/download)?)?$/.exec(req.url);
  const versionMatch=/^\/projects\/([a-f0-9-]{36})\/versions(?:\/([1-9][0-9]{0,14})(\/restore)?)?$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate$/.exec(req.url);
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
- if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch)return send(404,{error:'Not found'});
+ if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -71,6 +87,15 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const auth=/^Bearer ([^\s]{1,8192})$/.exec(req.headers.authorization||'');if(!auth)return send(401,{error:'Unauthorized'});
  release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
+ if(domainMatch){
+ if(typeof runtime.getDomain!=='function'||typeof runtime.mutateDomain!=='function')return send(503,{error:'Domain service unavailable'});
+ const id=domainMatch[1];if(req.method==='GET')return send(200,await runtime.getDomain(token,id));
+ if(req.method!=='POST')return send(405,{error:'Method not allowed'});
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
+ let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ return send(200,await runtime.mutateDomain(token,id,input));
+ }
  if(publicationMatch){
  if(typeof runtime.getPublication!=='function'||typeof runtime.mutatePublication!=='function')return send(503,{error:'Publication unavailable'});
  const id=publicationMatch[1];if(req.method==='GET')return send(200,await runtime.getPublication(token,id));
@@ -123,7 +148,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});

@@ -79,23 +79,25 @@ function form(release,kind,w){
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit">'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
-export function publicPage(release,path,publicOrigin=defaultPublicOrigin){
+export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='';
  if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
  if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
  if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
  let html=page.html;
- const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+'/sites/'+release.id+'/'+path;
+ const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
  const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
  html=html.replace('</head>',()=>meta+'</head>');
  if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
- return html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+ return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
-export function publicSitemap(release,publicOrigin=defaultPublicOrigin){
+export function cleanPublicLinks(html,id){const prefix='/sites/'+id+'/';return html.replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="'+(value===prefix+'index.html'?'/':'/'+value.slice(prefix.length))+'"':m)}
+export function publicSitemap(release,publicOrigin=defaultPublicOrigin,clean=false){
  if(release.indexable!==true||!release.published)throw Error('Not found');
  const origin=checkedPublicOrigin(publicOrigin);const lastmod=typeof release.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(release.publishedAt)?'<lastmod>'+esc(release.publishedAt)+'</lastmod>':'';
- return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(release.pages).sort().map(path=>'<url><loc>'+esc(origin+'/sites/'+release.id+'/'+path)+'</loc>'+lastmod+'</url>').join('')+'</urlset>'
+ return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(release.pages).sort().map(path=>'<url><loc>'+esc(origin+(clean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path))+'</loc>'+lastmod+'</url>').join('')+'</urlset>'
 }
 export function receiptPage(release,kind){
  const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';

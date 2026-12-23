@@ -7,7 +7,7 @@ import {createPersistentProduction} from '../production.mjs';
 const users={alice:'12345678-1234-1234-1234-123456789abc',bob:'22345678-1234-1234-1234-123456789abc'};
 async function fixture(t,{fail=false}={}){
  const directory=await mkdtemp(join(tmpdir(),'xsus-e2e-'));const servers=[];t.after(async()=>{for(const s of servers)await new Promise(r=>{s.close(r);s.closeAllConnections()});await rm(directory,{recursive:true,force:true})});
- const env={XSUS_DATA_DIRECTORY:directory,XSUS_AUTH_URL:'https://auth.example',XSUS_AUTH_PUBLIC_KEY:'public',XSUS_FUTURE_URL:'https://future.example/interpret',XSUS_HYPER_URL:'https://hyper.example/plan',XSUS_FUTURE_TOKEN:'future-secret',XSUS_HYPER_TOKEN:'hyper-secret'};
+ const env={XSUS_DATA_DIRECTORY:directory,XSUS_PUBLIC_ORIGIN:'https://127.0.0.1',XSUS_AUTH_URL:'https://auth.example',XSUS_AUTH_PUBLIC_KEY:'public',XSUS_FUTURE_URL:'https://future.example/interpret',XSUS_HYPER_URL:'https://hyper.example/plan',XSUS_FUTURE_TOKEN:'future-secret',XSUS_HYPER_TOKEN:'hyper-secret'};
  const calls=[];
  const fetchImpl=async(url,o)=>{const u=new URL(url);calls.push(u.hostname);
  if(u.hostname==='auth.example'){const id=users[o.headers.Authorization.slice(7)];return id?Response.json({id}):new Response('',{status:401})}
@@ -24,3 +24,4 @@ test('full generation and ZIP retrieval',async t=>{const {start,calls}=await fix
 test('cross-user download denied',async t=>{const {start}=await fixture(t);const {call}=await start();const x=await (await call('/projects','POST','alice',input)).json();assert.equal((await call('/projects/'+x.job.id+'/download','GET','bob')).status,404)});
 test('invalid identity blocks cores',async t=>{const {start,calls}=await fixture(t);const {call}=await start();assert.equal((await call('/projects','POST','unknown',input)).status,401);assert.deepEqual(calls,['auth.example'])});
 test('core failure recorded without publication',async t=>{const {start,calls}=await fixture(t,{fail:true});const {call}=await start();assert.equal((await call('/projects','POST','alice',input)).status,500);const history=await (await call('/projects')).json();assert.equal(history[0].status,'failed');assert.ok(!calls.includes('hyper.example'))});
+
