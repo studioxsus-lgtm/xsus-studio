@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {readSeo,suggestSeo,writeSeo,mobileCss} from './seo.mjs';
 import {coverImageDimensions} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
+import {orderForm,orderScript,orderReceiptPage,orderErrorPage} from './order-form.mjs';
 import {websiteFeatures} from './website-operations.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
@@ -61,7 +62,7 @@ function safePage(source,path,files,id){
  }
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
  if(!style.includes('html{-webkit-text-size-adjust:100%'))style+=mobileCss;
- output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}</style>\n</head>');
+ output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}.xsus-public-form input[type=hidden]{display:none}.xsus-public-form input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}.xsus-public-form input[name^=qty-]{width:8rem;max-width:100%}.xsus-public-form output{font-weight:bold}</style>\n</head>');
  const existing=readSeo(source),suggested=suggestSeo(source);
  const metadata={title:existing.description&&existing.title?existing.title.slice(0,120):suggested.title,description:existing.description?existing.description.slice(0,250):suggested.description};
  if(metadata.title&&metadata.description)output=writeSeo(output,metadata);
@@ -73,24 +74,26 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit">'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
-export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false}={}){
+export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[]}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='';
  if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
  if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
- if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
+ if(['menu','products','tickets'].includes(role)&&release.features.orders===true)extra=orderForm(release,page.lang,liveCatalog);
+ else if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
  let html=page.html;
  const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
  const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
  html=html.replace('</head>',()=>meta+'</head>');
  if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+ if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
 export function cleanPublicLinks(html,id){const prefix='/sites/'+id+'/';return html.replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="'+(value===prefix+'index.html'?'/':'/'+value.slice(prefix.length))+'"':m)}
@@ -99,7 +102,9 @@ export function publicSitemap(release,publicOrigin=defaultPublicOrigin,clean=fal
  const origin=checkedPublicOrigin(publicOrigin);const lastmod=typeof release.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(release.publishedAt)?'<lastmod>'+esc(release.publishedAt)+'</lastmod>':'';
  return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(release.pages).sort().map(path=>'<url><loc>'+esc(origin+(clean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path))+'</loc>'+lastmod+'</url>').join('')+'</urlset>'
 }
-export function receiptPage(release,kind){
+export function orderFailurePage(release,reason){const path=Object.keys(release.pages).find(p=>['menu','products','tickets'].includes(pageRole({path:p,title:''})))??'index.html';return orderErrorPage(release,path,reason)}
+export function receiptPage(release,kind,order){
+ if(kind==='order'){const path=Object.keys(release.pages).find(p=>['menu','products','tickets'].includes(pageRole({path:p,title:''})))??'index.html';return orderReceiptPage(release,order,path)}
  const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';
  const w=words[release.pages[path].lang];return '<!doctype html><html lang="'+release.pages[path].lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[13]+'</title><h1>'+w[13]+'</h1>'+(kind==='booking'?'<p>'+w[9]+'</p>':'')+'<a href="/sites/'+release.id+'/'+path+'">'+w[14]+'</a></html>';
 }
@@ -112,17 +117,17 @@ export function createPublications({directory}){
  const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
-  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,indexable=false}){return serial(id,async()=>{
-   if(typeof indexable!=='boolean')throw TypeError('Invalid indexing permission');
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false}){return serial(id,async()=>{
+   if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    const pages=Object.create(null);for(const [path,html] of Object.entries(files))if(path.endsWith('.html'))pages[path]=safePage(html,path,files,id);
    if(!pages['index.html']||Object.keys(pages).length>100)fail();
-   const f=websiteFeatures(files),data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog},catalog:f.catalog&&includeCatalog?operations.catalog.map(({name,description,priceMinor,currency,stock})=>({name,description,priceMinor,currency,stock})):[]};
+   const f=websiteFeatures(files);if(includeOrders&&!f.catalog)throw TypeError('Invalid order publication');const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders},catalog:f.catalog&&includeCatalog?operations.catalog.map(({id,name,description,priceMinor,currency,stock})=>({...includeOrders?{id}:{},name,description,priceMinor,currency,stock})):[]};
    await write(id,data);return status(data)
   })},
   unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},
   async get(id){const d=await read(id);if(!d?.published)throw Error('Not found');return d},
-  submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking'].includes(input.kind)||!d.features[input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
+  submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });
 }
 

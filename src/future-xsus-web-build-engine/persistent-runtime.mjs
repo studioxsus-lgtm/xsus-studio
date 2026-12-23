@@ -5,7 +5,7 @@ import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
-import {createPublications,publicPage,receiptPage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
+import {createPublications,publicPage,receiptPage,orderFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
@@ -53,26 +53,28 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const job=await owned(token,id);
   if(!input||!['publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
   if(input.action==='unpublish')return publications.unpublish(job.owner,id,input.expectedRelease);
-  if(input.approved!==true||typeof input.includeCatalog!=='boolean'||input.indexable!==undefined&&typeof input.indexable!=='boolean'||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision))throw TypeError('Publication approval required');
+  if(input.approved!==true||typeof input.includeCatalog!=='boolean'||input.includeOrders!==undefined&&typeof input.includeOrders!=='boolean'||input.indexable!==undefined&&typeof input.indexable!=='boolean'||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision))throw TypeError('Publication approval required');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,indexable:input.indexable===true});
+  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true});
  },
  async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
  async mutateDomain(token,id,input){const job=await owned(token,id);return domains.mutate(job.owner,id,input)},
  async domainRoute(host,path){return domains.route(host,path)},
- async publicPage(id,path,cleanLinks=false){const binding=await domains.activeForProject(id);return publicPage(await publications.get(id),path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding})},
+ async publicPage(id,path,cleanLinks=false){const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})},
  async publicSitemap(id){const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
+ async publicOrderFailure(id,reason,cleanLinks=false){const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  async publicSubmit(id,input,cleanLinks=false){
-  const release=await publications.submit(id,input,async d=>{
+  let order;const release=await publications.submit(id,input,async d=>{
+   if(input.kind==='order'){order=await operations.placeOrder(d.owner,id,{requestId:input.requestId,release:d.release,payload:input.payload,offers:d.catalog});return}
    for(let attempt=0;attempt<5;attempt++){
     const ops=await operations.get(d.owner,id);
     if(input.kind==='booking'&&ops.capacity===null)throw Error('Booking capacity not configured');
     try{await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload:input.payload,expectedRevision:ops.revision,requestId:input.requestId},d.features);return}
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
-  });const receipt=receiptPage(release,input.kind);return cleanLinks?cleanPublicLinks(receipt,id):receipt
+  });const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
  },
  async proposeVersion(token,id,input){
  const job=await owned(token,id);

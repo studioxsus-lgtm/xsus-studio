@@ -1,6 +1,7 @@
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {checkout,changeOrderStatus,reservedFor,ownerOrder,orderReceipt} from './order-contract.mjs';
 import {pageRole} from './content-grounding.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
@@ -9,7 +10,7 @@ const string=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max||/
 const email=v=>{const s=string(v,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))throw TypeError('Invalid email');return s};
 const keys=(p,allowed)=>{if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))throw TypeError('Invalid operational payload')};
 const find=(records,id)=>{if(!uuid(id))throw TypeError('Invalid record ID');const r=records.find(r=>r.id===id);if(!r)throw Error('Not found');return r};
-const empty=()=>({version:1,revision:0,capacity:null,contacts:[],reservations:[],catalog:[],receipts:[]});
+const empty=()=>({version:1,revision:0,capacity:null,contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
 const MAX_BYTES=262144,MAX_RECORDS=100;
 export function websiteFeatures(files){
  const roles=new Set(Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>pageRole({path,title:''})));
@@ -20,7 +21,7 @@ function slot(v,now){
  const time=Date.parse(v+'Z');if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,16)!==v||time<=now||time>now+366*86400000)throw TypeError('Invalid UTC hour slot');
  return v;
 }
-const publicView=s=>({revision:s.revision,capacity:s.capacity,contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog)});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
 function apply(state,action,p,features,now){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -58,9 +59,11 @@ function apply(state,action,p,features,now){
   enable('catalog');keys(p,action==='catalog.create'?['name','description','priceMinor','currency','stock']:['id','name','description','priceMinor','currency','stock']);
   if(!integer(p.priceMinor,0,100000000)||!integer(p.stock,0,1000000)||!['EUR','USD','GBP'].includes(p.currency))throw TypeError('Invalid catalog value');
   const values={name:string(p.name,120),description:string(p.description,1000),priceMinor:p.priceMinor,currency:p.currency,stock:p.stock};
-  if(action==='catalog.create')add(state.catalog,values);else Object.assign(find(state.catalog,p.id),values);
+  if(action==='catalog.create')add(state.catalog,values);else {const current=find(state.catalog,p.id);if(p.stock+reservedFor(state.orders,p.id)>1000000)throw Error('Stock reconciliation required');Object.assign(current,values);}
  }else if(action==='catalog.remove'){
-  keys(p,['id']);remove(state.catalog,p.id);
+  keys(p,['id']);if(reservedFor(state.orders,p.id))throw Error('Active orders exist');remove(state.catalog,p.id);
+ }else if(action==='order.status'){
+  keys(p,['id','status']);if(!uuid(p.id))throw TypeError('Invalid order ID');changeOrderStatus(state,p.id,p.status);
  }else throw TypeError('Invalid operational action');
 }
 // Single-instance persistent Render disk; serialize by exact owner/project path.
@@ -74,6 +77,9 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(Buffer.byteLength(raw)>MAX_BYTES)throw Error('Invalid operational storage');
   const envelope=JSON.parse(raw),s=envelope.state;
   if(!s||s.version!==1||!integer(s.revision,0,Number.MAX_SAFE_INTEGER)||s.capacity!==null&&!integer(s.capacity,1,10000)||!['contacts','reservations','catalog','receipts'].every(k=>Array.isArray(s[k])&&s[k].length<=MAX_RECORDS)||hash(JSON.stringify(s))!==envelope.sha256)throw Error('Invalid operational storage');
+  // Older on-disk envelopes are checked before adding the new field.
+  if(s.orders===undefined)s.orders=[];
+  if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
   return s;
  }
  function serialize(path,fn){const previous=chains.get(path)??Promise.resolve();const task=previous.then(fn);const tail=task.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return task}
@@ -85,6 +91,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
+  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path);const result=checkout(s,input,clock());if(!result.replayed){s.revision++;await write(path,s)}return orderReceipt(result.order)})},
   mutate(owner,id,input,features){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
@@ -99,3 +106,4 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   }
  });
 }
+

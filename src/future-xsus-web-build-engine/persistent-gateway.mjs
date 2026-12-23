@@ -32,8 +32,8 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
    const route=await runtime.domainRoute(host,req.url);if(!route)return send(404,{error:'Not found'});
    if(route.proof){if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:route.proof)}
    if(req.url==='/robots.txt'){if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});const body='User-agent: *\nDisallow: /projects/\nDisallow: /.well-known/\nAllow: /\n';res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});return res.end(req.method==='HEAD'?undefined:body)}
-   if(!/^\/(?:|(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|sitemap\.xml|contact|booking)$/.test(req.url))return send(404,{error:'Not found'});
-   if((req.url==='/contact'||req.url==='/booking')&&req.method!=='POST')return send(405,{error:'Method not allowed'});
+   if(!/^\/(?:|(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|sitemap\.xml|contact|booking|order)$/.test(req.url))return send(404,{error:'Not found'});
+   if(['/contact','/booking','/order'].includes(req.url)&&req.method!=='POST')return send(405,{error:'Method not allowed'});
    routeUrl='/sites/'+route.project+(req.url==='/'?'/index.html':req.url);custom=true;
   }
  }
@@ -42,11 +42,11 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const body='User-agent: *\nDisallow: /projects/\nDisallow: /health\nDisallow: /ready\nAllow: /sites/\n';
  res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body)
  }
- const publicResponse=async(value,type,{receipt=false}={})=>{
+ const publicResponse=async(value,type,{receipt=false,status=200}={})=>{
   const plain=Buffer.from(value),compressed=plain.length>=1024&&acceptsGzip(req.headers['accept-encoding']);
   const body=compressed?await zip(plain,{level:4}):plain;
   if(res.destroyed||res.writableEnded)return;
-  res.writeHead(200,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':'Accept-Encoding',...(compressed?{'Content-Encoding':'gzip'}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
+  res.writeHead(status,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':'Accept-Encoding',...(compressed?{'Content-Encoding':'gzip'}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
   return res.end(req.method==='HEAD'?undefined:body)
  };
  const sitemapMatch=/^\/sites\/([a-f0-9-]{36})\/sitemap\.xml$/.exec(routeUrl);
@@ -54,20 +54,35 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
   if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});if(typeof runtime.publicSitemap!=='function')return send(404,{error:'Not found'});
   release=admission.acquire('public-read:'+sitemapMatch[1]);return await publicResponse(await runtime.publicSitemap(sitemapMatch[1]),'application/xml; charset=utf-8')
  }
- const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking)$/.exec(routeUrl);
+ const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking|order)$/.exec(routeUrl);
  if(publicMatch){
   if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
   const [,id,path]=publicMatch;
   if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return await publicResponse(await runtime.publicPage(id,path,custom),'text/html; charset=utf-8')}
-  if(req.method!=='POST'||!['contact','booking'].includes(path))return send(405,{error:'Method not allowed'});
+  if(req.method!=='POST'||!['contact','booking','order'].includes(path))return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
   release=visitors.acquire(id);
   const buffer=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});buffer.push(chunk)}
-  const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8')),keys=path==='contact'?['release','requestId','name','email','message']:['release','requestId','name','email','slot','quantity'];
-  if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
-  const payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
-  return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom),'text/html; charset=utf-8',{receipt:true});
+  const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8'));let payload;
+  if(path==='order'){
+   const keys=['release','requestId','name','email','consent'],entries=[...form.entries()];
+   if(keys.some(k=>form.getAll(k).length!==1)||form.get('consent')!=='on'||entries.length>105||entries.some(([k])=>form.getAll(k).length!==1))throw TypeError('Invalid order request');
+   const items=[];for(const [k,v] of entries){if(keys.includes(k))continue;
+    if(!/^qty-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(k)||! /^(?:0|[1-9][0-9]?|100)$/.test(v))throw TypeError('Invalid order quantity');
+    if(v!=='0')items.push({id:k.slice(4),quantity:Number(v)});
+   }
+   payload={name:form.get('name'),email:form.get('email'),items};
+  }else{
+   const keys=path==='contact'?['release','requestId','name','email','message']:['release','requestId','name','email','slot','quantity'];
+   if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
+   payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
+  }
+  try{return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom),'text/html; charset=utf-8',{receipt:true})}
+  catch(e){if(path==='order'&&typeof runtime.publicOrderFailure==='function'&&(e instanceof TypeError||['Offer changed','Insufficient stock','Mixed order currency','Revision conflict','Request ID conflict'].includes(e.message))){
+   const invalid=e instanceof TypeError||e.message==='Mixed order currency';
+   return await publicResponse(await runtime.publicOrderFailure(id,invalid?'invalid':'conflict',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})
+  }throw e}
  }
  if(custom)return send(404,{error:'Not found'});
  const domainMatch=/^\/projects\/([a-f0-9-]{36})\/domain$/.exec(req.url);
@@ -148,7 +163,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
