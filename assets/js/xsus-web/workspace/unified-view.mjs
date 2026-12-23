@@ -23,12 +23,13 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    const tab=make('button',label);tab.type='button';tab.dataset.copy=label;tab.dataset.tab=label;
    tab.addEventListener('click',()=>selectPanel(label));nav.append(tab);
  }
- projectPanel.append(projects,buttons['Open project'],buttons['Refresh projects']);
+ const projectOptions=make('details');projectOptions.className='studio-project-options';projectOptions.append(make('summary','Projects'),projects,buttons['Open project'],buttons['Refresh projects']);projectPanel.append(projectOptions);
  const advanced=make('details');advanced.className='studio-advanced';
  const advancedTitle=make('summary','More options');advanced.append(advancedTitle,buttons['Propose replacement'],changes,buttons['Accept proposal'],buttons['Reject proposal']);
- intelligence.append(name,language,prompt,buttons.Generate,advanced);
- editor.append(buttons['Download current ZIP']);
- root.append(nav,status,projectPanel,intelligence,editor);container.append(root);selectPanel('Intelligence');
+ const promptSettings=make('details');promptSettings.className='studio-prompt-settings';promptSettings.append(make('summary','Project settings'),name,language);
+ intelligence.append(prompt,promptSettings,buttons.Generate,advanced);
+ const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
+ root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
  let draft=false;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  let busy=false,disposed=false;
@@ -57,7 +58,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    }
  }
  const on=(k,fn)=>buttons[k].addEventListener('click',()=>run(fn));
- on('Generate',async()=>{if(!name.value.trim()){status.textContent='Enter a project name.';name.focus();return Promise.reject({status:400})}if(!prompt.value.trim())return Promise.reject({status:400});const info=details();const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);selectPanel('Workspace');await refresh()});
+ on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!name.value.trim())name.value=prompt.value.trim().slice(0,65);const info=details();const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);selectPanel('Workspace');await refresh()});
  on('Refresh projects',refresh);
  on('Open project',async()=>{const id=projects.value,info=catalog.get(id);await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;language.value=info.language;selectPanel('Workspace')});
  on('Propose replacement',()=>app.workspace.prepare(prompt.value));
