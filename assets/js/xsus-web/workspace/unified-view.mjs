@@ -1,6 +1,7 @@
-import {studioText,localizeStudio} from './studio-language.mjs';
+import {studioText,localizeStudio} from './studio-language.mjs?v=7';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=3';
+import {mountWorkspaceView} from './workspace-view.mjs?v=7';
+import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs';
 export function mountUnifiedView({document,container,app,preferences}={}){
  if(!document||!container||!app?.workspace)throw TypeError('Invalid view');
  const t=key=>studioText(document,key);
@@ -42,7 +43,8 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  changes.textContent=s.proposal?s.proposal.changes.map(c=>c.operation+': '+c.path).join('\n'):'';
  }
  async function run(fn){if(busy||disposed)return;busy=true;view.setLocked(true);render();status.textContent=t('Working…');try{await fn();if(!disposed)status.textContent=t('Ready')}catch(error){if(!disposed)status.textContent=t({400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)view.setLocked(false);render()}}
- const details=()=>({name:name.value,language:language.value||'en'});
+ let languageExplicit=false;language.addEventListener('change',()=>{languageExplicit=true});
+ const details=()=>({name:name.value,language:languageExplicit?language.value:inferWebsiteLanguage(prompt.value,language.value||'en')});
  let catalog=new Map();
  async function refresh(){
    const list=await app.list();if(disposed)return;
@@ -58,9 +60,9 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    }
  }
  const on=(k,fn)=>buttons[k].addEventListener('click',()=>run(fn));
- on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!name.value.trim())name.value=prompt.value.trim().slice(0,65);const info=details();const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);selectPanel('Workspace');await refresh()});
+ on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!name.value.trim())name.value=suggestWebsiteName(prompt.value,details().language);const info=details();language.value=info.language;const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);selectPanel('Workspace');await refresh()});
  on('Refresh projects',refresh);
- on('Open project',async()=>{const id=projects.value,info=catalog.get(id);await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;language.value=info.language;selectPanel('Workspace')});
+ on('Open project',async()=>{const id=projects.value,info=catalog.get(id);await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;language.value=info.language;languageExplicit=true;selectPanel('Workspace')});
  on('Propose replacement',()=>app.workspace.prepare(prompt.value));
  on('Accept proposal',()=>app.workspace.accept(app.workspace.snapshot().proposal.baseRevision));
  on('Reject proposal',()=>app.workspace.reject());

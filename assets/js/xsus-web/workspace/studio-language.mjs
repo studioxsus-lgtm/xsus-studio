@@ -11,7 +11,7 @@ const labels = {
   'Describe your website':['Përshkruaj website-in ose ndryshimin','Décrivez le site ou la modification'],
   'Project name':['Emri i projektit','Nom du projet'],'Website instructions':['Udhëzimet','Instructions'],
   'Language':['Gjuha','Langue'],'Existing project':['Projekti ekzistues','Projet existant'],
-  'Source file':['Skedari','Fichier source'],'Preview device':['Pajisja','Appareil'],'Source code':['Kodi burimor','Code source'],
+  'Source file':['Skedari','Fichier source'],'Preview device':['Pajisja','Appareil'],'Source code':['Kodi burimor','Code source'],'Preview page':['Faqja e parapamjes','Page de l’aperçu'],
   'Studio panels':['Panelet e studios','Panneaux du studio'],'Working…':['Në përpunim…','Traitement en cours…'],
   'Ready':['Gati','Prêt'],'Unsaved changes':['Ndryshime të paruajtura','Modifications non enregistrées'],
   'Saving…':['Po ruhet…','Enregistrement…'],'Offline':['Pa internet','Hors connexion'],
