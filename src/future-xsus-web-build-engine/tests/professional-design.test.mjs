@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../intelligence.mjs';
+import {suggestProjectIdentity,normalizeProjectIdentity} from '../project-identity.mjs';
+import {validCoverImage} from '../embedded-image.mjs';
+import {validateProject} from '../quality.mjs';
+import {createPublications,publicPage,publicCsp} from '../publication.mjs';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+const prompt='Krijo një website modern në shqip për një restorant italian, me 5 faqe: Kryefaqja, Rreth nesh, Menuja, Rezervimet dhe Kontakti.';
+const pages=['index','about','menu','reservations','contact'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p,body:'Confirmed content'}]}));
+const adapters={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages,design:{palette:'bistro'}}})};
+test('names do not copy the command; explicit brand and multilingual defaults are preserved',()=>{
+ assert.equal(suggestProjectIdentity(prompt,'sq'),'Restorant italian');
+ assert.equal(normalizeProjectIdentity(prompt.slice(0,65),prompt,'sq'),'Restorant italian');
+ assert.equal(normalizeProjectIdentity('Bella Italia',prompt,'sq'),'Bella Italia');
+ assert.equal(suggestProjectIdentity('Create a restaurant named "Bella Italia"','en'),'Bella Italia');
+ assert.equal(suggestProjectIdentity('Créez un site pour un musée appelé « Musée Lumière »','fr'),'Musée Lumière');
+ assert.equal(suggestProjectIdentity('Krijo website për një muze dhe një restorant','sq'),'Website i ri');
+});
+test('professional landing page uses real menu and reservation routes, distinct visual art and unchanged page content',async()=>{
+ const out=await generateFromPrompt({name:prompt.slice(0,65),prompt,language:'sq'},adapters);assert.equal(out.status,'draft');
+ const files=out.result.project.files;
+ assert.match(files['index.html'],/<strong>Restorant italian<\/strong>/);
+ assert.doesNotMatch(files['index.html'],/Krijo një website/);
+ assert.match(files['index.html'],/class="xs-hero-art xs-art-restaurant"/);
+ assert.match(files['index.html'],/class="xs-hero-link" href="menu.html"/);
+ assert.match(files['index.html'],/class="xs-hero-link xs-hero-secondary" href="reservations.html"/);
+ assert.match(files['index.html'],/Confirmed content/);assert.equal(validateProject(files).valid,true);
+ assert.match(files['design.css'],/XSUS V3/);assert.doesNotMatch(files['menu.html'],/xs-hero-art/);
+});
+test('publication allows bounded JPEG covers only, preserves alt and rejects arbitrary external / SVG sources',async t=>{
+ // Tiny real JPEG fixture from a generated QA raster, no private or licensed asset.
+ const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDJoooryT6Q/9k=';
+ assert.equal(validCoverImage(jpeg),true);
+ assert.equal(validCoverImage('data:image/svg+xml;base64,PHN2Zz4='),false);
+ assert.equal(validCoverImage('https://example.test/a.jpg'),false);
+ const oversized=jpeg.slice(0,23)+'A'.repeat(175001);assert.equal(validCoverImage(oversized),false);
+ const out=await generateFromPrompt({name:'Bella Italia',prompt,language:'sq'},adapters);
+ const files={...out.result.project.files},id=randomUUID(),owner='owner';
+ files['index.html']=files['index.html'].replace('</h1>','</h1><figure class="xs-owner-cover"><img src="'+jpeg+'" alt="QA cover" loading="lazy"></figure>');
+ assert.equal(validateProject(files).valid,true);
+ const directory=await mkdtemp(join(tmpdir(),'xsus-photo-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const pub=createPublications({directory}),ops={revision:0,capacity:null,catalog:[]};
+ const release=await pub.publish(owner,id,{files,sourceRevision:1,operations:ops,expectedRelease:null,includeCatalog:false});
+ const read=await pub.get(id);const html=publicPage(read,'index.html');
+ assert.match(html,/src="data:image\/jpeg;base64,/);assert.match(html,/alt="QA cover"/);assert.match(publicCsp,/img-src data:/);
+ const unsafe={...files,'index.html':files['index.html'].replace(jpeg,'https://example.test/photo.jpg')};
+ await assert.rejects(pub.publish(owner,id,{files:unsafe,sourceRevision:2,operations:ops,expectedRelease:release.release,includeCatalog:false}),/Unsupported public source/);
+ assert.match(publicPage(await pub.get(id),'index.html'),/QA cover/);
+});

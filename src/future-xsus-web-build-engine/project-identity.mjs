@@ -1,0 +1,35 @@
+const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const labels={
+ museum:{sq:'Muzeu',en:'Museum',fr:'Musée'},
+ restaurant:{sq:'Restoranti',en:'Restaurant',fr:'Restaurant'},
+ italian:{sq:'Restorant italian',en:'Italian restaurant',fr:'Restaurant italien'},
+ retail:{sq:'Dyqani',en:'Shop',fr:'Boutique'},
+ portfolio:{sq:'Portofoli',en:'Portfolio',fr:'Portfolio'},
+ clinic:{sq:'Klinika',en:'Clinic',fr:'Clinique'},
+ professional:{sq:'Shërbime profesionale',en:'Professional services',fr:'Services professionnels'},
+ education:{sq:'Shkolla',en:'School',fr:'École'},
+ unknown:{sq:'Website i ri',en:'New website',fr:'Nouveau site'}
+};
+const sectors=[
+ ['museum',/\b(?:muze\w*|museum\w*|musee\w*)\b/u],
+ ['restaurant',/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|bistro\w*|brasserie\w*)\b/u],
+ ['retail',/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|magasin\w*)\b/u],
+ ['portfolio',/\b(?:portofol\w*|portfolio\w*|photographer\w*|fotograf\w*|photographe\w*)\b/u],
+ ['clinic',/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*)\b/u],
+ ['professional',/\b(?:avokat\w*|law firm|cabinet d.avocats|consulting|konsulenc\w*)\b/u],
+ ['education',/\b(?:shkoll\w*|school\w*|ecole\w*|universitet\w*|universit\w*|academy\w*|akademi\w*)\b/u]
+];
+export function suggestProjectIdentity(prompt,language='en'){
+ const raw=String(prompt).trim(),s=fold(raw);
+ const explicit=raw.match(/(?:\bme\s+emrin|\bquajtur|\bnamed|\bcalled|\bnomm[ée]e?|\bappel[ée]e?)\s+["“«]([^"”»\n]{1,70})["”»]/iu);
+ if(explicit&&/^[\p{L}\p{N}][\p{L}\p{N} .&’'\-]{0,69}$/u.test(explicit[1].trim()))return explicit[1].trim();
+ let matches=sectors.filter(([,re])=>re.test(s));if(/\b(?:not|without|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,2}(?:restaurant\w*|restorant\w*|museum|muze\w*|shop|dyqan\w*|school|shkoll\w*)\b/u.test(s))matches=[];
+ let key=matches.length===1?matches[0][0]:'unknown';
+ if(key==='restaurant'&&/\b(?:italian\w*|italien\w*|italian[ea]?)\b/u.test(s))key='italian';
+ return labels[key][language]??labels[key].en;
+}
+export function normalizeProjectIdentity(name,prompt,language){
+ const value=String(name).trim(),raw=String(prompt).trim();
+ // Compatibility with old clients that sent the first 65 characters of the prompt.
+ return value===raw||value===raw.slice(0,65).trim()?suggestProjectIdentity(raw,language):value;
+}

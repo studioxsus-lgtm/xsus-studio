@@ -1,15 +1,16 @@
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve,posix} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {validCoverImage} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {websiteFeatures} from './website-operations.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fail=()=>{throw TypeError('Unsupported public source')};
-const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br'.split(' '));
-const voids=new Set(['input','hr','br','meta','link']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live data-section-kind data-xs-search data-xs-count open hidden type maxlength min max value'.split(' '));
+const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
+const voids=new Set(['input','hr','br','meta','link','img']);
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count open hidden type maxlength min max value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
@@ -37,8 +38,10 @@ function safePage(source,path,files,id){
   if(!tagSet.has(tag))fail();
   if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
   if(tag==='input'&&attrs.type!=='search')fail();
+  if(tag==='img'&&(!validCoverImage(attrs.src)||typeof attrs.alt!=='string'||!attrs.alt.trim()||attrs.alt.length>250))fail();
   let rendered='';
   for(const [key,val] of Object.entries(attrs)){
+   if(key==='src'&&tag==='img'){rendered+=' src="'+val+'"';continue}
    if(key==='href'&&tag==='a'){
     if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail();
     const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail();rendered+=' href="/sites/'+id+'/'+target+'"';continue
@@ -59,7 +62,7 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
@@ -100,3 +103,4 @@ export function createPublications({directory}){
   submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking'].includes(input.kind)||!d.features[input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });
 }
+

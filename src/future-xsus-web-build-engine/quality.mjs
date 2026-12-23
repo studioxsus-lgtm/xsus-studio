@@ -1,3 +1,4 @@
+import {validCoverImage} from './embedded-image.mjs';
 import {generateInteractiveWebsite} from './interactive.mjs';
 import {posix} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -11,6 +12,7 @@ export function validateProject(files){
   for(const match of content.matchAll(/\b(?:href|src)="([^"]+)"/g)){
    const target=match[1];
    if(target.startsWith('#'))continue;
+   if(match[0].startsWith('src=')&&validCoverImage(target))continue;
    if(!/^(?:\.\.\/)*[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js)$/.test(target)){errors.push({path,code:'UNSUPPORTED_REFERENCE',target});continue}
    const resolved=posix.normalize(posix.join(posix.dirname(path),target));
    if(!Object.hasOwn(files,resolved))errors.push({path,code:'MISSING_TARGET',target});
@@ -29,3 +31,4 @@ export function prepareExport(input,options={},metadata={}){
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
  return {plan,files,manifest,validation,publicationAuthorized:false};
 }
+
