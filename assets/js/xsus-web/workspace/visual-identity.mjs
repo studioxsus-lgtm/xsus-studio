@@ -14,6 +14,7 @@ export function renamePublicBrand(files,value){
   next[path]=files[path].replace(brandPattern,m=>m.replace('<strong>'+old+'</strong>',()=>'<strong>'+name+'</strong>'));
   const footer=/<footer\b[^>]*>\s*<p>([^<>]+)<\/p>\s*<\/footer>/i;
   next[path]=next[path].replace(footer,(m,v)=>v===old?m.replace('<p>'+old+'</p>',()=>'<p>'+name+'</p>'):m);
+  next[path]=next[path].replace(/<title>([^<>]+)<\/title>/i,(m,text)=>text===old?'<title>'+name+'</title>':text.endsWith(' | '+old)?'<title>'+text.slice(0,-old.length)+name+'</title>':m);
  }return next
 }
 const coverRe=/<figure class="xs-owner-cover(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*><\/figure>/g;

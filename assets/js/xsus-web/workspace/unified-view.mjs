@@ -1,8 +1,9 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=8';
 import {mountWebsiteOperations} from './operations-view.mjs?v=10';
-import {mountPublication} from './publication-view.mjs?v=10';
+import {mountPublication} from './publication-view.mjs?v=14';
+import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
-import {mountVisualIdentity} from './visual-identity-view.mjs?v=13';
+import {mountVisualIdentity} from './visual-identity-view.mjs?v=14';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=12';
@@ -39,15 +40,16 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
- let draft=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
+ let draft=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  const operations=mountWebsiteOperations({document,container:editor,app});
  const publication=mountPublication({document,container:editor,app});
- let visual=null,visualEditor=null;
- const updateSourceLock=()=>view.setLocked(busy||visualBusy||visualDraft||visualEditorBusy);
- visual=mountVisualIdentity({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||visualDraft||visualEditorBusy,onBusy(value){visualBusy=value;updateSourceLock();render()}});
+ let visual=null,visualEditor=null,seo=null;
+ const updateSourceLock=()=>view.setLocked(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy);
+ visual=mountVisualIdentity({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){visualBusy=value;updateSourceLock();render()}});
 
- visualEditor=mountVisualEditor({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||visualBusy,onDraftChange(value){visualDraft=value;updateSourceLock();render()},onBusy(value){visualEditorBusy=value;updateSourceLock();render()}});
+ visualEditor=mountVisualEditor({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||visualBusy||seoBusy,onDraftChange(value){visualDraft=value;updateSourceLock();render()},onBusy(value){visualEditorBusy=value;updateSourceLock();render()}});
+ seo=mountSeoView({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||visualBusy||visualDraft||visualEditorBusy,onBusy(value){seoBusy=value;updateSourceLock();render()}});
  function renderProposal(s){
   review.hidden=!s.proposal;
   if(!s.proposal){proposalView?.dispose();proposalView=null;proposalKey=null;proposalPages.replaceChildren();return}
@@ -59,22 +61,22 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  }
  proposalPages.addEventListener('change',()=>proposalView?.select(proposalPages.value));
  async function refreshHistory(){const s=app.workspace.snapshot();if(!s.id||typeof app.workspace.history!=='function')return;const versions=await app.workspace.history();if(disposed)return;const now=app.workspace.snapshot();if(now.id!==s.id||now.revision!==s.revision)return;savedVersions.replaceChildren(...versions.map(n=>{const o=make('option',t('Saved · Version')+' '+n);o.value=String(n);o.disabled=n===s.revision;return o}));savedVersions.value=String(versions.find(n=>n<s.revision)??'');historyKey=s.id+':'+s.revision;}
- function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||visualBusy||visualDraft||visualEditorBusy||s.busy||draft;
+ function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft;
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
  buttons['Propose changes'].hidden=!s.id;
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
  buttons['Download current ZIP'].disabled||=!s.id;
  prompt.dataset.hint=s.id?'Describe a change, e.g. change colors to blue and add a gallery.':'Describe your website';prompt.placeholder=t(prompt.dataset.hint);
- history.hidden=!s.id;restore.disabled=busy||visualBusy||visualDraft||visualEditorBusy||s.busy||draft||s.dirty||!!s.proposal||!savedVersions.value||Number(savedVersions.value)>=s.revision;
+ history.hidden=!s.id;restore.disabled=busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft||s.dirty||!!s.proposal||!savedVersions.value||Number(savedVersions.value)>=s.revision;
  if(historyKey!==s.id+':'+s.revision){savedVersions.replaceChildren();restore.disabled=true;historyKey=null}
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].disabled||=!s.proposal;
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].hidden=!s.proposal;
  buttons['Open project'].disabled||=!projects.value;
  changes.textContent=s.proposal?s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path).join('\n'):'';
- visual?.render();visualEditor?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
+ visual?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
  }
- async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{await fn();if(!disposed)status.textContent=t('Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Try a color, title, text, or adding a page.','Invalid contextual target':'Unsupported change. Try a color, title, text, or adding a page.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.' })[error?.code]||{422:'Unsupported change. Try a color, title, text, or adding a page.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
+ async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{await fn();if(!disposed)status.textContent=t('Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Try a color, title, text, or adding a page.','Invalid contextual target':'Unsupported change. Try a color, title, text, or adding a page.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.' })[error?.code]||{422:'Unsupported change. Try a color, title, text, or adding a page.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
  let languageExplicit=false,nameExplicit=false;name.addEventListener('input',()=>{nameExplicit=true});language.addEventListener('change',()=>{languageExplicit=true});
  const details=()=>({name:name.value,language:languageExplicit?language.value:inferWebsiteLanguage(prompt.value,language.value||'en')});
  let catalog=new Map();
@@ -103,10 +105,10 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);view.translate();operations.translate();publication.translate();visual.translate();visualEditor.translate()}
+ function translate(){localizeStudio(document,root);view.translate();operations.translate();publication.translate();visual.translate();visualEditor.translate();seo.translate()}
  translate();languagePicker?.addEventListener('change',translate);
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
 
 

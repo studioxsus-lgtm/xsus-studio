@@ -7,7 +7,7 @@ function fixture(){
  const container=document.querySelector('#container');let project={id:'a',revision:2,busy:false,dirty:false},state={published:false,release:null},calls=[];const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const operations={get:async()=>({revision:7,sourceRevision:project.revision,features:{contact:true,booking:true,catalog:true},catalog:[{name:'Pizza'}],capacity:4})};
- const publication={get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html'};return {...state}}};
+ const publication={get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
  const view=mountPublication({document,container,app:{workspace,operations,publication}});
  const root=container.querySelector('details'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),checks=[...root.querySelectorAll('input[type=checkbox]')];
  const open=async()=>{root.open=true;root.dispatchEvent(new Event('toggle'));await tick();await tick()};
@@ -18,14 +18,21 @@ describe('XSUS Web public publishing',()=>{
  it('requires explicit approval and saves the exact source and operational revision; verified link and unpublish',async()=>{
   const f=fixture();await f.open();expect(f.button('Publish saved version').disabled).toBe(true);
   f.select(1);expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);expect(f.button('Publish saved version').disabled).toBe(false);
-  f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)).toEqual(['a',{action:'publish',expectedRelease:null,approved:true,includeCatalog:true,sourceRevision:2,operationsRevision:7}]);
+  f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)).toEqual(['a',{action:'publish',expectedRelease:null,approved:true,includeCatalog:true,indexable:false,sourceRevision:2,operationsRevision:7}]);
   expect(f.root.querySelector('a').href).toBe('https://example.test/sites/a/index.html');expect(f.root.querySelector('a').hidden).toBe(false);
   expect(f.checks[0].checked).toBe(false);f.button('Unpublish website').click();await tick();expect(f.calls.at(-1)[1]).toEqual({action:'unpublish',expectedRelease:'release-1'});expect(f.root.querySelector('a').hidden).toBe(true);f.view.dispose()
  });
  it('blocks unsaved changes and removes publication state across project switches',async()=>{
   const f=fixture();await f.open();f.select(0);f.change({dirty:true});expect(f.button('Publish saved version').disabled).toBe(true);f.change({dirty:false});f.button('Publish saved version').click();await tick();f.switch();await tick();expect(f.root.querySelector('a').hidden).toBe(true);expect(f.checks[0].checked).toBe(false);expect(f.calls.at(-1)).toEqual(['get','b']);f.view.dispose()
  });
+ it('search indexing is separate opt-in and only shows the verified scoped sitemap',async()=>{
+  const f=fixture();await f.open();expect(f.checks[2].checked).toBe(false);f.select(2);expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);
+  f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)[1].indexable).toBe(true);
+  const links=[...f.root.querySelectorAll('a')];expect(links[1].hidden).toBe(false);expect(links[1].href).toBe('https://example.test/sites/a/sitemap.xml');
+  f.button('Unpublish website').click();await tick();expect(links[1].hidden).toBe(true);f.view.dispose()
+ });
  it('uses Albanian and French and catalog opt-in remains off by default',async()=>{
   const f=fixture();await f.open();expect(f.checks[1].checked).toBe(false);document.documentElement.lang='sq';f.view.translate();expect(f.root.textContent).toContain('Publiko website-in');document.documentElement.lang='fr';f.view.translate();expect(f.root.textContent).toContain('Publier le site');f.view.dispose()
  });
 });
+

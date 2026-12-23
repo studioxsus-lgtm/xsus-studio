@@ -18,6 +18,7 @@ describe('XSUS Web V3 visual identity',()=>{
  it('renames all public headers and matching footers without changing routes or original files',()=>{
   const edited=renamePublicBrand(files,'Bella & Italia');expect(publicBrand(edited)).toBe('Bella & Italia');expect(publicBrand(files)).toBe('Old name');
   expect(edited['contact.html']).toContain('<strong>Bella &amp; Italia</strong>');expect(edited['contact.html']).toContain('<h1>Contact</h1>');expect(edited['contact.html']).toContain('href="index.html"');
+  const seo={...files,'index.html':files['index.html'].replace('<title>Home</title>','<title>Home | Old name</title>')};expect(renamePublicBrand(seo,'Bella Italia')['index.html']).toContain('<title>Home | Bella Italia</title>');
  });
  it('adds and replaces a validated JPEG, retains alt in preview, removes without touching other pages',()=>{
   const edited=coverSource(files,'index.html',jpeg,'Photo & description');expect(hasCover(edited,'index.html')).toBe(true);
