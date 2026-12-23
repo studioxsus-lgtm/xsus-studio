@@ -1,11 +1,13 @@
 import {createServer} from 'node:http';
 import {createObservability} from './observability.mjs';
+import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
 export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[]}={}){
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
  const metrics=createObservability();
+ const visitors=createAdmission({limit:30,windowMs:60000,maxActive:6});
  let ready=true;
  const server=createServer(async(req,res)=>{
  const end=metrics.begin();res.once('finish',()=>end(res.statusCode));res.once('close',()=>end(null));
@@ -18,11 +20,28 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
  if(!ready)return send(503,{error:'Service unavailable'});
+ const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking)$/.exec(req.url);
+ if(publicMatch){
+  if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
+  const [,id,path]=publicMatch;
+  const html=(status,value)=>{res.writeHead(status,{'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','Content-Security-Policy':publicCsp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});res.end(value)};
+  if(req.method==='GET'&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return html(200,await runtime.publicPage(id,path))}
+  if(req.method!=='POST'||!['contact','booking'].includes(path))return send(405,{error:'Method not allowed'});
+  if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+  if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
+  release=visitors.acquire(id);
+  const buffer=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});buffer.push(chunk)}
+  const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8')),keys=path==='contact'?['release','requestId','name','email','message']:['release','requestId','name','email','slot','quantity'];
+  if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
+  const payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
+  return html(200,await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload}));
+ }
+ const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication$/.exec(req.url);
  const match=/^\/projects(?:\/([a-f0-9-]{36})(\/download)?)?$/.exec(req.url);
  const versionMatch=/^\/projects\/([a-f0-9-]{36})\/versions(?:\/([1-9][0-9]{0,14})(\/restore)?)?$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate$/.exec(req.url);
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
- if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch)return send(404,{error:'Not found'});
+ if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -33,6 +52,15 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const auth=/^Bearer ([^\s]{1,8192})$/.exec(req.headers.authorization||'');if(!auth)return send(401,{error:'Unauthorized'});
  release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
+ if(publicationMatch){
+ if(typeof runtime.getPublication!=='function'||typeof runtime.mutatePublication!=='function')return send(503,{error:'Publication unavailable'});
+ const id=publicationMatch[1];if(req.method==='GET')return send(200,await runtime.getPublication(token,id));
+ if(req.method!=='POST')return send(405,{error:'Method not allowed'});
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
+ let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ return send(200,await runtime.mutatePublication(token,id,input));
+ }
  if(operationsMatch){
  if(typeof runtime.getOperations!=='function'||typeof runtime.mutateOperations!=='function')return send(503,{error:'Operation service unavailable'});
  const id=operationsMatch[1];if(req.method==='GET')return send(200,await runtime.getOperations(token,id));
@@ -76,8 +104,9 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
 }
+

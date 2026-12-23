@@ -1,0 +1,65 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {generateUnifiedProject} from '../pipeline.mjs';
+import {importArchive} from '../archive-import.mjs';
+const identity=async token=>['owner','other'].includes(token)?{id:token}:null;
+const pages=['index','contact','reservations','menu'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p},{kind:'features',title:'Items',items:[{title:'One',body:'First'},{title:'Two',body:'Second'}]}]}));
+const generation=async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Restaurant',pages,language:'sq',design:{visualProfile:'restaurant'}})}});
+async function fixture(t){
+ const directory=await mkdtemp(join(tmpdir(),'xsus-public-')),config={directory,verifyIdentity:identity,generate:generation};
+ const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rm(directory,{force:true,recursive:true})});
+ const created=await runtime.generate('owner',{name:'Restaurant',prompt:'Create restaurant'}),id=created.job.id,base='http://127.0.0.1:'+server.address().port;
+ const url=base+'/projects/'+id+'/publication',site=base+'/sites/'+id+'/';
+ const publish=(data={},token='owner')=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'publish',approved:true,includeCatalog:true,expectedRelease:null,sourceRevision:0,operationsRevision:0,...data})});
+ const op=(action,payload,expectedRevision)=>runtime.mutateOperations('owner',id,{action,payload,expectedRevision,sourceRevision:0,requestId:randomUUID()});
+ const submit=(kind,data)=>fetch(site+kind,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
+ return {runtime,config,id,url,site,publish,op,submit};
+}
+const contact={name:'Visitor',email:'qa@example.invalid',message:'Private visitor message'};
+test('explicit publication of immutable reviewed source; visitor submissions persist and never return owner data',async t=>{
+ const f=await fixture(t);assert.equal((await fetch(f.site+'index.html')).status,404);
+ assert.equal((await f.publish({approved:false})).status,400);
+ assert.equal((await f.publish({},'other')).status,404);
+ assert.equal((await fetch(f.url)).status,401);
+ await f.op('booking.configure',{capacity:4},0);
+ await f.op('catalog.create',{name:'QA Pizza',description:'Public test item',priceMinor:425,currency:'EUR',stock:10},1);
+ const r=await f.publish({operationsRevision:2});assert.equal(r.status,200,await r.clone().text());const release=await r.json();assert.equal(release.published,true);
+ const page=await fetch(f.site+'contact.html');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy'),/sandbox allow-forms allow-scripts/);const html=await page.text();assert.match(html,/Dërgo mesazhin/);assert.match(html,/href="\/sites\/[^"]+\/index.html"/);
+ const requestId=/name="requestId" value="([^"]+)"/.exec(html)[1];
+ const data={release:release.release,requestId,...contact};const submitted=await f.submit('contact',data);assert.equal(submitted.status,200,await submitted.clone().text());assert.doesNotMatch(await submitted.text(),/qa@example.invalid|Private visitor message/);
+ assert.equal((await f.submit('contact',data)).status,200);
+ const slot=new Date(Math.ceil((Date.now()+86400000)/3600000)*3600000).toISOString().slice(0,16);
+ const booking=await f.submit('booking',{release:release.release,requestId:randomUUID(),name:'Visitor',email:'qa@example.invalid',slot,quantity:'3'});assert.equal(booking.status,200);
+ const state=await f.runtime.getOperations('owner',f.id);assert.equal(state.contacts.length,1);assert.equal(state.reservations[0].status,'pending');
+ const catalog=await(await fetch(f.site+'menu.html')).text();assert.match(catalog,/QA Pizza/);assert.doesNotMatch(catalog,/qa@example.invalid|Private visitor message/);
+ const restarted=await createPersistentRuntime(f.config);assert.equal((await restarted.getPublication('owner',f.id)).published,true);assert.match(await restarted.publicPage(f.id,'menu.html'),/QA Pizza/);
+ const unpublish=await f.publish({action:'unpublish',expectedRelease:release.release});assert.equal(unpublish.status,200);assert.equal((await fetch(f.site+'index.html')).status,404);assert.equal((await f.submit('contact',data)).status,404);
+ assert.equal((await f.runtime.getOperations('owner',f.id)).contacts.length,1);
+});
+test('stale approvals fail, changes stay private until republished; unsafe markup fails closed',async t=>{
+ const f=await fixture(t);const initial=await (await f.publish()).json();assert.equal(initial.published,true);
+ const files=importArchive((await f.runtime.download('owner',f.id)).archive).files;
+ files['index.html']=files['index.html'].replace('<h1>index</h1>','<h1>New title</h1>');
+ await f.runtime.saveVersion('owner',f.id,files,0);
+ assert.doesNotMatch(await(await fetch(f.site+'index.html')).text(),/New title/);
+ assert.equal((await f.publish({expectedRelease:initial.release})).status,409);
+ const next=await(await f.publish({expectedRelease:initial.release,sourceRevision:1})).json();assert.equal(next.published,true);
+ assert.match(await(await fetch(f.site+'index.html')).text(),/New title/);
+ const malicious={...files,'index.html':files['index.html'].replace('<h1>','<h1 onclick="alert(1)">')};
+ await f.runtime.saveVersion('owner',f.id,malicious,1);
+ assert.equal((await f.publish({expectedRelease:next.release,sourceRevision:2})).status,400);
+ assert.doesNotMatch(await(await fetch(f.site+'index.html')).text(),/onclick/);
+});
+test('catalog is opt-in; disabled booking unavailable and stale visitor release rejected',async t=>{
+ const f=await fixture(t);const a=await(await f.publish({includeCatalog:false})).json();assert.equal(a.features.catalog,false);assert.equal(a.features.booking,false);
+ assert.equal((await f.submit('booking',{release:a.release,requestId:randomUUID(),name:'Visitor',email:'qa@example.invalid',slot:'2030-01-01T10:00',quantity:'1'})).status,400);
+ const b=await(await f.publish({expectedRelease:a.release})).json();assert.notEqual(a.release,b.release);
+ assert.equal((await f.submit('contact',{release:a.release,requestId:randomUUID(),...contact})).status,409);
+});

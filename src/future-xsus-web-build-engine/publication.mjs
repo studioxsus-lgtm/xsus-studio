@@ -1,0 +1,102 @@
+import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
+import {join,resolve,posix} from 'node:path';
+import {createHash,randomUUID} from 'node:crypto';
+import {pageRole} from './content-grounding.mjs';
+import {websiteFeatures} from './website-operations.mjs';
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+const hash=v=>createHash('sha256').update(v).digest('hex');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fail=()=>{throw TypeError('Unsupported public source')};
+const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br'.split(' '));
+const voids=new Set(['input','hr','br','meta','link']);
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live data-section-kind data-xs-search data-xs-count open hidden type maxlength min max value'.split(' '));
+// Only reviewed generated markup is published. No arbitrary scripts, active forms,
+// external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
+function safePage(source,path,files,id){
+ if(typeof source!=='string'||source.length>250000)fail();
+ const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
+ if(!tokens||tokens.join('')!==source)fail();
+ let output='',skip=null,style='',lang='en';const stack=[];
+ for(const raw of tokens){
+  if(!raw.startsWith('<')){if(!skip)output+=raw;continue}
+  if(/^<!doctype html>$/i.test(raw)){if(output||skip)fail();output+='<!doctype html>';continue}
+  const parsed=/^<(\/?)([a-z][a-z0-9-]*)([^<>]*)>$/i.exec(raw);if(!parsed)fail();
+  const [,closing,tag0,rest]=parsed,tag=tag0.toLowerCase();
+  if(skip){if(closing&&tag===skip){skip=null}continue}
+  if(!closing&&['script','form'].includes(tag)){skip=tag;continue}
+  if(closing){if(rest.trim()||stack.pop()!==tag)fail();output+='</'+tag+'>';continue}
+  const attrs=Object.create(null);let rem=rest;
+  while(rem.length){if(!rem.trim())break;const a=/^\s+([a-z][a-z0-9-]*)(?:="([^"]*)")?/i.exec(rem);if(!a||Object.hasOwn(attrs,a[1].toLowerCase()))fail();attrs[a[1].toLowerCase()]=a[2]??null;rem=rem.slice(a[0].length)}
+  if(tag==='meta'){if(Object.keys(attrs).length===1&&attrs.charset==='utf-8')output+='<meta charset="utf-8">';else if(attrs.name==='viewport')output+='<meta name="viewport" content="width=device-width, initial-scale=1">';continue}
+  if(tag==='link'){
+   if(attrs.rel!=='stylesheet'||typeof attrs.href!=='string')fail();
+   const target=posix.normalize(posix.join(posix.dirname(path),attrs.href));
+   if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css$/.test(target)||!Object.hasOwn(files,target))fail();
+   const css=files[target]?.replace(/\/\*[\s\S]*?\*\//g,'');if(typeof css!=='string'||css.length>250000||/[<\\]/.test(css)||/url\s*\(|@import|\/\*/i.test(css))fail();style+=css;continue
+  }
+  if(!tagSet.has(tag))fail();
+  if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
+  if(tag==='input'&&attrs.type!=='search')fail();
+  let rendered='';
+  for(const [key,val] of Object.entries(attrs)){
+   if(key==='href'&&tag==='a'){
+    if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail();
+    const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail();rendered+=' href="/sites/'+id+'/'+target+'"';continue
+   }
+   if(!attributes.has(key))fail();
+   if(val===null){if(!['open','hidden','data-xs-search','data-xs-count'].includes(key))fail();rendered+=' '+key;continue}
+   rendered+=' '+key+'="'+esc(val)+'"';
+  }
+  output+='<'+tag+rendered+'>';if(!voids.has(tag))stack.push(tag);
+ }
+ if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
+ output=output.replace('</head>','<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}</style>\n</head>');
+ return {html:output,lang};
+}
+const words={
+ en:['Contact us','Name','Email','Message','Send message','Request a reservation','Date and hour (UTC)','Guests','Send request','Request only; confirmation by the owner is required.','Catalogue','Stock','No items published yet.','Your request was received.','Back to website','Your name, email and request are shared with the website owner.'],
+ sq:['Na kontakto','Emri','Email','Mesazhi','Dërgo mesazhin','Kërko rezervim','Data dhe ora (UTC)','Persona','Dërgo kërkesën','Vetëm kërkesë; duhet konfirmuar nga pronari.','Katalogu','Stoku','Nuk ka artikuj të publikuar.','Kërkesa u pranua.','Kthehu te website-i','Emri, emaili dhe kërkesa i dërgohen pronarit të website-it.'],
+ fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
+};
+const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+function form(release,kind,w){
+ const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
+ const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
+ return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit">'+w[kind==='contact'?4:8]+'</button></form></section>';
+}
+export function publicPage(release,path){
+ const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
+ const w=words[page.lang],role=pageRole({path,title:''});let extra='';
+ if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
+ if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
+ if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
+ let html=page.html;
+ if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
+ return html.replace('</main>',extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+}
+export function receiptPage(release,kind){
+ const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';
+ const w=words[release.pages[path].lang];return '<!doctype html><html lang="'+release.pages[path].lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+w[13]+'</title><h1>'+w[13]+'</h1>'+(kind==='booking'?'<p>'+w[9]+'</p>':'')+'<a href="/sites/'+release.id+'/'+path+'">'+w[14]+'</a></html>';
+}
+export function createPublications({directory}){
+ const root=resolve(directory),chains=new Map();
+ function location(id){if(!uuid(id))throw TypeError('Invalid project ID');return join(root,id+'.json')}
+ async function read(id){let raw;try{raw=await readFile(location(id),'utf8')}catch(e){if(e.code==='ENOENT')return null;throw e}if(Buffer.byteLength(raw)>12000000)throw Error('Invalid publication');const {data,sha256}=JSON.parse(raw);if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');return data}
+ function serial(id,fn){location(id);const work=(chains.get(id)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(id,tail);void tail.finally(()=>{if(chains.get(id)===tail)chains.delete(id)});return work}
+ async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{await h?.close();await rm(temp,{force:true})}}
+ const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features}:{published:false,release:null};
+ return Object.freeze({
+  async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog}){return serial(id,async()=>{
+   const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
+   const pages=Object.create(null);for(const [path,html] of Object.entries(files))if(path.endsWith('.html'))pages[path]=safePage(html,path,files,id);
+   if(!pages['index.html']||Object.keys(pages).length>100)fail();
+   const f=websiteFeatures(files),data={owner,id,release:randomUUID(),published:true,sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog},catalog:f.catalog&&includeCatalog?operations.catalog.map(({name,description,priceMinor,currency,stock})=>({name,description,priceMinor,currency,stock})):[]};
+   await write(id,data);return status(data)
+  })},
+  unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},
+  async get(id){const d=await read(id);if(!d?.published)throw Error('Not found');return d},
+  submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking'].includes(input.kind)||!d.features[input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
+ });
+}
