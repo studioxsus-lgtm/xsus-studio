@@ -154,3 +154,17 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-proposal-preview iframe{display:block;width:100%;max-width:100%;height:clamp(320px,55vh,620px)!important;margin:0 auto;border-radius:8px}
 #xsus-ai-workspace .studio-version-history[open]{display:grid;gap:8px}
 #xsus-ai-workspace .studio-version-history summary{cursor:pointer;padding:8px;color:#a8b7cc}
+
+/* Trusted, owner-private records. Do not enable scripts inside generated previews. */
+#xsus-ai-workspace .studio-operations{min-width:0;border:1px solid #334155;border-radius:12px;padding:10px;background:#111b2b}
+#xsus-ai-workspace .studio-operations summary{cursor:pointer;color:#a8e8f4;font-weight:700;padding:8px}
+#xsus-ai-workspace .studio-operations[open],#xsus-ai-workspace .studio-ops-regions,#xsus-ai-workspace .studio-ops-region,#xsus-ai-workspace .studio-ops-form,#xsus-ai-workspace .studio-ops-rows{display:grid;gap:10px;min-width:0}
+#xsus-ai-workspace .studio-operations [hidden],#xsus-ai-workspace .studio-operations[hidden]{display:none!important}
+#xsus-ai-workspace .studio-ops-region{border-top:1px solid #334155;padding:12px 0}
+#xsus-ai-workspace .studio-ops-region h3,#xsus-ai-workspace .studio-operations p{margin:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-ops-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#xsus-ai-workspace .studio-ops-form label,#xsus-ai-workspace .studio-ops-region>label{display:grid;gap:6px;min-width:0}
+#xsus-ai-workspace .studio-ops-form :is(input,textarea,select){width:100%;min-width:0;box-sizing:border-box}
+#xsus-ai-workspace .studio-ops-form textarea{min-height:84px;resize:vertical}
+#xsus-ai-workspace .studio-ops-record{padding:10px;border:1px solid #405069;border-radius:9px;min-width:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-ops-record button{margin:6px 6px 0 0}

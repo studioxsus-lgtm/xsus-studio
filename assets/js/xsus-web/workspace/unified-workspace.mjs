@@ -1,4 +1,4 @@
-import {createWebClient} from './browser-client.mjs?v=8';
+import {createWebClient} from './browser-client.mjs?v=9';
 import {createWorkspaceController} from './workspace-controller.mjs?v=8';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
@@ -27,6 +27,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  }
  return Object.freeze({
  workspace,
+ operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
  generate(input){return run(async check=>{const result=await client.generate(input);check();if(result?.job?.status!=='completed')throw Error('Draft unavailable');return load(result.job.id,input,check)})},
  open(id,details){return run(check=>load(id,details,check))},

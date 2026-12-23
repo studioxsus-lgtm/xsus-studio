@@ -1,4 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=8';
+import {mountWebsiteOperations} from './operations-view.mjs?v=9';
 import {createBrowserPreview} from './browser-preview.mjs';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=8';
@@ -37,6 +38,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
  let draft=false;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
+ const operations=mountWebsiteOperations({document,container:editor,app});
  let busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  function renderProposal(s){
   review.hidden=!s.proposal;
@@ -93,9 +95,9 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);view.translate()}
+ function translate(){localizeStudio(document,root);view.translate();operations.translate()}
  translate();languagePicker?.addEventListener('change',translate);
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();operations.dispose();view.dispose();root.remove()}});
 }
 

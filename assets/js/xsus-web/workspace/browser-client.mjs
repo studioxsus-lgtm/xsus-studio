@@ -10,7 +10,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  const headers={Authorization:'Bearer '+token,Accept:binary?'application/zip':'application/json'};
  if(body!==undefined)headers['Content-Type']='application/json';
  const response=await fetchImpl(new URL(path,base),{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(90000)});
- if(!response.ok){const error=new Error('Website request failed');error.status=response.status;if(response.status===422){try{const detail=await response.json();if(['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(detail.error))error.code=detail.error}catch{}}throw error}
+ if(!response.ok){const error=new Error('Website request failed');error.status=response.status;if([400,409,422,507].includes(response.status)){try{const detail=await response.json();if(['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result','Insufficient capacity','Booking capacity not configured','Revision conflict','Operational record quota exceeded','Feature not available for this website'].includes(detail.error))error.code=detail.error}catch{}}throw error}
  const type=response.headers.get('content-type')||'';
  if(binary){if(!type.startsWith('application/zip'))throw Error('Invalid archive response');return response.blob()}
  if(!type.startsWith('application/json'))throw Error('Invalid JSON response');
@@ -25,6 +25,8 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  if(typeof name!=='string'||!name.trim()||name.length>120||typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||!['en','sq','fr'].includes(language)||!files||typeof files!=='object'||Array.isArray(files))throw TypeError('Invalid proposal');
  return request('/projects/'+projectId(id)+'/regenerate',{method:'POST',body:{name,prompt,files,expectedRevision:revisionId(expectedRevision,0),language,executionAllowed:false}});
  },
+ getOperations:id=>request('/projects/'+projectId(id)+'/operations'),
+ mutateOperations:(id,input)=>request('/projects/'+projectId(id)+'/operations',{method:'POST',body:input}),
  listVersions:id=>request(versionPath(id)),
  getVersion:(id,revision)=>request(versionPath(id)+'/'+revisionId(revision)),
  saveVersion(id,files,expectedRevision){if(!files||typeof files!=='object'||Array.isArray(files))throw TypeError('Invalid files');return request(versionPath(id),{method:'POST',body:{files,expectedRevision:revisionId(expectedRevision,0)}})},

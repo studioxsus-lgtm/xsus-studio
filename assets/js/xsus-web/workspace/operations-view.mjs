@@ -1,0 +1,101 @@
+// Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
+const labels={
+ 'Website functions':['Funksionet e website-it','Fonctions du site'],
+ 'Private workspace. Records are saved on the server. Public visitors, email delivery and payments are not enabled.':['Hapësirë private. Të dhënat ruhen në server. Vizitorët publikë, dërgimi i email-eve dhe pagesat nuk janë aktivizuar.','Espace privé. Les données sont enregistrées sur le serveur. Les visiteurs publics, l’envoi de courriels et les paiements ne sont pas activés.'],
+ 'Refresh data':['Rifresko të dhënat','Actualiser les données'],'Contact inbox':['Mesazhet e kontaktit','Messages de contact'],'Contact name':['Emri i kontaktit','Nom du contact'],'Contact email':['Email-i i kontaktit','Courriel du contact'],'Message':['Mesazhi','Message'],'Save contact message':['Ruaj mesazhin e kontaktit','Enregistrer le message'],'Mark read':['Shëno si të lexuar','Marquer comme lu'],
+ 'Reservations':['Rezervimet','Réservations'],'Capacity per UTC hour':['Kapaciteti për një orë UTC','Capacité par heure UTC'],'Save capacity':['Ruaj kapacitetin','Enregistrer la capacité'],'Reservation name':['Emri i rezervimit','Nom de réservation'],'Reservation email':['Email-i i rezervimit','Courriel de réservation'],'Requested hour (UTC)':['Ora e kërkuar (UTC)','Heure demandée (UTC)'],'Party size':['Numri i personave','Nombre de personnes'],'Save reservation request':['Ruaj kërkesën e rezervimit','Enregistrer la demande'],'Confirm reservation':['Konfirmo rezervimin','Confirmer la réservation'],'Decline reservation':['Refuzo rezervimin','Refuser la réservation'],'Cancel reservation':['Anulo rezervimin','Annuler la réservation'],'Requests are pending until the owner confirms a configured available UTC hour.':['Kërkesat janë në pritje derisa pronari të konfirmojë një orë UTC me kapacitet të disponueshëm.','Les demandes restent en attente jusqu’à confirmation par le propriétaire d’un créneau UTC disponible.'],
+ 'Catalog':['Katalogu','Catalogue'],'Item name':['Emri i artikullit','Nom de l’article'],'Description':['Përshkrimi','Description'],'Price':['Çmimi','Prix'],'Currency':['Monedha','Devise'],'Stock':['Stoku','Stock'],'Add catalog item':['Shto artikull në katalog','Ajouter au catalogue'],'Update catalog item':['Përditëso artikullin','Modifier l’article'],'Edit item':['Modifiko artikullin','Modifier l’article'],'Cancel edit':['Anulo modifikimin','Annuler la modification'],'Search catalog':['Kërko në katalog','Rechercher dans le catalogue'],'Delete record':['Fshi rekordin','Supprimer la donnée'],'Delete this record permanently?':['Ta fshijmë këtë rekord përgjithmonë?','Supprimer définitivement cette donnée ?'],
+ 'No records yet.':['Nuk ka ende të dhëna.','Aucune donnée pour le moment.'],'No supported website functions on these saved pages.':['Në faqet e ruajtura nuk ka funksione të mbështetura.','Aucune fonction compatible sur les pages enregistrées.'],'Loading data…':['Po ngarkohen të dhënat…','Chargement des données…'],'Saving data…':['Po ruhen të dhënat…','Enregistrement des données…'],'Saved on server.':['U ruajt në server.','Enregistré sur le serveur.'],'Data loaded.':['Të dhënat u ngarkuan.','Données chargées.'],'Data changed. Refresh before retrying.':['Të dhënat ndryshuan. Rifresko para se të riprovosh.','Les données ont changé. Actualisez avant de réessayer.'],'Not enough capacity for that hour.':['Nuk ka kapacitet të mjaftueshëm për atë orë.','Capacité insuffisante pour cette heure.'],'Configure capacity first.':['Konfiguro kapacitetin fillimisht.','Configurez d’abord la capacité.'],'Check the fields and try again.':['Kontrollo fushat dhe riprovo.','Vérifiez les champs et réessayez.'],'Operation not verified. Refresh before retrying.':['Veprimi nuk u verifikua. Rifresko para se të riprovosh.','Opération non vérifiée. Actualisez avant de réessayer.'],
+ unread:['Pa lexuar','Non lu'],read:['Lexuar','Lu'],pending:['Në pritje','En attente'],confirmed:['Konfirmuar','Confirmée'],declined:['Refuzuar','Refusée'],cancelled:['Anuluar','Annulée']
+};
+const priceMinor=value=>{const s=String(value).trim().replace(',','.');if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))throw Error('Invalid price');const [whole,fraction='']=s.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));if(n>100000000)throw Error('Invalid price');return n};
+const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100);
+export function mountWebsiteOperations({document,container,app}){
+ if(!app?.operations)return {translate(){},dispose(){}};
+ const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:key)??key;
+ const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.opsCopy=copy;e.textContent=t(copy)}return e};
+ const root=make('details');root.className='studio-operations';root.hidden=true;
+ const status=make('p');status.setAttribute('role','status');
+ const refresh=make('button','Refresh data');refresh.type='button';
+ const regions=make('div');regions.className='studio-ops-regions';
+ root.append(make('summary','Website functions'),make('p','Private workspace. Records are saved on the server. Public visitors, email delivery and payments are not enabled.'),refresh,status,regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
+ const makeRegion=title=>{const section=make('section');section.className='studio-ops-region';section.append(make('h3',title));regions.append(section);return section};
+ const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog');
+ const empty=make('p','No supported website functions on these saved pages.');regions.append(empty);
+ let data=null,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='';
+ const setStatus=key=>{statusKey=key;status.textContent=t(key)};
+ const form=(parent,key)=>{const f=make('form');f.dataset.opsForm=key;f.className='studio-ops-form';parent.append(f);return f};
+ function field(parent,name,label,type='text',options={}){
+  const l=make('label'),span=make('span',label),input=make(type==='textarea'?'textarea':type==='select'?'select':'input');input.name=name;
+  if(type!=='textarea'&&type!=='select')input.type=type;
+  for(const [k,v] of Object.entries(options))input[k]=v;
+  if(type==='select')for(const val of ['EUR','USD','GBP']){const o=make('option');o.value=val;o.textContent=val;input.append(o)}
+  l.append(span,input);parent.append(l);return input;
+ }
+ function submit(f,key){const b=make('button',key);b.type='submit';f.append(b);return b}
+ const cf=form(contact,'contact');const cn=field(cf,'name','Contact name','text',{required:true,maxLength:100}),ce=field(cf,'email','Contact email','email',{required:true,maxLength:254}),cm=field(cf,'message','Message','textarea',{required:true,maxLength:2000,rows:3});submit(cf,'Save contact message');
+ const contactRows=make('div');contactRows.className='studio-ops-rows';contact.append(contactRows);
+ booking.append(make('p','Requests are pending until the owner confirms a configured available UTC hour.'));
+ const bf=form(booking,'capacity');const capacity=field(bf,'capacity','Capacity per UTC hour','number',{required:true,min:'1',max:'10000',step:'1'});submit(bf,'Save capacity');
+ const rf=form(booking,'reservation');const rn=field(rf,'name','Reservation name','text',{required:true,maxLength:100}),re=field(rf,'email','Reservation email','email',{required:true,maxLength:254}),rs=field(rf,'slot','Requested hour (UTC)','datetime-local',{required:true,step:'3600'}),rq=field(rf,'quantity','Party size','number',{required:true,min:'1',max:'100',step:'1'});submit(rf,'Save reservation request');
+ const bookingRows=make('div');bookingRows.className='studio-ops-rows';booking.append(bookingRows);
+ const pf=form(catalog,'catalog');const pn=field(pf,'name','Item name','text',{required:true,maxLength:120}),pd=field(pf,'description','Description','textarea',{required:true,maxLength:1000,rows:2}),pp=field(pf,'price','Price','number',{required:true,min:'0',max:'1000000',step:'.01'}),pc=field(pf,'currency','Currency','select'),ps=field(pf,'stock','Stock','number',{required:true,min:'0',max:'1000000',step:'1'});const saveItem=submit(pf,'Add catalog item'),cancelEdit=make('button','Cancel edit');cancelEdit.type='button';cancelEdit.hidden=true;pf.append(cancelEdit);
+ const search=field(catalog,'search','Search catalog','search',{maxLength:200});
+ const catalogRows=make('div');catalogRows.className='studio-ops-rows';catalog.append(catalogRows);
+ function resetEdit(){editing=null;pf.reset();saveItem.dataset.opsCopy='Add catalog item';saveItem.textContent=t('Add catalog item');cancelEdit.hidden=true}
+ cancelEdit.addEventListener('click',resetEdit);
+ function resetForms(){cf.reset();bf.reset();rf.reset();resetEdit();search.value='';request=null}
+ function action(parent,copy,fn,disabled=false){const b=make('button',copy);b.type='button';const s=app.workspace.snapshot();b.disabled=busy||s.busy||s.dirty||disabled;b.addEventListener('click',fn);parent.append(b);return b}
+ function row(parent,heading,lines){const el=make('article');el.className='studio-ops-record';const title=make('strong');title.textContent=heading;el.append(title);for(const line of lines){const p=make('p');p.textContent=line;el.append(p)}parent.append(el);return el}
+ function blank(parent){if(!parent.children.length)parent.append(make('p','No records yet.'))}
+ function remove(actionName,id){if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(actionName,{id})}
+ function renderCatalog(){catalogRows.replaceChildren();if(!data)return;const q=search.value.trim().toLocaleLowerCase();for(const r of [...data.catalog].reverse().filter(r=>!q||(r.name+' '+r.description).toLocaleLowerCase().includes(q))){
+  const item=row(catalogRows,r.name,[r.description,new Intl.NumberFormat(document.documentElement.lang||'en',{style:'currency',currency:r.currency}).format(r.priceMinor/100)+' · '+t('Stock')+': '+r.stock]);
+  action(item,'Edit item',()=>{editing=r.id;pn.value=r.name;pd.value=r.description;pp.value=(r.priceMinor/100).toFixed(2);pc.value=r.currency;ps.value=String(r.stock);saveItem.dataset.opsCopy='Update catalog item';saveItem.textContent=t('Update catalog item');cancelEdit.hidden=false;pn.focus()},!data.features.catalog);
+  action(item,'Delete record',()=>remove('catalog.remove',r.id));
+ }blank(catalogRows)}
+ search.addEventListener('input',renderCatalog);
+ function render(){
+  const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
+  const has=k=>!!data?.features[k];
+  contact.hidden=!has('contact')&&!data?.contacts.length;booking.hidden=!has('booking')&&!data?.reservations.length;catalog.hidden=!has('catalog')&&!data?.catalog.length;
+  empty.hidden=!data||!contact.hidden||!booking.hidden||!catalog.hidden;
+  for(const [f,k] of [[cf,'contact'],[bf,'booking'],[rf,'booking'],[pf,'catalog']]){f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!data||s.busy||s.dirty}
+  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();if(!data)return;
+  for(const r of [...data.contacts].reverse()){const item=row(contactRows,r.name,[r.email,r.message,t(r.status)]);if(r.status==='unread')action(item,'Mark read',()=>mutate('contact.read',{id:r.id}));action(item,'Delete record',()=>remove('contact.remove',r.id))}
+  blank(contactRows);
+  for(const r of [...data.reservations].reverse()){const item=row(bookingRows,r.name,[r.email,r.slot.replace('T',' ')+' UTC · '+r.quantity+' · '+t(r.status)]);
+   if(r.status==='pending'){action(item,'Confirm reservation',()=>mutate('booking.status',{id:r.id,status:'confirmed'}),data.capacity===null||!has('booking'));action(item,'Decline reservation',()=>mutate('booking.status',{id:r.id,status:'declined'}))}
+   if(['pending','confirmed'].includes(r.status))action(item,'Cancel reservation',()=>mutate('booking.status',{id:r.id,status:'cancelled'}));
+   if(['cancelled','declined'].includes(r.status))action(item,'Delete record',()=>remove('booking.remove',r.id));
+  }blank(bookingRows);renderCatalog();
+ }
+ function check(key,s,result){if(disposed||epoch!==key||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision)return false;if(!validData(result,s))throw Error('Invalid operations response');return true}
+ function apply(result){data=result;capacity.value=result.capacity===null?'':String(result.capacity)}
+ function err(error){return error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
+ async function load(){
+  const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;setStatus('Loading data…');render();
+  try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.')}}
+  catch(e){if(epoch===key&&!disposed)setStatus(err(e))}
+  finally{if(epoch===key&&!disposed){busy=false;render()}}
+ }
+ async function mutate(actionName,payload,reset){
+  const s=app.workspace.snapshot();if(disposed||busy||!data||!s.id||s.busy||s.dirty)return;const key=epoch;
+  const signature=JSON.stringify([actionName,payload]);if(request?.signature!==signature)request={signature,id:document.defaultView.crypto.randomUUID()};
+  busy=true;setStatus('Saving data…');render();
+  try{
+   const result=await app.operations.mutate(s.id,{action:actionName,payload,requestId:request.id,expectedRevision:data.revision,sourceRevision:s.revision});
+   if(check(key,s,result)){apply(result);request=null;reset?.();setStatus('Saved on server.')}
+  }catch(e){if(epoch===key&&!disposed)setStatus(err(e))}
+  finally{if(epoch===key&&!disposed){busy=false;render()}}
+ }
+ const onSubmit=(f,handler)=>f.addEventListener('submit',event=>{event.preventDefault();if(!f.checkValidity())return;try{handler()}catch{setStatus('Check the fields and try again.')}});
+ onSubmit(cf,()=>mutate('contact.create',{name:cn.value,email:ce.value,message:cm.value},()=>cf.reset()));
+ onSubmit(bf,()=>mutate('booking.configure',{capacity:Number(capacity.value)}));
+ onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value)},()=>rf.reset()));
+ onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value)},resetEdit));
+ root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);
+ function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;busy=false;resetForms();setStatus('');if(root.open&&!s.busy&&!s.dirty)void load()}render()}
+ const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
+ return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';render()},dispose(){disposed=true;epoch++;off();root.remove()}});
+}
