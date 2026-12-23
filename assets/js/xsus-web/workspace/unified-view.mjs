@@ -24,7 +24,9 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    tab.addEventListener('click',()=>selectPanel(label));nav.append(tab);
  }
  projectPanel.append(projects,buttons['Open project'],buttons['Refresh projects']);
- intelligence.append(name,language,prompt,buttons.Generate,buttons['Propose replacement'],changes,buttons['Accept proposal'],buttons['Reject proposal']);
+ const advanced=make('details');advanced.className='studio-advanced';
+ const advancedTitle=make('summary','More options');advanced.append(advancedTitle,buttons['Propose replacement'],changes,buttons['Accept proposal'],buttons['Reject proposal']);
+ intelligence.append(name,language,prompt,buttons.Generate,advanced);
  editor.append(buttons['Download current ZIP']);
  root.append(nav,status,projectPanel,intelligence,editor);container.append(root);selectPanel('Intelligence');
  let draft=false;
