@@ -12,3 +12,15 @@
 .demo-contact{background:#263b31}
 .demo-section[data-editable]{cursor:pointer}
 .demo-section[data-selected]{box-shadow:inset 0 0 0 2px #89e9db}
+
+/* XSUS Web: direct, focused studio layout */
+body:has(#xsus-ai-workspace:not([hidden])) .module-nav{display:none}
+body:has(#xsus-ai-workspace:not([hidden])) .module-menu-toggle{display:inline-flex}
+body:has(#xsus-ai-workspace:not([hidden])) #landing{display:none}
+body:has(#xsus-ai-workspace:not([hidden])) #xsus-ai-workspace{width:100%;max-width:1600px;margin:0 auto;padding:clamp(10px,2vw,24px)}
+body:has(#xsus-ai-workspace:not([hidden])) .studio-v2{gap:12px;border-radius:16px;overflow:hidden}
+body:has(#xsus-ai-workspace:not([hidden])) .studio-panel{border-radius:14px}
+@media(max-width:850px){
+ body:has(#xsus-ai-workspace:not([hidden])) #xsus-ai-workspace{padding:8px}
+ body:has(#xsus-ai-workspace:not([hidden])) .studio-v2{gap:8px}
+}
