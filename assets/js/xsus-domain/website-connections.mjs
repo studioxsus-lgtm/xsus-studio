@@ -66,3 +66,19 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
  session=createSessionAdapter({auth,onIdentityChange:identity});if(owner)identity(owner);void session.getToken().catch(()=>{});
  return {dispose(){disposed=true;epoch++;language?.removeEventListener('change',translate);session?.dispose();root.remove()},translate}
 }
+
+/** Keep the secondary tool collapsed by default; XSUS Web links still open it directly. */
+export function mountDomainConnectionPanel({document,auth,mount=mountDomainConnections}={}){
+ const panel=document.getElementById('website-connection-panel'),container=document.getElementById('website-connection-content'),win=document.defaultView;
+ if(!panel||!container||!win)return;
+ const url=new URL(win.location.href),project=url.searchParams.get('project');
+ let mounted=false;
+ const open=()=>{if(!panel.open||mounted)return;mounted=true;
+  try{mount({document,container,auth,initialProject:uuid(project)?project:null})}
+  catch{container.textContent='XSUS Domain connection service could not open.'}
+ };
+ const fromLink=()=>{if(win.location.hash==='#connect-website'){panel.open=true;open()}};
+ panel.addEventListener('toggle',open);
+ win.addEventListener('hashchange',fromLink);
+ if(uuid(project)||url.hash==='#connect-website'){panel.open=true;open()}
+}

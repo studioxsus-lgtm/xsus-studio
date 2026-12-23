@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {describe,it,expect} from 'vitest';
-import {mountDomainConnections} from '../../assets/js/xsus-domain/website-connections.mjs';
+import {readFileSync} from 'node:fs';
+import {mountDomainConnections,mountDomainConnectionPanel} from '../../assets/js/xsus-domain/website-connections.mjs';
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',host='qa.example.com',token='xsus-verification='+'a'.repeat(64),tick=()=>new Promise(r=>setTimeout(r,0));
 function fixture(initialProject=a){
  document.documentElement.lang='en';document.body.innerHTML='<select id="language-select"><option>en</option><option>sq</option></select><div id="container"></div>';
@@ -25,5 +26,36 @@ describe('XSUS Domain website connection',()=>{
  it('never sends unowned query IDs and clears challenge on project switch',async()=>{
   const f=fixture('33333333-3333-4333-8333-333333333333');await tick();await tick();expect(f.calls.every(c=>!c.path.includes('33333333'))).toBe(true);
   f.fill(f.root.querySelector('input:not([readonly]):not([type=checkbox])'),host);f.button('Create TXT verification').click();await tick();const project=f.root.querySelector('select');project.value=b;project.dispatchEvent(new Event('change'));await tick();expect(f.root.querySelectorAll('input[readonly]')[0].value).toBe('');expect(f.calls.at(-1).path).toBe('/projects/'+b+'/domain');f.view.dispose()
+ });
+});
+
+describe('XSUS Domain secondary website panel',()=>{
+ const source=readFileSync('domain.html','utf8');
+ function panelFixture(path='/domain.html'){
+  const page=new DOMParser().parseFromString(source,'text/html');
+  document.body.innerHTML=page.body.innerHTML;
+  history.replaceState(null,'',path);
+  return {panel:document.querySelector('#website-connection-panel'),calls:[]};
+ }
+ it('places a closed panel below search, results, generator and valuation',()=>{
+  const {panel,calls}=panelFixture();
+  mountDomainConnectionPanel({document,mount:o=>calls.push(o)});
+  expect(panel.open).toBe(false);expect(calls).toHaveLength(0);
+  for(const id of ['search-section','results-section','gen-keyword','val-domain']){
+   expect(document.getElementById(id).compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  expect(panel.querySelector('summary').textContent).toBe('Website connections');
+  panel.open=true;panel.dispatchEvent(new Event('toggle'));expect(calls).toHaveLength(1);
+  panel.open=false;panel.dispatchEvent(new Event('toggle'));panel.open=true;panel.dispatchEvent(new Event('toggle'));expect(calls).toHaveLength(1);
+ });
+ it('automatically expands an XSUS Web project deep link and preserves its selected ID',()=>{
+  const {panel,calls}=panelFixture('/domain.html?project='+a+'#connect-website');
+  mountDomainConnectionPanel({document,mount:o=>calls.push(o)});
+  expect(panel.open).toBe(true);expect(calls).toHaveLength(1);expect(calls[0].initialProject).toBe(a);
+ });
+ it('opens an explicit section link without a project and never forwards an invalid ID',()=>{
+  const {panel,calls}=panelFixture('/domain.html?project=bad#connect-website');
+  mountDomainConnectionPanel({document,mount:o=>calls.push(o)});
+  expect(panel.open).toBe(true);expect(calls[0].initialProject).toBeNull();
  });
 });

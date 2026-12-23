@@ -111,8 +111,6 @@
         </div>
     </header>
 
-    <section id="connect-website" class="py-6 px-4 md:px-6 max-w-4xl mx-auto w-full scroll-mt-24"></section>
-
     <!-- DOMAIN AVAILABILITY RESULTS -->
     <section id="results-section" class="py-6 px-4 md:px-6 max-w-4xl mx-auto w-full hidden">
         <div class="glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl">
@@ -127,7 +125,7 @@
     </section>
 
     <!-- TOOLS GRID: AI GENERATOR & DOMAIN VALUATION -->
-    <section class="py-12 px-4 md:px-6 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-8 mb-20">
+    <section class="py-12 px-4 md:px-6 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         <!-- 1. AI DOMAIN GENERATOR -->
         <div class="glass-panel p-6 md:p-8 rounded-3xl border border-cyber-purple/30 flex flex-col">
@@ -211,6 +209,14 @@
 
     </section>
 
+    <!-- WEBSITE CONNECTIONS: secondary to domain search and tools -->
+    <section id="connect-website" class="px-4 md:px-6 max-w-6xl mx-auto w-full mb-16 scroll-mt-24">
+        <details id="website-connection-panel" class="glass-panel rounded-2xl border border-white/10">
+            <summary class="cursor-pointer select-none px-5 py-4 font-semibold text-sm text-cyber-blue" data-i18n="website-connections">Website connections</summary>
+            <div id="website-connection-content" class="px-4 pb-4"></div>
+        </details>
+    </section>
+
     <!-- FOOTER -->
     <footer class="mt-auto py-8 border-t border-white/10 glass-panel text-center text-xs text-slate-500">
         <p>&copy; 2026 XSUS STUDIO. All rights reserved. | xsusstudio.com</p>
@@ -224,6 +230,7 @@
         const i18nData = {
             en: {
                 "nav-search": "Check Domain",
+                "website-connections": "Website connections",
                 "hero-badge": "AI-Powered Domain Intelligence",
                 "hero-title1": "Find the Perfect Domain.",
                 "hero-title2": "Instantly & Smartly.",
@@ -254,6 +261,7 @@
             },
             sq: {
                 "nav-search": "Kërko Domen",
+                "website-connections": "Lidhjet e website-eve",
                 "hero-badge": "Inteligjencë Domenesh me AI",
                 "hero-title1": "Gjej Domenin Përfundimtar.",
                 "hero-title2": "Menjëherë dhe me Zgjuarsi.",
@@ -284,6 +292,7 @@
             },
             fr: {
                 "nav-search": "Vérifier Domaine",
+                "website-connections": "Connexions de sites",
                 "hero-badge": "Intelligence de Domaine IA",
                 "hero-title1": "Trouvez le Domaine Parfait.",
                 "hero-title2": "Instantanné & Intelligent.",
@@ -479,7 +488,6 @@
     </script>
     <script src="script.js"></script>
     <script type="module" src="assets/js/xsus-auth-ui.js"></script>
-    <script type="module" src="assets/js/xsus-domain/domain-entry.js?v=15"></script>
+    <script type="module" src="assets/js/xsus-domain/domain-entry.js?v=16"></script>
 </body>
 </html>
-
