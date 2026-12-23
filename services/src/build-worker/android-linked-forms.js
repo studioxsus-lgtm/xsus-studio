@@ -4,7 +4,11 @@ export function references(pages){
 }
 export function linkedBody(pages,work){
  const links=references(pages);
+ const tickets=pages.findIndex(p=>/^Bileta [1-9][0-9]{0,4}$/.test(p.title)&&p.fields.map(f=>f.label+":"+f.type).join(",")==="Çmimi:number,Sasia:number,Data:date");
+ const capacity=tickets<0?0:Number(pages[tickets].title.split(" ")[1]);
  return `
+private val ticketPage=${tickets}
+private val capacity=${capacity}
 private val work=${work}
 private val refs=listOf(${links.map(a=>"listOf("+a.join(",")+")").join(",")})
 private typealias Rows=List<List<String>>
@@ -13,7 +17,12 @@ private fun decimal(raw:String):Long {
     return raw.replace(',','.').toBigDecimal().movePointRight(2).longValueExact().also{require(it>0){"Vlera duhet të jetë pozitive."}}
 }
 private fun fmt(n:Long)=java.math.BigDecimal.valueOf(n,2).toPlainString()
+private fun ticketTotal(r:List<String>):Long {
+    require(Regex("[1-9][0-9]{0,4}").matches(r[1])){"Sasia duhet të jetë numër i plotë pozitiv."}
+    return decimal(r[0])*r[1].toLong()
+}
 private fun checkData(all:List<Rows>){
+    val sold=mutableMapOf<String,Int>()
     val daily=mutableMapOf<Pair<String,String>,Long>()
     all.forEachIndexed { i,rows ->
         val keys=mutableSetOf<String>()
@@ -31,6 +40,12 @@ private fun checkData(all:List<Rows>){
                 if(parent>=0)require(all[parent].any{it[0]==v}){"Zgjidh një regjistrim ekzistues. Kodi në përdorim nuk mund të hiqet."}
             }
             if(sheets[i].fields[0].label.equals("Kodi",true))require(keys.add(r[0].lowercase())){"Kodi ekziston."}
+            if(i==ticketPage){
+                ticketTotal(r)
+                val n=(sold[r[2]]?:0)+r[1].toInt()
+                require(n<=capacity){"Kufiri ditor është "+capacity+" bileta."}
+                sold[r[2]]=n
+            }
             if(work&&i==3){
                 val k=r[0] to r[3]
                 daily[k]=(daily[k]?:0L)+decimal(r[2])
@@ -95,7 +110,7 @@ fun AppScreen(){
     var all by remember { mutableStateOf(loaded.getOrThrow()) }
     var page by rememberSaveable { mutableStateOf(0) }
     Scaffold(bottomBar={NavigationBar{
-        sheets.forEachIndexed { i,s -> NavigationBarItem(selected=page==i,onClick={page=i},icon={Text((i+1).toString())},label={Text(s.title,maxLines=2)}) }
+        sheets.forEachIndexed { i,s -> NavigationBarItem(selected=page==i,onClick={page=i},icon={Text((i+1).toString())},label={Text(if(i==ticketPage)"Bileta" else s.title,maxLines=2)}) }
     }}){padding->
         key(page){
             val sheet=sheets[page]
@@ -121,6 +136,24 @@ fun AppScreen(){
             }
             LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp).imePadding(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 item { Text(sheet.title,style=MaterialTheme.typography.headlineMedium) }
+                if(page==ticketPage)item{
+                    val day=form[2]
+                    val validDay=runCatching{ LocalDate.parse(day) }.isSuccess
+                    Card(Modifier.fillMaxWidth()){
+                        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                            Text("Shitja e biletave",style=MaterialTheme.typography.titleLarge)
+                            if(validDay){
+                                val daily=rows.filter{it[2]==day}
+                                val issued=daily.sumOf{it[1].toInt()}
+                                Text("Shitur: "+issued+" / "+capacity+" · Të lira: "+(capacity-issued))
+                                Text("Të ardhura ditore: "+fmt(daily.sumOf{ticketTotal(it)})+" EUR")
+                                Text("Të ardhura mujore: "+fmt(rows.filter{it[2].take(7)==day.take(7)}.sumOf{ticketTotal(it)})+" EUR")
+                            }else Text("Kontrollo datën.")
+                            Text("Totali: "+runCatching{fmt(ticketTotal(form))+" EUR"}.getOrDefault("—"))
+                            Text("1 biletë = 1 vizitor. Vizitat mbahen veçmas.")
+                        }
+                    }
+                }
                 if(work&&page==0)item { Monthly(all) }
                 itemsIndexed(sheet.fields){j,field->
                     val parent=refs[page][j]
@@ -146,7 +179,7 @@ fun AppScreen(){
                 }
                 itemsIndexed(rows){i,r->if(r.any{it.contains(query,true)})Card(Modifier.fillMaxWidth()){
                     Column(Modifier.padding(12.dp)){
-                        Text(r.joinToString(" · "))
+                        Text(r.joinToString(" · ")+if(page==ticketPage)" · "+fmt(ticketTotal(r))+" EUR" else "")
                         Row {
                             TextButton(onClick={editing=i;form=r;status="Ndrysho më sipër"}){Text("Modifiko")}
                             TextButton(onClick={deleting=i}){Text("Fshi")}
