@@ -36,3 +36,16 @@ it("submits the saved design alongside the original business goal, and rejects s
  snapshot.session.generatedFiles=restyle(src,"Ngjyra blu");
  expect(await job.authorizeCurrentRevision()).toBe(false);
 });
+
+import {withStructure} from "../../assets/js/xsus-app/business-structure.js";
+it("retains V3 structure through follow-up palette changes and upgrades V2 only once",()=>{
+ const files=restyle(src,"Ndrysho dizajnin në stil luksoz me menu anësore, grafik financiar dhe tabelë kompakte");
+ const updated=restyle(files,"Ndrysho ngjyrën në blu");
+ expect(updated["styles.css"]).toContain("ocean.dark.serif.side.table.round.insights.compact");
+ expect(validDesign("ocean.dark.serif.side.table.round.insights.compact")).toBe(true);
+ expect(validDesign("ocean.dark.serif.side.table.round.insights.bad")).toBe(false);
+ expect(restyle(updated,"Vendos dhomat në fillim")["styles.css"]).toContain("catalog.compact");
+ const legacy="Kalendari i dhomave;host.append(grid);paint();";
+ expect(withStructure(legacy)).toContain("function organize(");
+ expect(withStructure(withStructure(legacy))).toBe(withStructure(legacy));
+});

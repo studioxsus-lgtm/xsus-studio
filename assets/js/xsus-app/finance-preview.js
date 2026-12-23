@@ -1,4 +1,5 @@
-import {sectorDashboard,dashboardCss} from "./sector-dashboard.js?v=design2";
+import {withStructure} from "./business-structure.js";
+import {sectorDashboard,dashboardCss} from "./sector-dashboard.js?v=design3";
 const sectors=[
   {
     "profile": "forms_v1:Rezervime(Numri:text,Biznesi:text,Klienti:text,Kodi:text,Hyrja:date,Dalja:date,Data:date);Pagesa(Numri:text,Shuma:number,Data:date);Shpenzime(Përshkrimi:text,Shuma:number,Data:date);Dhoma(Kodi:text,Emri:text,Çmimi për natë:number)",
@@ -350,5 +351,6 @@ export function financePreview(files,namespace,pages=[]){
  files.set("index.html",files.get("index.html").replace(/<h1>[^<]*<\/h1>/,"<h1>"+(sector?sector.title:files.get("index.html").includes(">Produkte</button>")?"Dyqani":"Financa")+"</h1><small>EUR · Regjistër i brendshëm pa TVSH</small>"));
  files.set("main.js","("+startFinance.toString()+")("+JSON.stringify(namespace)+","+report.toString()+","+invoicePdf.toString()+","+serviceLedger.toString()+","+JSON.stringify(sector?.key||"")+","+sectorDashboard.toString()+");");
  files.set("styles.css",files.get("styles.css")+"\nselect{padding:10px;border:1px solid #cbd5e1;border-radius:8px;min-height:44px}output{display:block;color:#164b64;padding:8px 0}li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0}li span{flex:1 1 180px}li button:last-child{color:#134e4a;border-color:#99d6cb}#xsus-record-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#xsus-record-summary span{font-size:13px;font-weight:400;overflow-wrap:anywhere}#xsus-record-summary strong{display:block;font-size:16px;margin-top:5px;color:#114964}header{background:linear-gradient(115deg,#112c46,#076756)}");
+ if(sector||pages.length===5)files.set("main.js",withStructure(files.get("main.js")));
  if(sector||pages.length===5||files.get("index.html").includes(">Produkte</button>"))files.set("styles.css",files.get("styles.css")+"\n"+dashboardCss);
 }

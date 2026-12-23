@@ -1,3 +1,4 @@
+import {withStructure} from "./business-structure.js";
 import {createProjectPageDataSync} from './project-page-data-sync.js';
 import {attachProjectPageRuntimeBridge} from './project-page-runtime-bridge.js';
 import {createPreviewDataChannel} from './project-data-preview-session.js';
@@ -126,7 +127,7 @@ function assembleGeneratedPreview(){
  const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content=generatedCsp;doc.head.prepend(csp);
  const style=doc.createElement('style');style.textContent=generatedFiles['styles.css'];doc.head.append(style);
  injectPreviewDataStore(doc);
- const script=doc.createElement('script');script.textContent=generatedFiles['main.js'];doc.body.append(script);
+ const script=doc.createElement('script');script.textContent=generatedFiles["styles.css"].includes("--xs-view:")?withStructure(generatedFiles["main.js"]):generatedFiles["main.js"];doc.body.append(script);
  return '<!doctype html>'+doc.documentElement.outerHTML;
 }
 export function getGeneratedPreviewHtml(){return generatedHtml;}

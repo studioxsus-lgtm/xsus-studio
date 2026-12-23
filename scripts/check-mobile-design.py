@@ -25,7 +25,24 @@ for i in range(5):
  shot(str(i)+'empty')
  add("101",["Dhomë dyshe","Makarona me pesto","Dr. Era Dema","Diagnostikim","Kafe"][i],i)
  add("102",["Suitë familjare","Sallatë e freskët","Dr. Ardi Kola","Mirëmbajtje","Çaj"][i],i)
- assert p.locator("nav").evaluate("el=>getComputedStyle(el).position") == ('fixed' if i in (0,3,4) else 'sticky')
+ if i in (0,4):
+  click('.xs-trigger')
+  assert p.locator('dialog').is_visible()
+  click('nav button:nth-child(2)')
+  assert not p.locator('dialog').is_visible()
+  click('.xs-trigger')
+  click('nav button:nth-child(4)')
+ else:assert p.locator("nav").evaluate("el=>getComputedStyle(el).position") == ('fixed' if i==3 else 'sticky')
+ if i in (0,2):
+  p.evaluate("""i=>{
+   const id=document.querySelectorAll('section[data-section]')[2].dataset.section;
+   localStorage.setItem('test'+i+':'+id,JSON.stringify([['Test','25.00','2026-01-02']]))
+  }""",i)
+  p.reload()
+  assert '25.00' in p.locator('.xs-chart').inner_text()
+  assert p.locator('.xs-fill').last.evaluate('el=>el.style.width')=='100%'
+ if i in (0,3):assert p.locator('.xs-columns').is_visible()
+ if i in (1,4):assert p.locator('.xs-catalog').bounding_box()['y'] < p.locator('.metrics').bounding_box()['y']
  p.evaluate("""async()=>{const l=document.querySelector("link");await new Promise(r=>{l.onload=r;l.href="v1.css"})}""")
  assert p.locator(".tile").count()==2
  p.reload()
@@ -52,7 +69,7 @@ for i in range(5):
   assert '360' in p.locator('.basket').inner_text()
  if i in (1,3):
   p.evaluate("""i=>{
-   const id=document.querySelector('section').dataset.section;
+   const id=document.querySelector('section[data-section]').dataset.section;
    localStorage.setItem('test'+i+':'+id,JSON.stringify([['A1','Test','Ada','101','2',i===1?'12':'AA123','2026-01-02']]))
   }""",i)
   p.reload()
