@@ -68,3 +68,28 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
  #xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(1)>h2{grid-column:1/-1}
  #xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>textarea{min-height:145px}
 }
+
+/* XSUS Web mobile-first prompt + single full-width preview */
+#xsus-ai-workspace .studio-v2{display:flex;flex-direction:column;gap:12px;width:100%;max-width:1100px;margin:0 auto}
+#xsus-ai-workspace .studio-v2>.studio-panel{width:100%;min-height:0;box-sizing:border-box}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2){order:0;padding:16px;gap:10px}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>h2{display:none}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>textarea{width:100%;min-height:170px;font-size:16px}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>button{min-height:48px}
+#xsus-ai-workspace .studio-v2>.studio-panel:last-of-type{order:1;padding:12px;min-height:0}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(1){order:2;display:block;padding:8px 12px}
+#xsus-ai-workspace .studio-v2>p{order:3}
+#xsus-ai-workspace .studio-project-options,#xsus-ai-workspace .studio-prompt-settings,#xsus-ai-workspace .studio-editor-options{width:100%}
+#xsus-ai-workspace :is(.studio-project-options,.studio-prompt-settings,.studio-editor-options,.studio-advanced)>summary{cursor:pointer;color:#a8b7cc;padding:8px;list-style:revert}
+#xsus-ai-workspace :is(.studio-project-options,.studio-prompt-settings,.studio-editor-options)[open]{display:grid;gap:8px}
+#xsus-ai-workspace .studio-panel>.xsus-web-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#xsus-ai-workspace .xsus-web-workspace>div:first-child{grid-column:1;display:flex;flex-wrap:wrap}
+#xsus-ai-workspace .xsus-web-workspace>div:last-child{grid-column:1;grid-row:auto;min-height:320px;width:100%}
+#xsus-ai-workspace .xsus-web-workspace>textarea{grid-column:1;grid-row:auto;min-height:160px;width:100%}
+#xsus-ai-workspace .xsus-web-workspace>p{grid-column:1;grid-row:auto}
+#xsus-ai-workspace .studio-editor-options{margin-bottom:4px}
+@media(max-width:850px){
+ #xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2),#xsus-ai-workspace .studio-v2>.studio-panel:last-of-type{display:grid}
+ #xsus-ai-workspace .xsus-web-workspace>div:last-child{min-height:300px}
+ #xsus-ai-workspace .xsus-web-workspace>textarea{min-height:130px}
+}
