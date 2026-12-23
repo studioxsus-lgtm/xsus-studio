@@ -1,6 +1,8 @@
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
+import {importArchive} from './archive-import.mjs';
+import {createSourceEditor} from './source-editor.mjs';
 import {join} from 'node:path';
 export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
@@ -8,7 +10,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
- async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');}
+ async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
@@ -37,18 +39,23 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async saveVersion(token,id,files,expected){await owned(token,id);return versions.save(token,id,files,expected)},
  async restoreVersion(token,id,revision,expected){await owned(token,id);return versions.restore(token,id,revision,expected)},
  async proposeVersion(token,id,input){
- await owned(token,id);
+ const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid proposal');
  const history=await versions.list(token,id);
  if(history.revision!==input.expectedRevision)throw Error('Revision conflict');
+ const authoritative=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
+ const supplied=createSourceEditor(input.files).snapshot().files;
+ if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
  active++;pending++;
+ let timer;const work=Promise.resolve().then(()=>regenerate({...input,files:authoritative})).finally(()=>{pending--});
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Generation timeout')),generationTimeoutMs)});
  try{
- const result=await regenerate(input);
+ const result=await Promise.race([work,deadline]);
  if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
  return result;
- }finally{active--;pending--}
+ }finally{clearTimeout(timer);active--}
  },
  cleanupTemporary:()=>storage.cleanupTemporary(),
  diagnostics:()=>({active,maxConcurrent,pending})

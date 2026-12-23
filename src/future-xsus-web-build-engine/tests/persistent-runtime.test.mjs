@@ -23,3 +23,26 @@ test('capacity bounded',async t=>{let release,entered;const ready=new Promise(r=
 
 test('generation deadline records failure and retains pending capacity',async t=>{let release,signal;const {r}=await fixture(t,{maxConcurrent:1,generationTimeoutMs:10,generate:(_,options)=>{signal=options.signal;return new Promise(resolve=>release=resolve)}});await assert.rejects(r.generate('a',input),/Generation timeout/);assert.equal(signal.aborted,true);assert.equal((await r.list('a'))[0].status,'failed');assert.equal(r.diagnostics().pending,1);await assert.rejects(r.generate('a',input),/capacity/);release(await generate());await new Promise(resolve=>setImmediate(resolve));assert.equal(r.diagnostics().pending,0);assert.equal((await r.list('a'))[0].artifactId,null)});
 test('invalid generation timeout rejected',async t=>{await assert.rejects(fixture(t,{generationTimeoutMs:0}),/Invalid generation timeout/)});
+
+test('proposals bind to exact persisted project revision and restoration preserves both versions',async t=>{
+ const {createCoreRegeneration}=await import('../core-regeneration.mjs');
+ const {importArchive}=await import('../archive-import.mjs');
+ const transport={interpret:async()=>{throw Error('Unexpected core call')},plan:async()=>{throw Error('Unexpected core call')}};
+ const {r,config}=await fixture(t,{regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision})});
+ const created=await r.generate('owner',input),id=created.job.id;
+ const files=importArchive((await r.download('owner',id)).archive).files;
+ const proposalInput={name:'Demo',language:'en',prompt:'Change colors to green',files,expectedRevision:0,executionAllowed:false};
+ const initial=await r.proposeVersion('owner',id,proposalInput);assert.equal(initial.baseRevision,0);
+ assert.equal((await r.listVersions('owner',id)).revision,0);
+ await r.saveVersion('owner',id,files,0);
+ await assert.rejects(r.proposeVersion('owner',id,proposalInput),/Revision conflict/);
+ await assert.rejects(r.proposeVersion('other',id,{...proposalInput,expectedRevision:1}),/Not found/);
+ await assert.rejects(r.proposeVersion('owner',id,{...proposalInput,expectedRevision:1,files:{...files,'index.html':'tampered'}}),/Revision conflict/);
+ const proposal=await r.proposeVersion('owner',id,{...proposalInput,expectedRevision:1});assert.equal(proposal.baseRevision,1);assert.deepEqual(proposal.removedPaths,[]);
+ assert.deepEqual((await r.getVersion('owner',id,1)).files,files);
+ await r.saveVersion('owner',id,proposal.files,1);
+ const restarted=await createPersistentRuntime(config);assert.deepEqual((await restarted.getVersion('owner',id,2)).files,proposal.files);
+ await restarted.restoreVersion('owner',id,1,2);
+ assert.deepEqual((await restarted.getVersion('owner',id,3)).files,files);
+ assert.deepEqual((await restarted.getVersion('owner',id,2)).files,proposal.files);
+});

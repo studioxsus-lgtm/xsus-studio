@@ -1,0 +1,122 @@
+import {posix} from 'node:path';
+import {createDesignSystem} from './design.mjs';
+import {contrastRatio} from './brand.mjs';
+import {validateProject} from './quality.mjs';
+import {createSourceEditor} from './source-editor.mjs';
+
+const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const unsupported=()=>{throw TypeError('Unsupported contextual edit')};
+const targetError=()=>{throw TypeError('Invalid contextual target')};
+const plain=(value,limit=200)=>{const s=value.trim().replace(/^(?:"([^"]+)"|“([^”]+)”)$/u,(_,a,b)=>a??b);if(!s||s.length>limit||/[\u0000-\u001f]/u.test(s))unsupported();return s};
+const htmlPath='[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\\.html';
+const titlePattern=/<title>[^<]*<\/title>/gi;
+function replaceOne(source,pattern,fn){const matches=[...source.matchAll(pattern)];if(matches.length!==1)targetError();return source.replace(pattern,fn)}
+export function isExplicitReplacement(prompt){
+ return /^(?:new website|create (?:a )?new website|replace (?:the )?entire website|rebuild (?:the )?entire website|krijo (?:nje )?website te ri|rikrijo (?:te )?gjithe (?:website|web|faqen)|zevendeso (?:te )?gjithe (?:website|web|faqen)|nouveau site|creer un nouveau site|remplacer (?:tout le|l ensemble du) site)(?:$|[\s:,.])/u.test(fold(prompt.trim()));
+}
+function splitCommands(prompt){
+ // A conjunction inside quoted user copy is not an edit separator.
+ const parts=[];let start=0,quote=false;
+ for(let i=0;i<prompt.length;i++){
+  const c=prompt[i];if(c==='"'||c==='“'||c==='”'){quote=!quote;continue}
+  if(quote)continue;
+  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier)\b))/iu.exec(prompt.slice(i));
+  if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
+ }
+ if(quote)unsupported();parts.push(prompt.slice(start).trim());
+ if(parts.some(p=>!p)||parts.length>8)unsupported();
+ return parts;
+}
+const paletteNames=new Map([
+ ['blue','ocean'],['blu','ocean'],['kalter','ocean'],['kaltër','ocean'],['bleu','ocean'],['ocean','ocean'],
+ ['green','forest'],['gjelber','forest'],['vert','forest'],['forest','forest'],
+ ['dark','studio'],['black','studio'],['erret','studio'],['zeze','studio'],['noir','studio'],['sombre','studio'],['studio','studio'],
+ ['cream','sand'],['beige','sand'],['krem','sand'],['sable','sand'],['sand','sand'],
+ ['terracotta','bistro'],['terrakote','bistro'],['bistro','bistro'],
+ ['purple','market'],['violet','market'],['vjollce','market'],['lejla','market'],['market','market']
+]);
+function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
+function parse(command){
+ const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
+ if(targeted){const [,path,key,value]=targeted;const k=fold(key);return {kind:/^(title|titulli|titre)$/.test(k)?'legacy-title':/^(heading|titulli kryesor|en-tete)$/.test(k)?'headline':'text',path,value:plain(value,k==='text'||k==='teksti'||k==='texte'?2000:200)}}
+ const colors=/^(?:change|set|ndrysho|vendos|modifie(?:r|z)?|changez)\s+(?:the\s+|les?\s+|la\s+)?(?:website\s+)?(?:colou?rs?|palette|theme|ngjyrat?|tem[ëa]|couleurs?|thème)\s+(?:to|n[ëe]|en|à)\s+(.+)$/iu.exec(command);
+ if(colors){const palette=paletteNames.get(fold(colors[1].trim().replace(/[.!]$/u,'')));if(!palette)unsupported();return {kind:'palette',palette}}
+ const accent=/^(?:change|set|ndrysho|vendos|modifie(?:r|z)?)\s+(?:the\s+|la\s+)?(?:accent colou?r|accent|ngjyr[ëa]n? e theksit|couleur d.accent)\s+(?:to|n[ëe]|en|à)\s+(#[0-9a-f]{6})$/iu.exec(command);
+ if(accent)return {kind:'accent',color:accent[1].toLowerCase()};
+ if(/^(?:add|shto|ajoute(?:r|z)?)\s+(?:a |an |nj[ëe] |une )?(?:(?:page|faqe|page de)\s+)?(?:gallery(?: page)?|galeri(?:e|n[ëe])?|galerie)(?:\s+page)?[.!]?$/iu.test(command))return {kind:'gallery'};
+ const add=/^(?:add|shto|ajoute(?:r|z)?)\s+(?:a |nj[ëe] |une )?(?:page|faqen?|page)\s+["“]([^"”]+)["”]\s*:\s*(.+)$/isu.exec(command);
+ if(add)return {kind:'add-page',title:plain(add[1],80),body:plain(add[2],2000)};
+ const natural=new RegExp('^(?:change|set|ndrysho|vendos|modifie(?:r|z)?|changez)\\s+(?:the\\s+|le\\s+|la\\s+)?(title|heading|text|titullin(?: kryesor)?|tekstin|titre|texte)\\s+(?:(?:of|on|e|de)\\s+(?:(?:the page|faqes|la page)\\s+)?('+htmlPath+'|home(?:page| page)?|kryefaqes|kryefaqja|ballines|ballinës|accueil|page d.accueil)\\s+)?(?:to|n[ëe]|en|à)\\s+(.+)$','isu').exec(command);
+ if(natural){const key=fold(natural[1]);return {kind:/text|tekst/.test(key)?'text':/heading|kryesor/.test(key)?'headline':'title',path:targetPath(natural[2]??'index.html'),value:plain(natural[3],/text|tekst/.test(key)?2000:200)}}
+ unsupported();
+}
+const colorsFrom=css=>Object.fromEntries([...css.matchAll(/--(bg|fg|accent|surface):(#[0-9a-f]{6})/gi)].map(m=>[m[1],m[2].toLowerCase()]));
+function paletteEdit(files,op){
+ const path='design.css';if(!Object.hasOwn(files,path))targetError();
+ let css=files[path];const original=colorsFrom(css);if(Object.keys(original).length!==4)targetError();
+ const colors=op.kind==='palette'?colorsFrom(createDesignSystem({palette:op.palette}).css):{...original,accent:op.color};
+ for(const bg of ['bg','surface'])for(const fg of ['fg','accent'])if(contrastRatio(colors[fg],colors[bg])<4.5)throw TypeError('Color contrast too low');
+ for(const [key,value] of Object.entries(colors))css=replaceOne(css,new RegExp('--'+key+':#[0-9a-f]{6}','gi'),()=> '--'+key+':'+value);
+ files[path]=css;
+}
+function textEdit(files,op){
+ if(!Object.hasOwn(files,op.path))targetError();
+ let html=files[op.path],v=escape(op.value);
+ if(op.kind==='legacy-title'||op.kind==='title'){
+  html=replaceOne(html,titlePattern,()=>'<title>'+v+'</title>');
+  if(op.kind==='title')html=replaceOne(html,/<h1>[^<]*<\/h1>/gi,()=>'<h1>'+v+'</h1>');
+ }else {
+  // Edit only the first simple text node in the first generated main section.
+  const main=/<main>[\s\S]*?<\/main>/i.exec(html);if(!main)targetError();
+  const pattern=op.kind==='headline'?/<h2\b[^>]*>[^<]*<\/h2>/i:/<p>[^<]*<\/p>/i;
+  if(!pattern.test(main[0]))targetError();
+  const updated=main[0].replace(pattern,m=>m.replace(/>[^<]*<\/(h2|p)>$/i,(_,tag)=> '>'+v+'</'+tag+'>'));
+  html=html.replace(main[0],()=>updated);
+ }
+ files[op.path]=html;
+}
+const galleryCopy={
+ en:['Gallery','Photographs and descriptions will be added by the website owner. Only approved images will be published here.'],
+ sq:['Galeria','Fotografitë dhe përshkrimet do të shtohen nga pronari. Këtu do të publikohen vetëm imazhe të miratuara.'],
+ fr:['Galerie','Les photographies et leurs descriptions seront ajoutées par le propriétaire. Seules les images approuvées seront publiées ici.']
+};
+function addPage(files,op,language){
+ const [title,body]=op.kind==='gallery'?galleryCopy[language]:[op.title,op.body];
+ const slug=op.kind==='gallery'?'gallery':fold(title).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
+ if(!slug||slug==='index')targetError();
+ const path=slug+'.html';
+ if(Object.keys(files).some(p=>p.toLowerCase()===path)||op.kind==='gallery'&&Object.keys(files).some(p=>/(?:^|\/)(?:gallery|galeria|galeri|galerie)\.html$/i.test(p)))throw TypeError('Page already exists');
+ if(!Object.hasOwn(files,'design.css'))targetError();
+ const pages=Object.keys(files).filter(p=>p.endsWith('.html'));if(pages.length>=100)unsupported();
+ const originalHome=files['index.html'];let newHeader;
+ for(const p of pages){
+  const href=posix.relative(posix.dirname(p),path);
+  files[p]=replaceOne(files[p],/<header\b[^>]*>[\s\S]*?<\/header>/gi,header=>{
+   const changed=replaceOne(header,/<nav\b[^>]*>[\s\S]*?<\/nav>/gi,nav=>nav.replace(/<\/nav>$/i,()=>'<a href="'+href+'">'+escape(title)+'</a></nav>'));
+   if(p==='index.html')newHeader=changed.replace(/\s+aria-current="page"/g,'').replace('<a href="'+path+'">','<a href="'+path+'" aria-current="page">');
+   return changed;
+  });
+ }
+ if(!newHeader)targetError();
+ const footer=[...originalHome.matchAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi)];if(footer.length>1)targetError();
+ // Reuse the reviewed site shell, without copying scripts, fake forms or images.
+ files[path]='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><link rel="stylesheet" href="design.css"></head><body>'+newHeader+'<main><h1>'+escape(title)+'</h1><section aria-labelledby="section-0" data-section-kind="hero"><h2 id="section-0">'+escape(title)+'</h2><p>'+escape(body)+'</p></section></main>'+(footer[0]?.[0]??'')+'</body></html>';
+}
+export function editWebsiteContextually(prompt,original,language){
+ if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
+ const commands=splitCommands(prompt).map(parse);
+ const files=structuredClone(original);
+ const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
+ const legacy=commands.every(c=>c.kind==='legacy-title');
+ if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
+ for(const op of commands){
+  if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
+  else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,language);
+  else textEdit(files,op);
+ }
+ const candidate=createSourceEditor(files).snapshot().files;
+ if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
+ if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
+ return {files:candidate,operations:commands.map(({kind,path})=>({kind,...(path?{path}:{})}))};
+}
