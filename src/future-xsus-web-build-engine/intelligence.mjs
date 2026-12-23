@@ -1,7 +1,8 @@
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
 import {createBrandTokens} from './brand.mjs';
 import {resolveAdaptiveDesign} from './adaptive-design.mjs';
-import {createDesignSystem} from './design.mjs';
+import {groundPageContent} from './content-grounding.mjs';
+import {composePage,createDesignSystem} from './design.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
@@ -14,10 +15,13 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  }
  const strategy=await plan({contractVersion:'1.0.0',intent:structuredClone(intent),name:request.name,language,executionAllowed:false});
  if(!strategy||strategy.contractVersion!=='1.0.0'||strategy.reviewRequired!==true||strategy.executable!==false||!strategy.specification)throw Error('Invalid strategic plan');
- createDesignSystem(strategy.specification.design);
+ const reviewed=strategy.specification;
+ createDesignSystem(reviewed.design);
+ // Validate the reviewed structure and all source sections before modifying placeholder copy.
+ compileCustomWebsite({name:request.name,language,pages:reviewed.pages,resources:reviewed.resources,capabilities:reviewed.capabilities,design:reviewed.design});
+ for(const page of reviewed.pages)composePage({title:page.title,language,sections:page.sections,design:reviewed.design});
  const grounded=groundWebsiteSpecification(strategy.specification,request);
- const spec=grounded.spec;
- if(spec!==strategy.specification)compileCustomWebsite({name:request.name,language,pages:strategy.specification.pages,resources:strategy.specification.resources,capabilities:strategy.specification.capabilities,design:strategy.specification.design});
+ const spec=groundPageContent(grounded.spec,{...request,name:grounded.name});
  const result=generateCustomWebsite({name:grounded.name,language,pages:spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:resolveAdaptiveDesign(request.prompt,spec.design)});
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};

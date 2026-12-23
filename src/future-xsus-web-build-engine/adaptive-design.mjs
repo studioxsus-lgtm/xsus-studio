@@ -27,14 +27,20 @@ function preferredPalette(prompt){
  ].filter(([,re])=>re.test(prompt));
  return matches.length===1?matches[0][0]:null;
 }
-export function resolveAdaptiveDesign(prompt,design={}){
- if(typeof prompt!=='string'||!design||typeof design!=='object'||Array.isArray(design))throw TypeError('Invalid design request');
+export function inferVisualProfile(prompt){
+ if(typeof prompt!=='string')throw TypeError('Invalid design request');
  const normalized=fold(prompt);
  // Abstain on negation and competing sectors rather than choosing an arbitrary profile.
- if(/\b(?:not|without|no|mos|jo|pa|sans|pas de|pas un|pas une)\s+(?:\w+\s+){0,2}(?:museum|muze\w*|musee|restaurant\w*|restorant\w*|shop|store|dyqan\w*|boutique\w*|portfolio\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*)\b/u.test(normalized))return design;
+ if(/\b(?:not|without|no|mos|jo|pa|sans|pas de|pas un|pas une)\s+(?:\w+\s+){0,2}(?:museum|muze\w*|musee|restaurant\w*|restorant\w*|shop|store|dyqan\w*|boutique\w*|portfolio\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*)\b/u.test(normalized))return null;
  const matched=Object.entries(sectors).filter(([,rule])=>rule.test(normalized));
- if(matched.length!==1)return design;
- const [visualProfile]=matched[0];
+ if(matched.length!==1)return null;
+ return matched[0][0];
+}
+export function resolveAdaptiveDesign(prompt,design={}){
+ if(!design||typeof design!=='object'||Array.isArray(design))throw TypeError('Invalid design request');
+ const visualProfile=inferVisualProfile(prompt);
+ if(!visualProfile)return design;
+ const normalized=fold(prompt);
  const palette=preferredPalette(normalized)??(design.palette===undefined||design.palette==='ocean'?defaults[visualProfile]:design.palette);
  return {...design,palette,visualProfile};
 }

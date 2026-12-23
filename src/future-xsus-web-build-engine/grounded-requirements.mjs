@@ -1,3 +1,5 @@
+import {inferVisualProfile} from './adaptive-design.mjs';
+import {pageRole,isPlaceholderSection} from './content-grounding.mjs';
 // Ground explicit museum requirements without inventing exhibition dates, prices or live payments.
 // The upstream plan remains a proposal; this bounded enrichment produces review-only static source.
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -9,10 +11,11 @@ const copy={
 };
 export function groundWebsiteSpecification(spec,{prompt,name,language}){
  const s=fold(prompt);
- const museum=has(s,/\b(?:muze(?:u|un|ut)?|museum|musee)\b/u);
- const announcements=has(s,/\b(?:reklam\w*|njoftim\w*|ekspozit\w*|advert\w*|announcement\w*|promotion\w*|exhibition\w*|annonce\w*|publicite\w*|exposition\w*)\b/u);
+ const museum=inferVisualProfile(prompt)==='museum';
+ if(/\b(?:no|not|without|exclude|omit|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(s))return {name,spec};
+ const announcements=has(s,/\b(?:reklam\w*|njoftim\w*|advert\w*|announcement\w*|promotion\w*|annonce\w*|publicite\w*)\b/u);
  const tickets=has(s,/\b(?:bilet\w*|ticket\w*|billet\w*)\b/u);
- const sales=tickets&&has(s,/\b(?:shit\w*|ble\w*|buy\w*|sell\w*|sales?|purchase\w*|vente\w*|achat\w*)\b/u);
+ const sales=tickets&&has(s,/\b(?:shit\w*\s+(?:(?:e|te|se)\s+)?bilet\w*|ble\w*\s+bilet\w*|bilet\w*\s+(?:per\s+)?shit\w*|ticket\s+sales|sales?\s+of\s+tickets?|(?:buy|sell|purchase)\s+(?:the\s+)?tickets?|vente\s+(?:de\s+)?billets?|achat\s+(?:de\s+)?billets?)\b/u);
  if(!museum||(!announcements&&!tickets))return {name,spec};
  if(!Array.isArray(spec.pages))throw TypeError('Invalid strategic pages');
  // Only replace the generic home and the explicit museum sections; keep other reviewed pages.
@@ -24,10 +27,19 @@ export function groundWebsiteSpecification(spec,{prompt,name,language}){
  if(announcements)required.push(page('announcements.html',c.ann,c.annText));
  if(tickets)required.push(page('tickets.html',c.tickets,c.ticketText));
  if(sales)required.push(page('ticket-sales.html',c.sales,c.salesText));
- // Retain already reviewed extra pages except colliding canonical or equivalent semantic pages.
- const equivalent=/^(?:index|home|announcements?|promotions?|ads|reklama|njoftime|exhibitions?|expositions?|tickets?|bileta|billets?|ticket[-_]?sales|shitje|vente[-_]?billets?)\.html$/i;
- const others=(spec.pages??[]).filter(p=>!equivalent.test(p.path));
+ // Preserve reviewed routes, meaningful copy, components and existing aliases.
+ // Only replace fully placeholder sections on an already reviewed page.
+ const pages=[...spec.pages];
+ for(const item of required){
+  const role=pageRole(item);
+  const index=pages.findIndex(p=>pageRole(p)===role);
+  if(index<0){if(pages.length<100)pages.push(item);continue}
+  const original=pages[index];
+  if(original.sections.every(s=>isPlaceholderSection(s,original.title,name))){
+   pages[index]={...original,sections:item.sections};
+  }
+ }
  const capabilities=Array.isArray(spec.capabilities)?[...spec.capabilities]:[];
  if(sales&&!capabilities.includes('commerce'))capabilities.push('commerce');
- return {name:generatedName,spec:{...spec,pages:[...required,...others],capabilities,design:{...spec.design,palette:'sand'}}};
+ return {name:generatedName,spec:{...spec,pages,capabilities,design:{...spec.design,palette:'sand'}}};
 }
