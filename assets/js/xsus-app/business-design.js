@@ -72,7 +72,9 @@ ${nav==="bottom"?"body[data-sector] nav{position:fixed;inset:auto 0 0;z-index:20
 body[data-sector]{--xs-view:${state[6]||"overview"};--xs-nav:${nav};--xs-layout:${layout};--xs-pad:${density}px}
 body[data-sector] :is(.tiles .tile,.calendar,.stat,.ticket,.xs-chart){padding:var(--xs-pad)}
 body[data-sector] .xs-chart{background:var(--paper);border:1px solid var(--edge);border-radius:var(--round);display:grid;gap:8px;margin:12px 0}
-.xs-chart h3{margin:0 0 4px}.xs-chart .line{font-size:13px;margin:0}
+.xs-chart h3{margin:0 0 4px}.xs-sub{margin:0;font-size:16px}
+body[data-sector] .xs-columns+.tiles{margin-top:0}
+body[data-sector] .xs-columns{margin-bottom:0}.xs-chart .line{font-size:13px;margin:0}
 .xs-track{background:var(--tint);height:9px;border-radius:6px;overflow:hidden}
 .xs-fill{height:100%;background:var(--a);border-radius:6px}
 .xs-track:nth-of-type(4) .xs-fill{opacity:.8}.xs-track:nth-of-type(6) .xs-fill{opacity:.6}
@@ -86,7 +88,7 @@ ${nav==="side"?"body[data-sector] header .mark{display:none}body[data-sector] he
 ${layout==="table"?`
 body[data-sector] .tiles{display:flex;flex-direction:column;gap:3px}
 body[data-sector] .xs-columns,body[data-sector] .tiles .tile{display:grid;grid-template-columns:1.15fr .85fr 1fr;align-items:center;gap:4px;padding:var(--xs-pad) 8px;min-height:44px;width:100%;border-radius:6px;text-align:left;font-size:13px}
-.xs-columns{color:var(--fade);font-weight:bold}
+body[data-sector] .xs-columns{color:var(--fade);font-weight:bold;padding-block:4px;min-height:30px}
 body[data-sector] .tiles .tile>.line{grid-column:2;grid-row:1;margin:0}
 body[data-sector] .tiles .tile>b{grid-column:1;grid-row:1;font-size:14px}
 body[data-sector] .tiles .tile>small{grid-column:3;grid-row:1;font-size:12px}

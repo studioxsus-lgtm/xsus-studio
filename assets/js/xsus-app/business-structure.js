@@ -18,7 +18,7 @@ function organize({host,data,m,nav,make,btn}){
  }
  const tiles=host.querySelector(".tiles"),title=host.firstElementChild;
  if(view==="insights"){
-  const chart=make("section","xs-chart");
+  const chart=make("div","xs-chart");
   chart.append(make("h3","","Financat · Gjithë periudha"));
   const peak=Math.max(1,m.billed,m.paid,m.cost);
   for(const [label,value] of [["Faturuar",m.billed],["Arkëtuar",m.paid],["Shpenzime",m.cost]]){
@@ -26,6 +26,11 @@ function organize({host,data,m,nav,make,btn}){
    line.append(make("span","",label),make("b","",m.eur(value)));
    const bar=make("div","xs-track"),fill=make("div","xs-fill");
    fill.style.width=(100*value/peak)+"%";bar.append(fill);chart.append(line,bar);
+  }
+  const h=title.querySelector("h2");
+  if(h&&host.querySelector(".calendar")){
+   host.querySelector(".calendar").before(make("h3","xs-sub",h.textContent));
+   h.textContent="Përmbledhje";
   }
   title.after(chart);
  }
@@ -38,7 +43,7 @@ function organize({host,data,m,nav,make,btn}){
  }
  if(option("layout")==="table"&&data[3].length){
   const line=make("div","xs-columns");
-  for(const label of ["Emri","Gjendja","Çmimi"])line.append(make("span","",label));
+  for(const label of ["Emri",["servis","restorant"].includes(document.body.dataset.sector)?"Kodi":"Gjendja","Çmimi"])line.append(make("span","",label));
   tiles.before(line);
  }
 }

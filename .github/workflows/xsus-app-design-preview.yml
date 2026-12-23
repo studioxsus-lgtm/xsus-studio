@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - assets/js/xsus-app/business-structure.js
       - assets/js/xsus-app/business-design.js
       - assets/js/xsus-app/sector-dashboard.js
       - assets/js/xsus-app/finance-preview.js

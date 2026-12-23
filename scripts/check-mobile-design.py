@@ -35,12 +35,17 @@ for i in range(5):
  else:assert p.locator("nav").evaluate("el=>getComputedStyle(el).position") == ('fixed' if i==3 else 'sticky')
  if i in (0,2):
   p.evaluate("""i=>{
-   const id=document.querySelectorAll('section[data-section]')[2].dataset.section;
-   localStorage.setItem('test'+i+':'+id,JSON.stringify([['Test','25.00','2026-01-02']]))
+   const day=document.querySelector('.day[aria-pressed=true]').getAttribute('aria-label')
+   const checkout=new Date(Date.parse(day)+4*86400000).toISOString().slice(0,10)
+   const record=['F12','Test','Ada','102',day,...(i===0?[checkout]:['11:00','11:30']),day]
+   const values=[record,['F12',i===0?'120.00':'30.00',day],['Test',i===0?'45.00':'11.25',day]]
+   values.forEach((v,n)=>localStorage.setItem('test'+i+':'+document.querySelectorAll('section[data-section]')[n].dataset.section,JSON.stringify([v])))
   }""",i)
   p.reload()
-  assert '25.00' in p.locator('.xs-chart').inner_text()
-  assert p.locator('.xs-fill').last.evaluate('el=>el.style.width')=='100%'
+  assert ('180.00' if i==0 else '45.00') in p.locator('.xs-chart').inner_text()
+  assert ('120.00' if i==0 else '30.00') in p.locator('.xs-chart').inner_text()
+  assert p.locator('.xs-fill').first.evaluate('el=>el.style.width')=='100%'
+  assert p.locator('.xs-fill').last.evaluate('el=>el.style.width')=='25%'
  if i in (0,3):assert p.locator('.xs-columns').is_visible()
  if i in (1,4):assert p.locator('.xs-catalog').bounding_box()['y'] < p.locator('.metrics').bounding_box()['y']
  p.evaluate("""async()=>{const l=document.querySelector("link");await new Promise(r=>{l.onload=r;l.href="v1.css"})}""")
