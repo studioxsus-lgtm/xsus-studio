@@ -1,5 +1,13 @@
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
+ 'Orders':['Porositë','Commandes'],
+ 'Orders reserve available stock until fulfilled or cancelled. No online payment is collected.':['Porositë rezervojnë stokun deri në përmbushje ose anulim. Nuk mblidhen pagesa online.','Les commandes réservent le stock jusqu’à exécution ou annulation. Aucun paiement en ligne.'],
+ 'Confirm order':['Konfirmo porosinë','Confirmer la commande'],'Fulfill order':['Përfundo porosinë','Exécuter la commande'],'Cancel order':['Anulo porosinë','Annuler la commande'],
+ 'Cancel this order and return reserved quantities to available stock?':['Anulo këtë porosi dhe rikthe sasitë e rezervuara në stok?','Annuler cette commande et remettre les quantités en stock ?'],
+ 'Available stock':['Stoku i disponueshëm','Stock disponible'],'Order total':['Totali i porosisë','Total de la commande'],'Order reference':['Referenca e porosisë','Référence de commande'],
+ 'Active orders reserve this product; cancel or fulfill them first.':['Porositë aktive rezervojnë këtë produkt; anuloji ose përfundoji fillimisht.','Des commandes actives réservent ce produit ; annulez-les ou exécutez-les d’abord.'],
+ fulfilled:['Përfunduar','Exécutée'],
+
  'Website functions':['Funksionet e website-it','Fonctions du site'],
  'Private workspace. Records are saved on the server. Public visitors can submit requests only after publication. Email delivery and payments are not enabled.':['Hapësirë private. Të dhënat ruhen në server. Vizitorët publikë mund të dërgojnë kërkesa vetëm pas publikimit. Dërgimi i email-eve dhe pagesat nuk janë aktivizuar.','Espace privé. Les données sont enregistrées sur le serveur. Les visiteurs publics peuvent envoyer des demandes seulement après publication. L’envoi de courriels et les paiements ne sont pas activés.'],
  'Refresh data':['Rifresko të dhënat','Actualiser les données'],'Contact inbox':['Mesazhet e kontaktit','Messages de contact'],'Contact name':['Emri i kontaktit','Nom du contact'],'Contact email':['Email-i i kontaktit','Courriel du contact'],'Message':['Mesazhi','Message'],'Save contact message':['Ruaj mesazhin e kontaktit','Enregistrer le message'],'Mark read':['Shëno si të lexuar','Marquer comme lu'],
@@ -9,7 +17,7 @@ const labels={
  unread:['Pa lexuar','Non lu'],read:['Lexuar','Lu'],pending:['Në pritje','En attente'],confirmed:['Konfirmuar','Confirmée'],declined:['Refuzuar','Refusée'],cancelled:['Anuluar','Annulée']
 };
 const priceMinor=value=>{const s=String(value).trim().replace(',','.');if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))throw Error('Invalid price');const [whole,fraction='']=s.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));if(n>100000000)throw Error('Invalid price');return n};
-const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100);
+const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&typeof o.id==='string'&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
 export function mountWebsiteOperations({document,container,app}){
  if(!app?.operations)return {translate(){},dispose(){}};
  const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:key)??key;
@@ -20,7 +28,8 @@ export function mountWebsiteOperations({document,container,app}){
  const regions=make('div');regions.className='studio-ops-regions';
  root.append(make('summary','Website functions'),make('p','Private workspace. Records are saved on the server. Public visitors can submit requests only after publication. Email delivery and payments are not enabled.'),refresh,status,regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  const makeRegion=title=>{const section=make('section');section.className='studio-ops-region';section.append(make('h3',title));regions.append(section);return section};
- const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog');
+ const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog'),orders=makeRegion('Orders');
+ orders.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));const orderRows=make('div');orderRows.className='studio-ops-rows';orders.append(orderRows);
  const empty=make('p','No supported website functions on these saved pages.');regions.append(empty);
  let data=null,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='';
  const setStatus=key=>{statusKey=key;status.textContent=t(key)};
@@ -40,6 +49,7 @@ export function mountWebsiteOperations({document,container,app}){
  const rf=form(booking,'reservation');const rn=field(rf,'name','Reservation name','text',{required:true,maxLength:100}),re=field(rf,'email','Reservation email','email',{required:true,maxLength:254}),rs=field(rf,'slot','Requested hour (UTC)','datetime-local',{required:true,step:'3600'}),rq=field(rf,'quantity','Party size','number',{required:true,min:'1',max:'100',step:'1'});submit(rf,'Save reservation request');
  const bookingRows=make('div');bookingRows.className='studio-ops-rows';booking.append(bookingRows);
  const pf=form(catalog,'catalog');const pn=field(pf,'name','Item name','text',{required:true,maxLength:120}),pd=field(pf,'description','Description','textarea',{required:true,maxLength:1000,rows:2}),pp=field(pf,'price','Price','number',{required:true,min:'0',max:'1000000',step:'.01'}),pc=field(pf,'currency','Currency','select'),ps=field(pf,'stock','Stock','number',{required:true,min:'0',max:'1000000',step:'1'});const saveItem=submit(pf,'Add catalog item'),cancelEdit=make('button','Cancel edit');cancelEdit.type='button';cancelEdit.hidden=true;pf.append(cancelEdit);
+ catalog.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));
  const search=field(catalog,'search','Search catalog','search',{maxLength:200});
  const catalogRows=make('div');catalogRows.className='studio-ops-rows';catalog.append(catalogRows);
  function resetEdit(){editing=null;pf.reset();saveItem.dataset.opsCopy='Add catalog item';saveItem.textContent=t('Add catalog item');cancelEdit.hidden=true}
@@ -57,11 +67,11 @@ export function mountWebsiteOperations({document,container,app}){
  search.addEventListener('input',renderCatalog);
  function render(){
   const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
-  const has=k=>!!data?.features[k];
+  const has=k=>!!data?.features[k];orders.hidden=!has('catalog')&&!data?.orders?.length;
   contact.hidden=!has('contact')&&!data?.contacts.length;booking.hidden=!has('booking')&&!data?.reservations.length;catalog.hidden=!has('catalog')&&!data?.catalog.length;
-  empty.hidden=!data||!contact.hidden||!booking.hidden||!catalog.hidden;
+  empty.hidden=!data||!contact.hidden||!booking.hidden||!catalog.hidden||!orders.hidden;
   for(const [f,k] of [[cf,'contact'],[bf,'booking'],[rf,'booking'],[pf,'catalog']]){f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!data||s.busy||s.dirty}
-  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();if(!data)return;
+  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();if(!data)return;
   for(const r of [...data.contacts].reverse()){const item=row(contactRows,r.name,[r.email,r.message,t(r.status)]);if(r.status==='unread')action(item,'Mark read',()=>mutate('contact.read',{id:r.id}));action(item,'Delete record',()=>remove('contact.remove',r.id))}
   blank(contactRows);
   for(const r of [...data.reservations].reverse()){const item=row(bookingRows,r.name,[r.email,r.slot.replace('T',' ')+' UTC · '+r.quantity+' · '+t(r.status)]);
@@ -69,10 +79,17 @@ export function mountWebsiteOperations({document,container,app}){
    if(['pending','confirmed'].includes(r.status))action(item,'Cancel reservation',()=>mutate('booking.status',{id:r.id,status:'cancelled'}));
    if(['cancelled','declined'].includes(r.status))action(item,'Delete record',()=>remove('booking.remove',r.id));
   }blank(bookingRows);renderCatalog();
+  for(const order of [...(data.orders??[])].reverse()){
+   const money=n=>new Intl.NumberFormat(document.documentElement.lang||'en',{style:'currency',currency:order.currency}).format(n/100);
+   const item=row(orderRows,order.name,[order.email,t('Order reference')+': '+order.id,t(order.status),...order.items.map(i=>i.quantity+' × '+i.name+' · '+money(i.priceMinor*i.quantity)),t('Order total')+': '+money(order.totalMinor)]);
+   if(order.status==='pending')action(item,'Confirm order',()=>mutate('order.status',{id:order.id,status:'confirmed'}));
+   if(order.status==='confirmed')action(item,'Fulfill order',()=>mutate('order.status',{id:order.id,status:'fulfilled'}));
+   if(['pending','confirmed'].includes(order.status))action(item,'Cancel order',()=>{if(document.defaultView.confirm(t('Cancel this order and return reserved quantities to available stock?')))void mutate('order.status',{id:order.id,status:'cancelled'})});
+  }blank(orderRows);
  }
  function check(key,s,result){if(disposed||epoch!==key||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision)return false;if(!validData(result,s))throw Error('Invalid operations response');return true}
  function apply(result){data=result;capacity.value=result.capacity===null?'':String(result.capacity)}
- function err(error){return error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
+ function err(error){return error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;setStatus('Loading data…');render();
   try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.')}}
@@ -99,4 +116,5 @@ export function mountWebsiteOperations({document,container,app}){
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
  return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';render()},dispose(){disposed=true;epoch++;off();root.remove()}});
 }
+
 

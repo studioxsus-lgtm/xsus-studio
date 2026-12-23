@@ -7,7 +7,7 @@ function fixture(){
  const container=document.querySelector('#container');let project={id:'a',revision:2,busy:false,dirty:false},state={published:false,release:null},calls=[];const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const operations={get:async()=>({revision:7,sourceRevision:project.revision,features:{contact:true,booking:true,catalog:true},catalog:[{name:'Pizza'}],capacity:4})};
- const publication={get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
+ const publication={get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',features:{catalog:input.includeCatalog===true,orders:input.includeOrders===true},indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
  const view=mountPublication({document,container,app:{workspace,operations,publication}});
  const root=container.querySelector('details'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),checks=[...root.querySelectorAll('input[type=checkbox]')];
  const open=async()=>{root.open=true;root.dispatchEvent(new Event('toggle'));await tick();await tick()};
@@ -36,3 +36,10 @@ describe('XSUS Web public publishing',()=>{
  });
 });
 
+
+it('requires a separate orders opt-in and disables it when catalog consent is unchecked',async()=>{
+ const f=fixture();await f.open();expect(f.checks[3].disabled).toBe(true);
+ f.select(1);expect(f.checks[3].disabled).toBe(false);f.select(3);f.select(1,false);expect(f.checks[3].checked).toBe(false);
+ f.select(1);f.select(3);f.select(0);f.button('Publish saved version').click();await tick();
+ expect(f.calls.at(-1)[1]).toMatchObject({includeCatalog:true,includeOrders:true,approved:true,indexable:false});expect(f.root.textContent).toContain('Order requests enabled (no payment)');f.view.dispose()
+});
