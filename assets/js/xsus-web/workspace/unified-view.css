@@ -93,3 +93,25 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
  #xsus-ai-workspace .xsus-web-workspace>div:last-child{min-height:300px}
  #xsus-ai-workspace .xsus-web-workspace>textarea{min-height:130px}
 }
+
+/* Mobile usability polish: spacious prompt, primary CTA, empty preview state */
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>textarea{
+ display:block;width:100%;min-height:180px!important;box-sizing:border-box;
+ padding:16px!important;font-size:16px!important;line-height:1.55;border-radius:14px;
+ background:#0c1425;border:1px solid #455572;
+}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>button{
+ display:block;width:100%;min-height:52px!important;padding:12px 18px!important;
+ background:linear-gradient(100deg,#49e1d3,#479be9)!important;color:#071321!important;
+ border:0!important;border-radius:12px;font-weight:800;font-size:16px;
+}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>button:disabled{opacity:.55}
+#xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2){align-items:stretch}
+#xsus-ai-workspace .xsus-web-workspace>div:last-child:empty{display:none}
+#xsus-ai-workspace .xsus-web-workspace>div:last-child:not(:has(iframe)){display:none}
+#xsus-ai-workspace .xsus-web-workspace>div:last-child:has(iframe){min-height:0}
+#xsus-ai-workspace .xsus-web-workspace iframe{max-width:100%}
+@media(max-width:850px){
+ #xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2)>textarea{min-height:170px!important}
+ #xsus-ai-workspace .studio-v2>.studio-panel:nth-of-type(2){padding:14px}
+}
