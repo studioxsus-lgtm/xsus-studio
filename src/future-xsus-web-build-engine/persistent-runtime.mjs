@@ -4,9 +4,9 @@ import {createVersionStore} from './version-store.mjs';
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
-import {createPublications,publicPage,receiptPage} from './publication.mjs';
+import {createPublications,publicPage,receiptPage,publicSitemap,checkedPublicOrigin} from './publication.mjs';
 import {join} from 'node:path';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
@@ -14,6 +14,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
  const publications=createPublications({directory:join(directory,'publications')});
+ const publicationOrigin=checkedPublicOrigin(publicOrigin);
  async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files)}}
  let active=0,pending=0;
@@ -50,13 +51,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const job=await owned(token,id);
   if(!input||!['publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
   if(input.action==='unpublish')return publications.unpublish(job.owner,id,input.expectedRelease);
-  if(input.approved!==true||typeof input.includeCatalog!=='boolean'||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision))throw TypeError('Publication approval required');
+  if(input.approved!==true||typeof input.includeCatalog!=='boolean'||input.indexable!==undefined&&typeof input.indexable!=='boolean'||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision))throw TypeError('Publication approval required');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog});
+  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,indexable:input.indexable===true});
  },
- async publicPage(id,path){return publicPage(await publications.get(id),path)},
+ async publicPage(id,path){return publicPage(await publications.get(id),path,publicationOrigin)},
+ async publicSitemap(id){return publicSitemap(await publications.get(id),publicationOrigin)},
  async publicSubmit(id,input){
   const release=await publications.submit(id,input,async d=>{
    for(let attempt=0;attempt<5;attempt++){
@@ -90,4 +92,5 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  diagnostics:()=>({active,maxConcurrent,pending})
  });
 }
+
 

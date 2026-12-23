@@ -1,4 +1,8 @@
 import {createServer} from 'node:http';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
+const zip=promisify(gzip);
+export function acceptsGzip(value){if(typeof value!=='string')return false;let wildcard=null,explicit=null;for(const item of value.split(',')){const [name,...params]=item.trim().toLowerCase().split(';');let q=1;for(const p of params){const m=/^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/.exec(p);if(!m){q=0;break}q=Number(m[1])}if(name.trim()==='gzip')explicit=q;if(name.trim()==='*')wildcard=q}return (explicit??wildcard??0)>0}
 import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
@@ -20,12 +24,27 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
  if(!ready)return send(503,{error:'Service unavailable'});
+ if((req.method==='GET'||req.method==='HEAD')&&req.url==='/robots.txt'){
+ const body='User-agent: *\nDisallow: /projects/\nDisallow: /health\nDisallow: /ready\nAllow: /sites/\n';
+ res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body)
+ }
+ const publicResponse=async(value,type,{receipt=false}={})=>{
+  const plain=Buffer.from(value),compressed=plain.length>=1024&&acceptsGzip(req.headers['accept-encoding']);
+  const body=compressed?await zip(plain,{level:4}):plain;
+  if(res.destroyed||res.writableEnded)return;
+  res.writeHead(200,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':'Accept-Encoding',...(compressed?{'Content-Encoding':'gzip'}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
+  return res.end(req.method==='HEAD'?undefined:body)
+ };
+ const sitemapMatch=/^\/sites\/([a-f0-9-]{36})\/sitemap\.xml$/.exec(req.url);
+ if(sitemapMatch){
+  if(!['GET','HEAD'].includes(req.method))return send(405,{error:'Method not allowed'});if(typeof runtime.publicSitemap!=='function')return send(404,{error:'Not found'});
+  release=admission.acquire('public-read:'+sitemapMatch[1]);return await publicResponse(await runtime.publicSitemap(sitemapMatch[1]),'application/xml; charset=utf-8')
+ }
  const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking)$/.exec(req.url);
  if(publicMatch){
   if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
   const [,id,path]=publicMatch;
-  const html=(status,value)=>{res.writeHead(status,{'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','Content-Security-Policy':publicCsp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});res.end(value)};
-  if(req.method==='GET'&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return html(200,await runtime.publicPage(id,path))}
+  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);return await publicResponse(await runtime.publicPage(id,path),'text/html; charset=utf-8')}
   if(req.method!=='POST'||!['contact','booking'].includes(path))return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
@@ -34,7 +53,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
   const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8')),keys=path==='contact'?['release','requestId','name','email','message']:['release','requestId','name','email','slot','quantity'];
   if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
   const payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
-  return html(200,await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload}));
+  return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload}),'text/html; charset=utf-8',{receipt:true});
  }
  const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication$/.exec(req.url);
  const match=/^\/projects(?:\/([a-f0-9-]{36})(\/download)?)?$/.exec(req.url);
@@ -109,4 +128,5 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
 }
+
 

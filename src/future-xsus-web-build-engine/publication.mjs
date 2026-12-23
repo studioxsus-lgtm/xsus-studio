@@ -1,12 +1,16 @@
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve,posix} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {validCoverImage} from './embedded-image.mjs';
+import {readSeo,suggestSeo,writeSeo,mobileCss} from './seo.mjs';
+import {coverImageDimensions} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {websiteFeatures} from './website-operations.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decode=v=>String(v??'').replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
+export const defaultPublicOrigin='https://future-xsus-web-build-engine.onrender.com';
+export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw TypeError('Invalid publication origin');return u.origin}
 const fail=()=>{throw TypeError('Unsupported public source')};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
@@ -17,7 +21,7 @@ function safePage(source,path,files,id){
  if(typeof source!=='string'||source.length>250000)fail();
  const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
  if(!tokens||tokens.join('')!==source)fail();
- let output='',skip=null,style='',lang='en';const stack=[];
+ let output='',skip=null,style='',lang='en',imageCount=0;const stack=[];
  for(const raw of tokens){
   if(!raw.startsWith('<')){if(!skip)output+=raw;continue}
   if(/^<!doctype html>$/i.test(raw)){if(output||skip)fail();output+='<!doctype html>';continue}
@@ -38,22 +42,29 @@ function safePage(source,path,files,id){
   if(!tagSet.has(tag))fail();
   if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
   if(tag==='input'&&attrs.type!=='search')fail();
-  if(tag==='img'&&(!validCoverImage(attrs.src)||typeof attrs.alt!=='string'||!attrs.alt.trim()||attrs.alt.length>250))fail();
+  const dimensions=tag==='img'?coverImageDimensions(attrs.src):null;
+  if(tag==='img'&&(!dimensions||typeof attrs.alt!=='string'||!decode(attrs.alt).trim()||attrs.alt.length>250))fail();
   let rendered='';
   for(const [key,val] of Object.entries(attrs)){
    if(key==='src'&&tag==='img'){rendered+=' src="'+val+'"';continue}
+   if(tag==='img'&&['width','height','loading','decoding','fetchpriority'].includes(key))continue;
    if(key==='href'&&tag==='a'){
     if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail();
     const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail();rendered+=' href="/sites/'+id+'/'+target+'"';continue
    }
    if(!attributes.has(key))fail();
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count'].includes(key))fail();rendered+=' '+key;continue}
-   rendered+=' '+key+'="'+esc(val)+'"';
+   rendered+=' '+key+'="'+esc(decode(val))+'"';
   }
+  if(tag==='img'){const hero=imageCount++===0&&path==='index.html';rendered+=' width="'+dimensions.width+'" height="'+dimensions.height+'" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')}
   output+='<'+tag+rendered+'>';if(!voids.has(tag))stack.push(tag);
  }
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
- output=output.replace('</head>','<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}</style>\n</head>');
+ if(!style.includes('html{-webkit-text-size-adjust:100%'))style+=mobileCss;
+ output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}</style>\n</head>');
+ const existing=readSeo(source),suggested=suggestSeo(source);
+ const metadata={title:existing.description&&existing.title?existing.title.slice(0,120):suggested.title,description:existing.description?existing.description.slice(0,250):suggested.description};
+ if(metadata.title&&metadata.description)output=writeSeo(output,metadata);
  return {html:output,lang};
 }
 const words={
@@ -68,19 +79,27 @@ function form(release,kind,w){
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit">'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
-export function publicPage(release,path){
+export function publicPage(release,path,publicOrigin=defaultPublicOrigin){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='';
  if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
  if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
  if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
  let html=page.html;
+ const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+'/sites/'+release.id+'/'+path;
+ const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
+ html=html.replace('</head>',()=>meta+'</head>');
  if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
- return html.replace('</main>',extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+ return html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script></body>');
+}
+export function publicSitemap(release,publicOrigin=defaultPublicOrigin){
+ if(release.indexable!==true||!release.published)throw Error('Not found');
+ const origin=checkedPublicOrigin(publicOrigin);const lastmod=typeof release.publishedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(release.publishedAt)?'<lastmod>'+esc(release.publishedAt)+'</lastmod>':'';
+ return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(release.pages).sort().map(path=>'<url><loc>'+esc(origin+'/sites/'+release.id+'/'+path)+'</loc>'+lastmod+'</url>').join('')+'</urlset>'
 }
 export function receiptPage(release,kind){
  const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';
- const w=words[release.pages[path].lang];return '<!doctype html><html lang="'+release.pages[path].lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+w[13]+'</title><h1>'+w[13]+'</h1>'+(kind==='booking'?'<p>'+w[9]+'</p>':'')+'<a href="/sites/'+release.id+'/'+path+'">'+w[14]+'</a></html>';
+ const w=words[release.pages[path].lang];return '<!doctype html><html lang="'+release.pages[path].lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[13]+'</title><h1>'+w[13]+'</h1>'+(kind==='booking'?'<p>'+w[9]+'</p>':'')+'<a href="/sites/'+release.id+'/'+path+'">'+w[14]+'</a></html>';
 }
 export function createPublications({directory}){
  const root=resolve(directory),chains=new Map();
@@ -88,14 +107,15 @@ export function createPublications({directory}){
  async function read(id){let raw;try{raw=await readFile(location(id),'utf8')}catch(e){if(e.code==='ENOENT')return null;throw e}if(Buffer.byteLength(raw)>12000000)throw Error('Invalid publication');const {data,sha256}=JSON.parse(raw);if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');return data}
  function serial(id,fn){location(id);const work=(chains.get(id)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(id,tail);void tail.finally(()=>{if(chains.get(id)===tail)chains.delete(id)});return work}
  async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{await h?.close();await rm(temp,{force:true})}}
- const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features}:{published:false,release:null};
+ const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
-  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog}){return serial(id,async()=>{
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,indexable=false}){return serial(id,async()=>{
+   if(typeof indexable!=='boolean')throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    const pages=Object.create(null);for(const [path,html] of Object.entries(files))if(path.endsWith('.html'))pages[path]=safePage(html,path,files,id);
    if(!pages['index.html']||Object.keys(pages).length>100)fail();
-   const f=websiteFeatures(files),data={owner,id,release:randomUUID(),published:true,sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog},catalog:f.catalog&&includeCatalog?operations.catalog.map(({name,description,priceMinor,currency,stock})=>({name,description,priceMinor,currency,stock})):[]};
+   const f=websiteFeatures(files),data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog},catalog:f.catalog&&includeCatalog?operations.catalog.map(({name,description,priceMinor,currency,stock})=>({name,description,priceMinor,currency,stock})):[]};
    await write(id,data);return status(data)
   })},
   unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},
