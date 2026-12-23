@@ -3,5 +3,5 @@ export const palettes={
  plum:["653699","D5AEFF"],ruby:["9B2941","FFAEBB"],slate:["344155","CAD6EB"]
 };
 export function validDesign(value){
- return typeof value==="string"&&/^(gold|ocean|jade|plum|ruby|slate)\.(light|dark)\.(serif|sans|mono)\.(top|bottom)\.(grid|list)\.(round|flat)$/.test(value);
+ return typeof value==="string"&&/^(gold|ocean|jade|plum|ruby|slate)\.(light|dark)\.(serif|sans|mono)\.(top|bottom|side)\.(grid|list|table)\.(round|flat)(?:\.(overview|insights|catalog)\.(normal|compact|large))?$/.test(value);
 }

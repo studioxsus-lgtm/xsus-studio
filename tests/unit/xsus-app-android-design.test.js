@@ -11,3 +11,12 @@ it("styles the same native ledger without changing storage",()=>{
  expect(files[2].content).toContain('AtomicFile(File(context.filesDir');
  expect(()=>build("gold.dark.serif.top.list.round;")).toThrow();
 });
+
+it("builds a drawer, chart and table, or puts the catalog first",()=>{
+ const view=build("gold.dark.serif.side.table.round.insights.normal")[2].content;
+ expect(view).toContain("NavigationDrawerItem");
+ expect(view).toContain("Gjithë periudha");
+ expect(view).toContain('Text("Gjendja"');
+ const catalog=build("ruby.light.sans.top.grid.flat.catalog.compact")[2].content;
+ expect(catalog.indexOf('Text(sheets[3].title+')).toBeLessThan(catalog.indexOf('if(hotel||clinic){',catalog.indexOf("private fun Overview(")));
+});
