@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 25
     env:
       XSUS_COMPOSITE_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-composite]') }}
+      XSUS_WORK_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-work]') }}
       XSUS_FORMS_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-forms]') }}
       XSUS_STOCK_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-stock]') }}
       XSUS_CALENDAR_PROBE: ${{ contains(github.event.head_commit.message, '[xsus-calendar]') }}
@@ -82,6 +83,8 @@ jobs:
               markers = (b"Shitje", b"Pagesa", b"Shpenzime", b"Produkte", b"Hyrje", b"application/pdf", b"shop-ledger-v1.json", b"Shit dhe faturo", b"AtomicFile")
           if os.environ.get("XSUS_BILLING_PROBE") == "true":
               markers = (b"Dhoma", b"Pagesa", b"Shpenzime", b"Rezervime", b"application/pdf", b"Regjistro dhe faturo", b"AtomicFile", b"Kalendari i dhomave", b"Katalogu i produkteve", bytes.fromhex("71C6EBFF"), "Gjithë periudha".encode(), "☰  Menu".encode(), b"Gjendja")
+          if os.environ.get("XSUS_WORK_PROBE") == "true":
+              markers = (b"Raporti mujor", b"AtomicFile", b"Kosto gjithsej", b"Kodi ekziston.", b"Materiale", b"Projekte", b"Paga")
           for marker in markers:
               if marker not in dex:
                   raise SystemExit("Missing compiled multi-page UI marker")

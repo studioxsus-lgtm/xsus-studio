@@ -51,9 +51,10 @@ try {
  const stock=process.env.XSUS_STOCK_PROBE==="true";
  const stockGoal="Krijo aplikacion Android me faqe Artikuj (Kodi, Emri, Stok:numër) dhe Hyrje (Kodi, Sasia:numër, Data:datë) dhe Dalje (Kodi, Sasia:numër, Data:datë)";
  const stockProfile="forms_v1:Artikuj(Kodi:text,Emri:text,Stok:number);Hyrje(Kodi:text,Sasia:number,Data:date);Dalje(Kodi:text,Sasia:number,Data:date)";
- const forms=process.env.XSUS_FORMS_PROBE==="true";
- const formProfile="forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)";
- const formGoal="Krijo aplikacion Android me faqe Libra (Titulli, Autori, Kopje:numër) dhe Huazime (Lexuesi, Libri, Afati:datë)";
+ const work=process.env.XSUS_WORK_PROBE==="true";
+ const forms=work||process.env.XSUS_FORMS_PROBE==="true";
+ const formProfile=work?"forms_v1:Punëtorë(Kodi:text,Emri:text,Tarifa:number);Projekte(Kodi:text,Emri:text);Materiale(Projekte:text,Materiali:text,Sasia:number,Çmimi:number,Data:date);Orë pune(Punëtorë:text,Projekte:text,Orë:number,Data:date);Paga(Punëtorë:text,Shuma:number,Data:date)":"forms_v1:Libra(Titulli:text,Autori:text,Kopje:number);Huazime(Lexuesi:text,Libri:text,Afati:date)";
+ const formGoal=work?"Krijo aplikacion Android me faqe Punëtorë (Kodi, Emri, Tarifa:numër) dhe Projekte (Kodi, Emri) dhe Materiale (Projekte, Materiali, Sasia:numër, Çmimi:numër, Data:datë) dhe Orë pune (Punëtorë, Projekte, Orë:numër, Data:datë) dhe Paga (Punëtorë, Shuma:numër, Data:datë)":"Krijo aplikacion Android me faqe Libra (Titulli, Autori, Kopje:numër) dhe Huazime (Lexuesi, Libri, Afati:datë)";
  const composite=process.env.XSUS_COMPOSITE_PROBE==="true";
  const projectId="connectivity-probe";
  let approvals=0, navigation;
@@ -101,7 +102,7 @@ try {
   if(binding.projectId!==projectId||!Number.isSafeInteger(binding.revision)||! /^[a-f0-9]{64}$/.test(binding.snapshotDigest)||! /^[a-f0-9]{64}$/.test(binding.buildDigest)||approvals!==0)return false;
   approvals++;console.log('Build authorization accepted');return true;
  }});
- const result=await run({project_id:projectId,prompts:[billing?sectors[0][1]:shop?shopGoal:finance?financeGoal:calendar?calendars[1][1]:stock?stockGoal:forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:billing?"XSUS Hoteli Design":shop?"XSUS Dyqani":finance?"XSUS Financa":calendar?"XSUS Termine":stock?"XSUS Magazina":forms?"Biblioteka Plus":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true},billing?{design:"gold.dark.serif.side.table.round.insights.normal"}:{});
+ const result=await run({project_id:projectId,prompts:[billing?sectors[0][1]:shop?shopGoal:finance?financeGoal:calendar?calendars[1][1]:stock?stockGoal:forms?formGoal:composite?"Krijo aplikacion Android për hotel me rezervime, inventar dhe shitje":"Krijo aplikacion Android me menaxhim detyrash me shumë faqe"],application_id:"com.xsus.connectivity",display_name:billing?"XSUS Hoteli Design":shop?"XSUS Dyqani":finance?"XSUS Financa":calendar?"XSUS Termine":stock?"XSUS Magazina":work?"Kantieri":forms?"Biblioteka Plus":composite?"XSUS Hotel Live":"XSUS Connectivity",min_sdk:26,accept_storage_profile:true},billing?{design:"gold.dark.serif.side.table.round.insights.normal"}:{});
  console.log('Orchestration status: '+(['compiled_pending_verification','review_required','authorization_required'].includes(result.status)?result.status:'unexpected'));
  if(result.status!=="compiled_pending_verification"||approvals!==1||navigation!=="bottom_bar")throw Error("Build not ready");
  const dir=await mkdir("android-live-artifacts",{recursive:false});
