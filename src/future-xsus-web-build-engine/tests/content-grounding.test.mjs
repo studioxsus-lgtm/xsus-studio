@@ -104,3 +104,16 @@ test('page role resolves localized aliases and does not add duplicate route',()=
  assert.equal(pageRole({path:'vente-de-billets.html',title:'Vente de billets'}),'ticketSales');
  assert.equal(pageRole({path:'unknown.html',title:'Unique'}),null);
 });
+
+test('real Albanian restaurant fallback is replaced and requested categories join the original list',async()=>{
+ const spec=generic('sq','Restoranti',[['about.html','Rreth nesh'],['menu.html','Menuja']]);
+ spec.pages[1].sections[0].body='Zbuloni qasjen, vlerat dhe procesin tonë të punës.';
+ spec.pages[2].sections.push({kind:'features',title:'Menuja',items:[{title:'Antipasta',body:'Detajet plotësohen nga pronari i website-it.'},{title:'Ëmbëlsira',body:'Detajet plotësohen nga pronari i website-it.'}]});
+ const out=await generate('Krijo restorant italian me menu, pica, pasta dhe ëmbëlsira','sq',spec,'Restoranti');
+ const {files}=out.result.project;
+ assert.ok(files['about.html'].includes('Rreth restorantit'));
+ assert.ok(!files['about.html'].includes('Zbuloni qasjen, vlerat'));
+ assert.ok(!files['menu.html'].includes('Detajet plotësohen nga pronari i website-it.'));
+ const menu=out.result.plan.pages.find(p=>p.path==='menu.html');
+ assert.deepEqual(menu.sections.filter(s=>s.kind==='features').map(s=>s.items.map(i=>i.title)),[['Antipasta','Ëmbëlsira','Picat','Pastat']]);
+});

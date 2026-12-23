@@ -9,6 +9,13 @@ const boilerplate=new Set([
  'Tell us about your project and the outcomes you want to achieve.',
  'Tell us about your project',
  'Zbuloni qasjen tonë dhe mundësitë e bashkëpunimit.',
+ 'Zbuloni qasjen, vlerat dhe procesin tonë të punës.',
+ 'Discover our approach, values and work process.',
+ 'Découvrez notre approche, nos valeurs et notre processus de travail.',
+ 'Detajet plotësohen nga pronari i website-it.',
+ 'Details are completed by the website owner.',
+ 'Details will be provided by the website owner.',
+ 'Les détails seront complétés par le propriétaire du site.',
  'Na tregoni për projektin dhe rezultatet që dëshironi të arrini.',
  'Découvrez notre approche et les possibilités de collaboration.',
  'Découvrez notre approche et ce que nous pouvons créer ensemble.',
@@ -213,10 +220,15 @@ function enrichPage(page,profile,language,prompt,name,allowCompletion){
   const old=section.body??section.text;
   const type=section.kind??section.type;
   const titleIsGeneric=genericTitles.has(norm(section.title));
-  if(!isBoilerplate(old)&&!titleIsGeneric&&!(i===0&&isPlaceholderSection(section,page.title,name)))return section;
+  let next=section;
+  if(profile==='restaurant'&&role==='menu'&&Array.isArray(section.items)&&section.items.some(item=>isBoilerplate(item.body))){
+   next={...section,items:section.items.map(item=>isBoilerplate(item.body)?{...item,body:categoryNotice[language]}:item)};
+   changed=true;
+  }
+  if(!isBoilerplate(old)&&!titleIsGeneric&&!(i===0&&isPlaceholderSection(section,page.title,name)))return next;
   const secondary=i>0||type==='cta';
   // Keep data-bearing sections, components and non-placeholder custom text.
-  let next={...section};
+  next={...next};
   if(titleIsGeneric||norm(section.title)===norm(page.title)||norm(section.title)===norm(name))next.title=secondary?action:heading;
   if(isBoilerplate(old)||old===undefined)next=replaceBody(next,secondary?actionBody:body);
   if(JSON.stringify(next)!==JSON.stringify(section))changed=true;
@@ -226,10 +238,11 @@ function enrichPage(page,profile,language,prompt,name,allowCompletion){
   const existing=sections.flatMap(s=>s.items??[]);
   const seen=existing.map(item=>norm(item.title));
   const missing=menuCategories.filter(([re])=>re.test(prompt)&&!seen.some(title=>re.test(title))).map(([,label])=>({title:label[language],body:categoryNotice[language]}));
-  if(missing.length&&sections.length<40){
-   // Do not edit existing priced dishes or menu cards.
-   sections.push({kind:'features',title:pageTitles[language].menu,items:missing});
-   changed=true;
+  if(missing.length){
+   // Reuse a known generic category list; never alter a list with actual dishes or prices.
+   const target=page.sections.findIndex(s=>(s.kind??s.type)==='features'&&s.items?.length&&s.items.every(item=>isBoilerplate(item.body))&&s.items.length+missing.length<=30);
+   if(target>=0){sections[target]={...sections[target],items:[...sections[target].items,...missing]};changed=true}
+   else if(sections.length<40){sections.push({kind:'features',title:{en:'Requested categories',sq:'Kategoritë e kërkuara',fr:'Catégories demandées'}[language],items:missing});changed=true}
   }
  }
  return changed?{...page,sections}:page;
