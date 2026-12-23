@@ -143,3 +143,14 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-editor .studio-code-toolbar{display:flex;gap:8px;margin:6px 0}
 #xsus-ai-workspace .studio-editor .studio-code-toolbar select{flex:1}
 #xsus-ai-workspace .studio-editor .studio-code-panel textarea{font:13px/1.5 ui-monospace,monospace!important;min-height:180px!important;max-width:100%;box-sizing:border-box}
+
+/* Contextual editing: the original stays visible and proposals have an isolated preview. */
+#xsus-ai-workspace .studio-v2>.studio-intelligence>.studio-edit-button{background:#17283b!important;border:1px solid #58e5d7!important;color:#e2f5ff!important}
+#xsus-ai-workspace .studio-proposal-review{display:grid;gap:10px;padding:12px;border:1px solid #58e5d7;border-radius:12px;min-width:0;background:#101827}
+#xsus-ai-workspace .studio-proposal-review[hidden],#xsus-ai-workspace .studio-edit-button[hidden]{display:none!important}
+#xsus-ai-workspace .studio-proposal-review h3,#xsus-ai-workspace .studio-proposal-review p{margin:0}
+#xsus-ai-workspace .studio-proposal-review pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#xsus-ai-workspace .studio-proposal-preview{min-width:0;overflow:hidden}
+#xsus-ai-workspace .studio-proposal-preview iframe{display:block;width:100%;max-width:100%;height:clamp(320px,55vh,620px)!important;margin:0 auto;border-radius:8px}
+#xsus-ai-workspace .studio-version-history[open]{display:grid;gap:8px}
+#xsus-ai-workspace .studio-version-history summary{cursor:pointer;padding:8px;color:#a8b7cc}

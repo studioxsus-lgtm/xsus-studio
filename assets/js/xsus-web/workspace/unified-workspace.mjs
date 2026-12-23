@@ -1,15 +1,18 @@
-import {createWebClient} from './browser-client.mjs';
-import {createWorkspaceController} from './workspace-controller.mjs';
+import {createWebClient} from './browser-client.mjs?v=8';
+import {createWorkspaceController} from './workspace-controller.mjs?v=8';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
  let metadata=null,busy=false,epoch=0;
  const workspace=createWorkspaceController({
- versions:{list:client.listVersions,get:client.getVersion,save:client.saveVersion},
- propose:input=>{
+ versions:{list:client.listVersions,get:client.getVersion,save:client.saveVersion,restore:client.restoreVersion},
+ propose:async input=>{
  const state=workspace.snapshot();
  if(!metadata||!state.id)throw Error('Workspace unavailable');
- return client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision});
+ const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision});
+ if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
+ if(result.mode==='targeted-edit'&&(!result.contextualEditing||Object.keys(input.files).some(p=>!Object.hasOwn(result.files??{},p))))throw Error('Invalid contextual proposal');
+ return result;
  }
  });
  async function run(fn){if(busy||workspace.snapshot().busy)throw Error('Operation in progress');if(workspace.snapshot().dirty)throw Error('Unsaved changes');busy=true;const e=epoch;try{return await fn(()=>{if(e!==epoch)throw Error('Session changed')})}finally{if(e===epoch)busy=false}}

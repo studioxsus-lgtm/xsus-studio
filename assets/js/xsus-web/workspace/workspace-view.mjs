@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=7';
+import {studioText,localizeStudio} from './studio-language.mjs?v=8';
 import {createBrowserPreview} from './browser-preview.mjs';
 export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{}}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
@@ -30,7 +30,7 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  win.addEventListener('beforeunload',guardUnload);
  win.addEventListener('online',online);
  win.addEventListener('offline',offline);
- function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files});view.resize(devices.value);if(previewPage)view.select(previewPage);lastPreviewKey=JSON.stringify([s.id,s.source.revision,previewPage,devices.value]);}
+ function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files});view.resize(devices.value);if(previewPage)view.select(previewPage);lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);}
  function render(s){if(disposed)return;const paths=Object.keys(s.source?.files??{});if(s.id!==lastId){failure='';lastPreviewKey=null;localDirty=false;selected=null;previewPage=null;codePanel.open=false;lastId=s.id;view?.dispose();view=null}
  if(!paths.includes(selected))selected=paths.includes('index.html')?'index.html':paths[0]??null;
  const pages=paths.filter(path=>path.endsWith('.html'));if(!pages.includes(previewPage))previewPage=pages.includes('index.html')?'index.html':pages[0]??null;
@@ -43,7 +43,7 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  refresh.disabled=!selected||blocked||localDirty;
  status.textContent=!win.navigator.onLine?t('Offline'):saving?t('Saving…'):failure||(
    s.busy?t('Working…'):localDirty||s.dirty?t('Unsaved changes'):s.revision?t('Saved · Version')+' '+s.revision:'');
- if(selected&&!s.busy&&!localDirty&&JSON.stringify([s.id,s.source.revision,previewPage,devices.value])!==lastPreviewKey){try{showPreview(s)}catch{status.textContent=t('Preview unavailable')}}
+ if(selected&&!s.busy&&!localDirty&&JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])!==lastPreviewKey){try{showPreview(s)}catch{status.textContent=t('Preview unavailable')}}
  }
  function action(fn){try{fn()}catch{status.textContent='Operation failed'}}
  source.addEventListener('input',()=>{localDirty=true;failure='';onDraftChange(true);render(workspace.snapshot());schedule()});

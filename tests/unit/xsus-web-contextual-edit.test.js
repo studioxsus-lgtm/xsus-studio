@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
+import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/workspace-controller.mjs';
+const old={'index.html':'<html lang="sq"><title>Home</title><body>Original home</body></html>','menu.html':'<html><title>Menu</title><body>Pizza 12 €</body></html>','design.css':'body{color:black}'};
+const candidate={...old,'design.css':'body{color:blue}','gallery.html':'<html><title>Gallery</title><body>New gallery</body></html>'};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function fixture({conflict=false}={}){
+ document.body.innerHTML='<section id="xsus-ai-workspace"></section>';document.documentElement.lang='en';
+ const container=document.querySelector('#xsus-ai-workspace');
+ const history=[structuredClone(old)];let writes=0,proposes=0;
+ const versions={list:async()=>({revision:history.length,versions:history.map((_,i)=>({revision:i+1}))}),get:async(_,rev)=>({revision:rev,files:structuredClone(history[rev-1])}),save:async(_,files,expected)=>{if(conflict||expected!==history.length)throw Object.assign(Error('Revision conflict'),{status:409});writes++;history.push(structuredClone(files));return {revision:history.length}},restore:async(_,target,expected)=>{if(expected!==history.length)throw Error('Conflict');history.push(structuredClone(history[target-1]));return {revision:history.length}}};
+ const workspace=createWorkspaceController({versions,propose:async()=>{proposes++;return {files:candidate,contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}});
+ const app={workspace,list:async()=>[]};
+ const view=mountUnifiedView({document,container,app});
+ const button=label=>[...container.querySelectorAll('button')].find(x=>x.textContent===label);
+ return {container,view,workspace,history,button,counts:()=>({writes,proposes})};
+}
+describe('Contextual editing workspace',()=>{
+ it('starts with no extra edit control; opens a project, previews changes without writes, then saves a new revision and restores',async()=>{
+  const f=await fixture();expect(f.button('Propose changes').hidden).toBe(true);
+  await f.workspace.open('project');expect(f.button('Propose changes').hidden).toBe(false);
+  f.container.querySelector('.studio-intelligence textarea').value='Ndrysho ngjyrat në blu dhe shto një galeri';
+  f.button('Propose changes').click();await tick();
+  expect(f.counts()).toEqual({writes:0,proposes:1});
+  expect(f.container.querySelector('.studio-proposal-review').hidden).toBe(false);
+  expect(f.container.querySelector('.studio-proposal-preview iframe').srcdoc).toContain('New gallery');
+  expect(f.container.querySelector('.studio-preview-surface iframe').srcdoc).toContain('Original home');
+  expect(f.workspace.snapshot().revision).toBe(1);
+  f.button('Accept proposal').click();await tick();
+  expect(f.counts().writes).toBe(1);expect(f.workspace.snapshot().revision).toBe(2);expect(f.workspace.snapshot().dirty).toBe(false);
+  expect(f.history[0]).toEqual(old);expect(f.history[1]).toEqual(candidate);
+  expect(f.container.querySelector('.studio-preview-surface iframe').srcdoc).toContain('body{color:blue}');
+  expect(f.container.querySelector('.studio-proposal-review').hidden).toBe(true);
+  f.container.querySelector('.studio-advanced').open=true;const details=f.container.querySelector('.studio-version-history');details.open=true;details.dispatchEvent(new Event('toggle'));await tick();await tick();
+  const select=details.querySelector('select');expect([...select.options].map(x=>x.value)).toEqual(['2','1']);select.value='1';select.dispatchEvent(new Event('change'));f.button('Restore selected version').click();await tick();expect(f.workspace.snapshot().revision).toBe(3);expect(f.workspace.snapshot().source.files).toEqual(old);
+  expect(f.container.querySelector('.studio-preview-surface iframe').srcdoc).toContain('body{color:black}');
+  f.view.dispose();
+ });
+ it('rejects without changing project or version',async()=>{
+  const f=await fixture();await f.workspace.open('project');
+  f.container.querySelector('.studio-intelligence textarea').value='Change colors to blue';f.button('Propose changes').click();await tick();
+  f.button('Reject proposal').click();await tick();expect(f.history.length).toBe(1);expect(f.workspace.snapshot().proposal).toBeNull();expect(f.workspace.snapshot().source.files).toEqual(old);f.view.dispose();
+ });
+ it('a stale save leaves the source and pending proposal intact',async()=>{
+  const f=await fixture({conflict:true});await f.workspace.open('project');await f.workspace.prepare('Change colors to blue');
+  await expect(f.workspace.acceptAndSave(f.workspace.snapshot().proposal.baseRevision)).rejects.toThrow('Revision conflict');
+  expect(f.workspace.snapshot().source.files).toEqual(old);expect(f.workspace.snapshot().proposal.files).toEqual(candidate);expect(f.history.length).toBe(1);f.view.dispose();
+ });
+ it('unsaved source cannot be the base of a conversational edit',async()=>{
+  const f=await fixture();await f.workspace.open('project');f.workspace.edit('update','index.html','unsaved',0);
+  expect(()=>f.workspace.prepare('Change colors to blue')).toThrow('Unsaved changes');f.view.dispose();
+ });
+});

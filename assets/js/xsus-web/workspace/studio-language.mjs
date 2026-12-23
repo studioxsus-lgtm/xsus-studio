@@ -4,7 +4,7 @@ const labels = {
   'Preview':['Parapamje','Aperçu'], 'desktop':['Kompjuter','Ordinateur'],
   'mobile':['Telefon','Téléphone'], 'tablet':['Tablet','Tablette'],
   'Generate':['Gjenero','Générer'], 'Refresh projects':['Rifresko projektet','Actualiser les projets'],
-  'Open project':['Hap projektin','Ouvrir le projet'], 'Propose replacement':['Propozo ndryshime','Proposer des modifications'],
+  'Open project':['Hap projektin','Ouvrir le projet'], 'Propose changes':['Propozo ndryshime','Proposer des modifications'],
   'Accept proposal':['Mirato ndryshimet','Accepter les modifications'], 'Reject proposal':['Refuzo ndryshimet','Rejeter les modifications'],
   'Download current ZIP':['Shkarko ZIP-in aktual','Télécharger le ZIP actuel'],
   'Project name (required)':['Emri i projektit (i detyrueshëm)','Nom du projet (obligatoire)'],
@@ -31,6 +31,18 @@ const labels = {
   'Service busy. Try again.':['Shërbimi është i zënë. Riprovo.','Service occupé. Réessayez.'],
   'Build service unavailable.':['Shërbimi i ndërtimit nuk është i disponueshëm.','Service de construction indisponible.'],
   'Operation failed. Check project details and connection.':['Veprimi dështoi. Kontrollo projektin dhe lidhjen.','Échec. Vérifiez le projet et la connexion.'],
+  'Generate new website':['Gjenero website të ri','Générer un nouveau site'], 'Add file':['Shto skedar','Ajouter un fichier'], 'Update file':['Përditëso skedar','Mettre à jour un fichier'], 'Remove file':['Hiq skedar','Supprimer un fichier'],
+  'Review proposed changes':['Shqyrto ndryshimet e propozuara','Examiner les modifications proposées'],
+  'Proposal preview':['Parapamja e propozimit','Aperçu de la proposition'],
+  'Current website is unchanged until you accept.':['Website-i aktual nuk ndryshon derisa ta miratosh.','Le site actuel reste inchangé jusqu’à votre acceptation.'],
+  'Version history':['Historiku i versioneve','Historique des versions'],
+  'Saved version':['Versioni i ruajtur','Version enregistrée'],
+  'Restore selected version':['Rikthe versionin e zgjedhur','Restaurer la version sélectionnée'],
+  'Describe a change, e.g. change colors to blue and add a gallery.':['Përshkruaj ndryshimin, p.sh. ndrysho ngjyrat në blu dhe shto një galeri.','Décrivez une modification, par ex. changez les couleurs en bleu et ajoutez une galerie.'],
+  'Unsupported change. Try a color, title, text, or adding a page.':['Ndryshimi nuk mbështetet. Provo ngjyrat, titullin, tekstin ose shtimin e një faqeje.','Modification non prise en charge. Essayez une couleur, un titre, du texte ou une nouvelle page.'],
+  'Page already exists.':['Faqja ekziston tashmë.','La page existe déjà.'],
+  'Color contrast is too low.':['Kontrasti i ngjyrave është i ulët.','Le contraste des couleurs est trop faible.'],
+  'No changes were made.':['Nuk u bë asnjë ndryshim.','Aucune modification effectuée.'],
   'Sign in to generate and save websites.':['Hyr në llogari për të gjeneruar dhe ruajtur website.','Connectez-vous pour générer et enregistrer vos sites.']
 };
 export function studioText(document,key){

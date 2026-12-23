@@ -17,7 +17,8 @@ export function createRegeneration({editor,propose}={}){
  if(base.files[path]!==candidate[path])changes.push({path,operation:!Object.hasOwn(base.files,path)?'add':!Object.hasOwn(candidate,path)?'remove':'update'});
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
- pending={baseRevision:base.revision,files:candidate,changes,reviewRequired:true,publicationAuthorized:false};
+ if(!changes.length)throw Error('No changes');
+ pending={baseRevision:base.revision,files:candidate,changes,contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },
