@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {suggestWebsiteName} from '../../assets/js/xsus-web/workspace/prompt-language.mjs';
+import {publicBrand,renamePublicBrand,coverSource,removeCover,hasCover} from '../../assets/js/xsus-web/workspace/visual-identity.mjs';
+import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
+import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/workspace-controller.mjs';
+import {mountVisualIdentity} from '../../assets/js/xsus-web/workspace/visual-identity-view.mjs';
+const jpeg='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDJoooryT6Q/9k=';
+const source=(page)=>'<!doctype html><html lang="sq"><head><title>'+page+'</title></head><body><header><strong>Old name</strong><nav><a href="index.html">Home</a></nav></header><main><h1>'+page+'</h1><section><h2>Hero</h2><div class="xs-hero-art xs-art-restaurant" aria-hidden="true"><span></span><span></span><span></span></div></section></main><footer><p>Old name</p></footer></body></html>';
+const files={'index.html':source('Home'),'contact.html':source('Contact'),'design.css':'body{color:black}'};
+describe('XSUS Web V3 visual identity',()=>{
+ it('generates sector-aware names and does not copy the command',()=>{
+  expect(suggestWebsiteName('Krijo një website modern në shqip për një restorant italian, me 5 faqe','sq')).toBe('Restorant italian');
+  expect(suggestWebsiteName('Create a website for a restaurant named "Bella Italia"','en')).toBe('Bella Italia');
+  expect(suggestWebsiteName('Créez un site pour une école','fr')).toBe('École');
+ });
+ it('renames all public headers and matching footers without changing routes or original files',()=>{
+  const edited=renamePublicBrand(files,'Bella & Italia');expect(publicBrand(edited)).toBe('Bella & Italia');expect(publicBrand(files)).toBe('Old name');
+  expect(edited['contact.html']).toContain('<strong>Bella &amp; Italia</strong>');expect(edited['contact.html']).toContain('<h1>Contact</h1>');expect(edited['contact.html']).toContain('href="index.html"');
+ });
+ it('adds and replaces a validated JPEG, retains alt in preview, removes without touching other pages',()=>{
+  const edited=coverSource(files,'index.html',jpeg,'Photo & description');expect(hasCover(edited,'index.html')).toBe(true);
+  expect(edited['index.html']).not.toContain('aria-hidden="true"><span>');expect(edited['contact.html']).toBe(files['contact.html']);
+  const replaced=coverSource(edited,'index.html',jpeg,'New photo');expect((replaced['index.html'].match(/xs-owner-cover/g)||[]).length).toBe(1);
+  document.body.innerHTML='<div id="preview"></div>';const host=document.querySelector('#preview'),preview=createBrowserPreview({document,container:host,files:replaced});
+  expect(host.querySelector('iframe').srcdoc).toContain(jpeg);expect(host.querySelector('iframe').srcdoc).toContain('alt="New photo"');preview.dispose();
+  const removed=removeCover(replaced,'index.html');expect(hasCover(removed,'index.html')).toBe(false);expect(removed['index.html']).toContain('aria-hidden="true"');
+  expect(()=>coverSource(files,'index.html','data:image/svg+xml;base64,AAAA','Bad')).toThrow();
+ });
+ it('saves public identity without mutating original, enforces exact source and server revision',async()=>{
+  let rev=1,stored=structuredClone(files);
+  const versions={list:async()=>({revision:rev,versions:[]}),get:async()=>({files:stored}),save:async(id,next,expected)=>{expect(expected).toBe(rev);stored=structuredClone(next);return {revision:++rev}}};
+  const workspace=createWorkspaceController({versions,propose:async()=>({})});await workspace.open('p');
+  const next=renamePublicBrand(files,'Bella Italia');await workspace.replaceAndSave(next,0,1);expect(workspace.snapshot().revision).toBe(2);expect(publicBrand(stored)).toBe('Bella Italia');
+  expect(()=>workspace.replaceAndSave(next,0,1)).toThrow('Revision conflict');
+  await workspace.replaceAndSave(coverSource(stored,'index.html',jpeg,'Test raster'),0,2);
+  expect(workspace.snapshot().revision).toBe(3);expect(hasCover(stored,'index.html')).toBe(true);
+ });
+ it('renders actual public-name workflow and localizes the photo controls',async()=>{
+  document.body.innerHTML='<div id="host"></div>';document.documentElement.lang='en';let rev=1,stored=structuredClone(files);
+  const versions={list:async()=>({revision:rev,versions:[]}),get:async()=>({files:stored}),save:async(id,next)=>{stored=structuredClone(next);return {revision:++rev}}};
+  const workspace=createWorkspaceController({versions,propose:async()=>({})});await workspace.open('p');
+  const host=document.querySelector('#host'),view=mountVisualIdentity({document,container:host,workspace});
+  host.querySelector('details').open=true;const input=host.querySelector('input');input.value='Bella Italia';input.dispatchEvent(new Event('input'));
+  [...host.querySelectorAll('button')].find(x=>x.textContent==='Save public name').click();await new Promise(r=>setTimeout(r,0));expect(publicBrand(stored)).toBe('Bella Italia');
+  document.documentElement.lang='sq';view.translate();expect(host.textContent).toContain('Dizajni dhe fotot');view.dispose()
+ });
+});

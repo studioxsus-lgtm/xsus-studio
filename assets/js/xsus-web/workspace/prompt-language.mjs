@@ -1,3 +1,4 @@
+import {suggestProjectIdentity} from './project-identity.mjs?v=11';
 // Preserve an explicit language choice; only infer a language from a clear request.
 export function inferWebsiteLanguage(prompt,fallback='en'){
  const text=String(prompt).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -5,7 +6,4 @@ export function inferWebsiteLanguage(prompt,fallback='en'){
  const scores=Object.entries(tests).map(([k,re])=>[k,(text.match(re)||[]).length]).sort((a,b)=>b[1]-a[1]);
  return scores[0][1]>0&&scores[0][1]>scores[1][1]?scores[0][0]:fallback;
 }
-export function suggestWebsiteName(prompt,language='en'){
- const clean=String(prompt).trim(),text=clean.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
- return /\b(?:muze(?:u|un|ut)?|museum|musee)\b/u.test(text)?({sq:'Muzeu',en:'Museum',fr:'Musée'}[language]??'Museum'):clean.slice(0,65).trim();
-}
+export function suggestWebsiteName(prompt,language='en'){return suggestProjectIdentity(prompt,language)}

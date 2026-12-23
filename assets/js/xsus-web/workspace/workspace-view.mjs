@@ -1,5 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=8';
-import {createBrowserPreview} from './browser-preview.mjs';
+import {createBrowserPreview} from './browser-preview.mjs?v=11';
 export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{}}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
@@ -77,4 +77,5 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  });render(workspace.snapshot());
  return Object.freeze({translate(){localizeStudio(document,root);render(workspace.snapshot())},setLocked(value){locked=value;if(value)cancelTimer();else if(localDirty||workspace.snapshot().dirty)schedule();render(workspace.snapshot())},dispose(){disposed=true;cancelTimer();win.removeEventListener('beforeunload',guardUnload);win.removeEventListener('online',online);win.removeEventListener('offline',offline);off();view?.dispose();root.remove()}});
 }
+
 

@@ -16,6 +16,11 @@ export function createWorkspaceController({versions,propose}={}){
  open(projectId,initial){if(dirty)throw Error('Unsaved changes');if(typeof projectId!=='string'||!projectId)throw TypeError('Invalid project');return run(async()=>{const history=await versions.list(projectId);if(!Number.isSafeInteger(history.revision)||history.revision<0)throw Error('Invalid history');const files=history.revision?(await versions.get(projectId,history.revision)).files:initial;const next=createSourceEditor(files);return ()=>{id=projectId;revision=history.revision;dirty=!revision;install(next)}})},
  edit(method,...args){ready();if(!['update','add','remove','undo','redo'].includes(method))throw TypeError('Invalid edit');editor[method](...args);regeneration.reject();proposalServerRevision=null;dirty=true;return notify()},
  save(){ready();const projectId=id,expected=revision,files=editor.snapshot().files;return run(async()=>{const result=await versions.save(projectId,files,expected);if(result.revision!==expected+1)throw Error('Invalid saved revision');return ()=>{revision=result.revision;dirty=false;regeneration.reject();proposalServerRevision=null}})},
+ replaceAndSave(files,expectedSource,expectedRevision){
+  ready();if(dirty||regeneration.snapshot()||editor.snapshot().revision!==expectedSource||revision!==expectedRevision)throw Error('Revision conflict');
+  const next=createSourceEditor(files),projectId=id,serverRevision=revision;
+  return run(async()=>{const result=await versions.save(projectId,next.snapshot().files,serverRevision);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');return ()=>{install(next);revision=result.revision;dirty=false}})
+ },
  prepare(prompt){ready();if(dirty)throw Error('Unsaved changes');const r=regeneration,expected=revision;proposalServerRevision=null;return run(async()=>{await r.prepare(prompt);return ()=>{proposalServerRevision=expected}})},
  reject(){ready();regeneration.reject();proposalServerRevision=null;return notify()},
  accept(expected){ready();install(regeneration.accept(expected));dirty=true;return notify()},
@@ -33,3 +38,4 @@ export function createWorkspaceController({versions,propose}={}){
  }
  });
 }
+
