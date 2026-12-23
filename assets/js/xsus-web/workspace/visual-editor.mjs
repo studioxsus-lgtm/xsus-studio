@@ -45,7 +45,9 @@ const styles={
  tone:['default','accent-text','surface','accent-block'],
  spacing:['default','compact','roomy'],
  corners:['default','square','rounded'],
- layout:['default','one','two','three']
+ layout:['default','one','two','three'],
+ 'image-frame':['default','wide','square','portrait','contain'],
+ 'image-width':['default','half','three-quarters','full']
 };
 export const visualStyleOptions=Object.freeze(Object.fromEntries(Object.entries(styles).map(([k,v])=>[k,Object.freeze(v)])));
 const classList=n=>(n.attrs.class?.value??'').split(/\s+/).filter(Boolean);
@@ -56,12 +58,14 @@ const siblingBlock=n=>n.tag==='section'&&n.parent?.tag==='main'||n.tag==='articl
 const siblings=n=>n.parent?.children.filter(x=>x.tag===n.tag&&siblingBlock(x))??[];
 const leaf=(source,n)=>n.children.length===0&&!source.slice(n.openEnd,n.close).includes('<');
 const descriptor=(source,n,id)=>{
- const text=leaf(source,n)&&textTags.has(n.tag)?decode(source.slice(n.openEnd,n.close)):null;
+ const brand=n.tag==='strong'&&n.parent?.tag==='header'||n.tag==='p'&&n.parent?.tag==='footer';
+ const text=!brand&&leaf(source,n)&&textTags.has(n.tag)?decode(source.slice(n.openEnd,n.close)):null;
  const inner=source.slice(n.openEnd,n.close);
  const heading=inner.match(/<h[1-6]\b[^>]*>([^<>]+)<\/h[1-6]>/i)?.[1];
- const label=(text??(n.tag==='img'?decode(n.attrs.alt?.value??''):decode(heading??''))).trim().replace(/\s+/g,' ').slice(0,70);
+ const label=(text??(brand?decode(inner):n.tag==='img'?decode(n.attrs.alt?.value??''):decode(heading??''))).trim().replace(/\s+/g,' ').slice(0,70);
  const list=siblingBlock(n)?siblings(n):[];const j=list.indexOf(n);
- return {id,tag:n.tag,label,text,alt:n.tag==='img'?decode(n.attrs.alt?.value??''):null,href:n.tag==='a'?n.attrs.href?.value??'':null,styles:classValues(n),canLayout:['section','article','div','main','nav','ul','ol','dl'].includes(n.tag),canRemove:siblingBlock(n)&&list.length>1,canMoveUp:j>0,canMoveDown:j>=0&&j<list.length-1}
+ const isImage=n.tag==='img',canLayout=['section','article','div','main','nav','ul','ol','dl'].includes(n.tag),groups=Object.keys(styles).filter(g=>g.startsWith('image-')?isImage:g==='layout'?canLayout:isImage?['spacing','corners'].includes(g):true);
+ return {id,tag:n.tag,label,text,alt:n.tag==='img'?decode(n.attrs.alt?.value??''):null,href:n.tag==='a'?n.attrs.href?.value??'':null,styles:classValues(n),canLayout,groups,canRemove:siblingBlock(n)&&list.length>1,canMoveUp:j>0,canMoveDown:j>=0&&j<list.length-1}
 };
 export function inspectVisualPage(files,path){if(!Object.hasOwn(files,path)||!path.endsWith('.html'))fail();const source=files[path];return selectedNodes(source).map((n,id)=>descriptor(source,n,id))}
 function nodeAt(source,id){const list=selectedNodes(source);if(!Number.isInteger(id)||!list[id])throw TypeError('Invalid visual element');return list[id]}
@@ -69,7 +73,7 @@ function setAttr(open,n,key,value){const a=n.attrs[key];const part=value===null?
 function updateOpen(source,n,key,value){return source.slice(0,n.start)+setAttr(source.slice(n.start,n.openEnd),n,key,value)+source.slice(n.openEnd)}
 const cleanText=(v,max=2000)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(v))throw TypeError('Invalid visual text');return v.trim()};
 const css=String.raw`
-/* XSUS V3 visual editor */
+/* XSUS V3 visual editor v2 */
 body .xs-ve-align-left{text-align:left!important}body .xs-ve-align-center{text-align:center!important}body .xs-ve-align-right{text-align:right!important}
 body .xs-ve-size-small{font-size:.875rem!important}body .xs-ve-size-regular{font-size:1rem!important}body .xs-ve-size-large{font-size:clamp(1.25rem,3vw,2rem)!important}body .xs-ve-size-xl{font-size:clamp(2rem,5vw,3rem)!important}
 body .xs-ve-weight-regular{font-weight:400!important}body .xs-ve-weight-bold{font-weight:750!important}
@@ -83,6 +87,12 @@ body .xs-ve-corners-square{border-radius:0!important}body .xs-ve-corners-rounded
 body .xs-ve-layout-one{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
 body .xs-ve-layout-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:1rem!important}
 body .xs-ve-layout-three{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1rem!important}
+body .xs-ve-image-frame-wide{aspect-ratio:16/9!important;height:auto!important;object-fit:cover!important;max-height:none!important}
+body .xs-ve-image-frame-square{aspect-ratio:1/1!important;height:auto!important;object-fit:cover!important;max-height:none!important}
+body .xs-ve-image-frame-portrait{aspect-ratio:3/4!important;height:auto!important;object-fit:cover!important;max-height:none!important}
+body .xs-ve-image-frame-contain{object-fit:contain!important}
+body .xs-hero-art:has(img.xs-ve-image-frame-wide){aspect-ratio:16/9!important}body .xs-hero-art:has(img.xs-ve-image-frame-square){aspect-ratio:1/1!important}body .xs-hero-art:has(img.xs-ve-image-frame-portrait){aspect-ratio:3/4!important;max-height:none!important}
+body .xs-ve-image-width-half{width:50%!important;margin-inline:auto!important}body .xs-ve-image-width-three-quarters{width:75%!important;margin-inline:auto!important}body .xs-ve-image-width-full{width:100%!important}
 @media(max-width:640px){body .xs-ve-layout-two,body .xs-ve-layout-three{grid-template-columns:minmax(0,1fr)!important}}
 `;
 export function editVisualElement(files,path,id,operation){
@@ -96,7 +106,7 @@ export function editVisualElement(files,path,id,operation){
   if(n.tag!=='a'||typeof operation.value!=='string'||!operation.value.endsWith('.html')||!Object.hasOwn(files,operation.value))throw TypeError('Invalid internal route');
   const relative='../'.repeat(path.split('/').length-1)+operation.value;next=updateOpen(src,n,'href',relative)
  }else if(operation.kind==='style'){
-  const {group,value}=operation;if(!Object.hasOwn(styles,group)||!styles[group].includes(value)||group==='layout'&&!d.canLayout)throw TypeError('Invalid visual style');
+  const {group,value}=operation;if(!Object.hasOwn(styles,group)||!styles[group].includes(value)||!d.groups.includes(group))throw TypeError('Invalid visual style');
   const classes=classList(n).filter(c=>!styles[group].slice(1).some(v=>c===styleClass(group,v)));
   if(value!=='default')classes.push(styleClass(group,value));next=updateOpen(src,n,'class',classes.join(' ')||null);appendStyle=value!=='default'
  }else if(operation.kind==='remove'){
@@ -108,7 +118,7 @@ export function editVisualElement(files,path,id,operation){
  }else throw TypeError('Invalid visual operation');
  if(next.length>250000)throw TypeError('Page is too large');parse(next);
  const result={...files,[path]:next};
- if(appendStyle){if(typeof result['design.css']!=='string')throw TypeError('Unsupported stylesheet');if(!result['design.css'].includes('/* XSUS V3 visual editor */'))result['design.css']+=css}
+ if(appendStyle){if(typeof result['design.css']!=='string')throw TypeError('Unsupported stylesheet');if(!result['design.css'].includes('/* XSUS V3 visual editor v2 */'))result['design.css']+=css}
  return result
 }
 export function addVisualSection(files,path,title,body){

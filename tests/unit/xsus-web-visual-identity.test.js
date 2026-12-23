@@ -2,6 +2,7 @@
 import {describe,it,expect} from 'vitest';
 import {suggestWebsiteName} from '../../assets/js/xsus-web/workspace/prompt-language.mjs';
 import {publicBrand,renamePublicBrand,coverSource,removeCover,hasCover} from '../../assets/js/xsus-web/workspace/visual-identity.mjs';
+import {inspectVisualPage,editVisualElement} from '../../assets/js/xsus-web/workspace/visual-editor.mjs';
 import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
 import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/workspace-controller.mjs';
 import {mountVisualIdentity} from '../../assets/js/xsus-web/workspace/visual-identity-view.mjs';
@@ -26,6 +27,16 @@ describe('XSUS Web V3 visual identity',()=>{
   expect(host.querySelector('iframe').srcdoc).toContain(jpeg);expect(host.querySelector('iframe').srcdoc).toContain('alt="New photo"');preview.dispose();
   const removed=removeCover(replaced,'index.html');expect(hasCover(removed,'index.html')).toBe(false);expect(removed['index.html']).toContain('aria-hidden="true"');
   expect(()=>coverSource(files,'index.html','data:image/svg+xml;base64,AAAA','Bad')).toThrow();
+ });
+ it('replaces and removes a photo after visual frame styling without duplicating it',()=>{
+  let next=coverSource(files,'index.html',jpeg,'Original');
+  const img=inspectVisualPage(next,'index.html').find(x=>x.tag==='img');
+  next=editVisualElement(next,'index.html',img.id,{kind:'style',group:'image-frame',value:'square'});
+  expect(next['index.html']).toContain('xs-ve-image-frame-square');
+  expect(()=>editVisualElement(next,'index.html',img.id,{kind:'style',group:'size',value:'xl'})).toThrow();
+  next=coverSource(next,'index.html',jpeg,'Replacement');
+  expect(next['index.html']).toContain('alt="Replacement"');expect(next['index.html']).toContain('xs-ve-image-frame-square');expect((next['index.html'].match(/xs-owner-cover/g)||[]).length).toBe(1);
+  next=removeCover(next,'index.html');expect(hasCover(next,'index.html')).toBe(false)
  });
  it('saves public identity without mutating original, enforces exact source and server revision',async()=>{
   let rev=1,stored=structuredClone(files);

@@ -16,10 +16,12 @@ export function renamePublicBrand(files,value){
   next[path]=next[path].replace(footer,(m,v)=>v===old?m.replace('<p>'+old+'</p>',()=>'<p>'+name+'</p>'):m);
  }return next
 }
-const coverRe=/<figure class="xs-owner-cover"><img src="[^"]+" alt="[^"]+" loading="lazy"><\/figure>/g;
+const coverRe=/<figure class="xs-owner-cover(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*><\/figure>/g;
 export function coverSource(files,path,value,alt){
  if(!Object.hasOwn(files,path)||!path.endsWith('.html'))throw TypeError('Invalid photo page');
  if(typeof alt!=='string'||!alt.trim()||alt.trim().length>150||/[\u0000-\u001f]/u.test(alt)||!validCoverImage(value))throw TypeError('Invalid cover photo');
+ const previous=files[path].match(coverRe);
+ if(previous?.length===1){const next=files[path].replace(coverRe,m=>m.replace(/\bsrc="[^"]+"/,()=>'src="'+value+'"').replace(/\balt="[^"]*"/,()=>'alt="'+escape(alt.trim())+'"'));if(next.length>250000)throw TypeError('Page is too large');return {...files,[path]:next}}
  const source=files[path].replace(coverRe,'');
  const photo='<figure class="xs-owner-cover"><img src="'+value+'" alt="'+escape(alt.trim())+'" loading="lazy"></figure>';
  const art=/<div class="xs-hero-art xs-art-[a-z]+" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
@@ -43,7 +45,7 @@ export function removeCover(files,path){
  const source=files[path].replace(coverRe,'').replace(/<div class="(xs-hero-art xs-art-[a-z]+)"><span><\/span><span><\/span><span><\/span><\/div>/g,'<div class="$1" aria-hidden="true"><span></span><span></span><span></span></div>');
  return {...files,[path]:source}
 }
-export const hasCover=(files,path)=>typeof files?.[path]==='string'&&files[path].includes('<figure class="xs-owner-cover">');
+export const hasCover=(files,path)=>typeof files?.[path]==='string'&&/<figure class="xs-owner-cover(?:[ "])/.test(files[path]);
 export async function encodeCover(file,document){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>15000000)throw TypeError('Choose a JPG, PNG or WebP under 15 MB');
  const win=document.defaultView;
