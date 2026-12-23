@@ -22,3 +22,45 @@ body:has(#xsus-ai-workspace:not([hidden])) .studio-panel{border-radius:14px}
  body:has(#xsus-ai-workspace:not([hidden])) #xsus-ai-workspace{padding:8px}
  body:has(#xsus-ai-workspace:not([hidden])) .studio-v2{gap:8px}
 }
+
+/* An introduction above the generator, independent of the editor and project state. */
+.studio-welcome{display:none}
+main:has(>#xsus-ai-workspace:not([hidden]))>.studio-welcome{
+  display:block;
+  max-width:1100px;
+  margin:0 auto;
+  padding:clamp(28px,5vw,62px) 20px clamp(10px,2vw,24px);
+  text-align:center;
+}
+.studio-welcome h1{
+  margin:0 0 12px;
+  font-size:clamp(1.7rem,4.2vw,3rem);
+  font-weight:800;
+  letter-spacing:-.045em;
+  line-height:1.15;
+  color:#76ead1;
+  text-wrap:balance;
+}
+@supports(background-clip:text){
+  .studio-welcome h1{
+    background:linear-gradient(105deg,#58e5d7 20%,#51a9ef 80%);
+    background-clip:text;
+    color:transparent;
+  }
+}
+.studio-welcome p{
+  margin:0 auto;
+  max-width:52ch;
+  font-size:clamp(.94rem,1.8vw,1.1rem);
+  line-height:1.55;
+  color:#b9c9dc;
+  text-wrap:balance;
+}
+.studio-welcome [lang]{display:none}
+html:not([lang="sq"]):not([lang="fr"]) .studio-welcome [lang="en"],
+html[lang="sq"] .studio-welcome [lang="sq"],
+html[lang="fr"] .studio-welcome [lang="fr"]{display:inline}
+@media(max-width:500px){
+  main:has(>#xsus-ai-workspace:not([hidden]))>.studio-welcome{padding:26px 16px 10px}
+  .studio-welcome h1{margin-bottom:8px}
+}
