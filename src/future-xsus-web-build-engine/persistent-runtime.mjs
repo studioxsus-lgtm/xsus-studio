@@ -3,6 +3,7 @@ import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
+import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {join} from 'node:path';
 export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
@@ -10,7 +11,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
+ const operations=createWebsiteOperations({directory:join(directory,'operations')});
  async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
+ async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files)}}
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
@@ -38,6 +41,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getVersion(token,id,revision){await owned(token,id);return versions.get(token,id,revision)},
  async saveVersion(token,id,files,expected){await owned(token,id);return versions.save(token,id,files,expected)},
  async restoreVersion(token,id,revision,expected){await owned(token,id);return versions.restore(token,id,revision,expected)},
+ async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
+ async mutateOperations(token,id,input){const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const result=await operations.mutate(context.owner,id,input,context.features);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
  async proposeVersion(token,id,input){
  const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
