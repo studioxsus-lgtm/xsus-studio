@@ -1,7 +1,26 @@
+import {defaultSchedule,validZone,validSchedule,validUtcMinute,localDisplay,weekDay,hourLabel,scheduleDisplay,timeZones} from './booking-time-view.mjs?v=35';
 import {checkMediaResponse} from './media-source.mjs?v=24';
 import {mountWebsiteStatistics} from './statistics-view.mjs?v=28';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
+ 'Booking settings':['Cilësimet e rezervimeve','Paramètres des réservations'],
+ 'Business time zone':['Zona kohore e biznesit','Fuseau horaire de l’établissement'],
+ 'Opening days':['Ditët e hapjes','Jours d’ouverture'],
+ 'Opening hour':['Ora e hapjes','Heure d’ouverture'],
+ 'Closing hour (exclusive)':['Ora e mbylljes','Heure de fermeture (exclue)'],
+ 'Capacity per hour':['Kapaciteti për një orë','Capacité par heure'],
+ 'Save booking settings':['Ruaj cilësimet e rezervimeve','Enregistrer les paramètres'],
+ 'Requested local hour':['Ora lokale e kërkuar','Heure locale demandée'],
+ 'Requests are pending until the owner confirms an available hour.':['Kërkesat janë në pritje derisa pronari të konfirmojë një orë të disponueshme.','Les demandes restent en attente jusqu’à confirmation d’un créneau disponible.'],
+ 'Use the saved business time zone and a full hour, not the device time zone.':['Përdor zonën kohore të ruajtur të biznesit dhe orë të plotë, jo orën e pajisjes.','Utilisez le fuseau enregistré de l’établissement et une heure entière, pas celui de l’appareil.'],
+ 'Republish after changing booking settings. Existing reservations keep their original time.':['Pas ndryshimit të cilësimeve, publiko përsëri. Rezervimet ekzistuese ruajnë orën origjinale.','Republiez après modification. Les réservations existantes conservent leur heure d’origine.'],
+ 'Booking hours':['Oraret e rezervimeve','Horaires de réservation'],
+ 'Choose at least one opening day and a closing hour after opening.':['Zgjidh të paktën një ditë dhe orën e mbylljes pas hapjes.','Choisissez au moins un jour et une fermeture après l’ouverture.'],
+ 'Resolve upcoming reservations before changing their time zone or closing their hours.':['Zgjidh rezervimet e ardhshme para ndryshimit të zonës ose mbylljes së orareve të tyre.','Traitez les réservations à venir avant de modifier leur fuseau ou fermer leurs créneaux.'],
+ 'The requested hour is outside business hours.':['Ora e kërkuar është jashtë orarit të biznesit.','L’heure demandée est en dehors des horaires.'],
+ 'Choose a future, unambiguous full hour in the business time zone.':['Zgjidh një orë të plotë të ardhshme dhe pa paqartësi në zonën e biznesit.','Choisissez une heure entière future et non ambiguë dans le fuseau de l’établissement.'],
+ 'Booking settings changed. Refresh before retrying.':['Cilësimet e rezervimeve ndryshuan. Rifresko para se të riprovosh.','Les paramètres ont changé. Actualisez avant de réessayer.'],
+
  'Statistics':['Statistikat','Statistiques'],
  'Category':['Kategoria','Catégorie'],
  'All categories':['Të gjitha kategoritë','Toutes les catégories'],
@@ -59,7 +78,7 @@ const labels={
 const priceMinor=value=>{const s=String(value).trim().replace(',','.');if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))throw Error('Invalid price');const [whole,fraction='']=s.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));if(n>100000000)throw Error('Invalid price');return n};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const record=(r,keys)=>r&&keys.every(k=>typeof r[k]==='string')&&typeof r.id==='string';
-const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(r.slot)&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
+const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&(d.bookingTimeZone===undefined||validZone(d.bookingTimeZone))&&(d.bookingSchedule===undefined||validSchedule(d.bookingSchedule))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&validUtcMinute(r.slot)&&(r.timeZone===undefined||validZone(r.timeZone))&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
 export function mountWebsiteOperations({document,container,app}){
  if(!app?.operations)return {translate(){},dispose(){}};
  const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:key)??key;
@@ -126,9 +145,17 @@ export function mountWebsiteOperations({document,container,app}){
  function submit(f,key){const b=make('button',key);b.type='submit';f.append(b);return b}
  const cf=form(contact,'contact');const cn=field(cf,'name','Contact name','text',{required:true,maxLength:100}),ce=field(cf,'email','Contact email','email',{required:true,maxLength:254}),cm=field(cf,'message','Message','textarea',{required:true,maxLength:2000,rows:3});submit(cf,'Save contact message');
  const contactRows=make('div');contactRows.className='studio-ops-rows';contact.append(contactRows);
- booking.append(make('p','Requests are pending until the owner confirms a configured available UTC hour.'));
- const bf=form(booking,'capacity');const capacity=field(bf,'capacity','Capacity per UTC hour','number',{required:true,min:'1',max:'10000',step:'1'});submit(bf,'Save capacity');
- const rf=form(booking,'reservation');const rn=field(rf,'name','Reservation name','text',{required:true,maxLength:100}),re=field(rf,'email','Reservation email','email',{required:true,maxLength:254}),rs=field(rf,'slot','Requested hour (UTC)','datetime-local',{required:true,step:'3600'}),rq=field(rf,'quantity','Party size','number',{required:true,min:'1',max:'100',step:'1'});submit(rf,'Save reservation request');
+ booking.append(make('p','Requests are pending until the owner confirms an available hour.'));
+ const bf=form(booking,'capacity');const capacity=field(bf,'capacity','Capacity per hour','number',{required:true,min:'1',max:'10000',step:'1'});
+ const zone=field(bf,'timeZone','Business time zone','select',{required:true});zone.replaceChildren(...timeZones().map(z=>{const o=make('option');o.value=z;o.textContent=z.replaceAll('_',' ');return o}));zone.value='UTC';
+ const openHour=field(bf,'startHour','Opening hour','select',{required:true}),closeHour=field(bf,'endHour','Closing hour (exclusive)','select',{required:true});
+ for(const [select,min,max] of [[openHour,0,23],[closeHour,1,24]])select.replaceChildren(...Array.from({length:max-min+1},(_,i)=>{const o=make('option');o.value=String(i+min);o.textContent=hourLabel(i+min);return o}));
+ const daysBox=make('fieldset');daysBox.className='studio-booking-days';daysBox.append(make('legend','Opening days'));const dayFields=[];
+ for(const day of [1,2,3,4,5,6,0]){const label=make('label'),input=make('input'),caption=make('span');input.type='checkbox';input.name='day';input.value=String(day);input.checked=input.defaultChecked=true;label.append(input,caption);daysBox.append(label);dayFields.push({day,input,caption})}
+ bf.append(daysBox,make('p','Republish after changing booking settings. Existing reservations keep their original time.'));submit(bf,'Save booking settings');
+ function updateDays(){for(const item of dayFields)item.caption.textContent=weekDay(item.day,document.documentElement.lang||'en','long')}
+ updateDays();openHour.value='0';closeHour.value='24';
+ const rf=form(booking,'reservation');const rn=field(rf,'name','Reservation name','text',{required:true,maxLength:100}),re=field(rf,'email','Reservation email','email',{required:true,maxLength:254}),rs=field(rf,'slot','Requested local hour','datetime-local',{required:true,step:'3600'}),rq=field(rf,'quantity','Party size','number',{required:true,min:'1',max:'100',step:'1'});submit(rf,'Save reservation request');
  const bookingRows=make('div');bookingRows.className='studio-ops-rows';booking.append(bookingRows);
  const pf=form(catalog,'catalog');const pn=field(pf,'name','Item name','text',{required:true,maxLength:120}),pd=field(pf,'description','Description','textarea',{required:true,maxLength:1000,rows:2}),pp=field(pf,'price','Price','number',{required:true,min:'0',max:'1000000',step:'.01'}),pc=field(pf,'currency','Currency','select'),ps=field(pf,'stock','Stock','number',{required:true,min:'0',max:'1000000',step:'1'});const category=field(pf,'category','Category','text',{maxLength:80}),photo=make('select');photo.name='photoId';const photoLabel=make('label');photoLabel.append(make('span','Product photo (from image library)'),photo);pf.append(photoLabel);
  const photoHelp=make('p','Upload photos in Image library, then refresh data here. Only linked photos are included when catalog publication is approved.'),photoStatus=make('p'),photoPreview=make('img');photoPreview.className='studio-catalog-photo-preview';photoPreview.hidden=true;pf.append(photoHelp,photoStatus,photoPreview);
@@ -140,8 +167,8 @@ export function mountWebsiteOperations({document,container,app}){
  const categoryFilter=make('select');categoryFilter.name='catalogCategory';const categoryFilterLabel=make('label');categoryFilterLabel.className='studio-ops-filter';categoryFilterLabel.append(make('span','Category'),categoryFilter);catalog.append(categoryFilterLabel);categoryFilter.addEventListener('change',()=>{categoryChoice=categoryFilter.value;renderCatalog()});
  const catalogRows=make('div');catalogRows.className='studio-ops-rows';catalog.append(catalogRows);
  const contactForm=manual(contact,'Add message manually',cf);
- const capacityForm=manual(booking,'Configure capacity (UTC)',bf);
- const reservationForm=manual(booking,'Add reservation manually',rf);reservationForm.insertBefore(make('p','Enter the reservation hour in UTC, not device local time.'),rf);
+ const capacityForm=manual(booking,'Booking settings',bf);
+ const reservationForm=manual(booking,'Add reservation manually',rf);reservationForm.insertBefore(make('p','Use the saved business time zone and a full hour, not the device time zone.'),rf);
  const catalogForm=manual(catalog,'Add or edit catalog item',pf);
  const capacityStatus=make('p');booking.insertBefore(capacityStatus,bookingRows);
  // A list is the primary workflow; owner entry forms stay available without taking over the screen.
@@ -182,12 +209,14 @@ export function mountWebsiteOperations({document,container,app}){
   const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),orders:!!(has('catalog')||data?.orders?.length),stats:statsView.available};
   dashboard(available);
   empty.hidden=active==='stats'||!data||Object.keys(available).some(k=>k!=='overview'&&k!=='stats'&&available[k]);
-  capacityStatus.textContent=data?.capacity==null?t('Capacity not configured'):t('Capacity per UTC hour')+': '+data.capacity;
+  const savedZone=data?.bookingTimeZone??'UTC',savedSchedule=data?.bookingSchedule??defaultSchedule();
+  capacityStatus.textContent=(data?.capacity==null?t('Capacity not configured'):t('Capacity per hour')+': '+data.capacity)+' · '+savedZone+' · '+t('Booking hours')+': '+scheduleDisplay(savedSchedule,document.documentElement.lang||'en');
+  rs.parentElement.querySelector('span').textContent=t('Requested local hour')+' ('+savedZone+')';
   for(const [f,wrap,k] of [[cf,contactForm,'contact'],[bf,capacityForm,'booking'],[rf,reservationForm,'booking'],[pf,catalogForm,'catalog']]){wrap.hidden=!has(k);f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!verified||s.busy||s.dirty}
   contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();if(!data)return;
   for(const r of filtered('contact',data.contacts)){const item=row(contactRows,r.name,[r.email,r.message,t(r.status)]);if(r.status==='unread')action(item,'Mark read',()=>mutate('contact.read',{id:r.id}));action(item,'Delete record',()=>remove('contact.remove',r.id))}
   blank(contactRows,!!filters.contact.value);
-  for(const r of filtered('booking',data.reservations)){const item=row(bookingRows,r.name,[r.email,r.slot.replace('T',' ')+' UTC · '+r.quantity+' · '+t(r.status)]);
+  for(const r of filtered('booking',data.reservations)){const item=row(bookingRows,r.name,[r.email,localDisplay(r.slot,r.timeZone??'UTC')+' · '+r.quantity+' · '+t(r.status)]);
    if(r.status==='pending'){action(item,'Confirm reservation',()=>mutate('booking.status',{id:r.id,status:'confirmed'}),data.capacity===null||!has('booking'));action(item,'Decline reservation',()=>mutate('booking.status',{id:r.id,status:'declined'}))}
    if(['pending','confirmed'].includes(r.status))action(item,'Cancel reservation',()=>mutate('booking.status',{id:r.id,status:'cancelled'}));
    if(['cancelled','declined'].includes(r.status))action(item,'Delete record',()=>remove('booking.remove',r.id));
@@ -201,8 +230,8 @@ export function mountWebsiteOperations({document,container,app}){
   }blank(orderRows,!!filters.orders.value);
  }
  function check(key,s,result){if(disposed||epoch!==key||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision)return false;if(!validData(result,s))throw Error('Invalid operations response');return true}
- function apply(result){data=result;verified=true;capacity.value=result.capacity===null?'':String(result.capacity)}
- function err(error){return error?.code==='Catalog image not found'?'The selected photo no longer exists. Refresh and choose again.':error?.code==='Catalog image quota exceeded'?'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
+ function apply(result){data=result;verified=true;capacity.value=result.capacity===null?'':String(result.capacity);const z=result.bookingTimeZone??'UTC',schedule=result.bookingSchedule??defaultSchedule();if(![...zone.options].some(o=>o.value===z)){const o=make('option');o.value=z;o.textContent=z;zone.append(o)}zone.value=z;openHour.value=String(schedule.startHour);closeHour.value=String(schedule.endHour);for(const d of dayFields)d.input.checked=schedule.days.includes(d.day)}
+ function err(error){return error?.code==='Booking configuration has active reservations'?'Resolve upcoming reservations before changing their time zone or closing their hours.':error?.code==='Outside booking hours'?'The requested hour is outside business hours.':error?.code==='Booking settings changed'?'Booking settings changed. Refresh before retrying.':['Invalid booking hour','Ambiguous or nonexistent booking hour'].includes(error?.code)?'Choose a future, unambiguous full hour in the business time zone.':error?.code==='Catalog image not found'?'The selected photo no longer exists. Refresh and choose again.':error?.code==='Catalog image quota exceeded'?'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;needsLoad=false;setStatus('Loading data…');render();
   try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.');if(result.features.catalog)void loadPhotos()}}
@@ -221,11 +250,11 @@ export function mountWebsiteOperations({document,container,app}){
  }
  const onSubmit=(f,handler)=>f.addEventListener('submit',event=>{event.preventDefault();if(!f.checkValidity())return;try{handler()}catch{setStatus('Check the fields and try again.')}});
  onSubmit(cf,()=>mutate('contact.create',{name:cn.value,email:ce.value,message:cm.value},()=>cf.reset()));
- onSubmit(bf,()=>mutate('booking.configure',{capacity:Number(capacity.value)}));
- onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value)},()=>rf.reset()));
+ onSubmit(bf,()=>{const schedule={days:dayFields.filter(d=>d.input.checked).map(d=>d.day).sort((a,b)=>a-b),startHour:Number(openHour.value),endHour:Number(closeHour.value)};if(!validSchedule(schedule)){setStatus('Choose at least one opening day and a closing hour after opening.');return}if(!validZone(zone.value)){setStatus('Check the fields and try again.');return}void mutate('booking.configure',{capacity:Number(capacity.value),timeZone:zone.value,schedule})});
+ onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value),timeZone:data?.bookingTimeZone??'UTC'},()=>rf.reset()));
  onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value),category:category.value,...(photos&&!photosBusy?{photoId:photoChoice||null}:{})},resetEdit));
  root.addEventListener('toggle',()=>{if(root.open){void load();if(active==='stats')void statsView.refresh()}});refresh.addEventListener('click',()=>{void load();if(active==='stats')void statsView.refresh()});
  function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;statsView.reset();resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
- return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();render()},dispose(){disposed=true;epoch++;off();statsView.dispose();root.remove()}});
+ return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();updateDays();render()},dispose(){disposed=true;epoch++;off();statsView.dispose();root.remove()}});
 }

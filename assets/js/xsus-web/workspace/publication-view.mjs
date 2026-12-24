@@ -1,5 +1,7 @@
+import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=35';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=31';
 const labels={
+ 'Booking settings changed; publish again to update the public reservation form.':['Cilësimet e rezervimit ndryshuan; publiko përsëri për të përditësuar formularin publik.','Les paramètres de réservation ont changé ; republiez pour mettre à jour le formulaire public.'],
  'Real publication preview':['Parapamje reale e publikimit','Aperçu réel de publication'],
  'Preview unavailable. Refresh publication checks.':['Parapamja nuk është e disponueshme. Rifresko kontrollin e publikimit.','Aperçu indisponible. Actualisez la vérification.'],
  '1. Automatic check':['1. Kontrolli automatik','1. Vérification automatique'],
@@ -154,9 +156,10 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!approve.checked;
   unpublish.disabled=busy||isBlocked()||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
+  if(state?.published&&state.features?.booking&&ops&&((state.bookingTimeZone??'UTC')!==(ops.bookingTimeZone??'UTC')||JSON.stringify(state.bookingSchedule??defaultSchedule())!==JSON.stringify(ops.bookingSchedule??defaultSchedule())))info.textContent+=' · '+t('Booking settings changed; publish again to update the public reservation form.');
   if(state?.published&&state.features?.catalog&&ops&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Business data changed; publish again to approve updated catalog content.');
   catalogLabel.hidden=!ops?.features.catalog;
-  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Business dashboard first.'):t('Reservation requests')):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null].filter(Boolean).join(' · '):'';
+  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Business dashboard first.'):t('Reservation requests')+' ('+(ops.bookingTimeZone??'UTC')+' · '+scheduleDisplay(ops.bookingSchedule??defaultSchedule(),document.documentElement.lang||'en')+')'):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null].filter(Boolean).join(' · '):'';
   link.hidden=!state?.published;if(state?.published)link.href=app.publication.url(s.id,state.path);else link.removeAttribute('href');
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
@@ -166,7 +169,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id)return;const generation=++epoch;busy=true;clear();setStatus('Loading publication…');render();
   try{const [current,data]=await Promise.all([app.publication.get(s.id),app.operations.get(s.id)]);if(disposed||epoch!==generation)return;
-   if(typeof current?.published!=='boolean'||(current.published&&(!Number.isSafeInteger(current.sourceRevision)||typeof current.release!=='string'))||!data?.features||!Array.isArray(data.catalog)||data.sourceRevision!==s.revision||!Number.isSafeInteger(data.revision))throw Error('Invalid publication response');
+   if(typeof current?.published!=='boolean'||(current.published&&(!Number.isSafeInteger(current.sourceRevision)||typeof current.release!=='string'))||!data?.features||!Array.isArray(data.catalog)||(data.bookingTimeZone!==undefined&&!validZone(data.bookingTimeZone))||(data.bookingSchedule!==undefined&&!validSchedule(data.bookingSchedule))||data.sourceRevision!==s.revision||!Number.isSafeInteger(data.revision))throw Error('Invalid publication response');
    if(current.published)app.publication.url(s.id,current.path);
    state=current;ops=data;catalog.checked=current.features?.catalog===true;orders.checked=current.features?.orders===true;indexing.checked=current.indexable===true;setStatus('');
   }catch{if(!disposed&&epoch===generation)setStatus('Publication failed. Check the saved source and refresh.')}

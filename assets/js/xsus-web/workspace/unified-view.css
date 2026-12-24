@@ -267,3 +267,9 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-pub-stage a{overflow-wrap:anywhere}
 #xsus-ai-workspace .studio-pub-stage button{min-height:40px}
 @media(max-width:480px){#xsus-ai-workspace .studio-pub-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Business-local reservation hours: compact, touch-friendly weekday choices. */
+#xsus-ai-workspace .studio-booking-days{grid-column:1/-1;min-width:0;border:1px solid #405069;border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:4px}
+#xsus-ai-workspace .studio-booking-days>label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px}
+#xsus-ai-workspace .studio-booking-days input[type=checkbox]{width:1.1rem;min-height:1.1rem;flex:0 0 auto}
+#xsus-ai-workspace .studio-ops-form[data-ops-form=capacity]>p{grid-column:1/-1;font-size:.85rem;color:#a8b7cc}

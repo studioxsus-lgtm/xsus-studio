@@ -7,7 +7,7 @@ function fixture(order=null,overrides={},mediaItems=[]){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';
  const container=document.querySelector('#container');let project={id:'a',revision:1,busy:false,dirty:false},state={...initial(),orders:order?[structuredClone(order)]:[],...structuredClone(overrides)},calls=[],failRead=false,failWrite=false;const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
- const operations={get:async id=>{calls.push(['get',id]);if(failRead)throw Error('Network failed');return structuredClone(state)},mutate:async(id,request)=>{calls.push([id,request]);if(failWrite)throw Object.assign(Error('Conflict'),{status:409});const p=request.payload;const kind=request.action;if(kind==='contact.create')state.contacts.push({id:'c1',...p,status:'unread'});if(kind==='contact.read')state.contacts.find(x=>x.id===p.id).status='read';if(kind==='booking.configure')state.capacity=p.capacity;if(kind==='booking.request')state.reservations.push({id:'r1',...p,status:'pending'});if(kind==='booking.status')state.reservations.find(x=>x.id===p.id).status=p.status;if(kind==='order.status')state.orders.find(x=>x.id===p.id).status=p.status;if(kind==='catalog.create')state.catalog.push({id:'i1',...p});if(kind==='catalog.update')Object.assign(state.catalog.find(x=>x.id===p.id),p);state.revision++;return structuredClone(state)}};
+ const operations={get:async id=>{calls.push(['get',id]);if(failRead)throw Error('Network failed');return structuredClone(state)},mutate:async(id,request)=>{calls.push([id,request]);if(failWrite)throw Object.assign(Error('Conflict'),{status:409});const p=request.payload;const kind=request.action;if(kind==='contact.create')state.contacts.push({id:'c1',...p,status:'unread'});if(kind==='contact.read')state.contacts.find(x=>x.id===p.id).status='read';if(kind==='booking.configure'){state.capacity=p.capacity;state.bookingTimeZone=p.timeZone;state.bookingSchedule=p.schedule;}if(kind==='booking.request')state.reservations.push({id:'r1',...p,slot:p.timeZone==='Asia/Kathmandu'?p.slot.replace('19:00','13:15'):p.slot,status:'pending'});if(kind==='booking.status')state.reservations.find(x=>x.id===p.id).status=p.status;if(kind==='order.status')state.orders.find(x=>x.id===p.id).status=p.status;if(kind==='catalog.create')state.catalog.push({id:'i1',...p});if(kind==='catalog.update')Object.assign(state.catalog.find(x=>x.id===p.id),p);state.revision++;return structuredClone(state)}};
  const view=mountWebsiteOperations({document,container,app:{workspace,operations,media:{get:async id=>({projectId:id,revision:1,items:structuredClone(mediaItems),publicAccess:false})}}});
  const open=async()=>{const details=container.querySelector('details');details.open=true;details.dispatchEvent(new Event('toggle'));await tick();await tick()};
  const select=(key)=>container.querySelector('[data-ops-form="'+key+'"]');
@@ -99,4 +99,21 @@ it('lets the owner associate a private library photo and category, filter, edit 
  f.button('Edit item').click();expect(form.elements.photoId.value).toBe(id);expect(form.elements.category.value).toBe('Pizza');form.elements.photoId.value='';form.elements.photoId.dispatchEvent(new Event('change'));await f.submit(form);
  expect(f.calls.at(-1)[1].payload.photoId).toBeNull();expect(f.panel('catalog').querySelector('.studio-catalog-photo')).toBeNull();
  f.view.dispose();
+});
+
+it('sends explicit business zone and opening hours, displays UTC storage in the original zone and preserves saved settings across refresh',async()=>{
+ const f=fixture();await f.open();f.tab('booking').click();const form=f.select('capacity');
+ f.fill(form,{capacity:4,timeZone:'Asia/Kathmandu',startHour:10,endHour:20});
+ for(const d of form.querySelectorAll('input[name=day]'))d.checked=d.value==='5';
+ await f.submit(form);expect(f.calls.at(-1)[1].payload).toEqual({capacity:4,timeZone:'Asia/Kathmandu',schedule:{days:[5],startHour:10,endHour:20}});
+ expect(f.panel('booking').textContent).toContain('Asia/Kathmandu');expect(f.panel('booking').textContent).toContain('10:00–20:00');
+ const reservation=f.select('reservation');f.fill(reservation,{name:'QA local',email:'qa@example.invalid',slot:'2027-01-15T19:00',quantity:2});await f.submit(reservation);
+ expect(f.calls.at(-1)[1].payload).toMatchObject({timeZone:'Asia/Kathmandu',slot:'2027-01-15T19:00'});
+ expect(f.panel('booking').textContent).toContain('2027-01-15 19:00 Asia/Kathmandu');expect(f.panel('booking').textContent).not.toContain('13:15 UTC');
+ f.button('Refresh data').click();await tick();expect(form.elements.timeZone.value).toBe('Asia/Kathmandu');expect(form.elements.startHour.value).toBe('10');
+ expect([...form.querySelectorAll('input[name=day]:checked')].map(e=>e.value)).toEqual(['5']);f.view.dispose()
+});
+it('does not send an empty or inverted weekly schedule, and validates returned zone',async()=>{
+ const f=fixture();await f.open();const form=f.select('capacity');f.fill(form,{capacity:4,startHour:20,endHour:10});const n=f.calls.length;await f.submit(form);expect(f.calls.length).toBe(n);expect(f.container.textContent).toContain('Choose at least one opening day');
+ f.view.dispose();const g=fixture(null,{bookingTimeZone:'Mars/Nowhere'});await g.open();expect(g.container.textContent).toContain('Operation not verified.');g.view.dispose()
 });
