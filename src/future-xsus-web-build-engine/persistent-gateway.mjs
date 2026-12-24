@@ -105,10 +105,11 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication(?:\/(check|preview))?$/.exec(req.url);
  const match=/^\/projects(?:\/([a-f0-9-]{36})(\/download)?)?$/.exec(req.url);
  const versionMatch=/^\/projects\/([a-f0-9-]{36})\/versions(?:\/([1-9][0-9]{0,14})(\/restore)?)?$/.exec(req.url);
+ const memoryMatch=/^\/projects\/([a-f0-9-]{36})\/memory\/clear$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate$/.exec(req.url);
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
  const analyticsMatch=/^\/projects\/([a-f0-9-]{36})\/analytics$/.exec(req.url);
- if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch)return send(404,{error:'Not found'});
+ if(!match&&!versionMatch&&!memoryMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -164,6 +165,15 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  return send(200,await runtime.mutateOperations(token,id,input));
  }
+ if(memoryMatch){
+ if(req.method!=='POST')return send(405,{error:'Method not allowed'});
+ if(typeof runtime.clearProjectFocus!=='function')return send(503,{error:'Project memory unavailable'});
+ if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
+ let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ if(!input||Object.keys(input).length!==1||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1)throw TypeError('Invalid revision');
+ return send(200,await runtime.clearProjectFocus(token,memoryMatch[1],input.expectedRevision));
+ }
  if(proposalMatch){
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(typeof runtime.proposeVersion!=='function')return send(503,{error:'Regeneration unavailable'});
@@ -181,7 +191,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid revision');
- return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision));
+ return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision,input.proposalId));
  }
  const id=match[1];
  if(req.method==='GET'){
@@ -198,7 +208,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});

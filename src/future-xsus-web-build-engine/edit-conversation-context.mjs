@@ -8,7 +8,7 @@ const unquote=v=>v.trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/
 const value=(v,limit)=>{const s=unquote(v??'');if(!s||s.length>limit||/[\u0000-\u001f]/u.test(s))throw TypeError('Unsupported contextual edit');return s};
 const change='(?:ndrysho|modifiko|change|set|modify|modifie(?:r|z)?|changez)';
 const dest='(?:ne|në|to|en|à)';
-const target='(?:e tij|e saj|tij|saj|t[eë] atij seksioni|t[eë] asaj karte|of it|of (?:that|this) (?:section|card|page)|de (?:cette|la) (?:section|carte|page)|de celui-ci|de celle-ci)';
+const target='(?:e tij|e saj|tij|saj|e k[eë]saj faqeje|t[eë] atij seksioni|t[eë] asaj karte|of it|of (?:that|this) (?:section|card|page)|de (?:cette|la) (?:section|carte|page)|de celui-ci|de celle-ci)';
 const section='(?:seksionin|seksionit|seksion|section)';
 const pagePhrase='(?:ne faqen|në faqen|on (?:the )?page|in (?:the )?page|sur la page|dans la page)';
 const article='(?:(?:the|la|le|du|de la)\\s+)?';

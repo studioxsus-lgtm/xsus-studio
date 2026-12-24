@@ -1,3 +1,5 @@
+import {createProposalReceipts,requirementSummary,memoryView} from './project-memory.mjs';
+import {validateAssistantFocus} from './assistant-edits.mjs';
 import {analyzeWebsiteIntent,clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {communityCapabilities,emptyCommunity} from './community-content.mjs';
 import {openJobRegistry} from './job-registry.mjs';
@@ -20,6 +22,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
+ const proposals=createProposalReceipts();
+ const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
+ async function versionView(token,id,revision){const v=await versions.get(token,id,revision),{context,origin,...entry}=v;return {...entry,memory:view(id,v)}}
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
  const media=createMediaLibrary({directory:join(directory,'media')});
  const traffic=createWebsiteTraffic({directory:join(directory,'traffic')});
@@ -54,7 +59,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
  artifact=await storage.save(token,result.result.project);
- try{job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id)}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
+ try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id)}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
  }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--}
  },
@@ -81,9 +86,22 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  })},
  async download(token,id){const job=await owned(token,id);return storage.read(token,job.artifactId)},
  async listVersions(token,id){await owned(token,id);return versions.list(token,id)},
- async getVersion(token,id,revision){await owned(token,id);return versions.get(token,id,revision)},
- saveVersion(token,id,files,expected){return serialProject(id,async()=>{await owned(token,id);return versions.save(token,id,files,expected)})},
- restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{await owned(token,id);return versions.restore(token,id,revision,expected)})},
+ async getVersion(token,id,revision){await owned(token,id);return versionView(token,id,revision)},
+ saveVersion(token,id,files,expected,proposalId){return serialProject(id,async()=>{
+  const job=await owned(token,id),history=await versions.list(token,id);
+  if(history.revision!==expected)throw Error('Revision conflict');
+  if(proposalId!==undefined&&(typeof proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(proposalId)))throw TypeError('Invalid proposal receipt');
+  const scope={owner:job.owner,projectId:id,revision:expected,files};
+  const context=proposalId!==undefined?proposals.get(proposalId,scope):proposals.match(scope);
+  const result=await versions.save(token,id,files,expected,context??undefined);proposals.clearProject(job.owner,id);
+  return {...result,memory:view(id,await versions.get(token,id,result.revision))}
+ })},
+ restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{const job=await owned(token,id),result=await versions.restore(token,id,revision,expected);proposals.clearProject(job.owner,id);return {...result,memory:view(id,await versions.get(token,id,result.revision))}})},
+ clearProjectFocus(token,id,expected){return serialProject(id,async()=>{
+  const job=await owned(token,id);if(!Number.isSafeInteger(expected)||expected<1)throw TypeError('Invalid revision');
+  const result=await versions.clearFocus(token,id,expected);proposals.clearProject(job.owner,id);
+  return {...result,memory:view(id,await versions.get(token,id,expected))}
+ })},
  getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
  mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);if(input?.action==='remove'&&(await operations.get(job.owner,id)).catalog.some(item=>item.photoId===input.id))throw Error('Catalog image in use');return media.mutate(job.owner,id,input)})},
  async getAnalytics(token,id){const job=await owned(token,id);const [data,records,publication]=await Promise.all([traffic.get(id),operations.get(job.owner,id),publications.status(job.owner,id)]);return {projectId:id,publicAccess:false,published:publication.published,metric:'successful-public-html-get',firstDay:data.firstDay,complete:data.complete,periods:{7:summarizeWebsiteTraffic(data,records,7),30:summarizeWebsiteTraffic(data,records,30)}}},
@@ -149,17 +167,25 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid proposal');
  const history=await versions.list(token,id);
  if(history.revision!==input.expectedRevision)throw Error('Revision conflict');
- const authoritative=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
+ const version=history.revision?await versions.get(token,id,history.revision):null;
+ const authoritative=version?.files??importArchive((await storage.read(token,job.artifactId)).archive).files;
+ const savedContext=version?.context??null;let focus=savedContext?.focus??null;
+ if(input.focus!==undefined){const suppliedFocus=input.focus===null?null:validateAssistantFocus(authoritative,input.focus);if(savedContext&&JSON.stringify(focus)!==JSON.stringify(suppliedFocus))throw Error('Revision conflict');if(!savedContext)focus=suppliedFocus}
  const supplied=createSourceEditor(input.files).snapshot().files;
  if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
  active++;pending++;
- let timer;const work=Promise.resolve().then(()=>regenerate({...input,files:authoritative})).finally(()=>{pending--});
+ let timer;const work=Promise.resolve().then(()=>regenerate({...input,files:authoritative,focus:focus??undefined})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Generation timeout')),generationTimeoutMs)});
  try{
  const result=await Promise.race([work,deadline]);
- if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
- return result;
+ return await serialProject(id,async()=>{
+  await owned(token,id);if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
+  const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
+  if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
+  const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result});
+  return {...result,proposalId};
+ });
  }finally{clearTimeout(timer);active--}
  },
  cleanupTemporary:()=>storage.cleanupTemporary(),
