@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {generateUnifiedProject} from '../pipeline.mjs';
+import {importArchive} from '../archive-import.mjs';
+const pages=['index','contact','menu','reservations'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p}]}));
+const configFor=directory=>({directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:async input=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:input.name,language:input.language,pages})}})});
+async function fixture(t){
+ const directory=await mkdtemp(join(tmpdir(),'xsus-project-manage-')),config=configFor(directory),runtime=await createPersistentRuntime(config);
+ const {server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rm(directory,{force:true,recursive:true})});
+ const base='http://127.0.0.1:'+server.address().port,call=(path,body,token='owner')=>fetch(base+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),Origin:'https://xsusstudio.com'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const generate=async(name='QA project',token='owner')=>{const job=(await runtime.generate(token,{prompt:'Test restaurant',name,language:'sq'})).job;const files=importArchive((await runtime.download(token,job.id)).archive).files;await runtime.saveVersion(token,job.id,files,0);return {job,files}};
+ const {job,files}=await generate(),id=job.id,manage=(body,token='owner',project=id)=>call('/projects/'+project+'/manage',body,token);
+ return {runtime,config,job,files,id,call,manage,generate};
+}
+test('saved metadata and reversible deletion survive restart; exact owner/project isolation, versions and records retained',async t=>{
+ const f=await fixture(t);assert.equal(f.job.name,'QA project');assert.equal(f.job.language,'sq');
+ const other=await f.generate('Other project','other');
+ const saved=await f.manage({action:'save',expectedRevision:f.job.revision,sourceRevision:1,name:'Renamed QA',language:'sq'});assert.equal(saved.status,200);const row=await saved.json();assert.equal(row.name,'Renamed QA');
+ assert.equal((await f.manage({action:'save',expectedRevision:f.job.revision,sourceRevision:1,name:'Stale',language:'en'})).status,409);
+ assert.equal((await f.manage({action:'trash',expectedRevision:row.revision,approved:true},null)).status,401);
+ assert.equal((await f.manage({action:'trash',expectedRevision:row.revision,approved:true},'other')).status,404);
+ assert.equal((await f.manage({action:'trash',expectedRevision:other.job.revision,approved:true},'owner',other.job.id)).status,404);
+ assert.equal((await f.manage({action:'trash',expectedRevision:row.revision,approved:false})).status,400);
+ await f.runtime.mutateOperations('owner',f.id,{action:'contact.create',payload:{name:'QA contact',email:'qa@example.invalid',message:'Retain me'},requestId:randomUUID(),sourceRevision:1,expectedRevision:0});
+ const trash=await f.manage({action:'trash',expectedRevision:row.revision,approved:true});assert.equal(trash.status,200);const removed=await trash.json();assert.equal(removed.status,'trashed');
+ assert.equal((await f.call('/projects/'+f.id+'/versions')).status,404);assert.equal((await f.call('/projects/'+f.id+'/download')).status,404);
+ assert.equal((await f.call('/projects/'+f.id+'/operations')).status,404);
+ const restarted=await createPersistentRuntime(f.config);assert.equal((await restarted.list('owner'))[0].status,'trashed');assert.equal((await restarted.list('other'))[0].status,'completed');
+ await assert.rejects(restarted.saveVersion('owner',f.id,f.files,1),/Not found/);
+ const restored=await restarted.manageProject('owner',f.id,{action:'restore',expectedRevision:removed.revision,approved:true});assert.equal(restored.status,'completed');assert.equal(restored.name,'Renamed QA');
+ assert.deepEqual((await restarted.getVersion('owner',f.id,1)).files,f.files);assert.equal((await restarted.getOperations('owner',f.id)).contacts[0].message,'Retain me');
+});
+test('trash and publication cannot race; published projects, reserved domains and active requests are protected',async t=>{
+ const f=await fixture(t),id=f.id,rev=f.job.revision;
+ const publish=()=>f.runtime.mutatePublication('owner',id,{action:'publish',approved:true,includeCatalog:false,expectedRelease:null,sourceRevision:1,operationsRevision:0});
+ const results=await Promise.allSettled([publish(),f.runtime.manageProject('owner',id,{action:'trash',expectedRevision:rev,approved:true})]);
+ assert.equal(results[0].status,'fulfilled');assert.equal(results[1].status,'rejected');assert.match(results[1].reason.message,/Unpublish project first/);
+ await f.runtime.mutatePublication('owner',id,{action:'unpublish',expectedRelease:results[0].value.release});
+ const bound=await f.runtime.mutateDomain('owner',id,{action:'begin',domain:'qa-proj.example.invalid',expectedRevision:0});
+ await assert.rejects(f.runtime.manageProject('owner',id,{action:'trash',expectedRevision:rev,approved:true}),/Disconnect domain first/);
+ await f.runtime.mutateDomain('owner',id,{action:'disconnect',expectedRevision:bound.revision,approved:true});
+ const slot=new Date(Math.ceil((Date.now()+86400000)/3600000)*3600000).toISOString().slice(0,16);
+ const op=await f.runtime.mutateOperations('owner',id,{action:'booking.request',payload:{name:'QA',email:'qa@example.invalid',slot,quantity:1},requestId:randomUUID(),sourceRevision:1,expectedRevision:0});
+ await assert.rejects(f.runtime.manageProject('owner',id,{action:'trash',expectedRevision:rev,approved:true}),/Resolve active requests first/);
+ await f.runtime.mutateOperations('owner',id,{action:'booking.status',payload:{id:op.reservations[0].id,status:'cancelled'},requestId:randomUUID(),sourceRevision:1,expectedRevision:op.revision});
+ const archived=await f.runtime.manageProject('owner',id,{action:'trash',expectedRevision:rev,approved:true});assert.equal(archived.status,'trashed');
+ await assert.rejects(publish(),/Not found/);
+ await assert.rejects(f.runtime.publicPage(id,'index.html'),/Not found/);
+});

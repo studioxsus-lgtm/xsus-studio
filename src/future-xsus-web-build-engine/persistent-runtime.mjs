@@ -17,7 +17,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
- async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
+ async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status==='trashed')throw Error('Not found');if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
+ // Serialize changes to the same project so publication/domain activation and trash cannot race.
+ const projectChains=new Map();
+ function serialProject(id,fn){
+  const task=(projectChains.get(id)??Promise.resolve()).then(fn),tail=task.catch(()=>{});
+  projectChains.set(id,tail);void tail.finally(()=>{if(projectChains.get(id)===tail)projectChains.delete(id)});return task
+ }
+ async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files)}}
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
@@ -27,7 +34,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
- try{job=await registry.create(owner);job=await registry.transition(owner,job.id,job.revision,'running');
+ try{job=await registry.create(owner,{name:input.name,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
  const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:input.name,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
@@ -41,15 +48,34 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  },
  async get(token,id){return registry.get(await identity(token),id)},
  async list(token){return registry.list(await identity(token))},
- async download(token,id){const job=await registry.get(await identity(token),id);if(job.status!=='completed')throw Error('Artifact unavailable');return storage.read(token,job.artifactId)},
+ manageProject(token,id,input){return serialProject(id,async()=>{
+  const owner=await identity(token),job=await registry.get(owner,id);
+  if(!input||typeof input!=='object'||Array.isArray(input)||!['save','trash','restore'].includes(input.action)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid project management request');
+  const keys=input.action==='save'?['action','expectedRevision','name','language','sourceRevision']:['action','expectedRevision','approved'];
+  if(Object.keys(input).length!==keys.length||keys.some(k=>!Object.hasOwn(input,k)))throw TypeError('Invalid project management request');
+  if(input.expectedRevision!==job.revision)throw Error('Revision conflict');
+  if(input.action==='save'){
+   if(job.status!=='completed'||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<1)throw Error('Invalid project transition');
+   if((await versions.list(token,id)).revision!==input.sourceRevision)throw Error('Revision conflict');
+  }else if(input.approved!==true)throw TypeError('Project approval required');
+  if(input.action==='trash'){
+   if(job.status!=='completed')throw Error('Invalid project transition');
+   if((await publications.status(owner,id)).published)throw Error('Unpublish project first');
+   if((await domains.get(owner,id)).stage!=='unbound')throw Error('Disconnect domain first');
+   const records=await operations.get(owner,id);
+   if(records.orders.some(o=>['pending','confirmed'].includes(o.status))||records.reservations.some(r=>['pending','confirmed'].includes(r.status)&&Date.parse(r.slot+'Z')>Date.now()))throw Error('Resolve active requests first');
+  }
+  return registry.manage(owner,id,input)
+ })},
+ async download(token,id){const job=await owned(token,id);return storage.read(token,job.artifactId)},
  async listVersions(token,id){await owned(token,id);return versions.list(token,id)},
  async getVersion(token,id,revision){await owned(token,id);return versions.get(token,id,revision)},
- async saveVersion(token,id,files,expected){await owned(token,id);return versions.save(token,id,files,expected)},
- async restoreVersion(token,id,revision,expected){await owned(token,id);return versions.restore(token,id,revision,expected)},
+ saveVersion(token,id,files,expected){return serialProject(id,async()=>{await owned(token,id);return versions.save(token,id,files,expected)})},
+ restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{await owned(token,id);return versions.restore(token,id,revision,expected)})},
  async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
- async mutateOperations(token,id,input){const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const result=await operations.mutate(context.owner,id,input,context.features);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
+ mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const result=await operations.mutate(context.owner,id,input,context.features);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
- async mutatePublication(token,id,input){
+ mutatePublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
   if(!input||!['publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
   if(input.action==='unpublish')return publications.unpublish(job.owner,id,input.expectedRelease);
@@ -58,14 +84,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
   return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true});
- },
+ })},
  async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
- async mutateDomain(token,id,input){const job=await owned(token,id);return domains.mutate(job.owner,id,input)},
+ mutateDomain(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return domains.mutate(job.owner,id,input)})},
  async domainRoute(host,path){return domains.route(host,path)},
- async publicPage(id,path,cleanLinks=false){const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})},
- async publicSitemap(id){const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
- async publicOrderFailure(id,reason,cleanLinks=false){const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
- async publicSubmit(id,input,cleanLinks=false){
+ async publicPage(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})},
+ async publicSitemap(id){await publicActive(id);const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
+ async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
+ publicSubmit(id,input,cleanLinks=false){return serialProject(id,async()=>{await publicActive(id);
   let order;const release=await publications.submit(id,input,async d=>{
    if(input.kind==='order'){order=await operations.placeOrder(d.owner,id,{requestId:input.requestId,release:d.release,payload:input.payload,offers:d.catalog});return}
    for(let attempt=0;attempt<5;attempt++){
@@ -75,7 +101,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
   });const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
- },
+ })},
  async proposeVersion(token,id,input){
  const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
@@ -99,5 +125,3 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  diagnostics:()=>({active,maxConcurrent,pending})
  });
 }
-
-
