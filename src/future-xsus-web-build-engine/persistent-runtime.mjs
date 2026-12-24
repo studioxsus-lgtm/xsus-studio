@@ -1,3 +1,4 @@
+import {compareSourceDependencies} from './source-dependencies.mjs';
 import {createProposalReceipts,requirementSummary,memoryView} from './project-memory.mjs';
 import {validateAssistantFocus} from './assistant-edits.mjs';
 import {analyzeWebsiteIntent,clarificationError,clarificationQuestions} from './requirements-intent.mjs';
@@ -184,8 +185,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   await owned(token,id);if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
+  const candidate=createSourceEditor(result.files).snapshot().files;
+  const dependencyImpact=compareSourceDependencies(authoritative,candidate);
+  if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result});
-  return {...result,proposalId};
+  return {...result,proposalId,dependencyImpact};
  });
  }finally{clearTimeout(timer);active--}
  },
