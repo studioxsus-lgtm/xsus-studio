@@ -3,12 +3,12 @@ import {describe,it,expect} from 'vitest';
 import {mountWebsiteOperations} from '../../assets/js/xsus-web/workspace/operations-view.mjs';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const initial=()=>({revision:0,sourceRevision:1,features:{contact:true,booking:true,catalog:true},publicAccess:false,contacts:[],reservations:[],catalog:[],capacity:null});
-function fixture(order=null,overrides={}){
+function fixture(order=null,overrides={},mediaItems=[]){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';
  const container=document.querySelector('#container');let project={id:'a',revision:1,busy:false,dirty:false},state={...initial(),orders:order?[structuredClone(order)]:[],...structuredClone(overrides)},calls=[],failRead=false,failWrite=false;const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const operations={get:async id=>{calls.push(['get',id]);if(failRead)throw Error('Network failed');return structuredClone(state)},mutate:async(id,request)=>{calls.push([id,request]);if(failWrite)throw Object.assign(Error('Conflict'),{status:409});const p=request.payload;const kind=request.action;if(kind==='contact.create')state.contacts.push({id:'c1',...p,status:'unread'});if(kind==='contact.read')state.contacts.find(x=>x.id===p.id).status='read';if(kind==='booking.configure')state.capacity=p.capacity;if(kind==='booking.request')state.reservations.push({id:'r1',...p,status:'pending'});if(kind==='booking.status')state.reservations.find(x=>x.id===p.id).status=p.status;if(kind==='order.status')state.orders.find(x=>x.id===p.id).status=p.status;if(kind==='catalog.create')state.catalog.push({id:'i1',...p});if(kind==='catalog.update')Object.assign(state.catalog.find(x=>x.id===p.id),p);state.revision++;return structuredClone(state)}};
- const view=mountWebsiteOperations({document,container,app:{workspace,operations}});
+ const view=mountWebsiteOperations({document,container,app:{workspace,operations,media:{get:async id=>({projectId:id,revision:1,items:structuredClone(mediaItems),publicAccess:false})}}});
  const open=async()=>{const details=container.querySelector('details');details.open=true;details.dispatchEvent(new Event('toggle'));await tick();await tick()};
  const select=(key)=>container.querySelector('[data-ops-form="'+key+'"]');
  const fill=(f,p)=>Object.entries(p).forEach(([k,v])=>f.elements.namedItem(k).value=String(v));
@@ -84,4 +84,19 @@ describe('Owner dashboard',()=>{
  it('rejects malformed server data rather than showing misleading counts',async()=>{
   const f=fixture(null,{catalog:[{...product,stock:-5}]});await f.open();expect(f.metric('Catalog items')).toBeNull();expect(f.container.textContent).toContain('Operation not verified.');f.view.dispose()
  });
+});
+const first='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEoop0ssk8zzTSNJLIxZ3c5ZieSST1NeufFn//2Q==';
+
+it('lets the owner associate a private library photo and category, filter, edit and unlink it',async()=>{
+ const id='11111111-1111-4111-8111-111111111111',photo={id,data:first,alt:'QA product photo',width:16,height:16,sha256:'a'.repeat(64),createdAt:1700000000000};
+ const f=fixture(null,{},[photo]);await f.open();f.tab('catalog').click();await tick();
+ const form=f.select('catalog');expect(form.elements.photoId.options.length).toBe(2);
+ f.fill(form,{name:'QA pizza',description:'QA',price:'4.25',currency:'EUR',stock:10,category:'Pizza',photoId:id});form.elements.photoId.dispatchEvent(new Event('change'));
+ expect(form.querySelector('img').getAttribute('src')).toBe(first);await f.submit(form);
+ expect(f.calls.at(-1)[1].payload.photoId).toBe(id);expect(f.calls.at(-1)[1].payload.category).toBe('Pizza');
+ expect(f.panel('catalog').querySelector('.studio-catalog-photo').alt).toBe('QA product photo');
+ const filter=f.container.querySelector('[name=catalogCategory]');filter.value=':Pizza';filter.dispatchEvent(new Event('change'));expect(f.panel('catalog').textContent).toContain('QA pizza');
+ f.button('Edit item').click();expect(form.elements.photoId.value).toBe(id);expect(form.elements.category.value).toBe('Pizza');form.elements.photoId.value='';form.elements.photoId.dispatchEvent(new Event('change'));await f.submit(form);
+ expect(f.calls.at(-1)[1].payload.photoId).toBeNull();expect(f.panel('catalog').querySelector('.studio-catalog-photo')).toBeNull();
+ f.view.dispose();
 });

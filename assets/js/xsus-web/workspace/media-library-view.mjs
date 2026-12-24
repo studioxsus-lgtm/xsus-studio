@@ -1,8 +1,9 @@
 import {MEDIA_MAX_DATA,MEDIA_MAX_ITEMS,checkMediaResponse,placeMedia,removeMediaPlacement,placedGalleryPhotos,hasLogo} from './media-source.mjs?v=24';
 import {encodeCover,hasCover} from './visual-identity.mjs?v=24';
 const words={
+ 'This photo is linked to a catalog item. Unlink it in the business dashboard first.':['Kjo foto është e lidhur me një artikull. Hiq lidhjen te Paneli i administrimit fillimisht.','Cette photo est associée à un article. Dissociez-la d’abord dans le tableau de bord.'],
  'Image library':['Biblioteka e imazheve','Bibliothèque d’images'],
- 'Private project photos. Only inserted images are part of saved pages; publication still requires approval.':['Fotot private të projektit. Vetëm imazhet e vendosura bëhen pjesë e faqeve të ruajtura; publikimi kërkon miratim.','Photos privées du projet. Seules les images insérées sont incluses dans les pages enregistrées ; la publication nécessite toujours une approbation.'],
+ 'Private project photos. Images may be placed on saved pages or linked to catalog items. Publication requires approval.':['Fotot private të projektit. Vendosi në faqet e ruajtura ose lidhi me artikujt e katalogut. Publikimi kërkon miratim.','Photos privées du projet. Insérez-les dans les pages enregistrées ou associez-les aux articles du catalogue. La publication nécessite une approbation.'],
  'Upload JPG, PNG or WebP':['Ngarko JPG, PNG ose WebP','Importer JPG, PNG ou WebP'],
  'Image description (alt text)':['Përshkrimi i imazhit','Description de l’image'],
  'Save to library':['Ruaj në bibliotekë','Enregistrer dans la bibliothèque'],
@@ -51,7 +52,7 @@ export function mountMediaLibrary({document,container,app,isBlocked=()=>false,on
  const pageField=field('Choose page',page),placedField=field('Gallery images already placed',placed);
  toolbar.append(field('Placement',placement),pageField,placedField);
  actions.append(insert,remove,del);
- root.append(make('summary','Image library'),make('p','Private project photos. Only inserted images are part of saved pages; publication still requires approval.'),uploads,count,make('p','Choose an image'),grid,empty,toolbar,actions,status);
+ root.append(make('summary','Image library'),make('p','Private project photos. Images may be placed on saved pages or linked to catalog items. Publication requires approval.'),uploads,count,make('p','Choose an image'),grid,empty,toolbar,actions,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let disposed=false,busy=false,project=null,attempted=false,loaded=false,state=null,selected=null,lastSource=null,gridKey=null,statusKey='';
  const say=k=>{statusKey=k;status.textContent=t(k)};
@@ -89,6 +90,7 @@ export function mountMediaLibrary({document,container,app,isBlocked=()=>false,on
   if(root.open&&!attempted&&!locked){attempted=true;void run('refresh')}
  }
  const errorText=e=>{
+  if(e?.code==='Catalog image in use')return 'This photo is linked to a catalog item. Unlink it in the business dashboard first.';
   if(e?.code==='Media image already exists')return 'Image already in library. Select the existing image.';
   if(e?.message==='No changes')return 'No change was needed.';
   if(e?.message==='Media image already placed')return 'Image already placed on this page.';

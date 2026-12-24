@@ -1,5 +1,18 @@
+import {checkMediaResponse} from './media-source.mjs?v=24';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
+ 'Category':['Kategoria','Catégorie'],
+ 'All categories':['Të gjitha kategoritë','Toutes les catégories'],
+ 'Uncategorized':['Pa kategori','Sans catégorie'],
+ 'Product photo (from image library)':['Foto e artikullit (nga biblioteka)','Photo de l’article (bibliothèque)'],
+ 'No product photo':['Pa foto','Sans photo'],
+ 'Upload photos in Image library, then refresh data here. Only linked photos are included when catalog publication is approved.':['Ngarko fotot te Biblioteka e imazheve, pastaj rifresko të dhënat këtu. Vetëm fotot e lidhura përfshihen kur miraton publikimin e katalogut.','Importez les photos dans la bibliothèque, puis actualisez les données ici. Seules les photos associées sont incluses si la publication du catalogue est approuvée.'],
+ 'Photos could not be loaded. Refresh data before changing photos.':['Fotot nuk u ngarkuan. Rifresko të dhënat para se të ndryshosh fotot.','Photos non chargées. Actualisez les données avant de modifier les photos.'],
+ 'Loading photos…':['Po ngarkohen fotot…','Chargement des photos…'],
+ 'The selected photo no longer exists. Refresh and choose again.':['Fotoja e zgjedhur nuk ekziston më. Rifresko dhe zgjidh përsëri.','La photo sélectionnée n’existe plus. Actualisez et sélectionnez à nouveau.'],
+ 'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':['U arrit kufiri i madhësisë së fotove të katalogut. Hiq një lidhje ose zgjidh foto më të vogël.','Limite de taille des photos du catalogue atteinte. Retirez une association ou choisissez une image plus petite.'],
+ 'Publish the catalog again to update its public photos and categories.':['Publiko katalogun përsëri për të përditësuar fotot dhe kategoritë publike.','Republiez le catalogue pour actualiser les photos et catégories publiques.'],
+
  'Business dashboard':['Paneli i administrimit','Tableau de bord'],
  'Overview':['Përmbledhje','Vue d’ensemble'],
  'Messages':['Mesazhet','Messages'],
@@ -44,7 +57,7 @@ const labels={
 const priceMinor=value=>{const s=String(value).trim().replace(',','.');if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))throw Error('Invalid price');const [whole,fraction='']=s.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));if(n>100000000)throw Error('Invalid price');return n};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const record=(r,keys)=>r&&keys.every(k=>typeof r[k]==='string')&&typeof r.id==='string';
-const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(r.slot)&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
+const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(r.slot)&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
 export function mountWebsiteOperations({document,container,app}){
  if(!app?.operations)return {translate(){},dispose(){}};
  const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:key)??key;
@@ -65,11 +78,11 @@ export function mountWebsiteOperations({document,container,app}){
  const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog'),orders=makeRegion('Orders');
  orders.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));const orderRows=make('div');orderRows.className='studio-ops-rows';orders.append(orderRows);
  const empty=make('p','No supported website functions on these saved pages.');regions.append(empty);
- let data=null,verified=false,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='',active='overview',needsLoad=false;
+ let data=null,verified=false,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='',active='overview',needsLoad=false,photos=null,photosBusy=false,photoError=false,photoChoice='',categoryChoice='*';
  const panels={overview,contact,booking,catalog,orders},tabs={};
  for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',orders:'Orders'})){
   const button=make('button',label);button.type='button';button.dataset.opsTab=key;panels[key].dataset.opsPanel=key;nav.append(button);tabs[key]=button;
-  button.addEventListener('click',()=>{active=key;render()});
+  button.addEventListener('click',()=>{active=key;render();if(key==='catalog')void loadPhotos()});
  }
  const filters={};
  function filter(parent,key,states){
@@ -114,9 +127,14 @@ export function mountWebsiteOperations({document,container,app}){
  const bf=form(booking,'capacity');const capacity=field(bf,'capacity','Capacity per UTC hour','number',{required:true,min:'1',max:'10000',step:'1'});submit(bf,'Save capacity');
  const rf=form(booking,'reservation');const rn=field(rf,'name','Reservation name','text',{required:true,maxLength:100}),re=field(rf,'email','Reservation email','email',{required:true,maxLength:254}),rs=field(rf,'slot','Requested hour (UTC)','datetime-local',{required:true,step:'3600'}),rq=field(rf,'quantity','Party size','number',{required:true,min:'1',max:'100',step:'1'});submit(rf,'Save reservation request');
  const bookingRows=make('div');bookingRows.className='studio-ops-rows';booking.append(bookingRows);
- const pf=form(catalog,'catalog');const pn=field(pf,'name','Item name','text',{required:true,maxLength:120}),pd=field(pf,'description','Description','textarea',{required:true,maxLength:1000,rows:2}),pp=field(pf,'price','Price','number',{required:true,min:'0',max:'1000000',step:'.01'}),pc=field(pf,'currency','Currency','select'),ps=field(pf,'stock','Stock','number',{required:true,min:'0',max:'1000000',step:'1'});const saveItem=submit(pf,'Add catalog item'),cancelEdit=make('button','Cancel edit');cancelEdit.type='button';cancelEdit.hidden=true;pf.append(cancelEdit);
+ const pf=form(catalog,'catalog');const pn=field(pf,'name','Item name','text',{required:true,maxLength:120}),pd=field(pf,'description','Description','textarea',{required:true,maxLength:1000,rows:2}),pp=field(pf,'price','Price','number',{required:true,min:'0',max:'1000000',step:'.01'}),pc=field(pf,'currency','Currency','select'),ps=field(pf,'stock','Stock','number',{required:true,min:'0',max:'1000000',step:'1'});const category=field(pf,'category','Category','text',{maxLength:80}),photo=make('select');photo.name='photoId';const photoLabel=make('label');photoLabel.append(make('span','Product photo (from image library)'),photo);pf.append(photoLabel);
+ const photoHelp=make('p','Upload photos in Image library, then refresh data here. Only linked photos are included when catalog publication is approved.'),photoStatus=make('p'),photoPreview=make('img');photoPreview.className='studio-catalog-photo-preview';photoPreview.hidden=true;pf.append(photoHelp,photoStatus,photoPreview);
+ photo.addEventListener('change',()=>{photoChoice=photo.value;renderPhotoPreview()});
+ const saveItem=submit(pf,'Add catalog item'),cancelEdit=make('button','Cancel edit');cancelEdit.type='button';cancelEdit.hidden=true;pf.append(cancelEdit);
  catalog.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));
+ catalog.append(make('p','Publish the catalog again to update its public photos and categories.'));
  const search=field(catalog,'search','Search catalog','search',{maxLength:200});
+ const categoryFilter=make('select');categoryFilter.name='catalogCategory';const categoryFilterLabel=make('label');categoryFilterLabel.className='studio-ops-filter';categoryFilterLabel.append(make('span','Category'),categoryFilter);catalog.append(categoryFilterLabel);categoryFilter.addEventListener('change',()=>{categoryChoice=categoryFilter.value;renderCatalog()});
  const catalogRows=make('div');catalogRows.className='studio-ops-rows';catalog.append(catalogRows);
  const contactForm=manual(contact,'Add message manually',cf);
  const capacityForm=manual(booking,'Configure capacity (UTC)',bf);
@@ -127,18 +145,33 @@ export function mountWebsiteOperations({document,container,app}){
  contact.insertBefore(filters.contact.parentElement,contactRows);
  booking.insertBefore(filters.booking.parentElement,bookingRows);
  orders.insertBefore(filters.orders.parentElement,orderRows);
- function resetEdit(){editing=null;pf.reset();saveItem.dataset.opsCopy='Add catalog item';saveItem.textContent=t('Add catalog item');cancelEdit.hidden=true}
+ function resetEdit(){editing=null;pf.reset();photoChoice='';renderPhotoSelect();saveItem.dataset.opsCopy='Add catalog item';saveItem.textContent=t('Add catalog item');cancelEdit.hidden=true}
  cancelEdit.addEventListener('click',resetEdit);
- function resetForms(){cf.reset();bf.reset();rf.reset();resetEdit();search.value='';request=null;active='overview';Object.values(filters).forEach(f=>f.value='');for(const form of [contactForm,capacityForm,reservationForm,catalogForm])form.open=false}
+ function resetForms(){cf.reset();bf.reset();rf.reset();resetEdit();search.value='';categoryChoice='*';request=null;active='overview';Object.values(filters).forEach(f=>f.value='');for(const form of [contactForm,capacityForm,reservationForm,catalogForm])form.open=false}
  function action(parent,copy,fn,disabled=false){const b=make('button',copy);b.type='button';const s=app.workspace.snapshot();b.disabled=busy||!verified||s.busy||s.dirty||disabled;b.addEventListener('click',fn);parent.append(b);return b}
  function row(parent,heading,lines){const el=make('article');el.className='studio-ops-record';const title=make('strong');title.textContent=heading;el.append(title);for(const line of lines){const p=make('p');p.textContent=line;el.append(p)}parent.append(el);return el}
  function blank(parent,hasFilter=false){if(!parent.children.length)parent.append(make('p',hasFilter?'No matching records.':'No records yet.'))}
  function remove(actionName,id){if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(actionName,{id})}
- function renderCatalog(){catalogRows.replaceChildren();if(!data)return;const q=search.value.trim().toLocaleLowerCase();for(const r of [...data.catalog].reverse().filter(r=>!q||(r.name+' '+r.description).toLocaleLowerCase().includes(q))){
-  const item=row(catalogRows,r.name,[r.description,new Intl.NumberFormat(document.documentElement.lang||'en',{style:'currency',currency:r.currency}).format(r.priceMinor/100)+' · '+t('Stock')+': '+r.stock]);
-  action(item,'Edit item',()=>{editing=r.id;pn.value=r.name;pd.value=r.description;pp.value=(r.priceMinor/100).toFixed(2);pc.value=r.currency;ps.value=String(r.stock);saveItem.dataset.opsCopy='Update catalog item';saveItem.textContent=t('Update catalog item');cancelEdit.hidden=false;catalogForm.open=true;pn.focus()},!data.features.catalog);
+ function makePhoto(item,className){const img=make('img');img.className=className;img.src=item.data;img.alt=item.alt;img.width=item.width;img.height=item.height;img.loading='lazy';return img}
+ function renderPhotoPreview(){const selected=photos?.items.find(i=>i.id===photoChoice);photoPreview.hidden=!selected;if(selected){photoPreview.src=selected.data;photoPreview.alt=selected.alt}else{photoPreview.removeAttribute('src');photoPreview.alt=''}}
+ function renderPhotoSelect(){const s=app.workspace.snapshot();const none=make('option','No product photo');none.value='';photo.replaceChildren(none,...(photos?.items??[]).map(i=>{const o=make('option');o.value=i.id;o.textContent=i.alt;return o}));
+  if(photoChoice&&!photos?.items.some(i=>i.id===photoChoice)){const missing=make('option');missing.value=photoChoice;missing.textContent=t('Photos could not be loaded. Refresh data before changing photos.');photo.append(missing)}
+  photo.value=photoChoice;photo.disabled=!photos||photosBusy||busy||!verified||s.busy||s.dirty;if(photosBusy)saveItem.disabled=true;photoStatus.textContent=photosBusy?t('Loading photos…'):photoError?t('Photos could not be loaded. Refresh data before changing photos.'):'';
+  renderPhotoPreview();
+ }
+ async function loadPhotos(){
+  const s=app.workspace.snapshot();if(disposed||!app.media||photosBusy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;photosBusy=true;photoError=false;renderPhotoSelect();
+  try{const result=checkMediaResponse(await app.media.get(s.id),s.id);if(!disposed&&epoch===key){photos=result;photoError=false}}
+  catch{if(!disposed&&epoch===key){photos=null;photoError=true}}
+  finally{if(!disposed&&epoch===key){photosBusy=false;render()}}
+ }
+ function renderCatalog(){catalogRows.replaceChildren();if(!data)return;
+ const categories=[...new Set(data.catalog.map(r=>r.category??''))].sort((a,b)=>a.localeCompare(b,document.documentElement.lang||'en'));const all=make('option','All categories');all.value='*';categoryFilter.replaceChildren(all,...categories.map(c=>{const o=make('option');o.value=':'+c;o.textContent=c||t('Uncategorized');return o}));if(![...categoryFilter.options].some(o=>o.value===categoryChoice))categoryChoice='*';categoryFilter.value=categoryChoice;
+ const q=search.value.trim().toLocaleLowerCase();for(const r of [...data.catalog].reverse().filter(r=>(categoryChoice==='*'||categoryChoice===':'+(r.category??''))&&(!q||(r.name+' '+r.description+' '+(r.category??'')).toLocaleLowerCase().includes(q)))){
+  const item=row(catalogRows,r.name,[r.category||t('Uncategorized'),r.description,new Intl.NumberFormat(document.documentElement.lang||'en',{style:'currency',currency:r.currency}).format(r.priceMinor/100)+' · '+t('Stock')+': '+r.stock]);const image=photos?.items.find(i=>i.id===r.photoId);if(image)item.prepend(makePhoto(image,'studio-catalog-photo'));
+  action(item,'Edit item',()=>{editing=r.id;pn.value=r.name;pd.value=r.description;pp.value=(r.priceMinor/100).toFixed(2);pc.value=r.currency;ps.value=String(r.stock);category.value=r.category??'';photoChoice=r.photoId??'';renderPhotoSelect();saveItem.dataset.opsCopy='Update catalog item';saveItem.textContent=t('Update catalog item');cancelEdit.hidden=false;catalogForm.open=true;pn.focus()},!data.features.catalog);
   action(item,'Delete record',()=>remove('catalog.remove',r.id));
- }blank(catalogRows,!!q)}
+ }blank(catalogRows,!!q||categoryChoice!=='*');renderPhotoSelect()}
  search.addEventListener('input',renderCatalog);
  function render(){
   const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
@@ -166,10 +199,10 @@ export function mountWebsiteOperations({document,container,app}){
  }
  function check(key,s,result){if(disposed||epoch!==key||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision)return false;if(!validData(result,s))throw Error('Invalid operations response');return true}
  function apply(result){data=result;verified=true;capacity.value=result.capacity===null?'':String(result.capacity)}
- function err(error){return error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
+ function err(error){return error?.code==='Catalog image not found'?'The selected photo no longer exists. Refresh and choose again.':error?.code==='Catalog image quota exceeded'?'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;needsLoad=false;setStatus('Loading data…');render();
-  try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.')}}
+  try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.');if(result.features.catalog)void loadPhotos()}}
   catch(e){if(epoch===key&&!disposed){verified=false;setStatus(err(e))}}
   finally{if(epoch===key&&!disposed){busy=false;render()}}
  }
@@ -187,9 +220,9 @@ export function mountWebsiteOperations({document,container,app}){
  onSubmit(cf,()=>mutate('contact.create',{name:cn.value,email:ce.value,message:cm.value},()=>cf.reset()));
  onSubmit(bf,()=>mutate('booking.configure',{capacity:Number(capacity.value)}));
  onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value)},()=>rf.reset()));
- onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value)},resetEdit));
+ onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value),category:category.value,...(photos&&!photosBusy?{photoId:photoChoice||null}:{})},resetEdit));
  root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);
- function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;needsLoad=true;resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
+ function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
  return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));render()},dispose(){disposed=true;epoch++;off();root.remove()}});
 }

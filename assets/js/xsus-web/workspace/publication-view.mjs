@@ -1,4 +1,7 @@
 const labels={
+ 'Business data changed; publish again to approve updated catalog content.':['Të dhënat e biznesit kanë ndryshuar; publiko përsëri për të miratuar përmbajtjen e përditësuar të katalogut.','Les données métier ont changé ; republiez pour approuver le contenu actualisé du catalogue.'],
+ 'Catalog photo unavailable or too large. Refresh and review the catalog.':['Fotoja e katalogut mungon ose është shumë e madhe. Rifresko dhe kontrollo katalogun.','Photo du catalogue indisponible ou trop volumineuse. Actualisez et vérifiez le catalogue.'],
+
  'Accept order requests without online payment.':['Prano porosi pa pagesë online.','Accepter les commandes sans paiement en ligne.'],
  'Order requests enabled (no payment)':['Porositë aktive (pa pagesë)','Commandes activées (sans paiement)'],
  'Order requests disabled':['Porositë joaktive','Commandes désactivées'],
@@ -12,7 +15,7 @@ const labels={
  'Publish website':['Publiko website-in','Publier le site'],
  'Publication is public. Review every page before publishing. Only saved source is published; private messages and reservation records are never shared. Custom scripts and unsupported markup are not published.':['Publikimi është publik. Kontrollo çdo faqe para publikimit. Publikohet vetëm kodi i ruajtur; mesazhet dhe rezervimet private nuk ndahen. Skriptet e personalizuara dhe kodi i pambështetur nuk publikohen.','La publication est publique. Vérifiez chaque page avant de publier. Seule la source enregistrée est publiée ; les messages et réservations privés ne sont jamais partagés. Les scripts personnalisés et le code non pris en charge ne sont pas publiés.'],
  'I approve public access to this saved website.':['Miratoj aksesin publik në këtë website të ruajtur.','J’approuve l’accès public à ce site enregistré.'],
- 'Include current catalog items, prices and stock in the public website.':['Përfshi artikujt, çmimet dhe stokun aktual të katalogut në website-in publik.','Inclure les articles, prix et stocks actuels du catalogue sur le site public.'],
+ 'Include current catalog items, prices, stock, categories and linked photos in the public website.':['Përfshi artikujt, çmimet, stokun, kategoritë dhe fotot e lidhura të katalogut në website-in publik.','Inclure les articles, prix, stocks, catégories et photos associées du catalogue sur le site public.'],
  'Publish saved version':['Publiko versionin e ruajtur','Publier la version enregistrée'],
  'Refresh publication':['Rifresko publikimin','Actualiser la publication'],
  'Unpublish website':['Hiq website-in nga publikimi','Dépublier le site'],
@@ -24,7 +27,7 @@ const labels={
  'Contact requests':['Kërkesat e kontaktit','Demandes de contact'],
  'Reservation requests':['Kërkesat për rezervime','Demandes de réservation'],
  'Catalog items':['Artikujt e katalogut','Articles du catalogue'],
- 'Configure booking capacity in Website functions first.':['Konfiguro kapacitetin te Funksionet e website-it fillimisht.','Configurez d’abord la capacité dans Fonctions du site.'],
+ 'Configure booking capacity in Business dashboard first.':['Konfiguro kapacitetin te Paneli i administrimit fillimisht.','Configurez d’abord la capacité dans Fonctions du site.'],
  'No online payments. Reservation requests require owner confirmation.':['Nuk ka pagesa online. Kërkesat për rezervime duhet të konfirmohen nga pronari.','Aucun paiement en ligne. Les demandes de réservation nécessitent la confirmation du propriétaire.'],
  'Loading publication…':['Po ngarkohet publikimi…','Chargement de la publication…'],
  'Saving publication…':['Po ruhet publikimi…','Enregistrement de la publication…'],
@@ -42,7 +45,7 @@ export function mountPublication({document,container,app}){
  const status=make('p');status.setAttribute('role','status');
  const info=make('p'),features=make('p'),note=make('p','Publication is public. Review every page before publishing. Only saved source is published; private messages and reservation records are never shared. Custom scripts and unsupported markup are not published.');
  const approve=make('input'),catalog=make('input'),orders=make('input'),indexing=make('input');approve.type=catalog.type=orders.type=indexing.type='checkbox';
- const approvalLabel=make('label'),catalogLabel=make('label'),ordersLabel=make('label'),orderStatus=make('p'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices and stock in the public website.'));
+ const approvalLabel=make('label'),catalogLabel=make('label'),ordersLabel=make('label'),orderStatus=make('p'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices, stock, categories and linked photos in the public website.'));
  ordersLabel.append(orders,make('span','Accept order requests without online payment.'));
  const publish=make('button','Publish saved version'),refresh=make('button','Refresh publication'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
  const sitemap=make('a','Open XML sitemap');sitemap.target='_blank';sitemap.rel='noopener noreferrer';sitemap.hidden=true;
@@ -63,8 +66,9 @@ export function mountPublication({document,container,app}){
   publish.disabled=blocked||!state||!ops||!approve.checked;
   unpublish.disabled=busy||!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
+  if(state?.published&&state.features?.catalog&&ops&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Business data changed; publish again to approve updated catalog content.');
   catalogLabel.hidden=!ops?.features.catalog;
-  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Website functions first.'):t('Reservation requests')):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null].filter(Boolean).join(' · '):'';
+  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Business dashboard first.'):t('Reservation requests')):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null].filter(Boolean).join(' · '):'';
   link.hidden=!state?.published;if(state?.published)link.href=app.publication.url(s.id,state.path);else link.removeAttribute('href');
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
@@ -87,7 +91,7 @@ export function mountPublication({document,container,app}){
    if(result?.published!==(action==='publish')||typeof result.release!=='string'||action==='publish'&&result.sourceRevision!==s.revision)throw Error('Invalid publication response');
    if(result.published)app.publication.url(s.id,result.path);
    state=result;approve.checked=false;catalog.checked=result.features?.catalog===true;orders.checked=result.features?.orders===true;indexing.checked=result.indexable===true;setStatus(result.published?'Publication verified.':'Website is no longer public.');
-  }catch(e){if(!disposed&&epoch===generation){clear();setStatus(e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
+  }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
  root.addEventListener('toggle',()=>{if(root.open&&!state)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);catalog.addEventListener('change',render);indexing.addEventListener('change',render);catalog.addEventListener('change',render);orders.addEventListener('change',render);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));

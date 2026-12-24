@@ -239,3 +239,6 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-ops-filter select{width:100%;min-width:0;max-width:320px}
 @media(max-width:520px){#xsus-ai-workspace .studio-ops-nav button{flex-basis:calc(50% - 6px)}#xsus-ai-workspace .studio-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#xsus-ai-workspace .studio-ops-region{padding:10px 0}}
 @media(max-width:340px){#xsus-ai-workspace .studio-ops-metrics{grid-template-columns:1fr}}
+#xsus-ai-workspace .studio-catalog-photo{display:block;width:min(100%,200px);height:auto;max-height:150px;object-fit:contain;background:#0d1523;border-radius:8px;margin-bottom:8px}
+#xsus-ai-workspace .studio-catalog-photo-preview{width:min(100%,160px);height:auto;max-height:120px;object-fit:contain;border-radius:8px}
+#xsus-ai-workspace .studio-ops-form select[name=photoId]{width:100%;min-width:0}
