@@ -1,3 +1,4 @@
+import {flexiblePresentationCss,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {renderFlexiblePage,flexibleCss} from './flexible-brief.mjs';
 import {structuredHome,structuredCss,structuredFrameworkCss,structuredBriefScript} from './structured-brief.mjs';
 import {optimizeWebsiteSeo} from './seo.mjs';
@@ -41,7 +42,7 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
   for(const page of pages)files[page.path]=markPageRole(files[page.path],pageRole(page));
   files['design.css']=ensureSectionLayouts(withMotion(withComposition(files['design.css']+roleDesignCss+reviewedColumnCss(design.layout),selectComposition(design)),design.motion===true));
  }else if(design.motion===true)files['design.css']=withMotion(files['design.css'],true);
- if(design.flexibleBrief){for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:design.motion===true})+flexibleCss;delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
+ if(design.flexibleBrief){const presentation=design.flexPresentation??resolveFlexiblePresentation('',design,design.flexibleBrief);for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path,presentation});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:presentation.motion})+flexibleCss+flexiblePresentationCss(presentation);delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
  else if(design.structuredBrief){files['index.html']=structuredHome({name,language,brief:design.structuredBrief,pages});files['design.css']+=structuredCss(design.structuredBrief);files['xs-brief.js']=structuredBriefScript}
  files=optimizeWebsiteSeo(files,{name});
  const validation=validateProject(files);

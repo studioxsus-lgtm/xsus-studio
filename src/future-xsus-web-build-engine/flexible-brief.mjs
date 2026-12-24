@@ -1,3 +1,4 @@
+import {presentationClasses,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {structuredBriefCopy} from './structured-brief.mjs';
 // Explicit structural compilation, independent of sector and fixed templates.
 // The semantic cores still review the request; this compiler preserves exact declared
@@ -140,10 +141,11 @@ function actionPath(model,page,target){
  if(local)return '#'+local.id;
  const other=model.pages.find(p=>fold(p.title)===key||p.path===slug(target)+'.html');if(other)return other.path;const role=roleOf(target),candidates=model.pages.filter(p=>role!=='custom'&&p.sections.some(s=>s.role===role));return candidates.length===1?candidates[0].path:null
 }
-export function renderFlexiblePage({name,language,model,path}){
+export function renderFlexiblePage({name,language,model,path,presentation=resolveFlexiblePresentation('',{},model)}){
  safeModel(model);const p=model.pages.find(p=>p.path===path);if(!p||!Object.hasOwn(labels,language))throw TypeError('Invalid flexible page');
+ const classesForPresentation=presentationClasses(presentation);
  const c=labels[language],isLanding=p.sections.some(s=>s.role==='hero'),single=model.mode==='sections';
- const nav=single?p.sections.map(s=>anchor('#'+s.id,s.title)).join(''):model.pages.map(x=>anchor(x.path,x.title)).join('');
+ const nav=single?p.sections.map(s=>anchor('#'+s.id,s.title)).join(''):model.pages.map(x=>x.path===path?'<a href="'+esc(x.path)+'" aria-current="page">'+esc(x.title)+'</a>':anchor(x.path,x.title)).join('');
  const sections=p.sections.map((s,i)=>{
   const heading='section-'+i,kind=kinds[s.role]??'features',roleClass=s.role==='event'?'events':s.role;
   const classes='xs-brief-section xs-brief-'+roleClass+(s.layout&&s.role!=='gallery'?' xs-flex-'+s.layout:'');
@@ -156,10 +158,11 @@ export function renderFlexiblePage({name,language,model,path}){
   const gallery=s.role==='gallery'?'<p class="xs-brief-gallery-empty">'+esc(c.gallery)+'</p><div class="xs-library-grid"></div>':'';
   const contact=s.feature==='contact'?'<form><p>'+esc(c.staticContact)+'</p><label>'+esc(c.name)+'<input name="name" required maxlength="100"></label><label>'+esc(c.email)+'<input name="email" type="email" required maxlength="254"></label><label>'+esc(c.message)+'<textarea name="message" required maxlength="2000"></textarea></label><button type="submit" disabled>'+esc(c.send)+'</button></form>':'';
   const art=s.role==='hero'?'<div class="xs-brief-art" aria-hidden="true"><span></span><span></span><span></span></div>':'';
-  return '<section id="'+s.id+'" class="'+classes+'" aria-labelledby="'+heading+'" data-section-kind="'+kind+'"'+(s.feature?' data-xs-feature="'+s.feature+'"':'')+'><h2 id="'+heading+'">'+esc(s.heading)+'</h2>'+body+items+gallery+support+contact+(actions?'<div class="xs-brief-actions">'+actions+'</div>':'')+art+'</section>'
+  const content='<h2 id="'+heading+'">'+esc(s.heading)+'</h2>'+body+items+gallery+support+contact+(actions?'<div class="xs-brief-actions">'+actions+'</div>':'');
+  return '<section id="'+s.id+'" class="'+classes+'" aria-labelledby="'+heading+'" data-section-kind="'+kind+'"'+(s.feature?' data-xs-feature="'+s.feature+'"':'')+'>'+(s.role==='hero'?'<div class="xs-flex-hero-copy">'+content+'</div>':content)+art+'</section>'
  }).join('');
  const localNav=single||p.sections.length<2?'':'<nav class="xs-flex-section-nav" aria-label="'+esc(p.title)+'">'+p.sections.map(s=>anchor('#'+s.id,s.title)).join('')+'</nav>';
- return '<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(p.path==='index.html'?name:p.title+' · '+name)+'</title><link rel="stylesheet" href="design.css"></head><body class="xs-structured-brief xs-flex-page'+(isLanding?' xs-flex-with-hero':'')+'" data-xs-brief data-xs-flex data-xs-close="'+esc(c.close)+'" data-xs-image="'+esc(c.image)+'"><header><strong>'+esc(name)+'</strong><details class="xs-brief-nav" open><summary>'+esc(c.menu)+'</summary><nav aria-label="'+esc(c.menu)+'">'+nav+'</nav></details></header><main><h1>'+esc(p.path==='index.html'?name:p.title)+'</h1>'+localNav+sections+'</main><footer><nav aria-label="'+esc(c.menu)+'">'+nav+'</nav><p>© '+new Date().getUTCFullYear()+' '+esc(name)+'. '+esc(c.rights)+'</p></footer><script src="xs-brief.js" defer></script></body></html>'
+ return '<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(p.path==='index.html'?name:p.title+' · '+name)+'</title><link rel="stylesheet" href="design.css"></head><body class="xs-structured-brief xs-flex-page '+classesForPresentation+(isLanding?' xs-flex-with-hero':'')+'" data-xs-brief data-xs-flex data-xs-close="'+esc(c.close)+'" data-xs-image="'+esc(c.image)+'"><header><strong>'+esc(name)+'</strong><details class="xs-brief-nav" open><summary>'+esc(c.menu)+'</summary><nav aria-label="'+esc(c.menu)+'">'+nav+'</nav></details></header><main><h1>'+esc(p.path==='index.html'?name:p.title)+'</h1>'+localNav+sections+'</main><footer><nav aria-label="'+esc(c.menu)+'">'+nav+'</nav><p>© '+new Date().getUTCFullYear()+' '+esc(name)+'. '+esc(c.rights)+'</p></footer><script src="xs-brief.js" defer></script></body></html>'
 }
 export const flexibleCss=String.raw`
 .xs-structured-brief.xs-flex-page:not(.xs-flex-with-hero) main>h1{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;max-width:1180px;padding:2.5rem clamp(1rem,5vw,5rem) 0;margin:auto;font:500 clamp(2.1rem,5vw,4rem)/1.1 Georgia,serif}
