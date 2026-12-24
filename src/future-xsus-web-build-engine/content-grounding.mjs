@@ -1,4 +1,6 @@
-import {inferVisualProfile} from './adaptive-design.mjs';
+import {inferPresentationProfile} from './adaptive-design.mjs';
+import {additionalSectorCopy,editorialVariant,editorialItemNotice} from './sector-editorial.mjs';
+import {extractDeclaredBusinessDetails,attachDeclaredBusinessDetails} from './declared-business-details.mjs';
 
 // Bounded content grounding for reviewed static drafts. Never invent business facts,
 // prices, contact details, stock, photographs, appointments or active payment/booking.
@@ -146,6 +148,8 @@ const definitions={
  courses:['courses','programmes','programs','kurse','kurset','programet','cours','formations'],
  admissions:['admissions','admission','enrollment','pranimet','regjistrimet','inscriptions'],
  appointments:['appointments','appointment','takime','takimet','rendez-vous'],
+ rooms:['rooms','room','suites','dhoma','dhomat','chambres','chambre'],
+ prices:['prices','pricing','price','cmimet','cmimi','tarifat','tarifs','prix'],
  faq:['faq','questions','pyetjet','questions-frequentes']
 };
 const alias=new Map(Object.entries(definitions).flatMap(([role,values])=>values.map(value=>[norm(value),role])));
@@ -171,6 +175,8 @@ const requested={
  courses:/\b(?:courses?|programmes?|kurse\w*|program\w*|cours|formations?)\b/u,
  admissions:/\b(?:admissions?|enrolment|enrollment|pranim\w*|regjistrim\w*|inscriptions?)\b/u,
  appointments:/\b(?:appointments?|takim\w*|rendez vous)\b/u,
+ rooms:/\b(?:rooms?|suites?|dhom\w*|chambres?)\b/u,
+ prices:/\b(?:price page|pricing page|faqe e cmimeve|faqen e cmimeve|page des tarifs)\b/u,
  faq:/\b(?:faq|frequently asked questions|pyetjet e shpeshta|questions frequentes)\b/u
 };
 const allowed={
@@ -179,13 +185,15 @@ const allowed={
  retail:['about','contact','services','gallery','products','delivery','faq'],
  portfolio:['about','contact','services','gallery','projects','faq'],
  professional:['about','contact','services','gallery','appointments','reservations','faq'],
- education:['about','contact','services','gallery','courses','admissions','faq']
+ education:['about','contact','services','gallery','courses','admissions','faq'],
+ hospitality:['about','contact','services','gallery','rooms','reservations','faq'],
+ appointments:['about','contact','services','gallery','appointments','reservations','prices','faq']
 };
 const canonical={ticketSales:'ticket-sales.html'};
 const pageTitles={
- en:{about:'About',contact:'Contact',services:'Services',gallery:'Gallery',announcements:'Announcements',exhibitions:'Exhibitions',tickets:'Tickets',ticketSales:'Ticket sales',menu:'Menu',reservations:'Reservations',products:'Products',delivery:'Delivery and returns',projects:'Projects',courses:'Courses',admissions:'Admissions',appointments:'Appointments',faq:'FAQ'},
- sq:{about:'Rreth nesh',contact:'Kontakti',services:'Shërbimet',gallery:'Galeria',announcements:'Njoftimet',exhibitions:'Ekspozitat',tickets:'Biletat',ticketSales:'Shitja e biletave',menu:'Menuja',reservations:'Rezervimet',products:'Produktet',delivery:'Dërgesat dhe kthimet',projects:'Projektet',courses:'Kurset',admissions:'Pranimet',appointments:'Takimet',faq:'Pyetjet e shpeshta'},
- fr:{about:'À propos',contact:'Contact',services:'Services',gallery:'Galerie',announcements:'Annonces',exhibitions:'Expositions',tickets:'Billets',ticketSales:'Vente de billets',menu:'Menu',reservations:'Réservations',products:'Produits',delivery:'Livraison et retours',projects:'Projets',courses:'Cours',admissions:'Admissions',appointments:'Rendez-vous',faq:'FAQ'}
+ en:{about:'About',contact:'Contact',services:'Services',gallery:'Gallery',announcements:'Announcements',exhibitions:'Exhibitions',tickets:'Tickets',ticketSales:'Ticket sales',menu:'Menu',reservations:'Reservations',products:'Products',delivery:'Delivery and returns',projects:'Projects',courses:'Courses',admissions:'Admissions',appointments:'Appointments',rooms:'Rooms',prices:'Prices',faq:'FAQ'},
+ sq:{about:'Rreth nesh',contact:'Kontakti',services:'Shërbimet',gallery:'Galeria',announcements:'Njoftimet',exhibitions:'Ekspozitat',tickets:'Biletat',ticketSales:'Shitja e biletave',menu:'Menuja',reservations:'Rezervimet',products:'Produktet',delivery:'Dërgesat dhe kthimet',projects:'Projektet',courses:'Kurset',admissions:'Pranimet',appointments:'Takimet',rooms:'Dhomat',prices:'Çmimet',faq:'Pyetjet e shpeshta'},
+ fr:{about:'À propos',contact:'Contact',services:'Services',gallery:'Galerie',announcements:'Annonces',exhibitions:'Expositions',tickets:'Billets',ticketSales:'Vente de billets',menu:'Menu',reservations:'Réservations',products:'Produits',delivery:'Livraison et retours',projects:'Projets',courses:'Cours',admissions:'Admissions',appointments:'Rendez-vous',rooms:'Chambres',prices:'Tarifs',faq:'FAQ'}
 };
 const menuCategories=[
  [/\b(?:pizza\w*|pica\w*)\b/u,{en:'Pizza',sq:'Picat',fr:'Pizzas'}],
@@ -194,14 +202,16 @@ const menuCategories=[
 ];
 const categoryNotice={en:'Dishes, ingredients, allergens and prices will be confirmed by the restaurant.',sq:'Pjatat, përbërësit, alergjenët dhe çmimet konfirmohen nga restoranti.',fr:'Les plats, ingrédients, allergènes et prix seront confirmés par le restaurant.'};
 const italianIntro={
- en:['Discover Italian cuisine','Explore the Italian menu and information about dining at the restaurant.'],
- sq:['Zbulo kuzhinën italiane','Njihu me menunë italiane dhe informacionin për të ngrënë në restorant.'],
- fr:['Découvrez la cuisine italienne','Explorez le menu italien et les informations pour venir manger au restaurant.']
+ en:['Discover Italian cuisine','Explore Italian flavours through the menu and plan your next meal at the restaurant.'],
+ sq:['Zbulo kuzhinën italiane','Zbulo shijet italiane përmes menusë dhe planifiko vaktin tënd në restorant.'],
+ fr:['Découvrez la cuisine italienne','Explorez les saveurs italiennes à travers la carte et préparez votre prochain repas au restaurant.']
 };
 function copyFor(profile,language,role,prompt){
- const local=sectors[profile][language];
+ const local=(sectors[profile]??additionalSectorCopy[profile])[language];
  const base=common[language][role]??common[language].home;
- const override=local[role];
+ const override=local[role]??(profile==='appointments'&&role==='reservations'?local.appointments:undefined);
+ const specific=role==='home'?editorialVariant(profile,language,prompt):null;
+ if(specific)return specific;
  const first=profile==='restaurant'&&role==='home'&&/\b(?:italian\w*|italien\w*)\b/u.test(prompt)?italianIntro[language]:override;
  if(!first)return base;
  return [first[0],first[1],override?.[2]??base[2],override?.[3]??base[3]];
@@ -221,8 +231,9 @@ function enrichPage(page,profile,language,prompt,name,allowCompletion){
   const type=section.kind??section.type;
   const titleIsGeneric=genericTitles.has(norm(section.title));
   let next=section;
-  if(profile==='restaurant'&&role==='menu'&&Array.isArray(section.items)&&section.items.some(item=>isBoilerplate(item.body))){
-   next={...section,items:section.items.map(item=>isBoilerplate(item.body)?{...item,body:categoryNotice[language]}:item)};
+  const notice=profile==='restaurant'&&role==='menu'?categoryNotice[language]:editorialItemNotice(role,language);
+  if(notice&&Array.isArray(section.items)&&section.items.some(item=>isBoilerplate(item.body))){
+   next={...section,items:section.items.map(item=>isBoilerplate(item.body)?{...item,body:notice}:item)};
    changed=true;
   }
   if(!isBoilerplate(old)&&!titleIsGeneric&&!(i===0&&isPlaceholderSection(section,page.title,name)))return next;
@@ -248,7 +259,7 @@ function enrichPage(page,profile,language,prompt,name,allowCompletion){
  return changed?{...page,sections}:page;
 }
 export function groundPageContent(spec,{prompt,name,language}){
- const profile=inferVisualProfile(prompt);
+ const profile=inferPresentationProfile(prompt);
  if(!profile)return spec;
  const normalized=norm(prompt);
  // A negation anywhere in the request makes inferred page/category addition unsafe;
@@ -257,9 +268,11 @@ export function groundPageContent(spec,{prompt,name,language}){
  let pages=spec.pages.map(page=>enrichPage(page,profile,language,normalized,name,allowCompletion));
  if(allowCompletion){
   const have=new Set(pages.map(pageRole));
+  if(profile==='appointments'&&(have.has('reservations')||have.has('appointments'))){have.add('reservations');have.add('appointments');}
   const paths=new Set(pages.map(p=>p.path.toLowerCase()));
   for(const role of allowed[profile]){
    if(have.has(role)||!requested[role]?.test(normalized)||pages.length>=100)continue;
+   if(profile==='appointments'&&role==='reservations'&&(have.has('appointments')||requested.appointments.test(normalized)))continue;
    const path=canonical[role]??role+'.html';
    if(paths.has(path.toLowerCase()))continue;
    const [heading,body]=copyFor(profile,language,role,normalized);
@@ -267,5 +280,8 @@ export function groundPageContent(spec,{prompt,name,language}){
    pages.push(enrichPage(page,profile,language,normalized,name,allowCompletion));paths.add(path.toLowerCase());have.add(role);
   }
  }
+ const details=extractDeclaredBusinessDetails(prompt);
+ if(details.size){const index=pages.findIndex(p=>pageRole(p)==='contact');if(index>=0)pages[index]=attachDeclaredBusinessDetails(pages[index],language,details);}
  return pages.length!==spec.pages.length||pages.some((p,i)=>p!==spec.pages[i])?{...spec,pages}:spec;
 }
+

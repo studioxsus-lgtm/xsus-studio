@@ -7,8 +7,8 @@ export const visualProfiles=Object.freeze(Object.keys(defaults));
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const sectors={
  museum:/\b(?:muze(?:u|un|ut|te)?|museum(?:s)?|musee(?:s)?)\b/u,
- restaurant:/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|bistro\w*|brasserie\w*)\b/u,
- retail:/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|magasin\w*)\b/u,
+ restaurant:/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|piceri\w*|bistro\w*|brasserie\w*)\b/u,
+ retail:/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|(?:clothing|fashion|apparel|electronics|technology) (?:shop|store)|magasin\w*)\b/u,
  portfolio:/\b(?:portofol\w*|portfolio\w*|photographer\w*|fotograf\w*|photographe\w*)\b/u,
  professional:/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*|avokat\w*|law firm|cabinet d.avocats|consulting|konsulenc\w*|conseil professionnel)\b/u,
  education:/\b(?:shkoll\w*|school\w*|ecole\w*|universitet\w*|universit\w*|akademi\w*|academy\w*|academie\w*)\b/u
@@ -48,7 +48,7 @@ export function inferVisualProfile(prompt){
 }
 // Keep the existing semantic classifier stable: these extra visual-only sectors
 // must not imply capabilities, add pages, or change content-grounding decisions.
-function inferPresentationProfile(prompt){
+export function inferPresentationProfile(prompt){
  const normalized=fold(prompt);
  const old=inferVisualProfile(prompt);
  const semanticMatches=Object.entries(sectors).filter(([,rule])=>rule.test(normalized));
@@ -92,4 +92,5 @@ export function adaptivePresentation(profile){
  if(!Object.hasOwn(profileCss,profile))throw TypeError('Invalid visual profile');
  return '\n/* XSUS adaptive profile: '+profile+' */\n'+baseCss+profileCss[profile]+'\n';
 }
+
 

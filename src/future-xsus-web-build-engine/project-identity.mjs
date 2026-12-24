@@ -14,8 +14,8 @@ const labels={
 };
 const sectors=[
  ['museum',/\b(?:muze\w*|museum\w*|musee\w*)\b/u],
- ['restaurant',/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|bistro\w*|brasserie\w*)\b/u],
- ['retail',/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|magasin\w*)\b/u],
+ ['restaurant',/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|piceri\w*|bistro\w*|brasserie\w*)\b/u],
+ ['retail',/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|(?:clothing|fashion|apparel|electronics|technology) (?:shop|store)|magasin\w*)\b/u],
  ['portfolio',/\b(?:portofol\w*|portfolio\w*|photographer\w*|fotograf\w*|photographe\w*)\b/u],
  ['clinic',/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*)\b/u],
  ['professional',/\b(?:avokat\w*|law firm|cabinet d.avocats|consulting|konsulenc\w*)\b/u],
@@ -40,4 +40,5 @@ export function normalizeProjectIdentity(name,prompt,language){
  // Compatibility with old clients that sent the first 65 characters of the prompt.
  return value===raw||value===raw.slice(0,65).trim()?suggestProjectIdentity(raw,language):value;
 }
+
 
