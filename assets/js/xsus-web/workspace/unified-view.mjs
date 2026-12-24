@@ -181,6 +181,9 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const languagePicker=document.getElementById('language');
  function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();media.translate();visualEditor.translate();seo.translate()}
  translate();languagePicker?.addEventListener('change',translate);
+ // The portal may set its language after the workspace's change handler.
+ const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
+ localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }

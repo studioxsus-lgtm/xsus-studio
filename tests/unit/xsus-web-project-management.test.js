@@ -53,3 +53,10 @@ it('keeps a single collapsed project manager between generation and the editor o
  expect(root.querySelectorAll('.studio-project-options')).toHaveLength(1);expect(manager.open).toBe(true);
  expect(f.button('Save current project').disabled).toBe(false);f.view.dispose()
 });
+
+it('updates the project label after the portal changes document language, even if its change event fired first',async()=>{
+ const f=fixture();await f.view.refresh();const summary=f.container.querySelector('.studio-project-options>summary');
+ expect(summary.textContent).toBe('Projektet e mia');document.documentElement.lang='fr';await tick();expect(summary.textContent).toBe('Mes projets');
+ document.documentElement.lang='en';await tick();expect(summary.textContent).toBe('My projects');
+ document.documentElement.lang='sq';await tick();expect(summary.textContent).toBe('Projektet e mia');f.view.dispose()
+});
