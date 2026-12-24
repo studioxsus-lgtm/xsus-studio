@@ -106,16 +106,21 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
+// A srcdoc document inherits its parent's base URL; a bare fragment can otherwise
+// load the authenticated portal into the iframe. Keep every click inside the reviewed
+// snapshot. Cross-page navigation remains the private preview's page selector.
+export const privateNavigationScript="document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;e.preventDefault();const href=a.getAttribute('href');if(href?.startsWith('#')&&href.length>1&&!a.hasAttribute('data-xs-pledge'))document.getElementById(href.slice(1))?.scrollIntoView({block:'start'})},true);document.addEventListener('auxclick',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()},true);";
 // Same reviewed renderer, with no public navigation, submissions or indexing.
 export function privatePublicationPage(release,path,publicOrigin,liveCatalog){
  const prefix='/sites/'+release.id+'/';
- const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).join('; ')+"; form-action 'none'";
+ const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"'":s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog})
   .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
   .replace(/<input type="hidden" name="release" value="[^"]+">/g,'')
   .replace(/<input type="hidden" name="requestId" value="[^"]+">/g,'')
-  .replace(/<button type="submit">/g,'<button type="submit" disabled>');
+  .replace(/<button type="submit">/g,'<button type="submit" disabled>')
+  .replace('</body>','<script>'+privateNavigationScript+'</script></body>');
 }
 export function cleanPublicLinks(html,id){const prefix='/sites/'+id+'/';return html.replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="'+(value===prefix+'index.html'?'/':'/'+value.slice(prefix.length))+'"':m)}
 export function publicSitemap(release,publicOrigin=defaultPublicOrigin,clean=false){

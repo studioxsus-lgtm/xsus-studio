@@ -89,14 +89,14 @@ the complete source code.
 If any feature requires a backend,
 clearly identify it instead of
 pretending it works.`;
-const spec={pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'Generic',body:'Explore our approach and discover what we can create together.'}]}],design:{palette:'studio'}};
+const spec={pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'Generic',body:'Explore our approach and discover what we can create together.'}]},...['about','contact','gallery','services'].map(path=>({path:path+'.html',title:path,sections:[{kind:'hero',title:path,body:'Generic'}]}))],design:{palette:'studio'}};
 const adapters={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:spec})};
 const generate=input=>generateFromPrompt(input,adapters);
 test('the actual cultural center brief produces ordered sections, explicit brand tokens and real navigation without inventing operational facts',async()=>{
  const b=parseStructuredBrief(prompt);assert.equal(declaredProjectName(prompt),'Albanian Cultural Center Belgium');assert.deepEqual(b.theme,{bg:'#0B0B0F',fg:'#FFFFFF',accent:'#D4AF37'});assert.deepEqual(b.roles,['hero','about','mission','events','support','gallery','contact','footer']);
  assert.deepEqual(b.mission,['Preserve Culture','Connect Generations','Build Community']);
  const r=await generate({prompt,name:'New website',language:'en'});assert.equal(r.status,'draft');assert.equal(r.publicationAuthorized,false);assert.equal(r.result.project.validation.valid,true);const {files}=r.result.project;
- const html=files['index.html'];assert.match(html,/Our Culture\. Our Identity\. Our Future\./);assert.match(html,/href="#about"[^>]*>Discover More/);assert.match(html,/href="#support"[^>]*>Support Us/);
+ assert.deepEqual(Object.keys(files).filter(p=>p.endsWith('.html')),['index.html']);const html=files['index.html'];assert.match(html,/Our Culture\. Our Identity\. Our Future\./);assert.match(html,/href="#about"[^>]*>Discover More/);assert.match(html,/href="#support"[^>]*>Support Us/);
  for(const role of ['hero','about','mission','events','support','gallery','contact'])assert.match(html,new RegExp('id="'+role+'"'));
  assert.match(html,/No confirmed events/);assert.match(html,/No approved photos/);assert.match(html,/donation goal and amount received have not been set/i);assert.match(html,/No online payments/);assert.doesNotMatch(html,/<meter /);
  assert.match(html,/data-xs-pledge="25"/);assert.match(html,/data-xs-feature="contact"/);assert.match(html,/type="submit" disabled/);assert.match(files['design.css'],/--bg:#0B0B0F;--fg:#FFFFFF;--accent:#D4AF37/);assert.equal(files['xs-brief.js'],structuredBriefScript);
@@ -115,7 +115,7 @@ test('actual authenticated publication API prepares structured sections; visitor
  const base='http://127.0.0.1:'+server.address().port,site=base+'/sites/'+id+'/index.html';const ops=await runtime.getOperations('owner',id);assert.equal(ops.features.contact,true);
  const input={sourceRevision:0,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
  const check=await runtime.checkPublication('owner',id,input);assert.equal(check.ready,true,JSON.stringify(check));
- const preview=await runtime.previewPublication('owner',id,{...input,path:'index.html'});assert.match(preview.html,/name="message"/);assert.match(preview.html,/type="submit" disabled/);assert.match(preview.html,/href="#about"/);assert.equal((await fetch(site)).status,404);
+ const preview=await runtime.previewPublication('owner',id,{...input,path:'index.html'});assert.match(preview.html,/name="message"/);assert.match(preview.html,/type="submit" disabled/);assert.match(preview.html,/href="#about"/);assert.match(preview.html,/scrollIntoView/);assert.match(preview.html,/auxclick/);assert.equal((await fetch(site)).status,404);
  const release=await runtime.mutatePublication('owner',id,{...input,action:'publish',approved:true});const response=await fetch(site);assert.equal(response.status,200);const html=await response.text();assert.match(html,/href="#contact"/);assert.match(html,/data-xs-pledge="25"/);assert.match(html,/method="post" action="\/sites\/[^"]+\/contact"/);
  const hashes=[...response.headers.get('content-security-policy').matchAll(/'sha256-([^']+)'/g)].map(m=>m[1]);for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))assert(hashes.includes(createHash('sha256').update(script[1]).digest('base64')));
  const contact=await fetch(base+'/sites/'+id+'/contact',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({release:release.release,requestId:randomUUID(),name:'QA contact',email:'qa@example.invalid',message:'Support enquiry only'})});assert.equal(contact.status,200);assert.equal((await runtime.getOperations('owner',id)).contacts[0].message,'Support enquiry only');

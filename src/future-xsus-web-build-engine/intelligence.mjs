@@ -28,7 +28,7 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const spec=groundPageContent(grounded.spec,{...request,name:grounded.name});
  const {structuredBrief:ignored,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
- const result=generateCustomWebsite({name:grounded.name,language,pages:spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(brief?{structuredBrief:brief}:{})}});
+ const result=generateCustomWebsite({name:grounded.name,language,pages:brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(brief?{structuredBrief:brief}:{})}});
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
