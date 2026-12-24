@@ -46,3 +46,21 @@ test('proposals bind to exact persisted project revision and restoration preserv
  assert.deepEqual((await restarted.getVersion('owner',id,3)).files,files);
  assert.deepEqual((await restarted.getVersion('owner',id,2)).files,proposal.files);
 });
+
+test('assistant named edits keep the owner source intact until accepted, and restore exactly',async t=>{
+ const {createCoreRegeneration}=await import('../core-regeneration.mjs');
+ const {importArchive}=await import('../archive-import.mjs');
+ const transport={interpret:async()=>{throw Error('Unexpected interpretation')},plan:async()=>{throw Error('Unexpected plan')}};
+ const {r,config}=await fixture(t,{generate:async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Hotel QA',language:'sq',design:{palette:'coast',visualProfile:'hospitality'},pages:[{path:'index.html',title:'Ballina',sections:[{kind:'hero',title:'Mirë se vini',body:'Përshkrimi.'}]},{path:'rooms.html',title:'Dhomat',sections:[{kind:'hero',title:'Dhomat',body:'Informacion.'}]}]})}}),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision})});
+ const created=await r.generate('owner',{...input,name:'Hotel QA',language:'sq'}),id=created.job.id;
+ const files=importArchive((await r.download('owner',id)).archive).files;
+ await r.saveVersion('owner',id,files,0);
+ const req={name:'Hotel QA',language:'sq',prompt:'Riemërto faqen "Dhomat" në "Akomodimi"; Shto seksionin "Mbërritja" në faqen "Akomodimi": "Pas orës 15:00"',files,expectedRevision:1,executionAllowed:false};
+ await assert.rejects(r.proposeVersion('other',id,req),/Not found/);
+ const proposal=await r.proposeVersion('owner',id,req);assert.deepEqual(proposal.operations,[{kind:'rename-page',path:'rooms.html'},{kind:'add-section',path:'rooms.html'}]);assert.match(proposal.files['rooms.html'],/Pas orës 15:00/);
+ assert.equal((await r.listVersions('owner',id)).revision,1);assert.deepEqual((await r.getVersion('owner',id,1)).files,files);
+ await r.saveVersion('owner',id,proposal.files,1);
+ await assert.rejects(r.proposeVersion('owner',id,req),/Revision conflict/);
+ const restarted=await createPersistentRuntime(config);assert.deepEqual((await restarted.getVersion('owner',id,2)).files,proposal.files);
+ await restarted.restoreVersion('owner',id,1,2);assert.deepEqual((await restarted.getVersion('owner',id,3)).files,files);
+});

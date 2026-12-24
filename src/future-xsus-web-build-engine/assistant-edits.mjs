@@ -1,0 +1,126 @@
+import {posix} from 'node:path';
+import {readSeo} from './seo.mjs';
+const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decode=v=>String(v).replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
+const invalid=()=>{throw TypeError('Invalid contextual target')};
+const unsupported=()=>{throw TypeError('Unsupported contextual edit')};
+const unquote=v=>v.trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/u,(_,a,b,c)=>a??b??c);
+const value=(v,limit)=>{const s=unquote(v).trim();if(!s||s.length>limit||/[\u0000-\u001f]/u.test(s))unsupported();return s};
+// Quoted page/section names are accepted in all three languages. Unquoted
+// short page names are accepted for direct page edits and matched exactly.
+const ref='(?:"[^"]+"|“[^”]+”|«[^»]+»|[\\p{L}\\p{N}_./ -]{1,100}?)';
+const q='(?:"[^"]+"|“[^”]+”|«[^»]+»)';
+const page=(x)=>value(x,200);
+const label=x=>value(x,200);
+const paragraph=x=>value(x,2000);
+function match(command,source){return new RegExp(source,'isu').exec(command)}
+export function parseAssistantEdit(command){
+ let m;
+ // Precise named sections/cards, with explicit replacement text.
+ m=match(command,'^(?:ndrysho|modifiko|change|set|modifie(?:r|z)?|changez)\\s+(?:tekstin e|the text (?:of|in)(?:\\s+the)?|le texte (?:du|de la))\\s+(seksionit|kartes|kartës|section|card|carte)\\s+('+q+')\\s+(?:ne faqen|në faqen|on (?:the )?page|dans la page|sur la page)\\s+('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
+ if(m)return {kind:/^(?:kart|card|carte)/iu.test(m[1])?'card-text':'section-text',target:page(m[3]),section:label(m[2]),value:paragraph(m[4])};
+ // In a selected named section, append a new explicit text block only; this
+ // does not activate booking/payment/catalogue operations or add a new route.
+ m=match(command,'^(?:shto|add|ajoute(?:r|z)?)\\s+(?:(?:nje|një|a|an|une|un)\\s+)?(?:seksionin|seksion|section)\\s+('+q+')\\s+(?:ne faqen|në faqen|on (?:the )?page|dans la page|sur la page)\\s+('+ref+')\\s*:\\s*(.+)$');
+ if(m)return {kind:'add-section',target:page(m[2]),title:value(m[1],120),value:paragraph(m[3])};
+ m=match(command,'^(?:riemerto|riemërto|rename|renomme(?:r|z)?)\\s+(?:(?:faqen|the page|page|la page)\\s+)?('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
+ if(m)return {kind:'rename-page',target:page(m[1]),value:value(m[2],80)};
+ // Natural page names, not only file paths. Explicitly identify the field.
+ m=match(command,'^(?:ndrysho|modifiko|change|set|modifie(?:r|z)?|changez)\\s+(?:(?:the|le|la)\\s+)?(titullin kryesor|titullin|tekstin|heading|title|text|titre principal|titre|texte)\\s+(?:e faqes|te faqes|të faqes|on (?:the )?page|of (?:the )?page|de la page|sur la page)\\s+('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
+ if(m){const key=fold(m[1]);return {kind:/tekst|text/.test(key)?'text':/kryesor|heading|principal/.test(key)?'headline':'title',target:page(m[2]),value:value(m[3],/tekst|text/.test(key)?2000:200)}}
+ const normalized=fold(command.replace(/[.!]$/u,''));
+ const styles=[
+  ['large-text',/^(?:beje tekstin me te madh|rrit madhesine e tekstit|make (?:the )?text larger|increase (?:the )?text size|agrandis(?:sez)? le texte|augmente(?:r|z)? la taille du texte)$/u],
+  ['regular-text',/^(?:rikthe madhesine normale te tekstit|restore (?:the )?normal text size|retablis(?:sez)? la taille normale du texte)$/u],
+  ['round-buttons',/^(?:beji butonat (?:me cepa )?te rrumbullakosur|rrumbullakos butonat|make (?:the )?buttons rounded|round (?:the )?buttons|arrondis(?:sez)? les boutons)$/u],
+  ['square-buttons',/^(?:beji butonat me cepa katrore|make (?:the )?buttons square|rends? les boutons carres|rendez les boutons carres)$/u]
+ ].find(([,re])=>re.test(normalized));
+ if(styles)return {kind:'style',style:styles[0]};
+ return null;
+}
+export function resolveAssistantPage(files,raw){
+ const target=unquote(raw);if(Object.hasOwn(files,target)&&target.endsWith('.html'))return target;
+ const key=fold(target);
+ const pages=Object.keys(files).filter(p=>p.endsWith('.html'));
+ const matches=pages.filter(path=>{
+  const meta=readSeo(files[path]),base=posix.basename(path,'.html').replace(/[-_]/g,' ');
+  const names=[meta.heading,meta.title,base];
+  if(path==='index.html')names.push('home','homepage','home page','index','kreu','kryefaqja','kryefaqes','ballina','ballines','accueil','page d’accueil');
+  return names.some(x=>x&&fold(x)===key);
+ });
+ if(matches.length!==1)invalid();return matches[0];
+}
+function unique(source,pattern){
+ const matches=[...source.matchAll(pattern)];if(matches.length!==1)invalid();return matches[0];
+}
+function replace(source,pattern,fn){const found=unique(source,pattern);return source.slice(0,found.index)+fn(found)+source.slice(found.index+found[0].length)}
+function matchingBlock(html,kind,heading){
+ const main=unique(html,/<main\b[^>]*>[\s\S]*?<\/main>/gi)[0];
+ const blocks=kind==='card-text'?[...main.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)]:[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
+ const tag=kind==='card-text'?'h3':'h2';
+ const matches=blocks.filter(m=>{
+  if(new RegExp('<'+(kind==='card-text'?'article':'section')+'\\b','gi').test(m[0].replace(/^<[^>]*>/,'')))return false;
+  const title=new RegExp('<'+tag+'\\b[^>]*>([^<>]+)</'+tag+'>','i').exec(m[0]);return title&&fold(decode(title[1]))===fold(heading);
+ });
+ if(matches.length!==1)invalid();return {main,block:matches[0][0]};
+}
+function replaceNamedText(html,op){
+ const {main,block}=matchingBlock(html,op.kind,op.section);
+ // Only a unique simple paragraph may be edited. Ambiguous text, nested
+ // markup and card-only sections are rejected rather than rewriting content.
+ const candidate=unique(block,/<p\b([^>]*)>[^<>]*<\/p>/gi);
+ if(op.kind==='section-text'&&/<article\b/i.test(block.slice(0,candidate.index)))invalid();
+ const updated=block.slice(0,candidate.index)+'<p'+candidate[1]+'>'+esc(op.value)+'</p>'+block.slice(candidate.index+candidate[0].length);
+ return html.replace(main,()=>main.replace(block,()=>updated));
+}
+function appendSection(html,op){
+ const main=unique(html,/<main\b[^>]*>[\s\S]*?<\/main>/gi)[0];
+ if([...main.matchAll(/<section\b/gi)].length>=40||[...main.matchAll(/<h2\b[^>]*>([^<>]+)<\/h2>/gi)].some(m=>fold(decode(m[1]))===fold(op.title)))invalid();
+ const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+ let i=0;while(ids.has('xsus-assistant-'+i))i++;
+ const id='xsus-assistant-'+i;
+ const section='<section aria-labelledby="'+id+'" data-section-kind="features"><h2 id="'+id+'">'+esc(op.title)+'</h2><p>'+esc(op.value)+'</p></section>';
+ return html.replace(main,()=>main.replace(/<\/main>$/i,()=>section+'</main>'));
+}
+function renamePage(files,op){
+ const old=readSeo(files[op.path]).heading;
+ if(!old||Object.keys(files).filter(p=>p.endsWith('.html')&&p!==op.path).some(p=>fold(readSeo(files[p]).heading)===fold(op.value)))invalid();
+ let html=files[op.path];
+ html=replace(html,/<h1>[^<>]+<\/h1>/gi,()=>'<h1>'+esc(op.value)+'</h1>');
+ // Preserve a custom SEO title; rename the default generated title only.
+ html=replace(html,/<title>([^<>]+)<\/title>/gi,m=>{
+  const title=decode(m[1]);if(title===old)return '<title>'+esc(op.value)+'</title>';
+  if(title.startsWith(old+' | '))return '<title>'+esc(op.value+title.slice(old.length))+'</title>';
+  return m[0];
+ });
+ const matchingH2=[...html.matchAll(/<h2\b([^>]*)>([^<>]+)<\/h2>/gi)].filter(m=>fold(decode(m[2]))===fold(old));
+ if(matchingH2.length===1)html=html.replace(matchingH2[0][0],()=>'<h2'+matchingH2[0][1]+'>'+esc(op.value)+'</h2>');
+ files[op.path]=html;
+ for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){
+  const href=posix.relative(posix.dirname(path),op.path);
+  files[path]=files[path].replace(/<a\b([^>]*)>([^<>]+)<\/a>/gi,(original,attrs,text)=>{
+   const dest=/\bhref="([^"]+)"/i.exec(attrs)?.[1];
+   return dest===href&&fold(decode(text))===fold(old)?'<a'+attrs+'>'+esc(op.value)+'</a>':original;
+  });
+ }
+}
+const styles={
+ 'large-text':{key:'text',css:'main p,main .item p,main label{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.7}'},
+ 'regular-text':{key:'text',css:''},
+ 'round-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:2rem}'},
+ 'square-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:.2rem}'}
+};
+export function applyAssistantEdit(files,op){
+ if(op.kind==='style'){
+  if(!Object.hasOwn(files,'design.css')||!Object.hasOwn(styles,op.style))invalid();
+  const {key,css}=styles[op.style],marker=new RegExp('\\n?/\\* XSUS assistant '+key+' start \\*/[\\s\\S]*?/\\* XSUS assistant '+key+' end \\*/\\n?','g');
+  const source=files['design.css'];const before=source.replace(marker,'');
+  if(!css){files['design.css']=before;return}
+  files['design.css']=before+'\n/* XSUS assistant '+key+' start */'+css+'/* XSUS assistant '+key+' end */\n';return;
+ }
+ if(op.kind==='rename-page'){renamePage(files,op);return}
+ if(op.kind==='add-section'){files[op.path]=appendSection(files[op.path],op);return}
+ if(op.kind==='card-text'||op.kind==='section-text'){files[op.path]=replaceNamedText(files[op.path],op);return}
+ invalid();
+}

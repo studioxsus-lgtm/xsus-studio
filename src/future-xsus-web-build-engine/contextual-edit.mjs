@@ -3,6 +3,7 @@ import {createDesignSystem} from './design.mjs';
 import {contrastRatio} from './brand.mjs';
 import {validateProject} from './quality.mjs';
 import {createSourceEditor} from './source-editor.mjs';
+import {parseAssistantEdit,resolveAssistantPage,applyAssistantEdit} from './assistant-edits.mjs';
 
 const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -17,11 +18,10 @@ export function isExplicitReplacement(prompt){
 }
 function splitCommands(prompt){
  // A conjunction inside quoted user copy is not an edit separator.
- const parts=[];let start=0,quote=false;
+ const parts=[];let start=0,quote=null;
  for(let i=0;i<prompt.length;i++){
-  const c=prompt[i];if(c==='"'||c==='“'||c==='”'){quote=!quote;continue}
-  if(quote)continue;
-  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier)\b))/iu.exec(prompt.slice(i));
+  const c=prompt[i];if(quote){if(c===quote)quote=null;continue}if(c==='"'||c==='“'||c==='«'){quote=c==='"'?'"':c==='“'?'”':'»';continue}
+  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
   if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
  }
  if(quote)unsupported();parts.push(prompt.slice(start).trim());
@@ -40,6 +40,7 @@ const paletteNames=new Map([
 ]);
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
 function parse(command){
+ const advanced=parseAssistantEdit(command);if(advanced)return advanced;
  const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
  if(targeted){const [,path,key,value]=targeted;const k=fold(key);return {kind:/^(title|titulli|titre)$/.test(k)?'legacy-title':/^(heading|titulli kryesor|en-tete)$/.test(k)?'headline':'text',path,value:plain(value,k==='text'||k==='teksti'||k==='texte'?2000:200)}}
  const colors=/^(?:change|set|ndrysho|vendos|modifie(?:r|z)?|changez)\s+(?:the\s+|les?\s+|la\s+)?(?:website\s+)?(?:colou?rs?|palette|theme|ngjyrat?|tem[ëa]|couleurs?|thème)\s+(?:to|n[ëe]|en|à)\s+(.+)$/iu.exec(command);
@@ -113,8 +114,11 @@ export function editWebsiteContextually(prompt,original,language){
  const legacy=commands.every(c=>c.kind==='legacy-title');
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  for(const op of commands){
-  if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
-  else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,language);
+  if(op.target){op.path=resolveAssistantPage(files,op.target)}
+  if(op.kind==='style')op.path='design.css';
+  if(['card-text','section-text','add-section','rename-page','style'].includes(op.kind))applyAssistantEdit(files,op);
+  else if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
+  else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,siteLanguage);
   else textEdit(files,op);
  }
  const candidate=createSourceEditor(files).snapshot().files;
@@ -122,4 +126,5 @@ export function editWebsiteContextually(prompt,original,language){
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
  return {files:candidate,operations:commands.map(({kind,path})=>({kind,...(path?{path}:{})}))};
 }
+
 
