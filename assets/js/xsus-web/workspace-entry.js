@@ -1,5 +1,5 @@
 import {supabase} from '../../../services/supabase-client.js';
-import {mountPublicWorkspace} from './workspace/public-bootstrap.mjs?v=25';
+import {mountPublicWorkspace} from './workspace/public-bootstrap.mjs?v=26';
 
 const button=document.getElementById('xsus-ai-workspace-open');
 const host=document.getElementById('xsus-ai-workspace');
@@ -24,5 +24,3 @@ function openStudio(){
 
 button?.addEventListener('click',openStudio);
 openStudio();
-
-

@@ -3,18 +3,18 @@ import {describe,it,expect} from 'vitest';
 import {mountWebsiteOperations} from '../../assets/js/xsus-web/workspace/operations-view.mjs';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const initial=()=>({revision:0,sourceRevision:1,features:{contact:true,booking:true,catalog:true},publicAccess:false,contacts:[],reservations:[],catalog:[],capacity:null});
-function fixture(order=null){
+function fixture(order=null,overrides={}){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';
- const container=document.querySelector('#container');let project={id:'a',revision:1,busy:false,dirty:false},state={...initial(),orders:order?[order]:[]},calls=[];const listeners=new Set();
+ const container=document.querySelector('#container');let project={id:'a',revision:1,busy:false,dirty:false},state={...initial(),orders:order?[structuredClone(order)]:[],...structuredClone(overrides)},calls=[],failRead=false,failWrite=false;const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
- const operations={get:async id=>{calls.push(['get',id]);return structuredClone(state)},mutate:async(id,request)=>{calls.push([id,request]);const p=request.payload;const kind=request.action;if(kind==='contact.create')state.contacts.push({id:'c1',...p,status:'unread'});if(kind==='booking.configure')state.capacity=p.capacity;if(kind==='booking.request')state.reservations.push({id:'r1',...p,status:'pending'});if(kind==='booking.status')state.reservations.find(x=>x.id===p.id).status=p.status;if(kind==='order.status')state.orders.find(x=>x.id===p.id).status=p.status;if(kind==='catalog.create')state.catalog.push({id:'i1',...p});if(kind==='catalog.update')Object.assign(state.catalog.find(x=>x.id===p.id),p);state.revision++;return structuredClone(state)}};
+ const operations={get:async id=>{calls.push(['get',id]);if(failRead)throw Error('Network failed');return structuredClone(state)},mutate:async(id,request)=>{calls.push([id,request]);if(failWrite)throw Object.assign(Error('Conflict'),{status:409});const p=request.payload;const kind=request.action;if(kind==='contact.create')state.contacts.push({id:'c1',...p,status:'unread'});if(kind==='contact.read')state.contacts.find(x=>x.id===p.id).status='read';if(kind==='booking.configure')state.capacity=p.capacity;if(kind==='booking.request')state.reservations.push({id:'r1',...p,status:'pending'});if(kind==='booking.status')state.reservations.find(x=>x.id===p.id).status=p.status;if(kind==='order.status')state.orders.find(x=>x.id===p.id).status=p.status;if(kind==='catalog.create')state.catalog.push({id:'i1',...p});if(kind==='catalog.update')Object.assign(state.catalog.find(x=>x.id===p.id),p);state.revision++;return structuredClone(state)}};
  const view=mountWebsiteOperations({document,container,app:{workspace,operations}});
  const open=async()=>{const details=container.querySelector('details');details.open=true;details.dispatchEvent(new Event('toggle'));await tick();await tick()};
  const select=(key)=>container.querySelector('[data-ops-form="'+key+'"]');
  const fill=(f,p)=>Object.entries(p).forEach(([k,v])=>f.elements.namedItem(k).value=String(v));
  const submit=async f=>{f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await tick();await tick()};
  const button=label=>[...container.querySelectorAll('button')].find(x=>x.textContent===label);
- return {container,view,calls,open,select,fill,submit,button,switchProject(){project={id:'b',revision:1,busy:false,dirty:false};state=initial();for(const fn of listeners)fn(project)}};
+ return {container,view,calls,open,select,fill,submit,button,tab:key=>container.querySelector('[data-ops-tab="'+key+'"]'),panel:key=>container.querySelector('[data-ops-panel="'+key+'"]'),metric:key=>container.querySelector('[data-ops-metric="'+key+'"]'),failRead(v){failRead=v},failWrite(v){failWrite=v},switchProject(){project={id:'b',revision:1,busy:false,dirty:false};state=initial();for(const fn of listeners)fn(project)}};
 }
 describe('XSUS Web owner-only functions',()=>{
  it('loads project features and saves contact message, booking request and catalog with real API-shaped operations',async()=>{
@@ -45,4 +45,43 @@ it('renders owner orders from the backend and transitions without pretending pay
  f.button('Confirm order').click();await tick();expect(f.calls.at(-1)[1].payload).toEqual({id:'order1',status:'confirmed'});
  f.button('Fulfill order').click();await tick();expect(f.calls.at(-1)[1].payload).toEqual({id:'order1',status:'fulfilled'});
  expect(f.container.textContent).toContain('fulfilled');expect(f.button('Cancel order')).toBeUndefined();f.view.dispose();
+});
+
+describe('Owner dashboard',()=>{
+ const contact={id:'c1',name:'QA contact',email:'qa@example.invalid',message:'Question',status:'unread'};
+ const reservation={id:'r1',name:'QA reservation',email:'qa@example.invalid',slot:'2027-01-02T14:00',quantity:2,status:'pending'};
+ const product={id:'p1',name:'Pizza',description:'QA',priceMinor:550,currency:'EUR',stock:0};
+ const order={id:'o1',name:'QA order',email:'qa@example.invalid',status:'pending',currency:'EUR',totalMinor:1100,items:[{id:'p1',name:'Pizza',priceMinor:550,quantity:2}]};
+ it('summarizes only server records and shows one section at a time',async()=>{
+  const f=fixture(order,{contacts:[contact],reservations:[reservation],catalog:[product],capacity:20});
+  expect(f.metric('Unread messages')).toBeNull();await f.open();
+  expect(f.panel('overview').hidden).toBe(false);expect(f.panel('contact').hidden).toBe(true);
+  for(const metric of ['Unread messages','Pending reservations','Catalog items','Pending orders'])expect(f.metric(metric).querySelector('strong').textContent).toBe('1');
+  expect(f.metric('Catalog items').textContent).toContain('Out of stock: 1');
+  f.tab('contact').click();expect(f.tab('contact').getAttribute('aria-pressed')).toBe('true');expect(f.panel('overview').hidden).toBe(true);expect(f.panel('contact').hidden).toBe(false);
+  expect(f.select('contact').closest('details').open).toBe(false);
+  const filter=f.container.querySelector('[data-ops-filter=contact]');filter.value='read';filter.dispatchEvent(new Event('change'));
+  expect(f.panel('contact').querySelector('.studio-ops-rows').textContent).toContain('No matching records.');
+  filter.value='unread';filter.dispatchEvent(new Event('change'));f.button('Mark read').click();await tick();
+  // Fixture's mock mutation explicitly implements the server transition.
+  f.tab('overview').click();expect(f.metric('Unread messages').querySelector('strong').textContent).toBe('0');
+  f.tab('orders').click();f.button('Confirm order').click();await tick();f.tab('overview').click();expect(f.metric('Pending orders').querySelector('strong').textContent).toBe('0');expect(f.metric('Pending orders').textContent).toContain('Confirmed orders: 1');
+  f.view.dispose();
+ });
+ it('hides unsupported tabs but retains access to legacy records',async()=>{
+  const f=fixture(null,{features:{contact:false,booking:false,catalog:false},contacts:[contact]});await f.open();
+  expect(f.tab('contact').hidden).toBe(false);expect(f.tab('booking').hidden).toBe(true);expect(f.tab('catalog').hidden).toBe(true);expect(f.tab('orders').hidden).toBe(true);
+  f.tab('contact').click();expect(f.select('contact').closest('details').hidden).toBe(true);expect(f.button('Mark read').disabled).toBe(false);f.view.dispose()
+ });
+ it('does not present a false zero or enable writes after an unverified response',async()=>{
+  const f=fixture(null,{contacts:[contact]});f.failRead(true);await f.open();
+  expect(f.metric('Unread messages')).toBeNull();expect(f.container.textContent).toContain('No verified data yet.');
+  f.failRead(false);f.button('Refresh data').click();await tick();expect(f.metric('Unread messages').querySelector('strong').textContent).toBe('1');
+  f.tab('contact').click();f.failWrite(true);f.button('Mark read').click();await tick();expect(f.button('Mark read').disabled).toBe(true);expect(f.container.querySelector('.studio-ops-stale').hidden).toBe(false);
+  f.failWrite(false);f.button('Refresh data').click();await tick();expect(f.button('Mark read').disabled).toBe(false);
+  f.switchProject();await tick();expect(f.panel('overview').hidden).toBe(false);expect(f.metric('Unread messages').querySelector('strong').textContent).toBe('0');expect(f.container.textContent).not.toContain('QA contact');f.view.dispose();
+ });
+ it('rejects malformed server data rather than showing misleading counts',async()=>{
+  const f=fixture(null,{catalog:[{...product,stock:-5}]});await f.open();expect(f.metric('Catalog items')).toBeNull();expect(f.container.textContent).toContain('Operation not verified.');f.view.dispose()
+ });
 });

@@ -220,3 +220,22 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-media-thumb img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#0d1420;border-radius:.4rem}
 #xsus-ai-workspace .studio-media-thumb span{font-size:.82rem;overflow-wrap:anywhere;white-space:normal}
 #xsus-ai-workspace .studio-media-library[hidden],#xsus-ai-workspace .studio-media-library [hidden]{display:none!important}
+/* Owner-only dashboard: compact sections, single active view and responsive metrics. */
+#xsus-ai-workspace .studio-operations{font-size:.92rem;line-height:1.55}
+#xsus-ai-workspace .studio-operations p{font-size:.9rem;line-height:1.55}
+#xsus-ai-workspace .studio-ops-nav{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#xsus-ai-workspace .studio-ops-nav button{flex:1 1 105px;min-height:40px;padding:8px 10px;font-size:.86rem;white-space:normal;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-ops-nav button[aria-pressed=true]{color:#a8e8f4;border-color:#49bcd6;background:#173144;font-weight:700}
+#xsus-ai-workspace .studio-ops-overview{display:grid;gap:10px;min-width:0}
+#xsus-ai-workspace .studio-ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
+#xsus-ai-workspace .studio-ops-metric{display:grid;gap:4px;padding:12px;background:#19263a;border:1px solid #33475e;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-ops-metric span{color:#c6d6e5;font-size:.82rem}
+#xsus-ai-workspace .studio-ops-metric strong{color:#a8e8f4;font-size:1.65rem;line-height:1.2;font-variant-numeric:tabular-nums}
+#xsus-ai-workspace .studio-ops-metric p{color:#a8b8cb;font-size:.8rem}
+#xsus-ai-workspace .studio-ops-stale{border:1px solid #926d39;border-radius:8px;padding:8px;color:#f5cf86}
+#xsus-ai-workspace .studio-ops-manual{border:1px solid #334155;border-radius:8px;padding:5px 8px;min-width:0}
+#xsus-ai-workspace .studio-ops-manual summary{font-size:.87rem;font-weight:600}
+#xsus-ai-workspace .studio-ops-manual[open]>.studio-ops-form{padding:8px 0}
+#xsus-ai-workspace .studio-ops-filter select{width:100%;min-width:0;max-width:320px}
+@media(max-width:520px){#xsus-ai-workspace .studio-ops-nav button{flex-basis:calc(50% - 6px)}#xsus-ai-workspace .studio-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#xsus-ai-workspace .studio-ops-region{padding:10px 0}}
+@media(max-width:340px){#xsus-ai-workspace .studio-ops-metrics{grid-template-columns:1fr}}

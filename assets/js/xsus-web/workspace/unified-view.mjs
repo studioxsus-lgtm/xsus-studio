@@ -1,5 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=25';
-import {mountWebsiteOperations} from './operations-view.mjs?v=17';
+import {mountWebsiteOperations} from './operations-view.mjs?v=26';
 import {mountPublication} from './publication-view.mjs?v=17';
 import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
@@ -184,5 +184,3 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const off=app.workspace.subscribe(render);render();
  return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
-
-
