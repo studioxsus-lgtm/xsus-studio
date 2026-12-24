@@ -168,3 +168,27 @@ test('preflight identifies the exact failing page and blocks unsafe or broken so
  const broken={...files,'index.html':files['index.html'].replace('</main>','<a href="missing-route.html">Missing</a></main>')};await f.runtime.saveVersion('owner',f.id,broken,1);r=await check(2);assert.equal(r.ready,false);assert.equal(r.pages.find(p=>p.path==='index.html').reason,'missing_link');
  assert.equal((await f.runtime.getPublication('owner',f.id)).release,first.release);assert.doesNotMatch(await(await fetch(f.site+'index.html')).text(),/missing-route|onclick/);
 });
+test('private publication preview is authenticated, uses real visitor rendering and cannot publish or submit',async t=>{
+ const f=await fixture(t);const image=(await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:0,data:first,alt:'Preview pizza photo'})).items[0];
+ await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:1,data:second,alt:'Private photo'});
+ await f.op('booking.configure',{capacity:4},0);
+ await f.op('catalog.create',{name:'Preview Pizza',description:'QA',priceMinor:550,currency:'EUR',stock:4,category:'Pizza',photoId:image.id},1);
+ await f.op('contact.create',{name:'Private QA',email:'private-preview@example.invalid',message:'Private preview message'},2);
+ const state=await f.runtime.getOperations('owner',f.id),revision=state.revision;
+ const preview=(path,options={},token='owner')=>fetch(f.url+'/preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({expectedRelease:null,sourceRevision:0,operationsRevision:revision,includeCatalog:true,includeOrders:true,indexable:true,path,...options})});
+ assert.equal((await fetch(f.url+'/preview',{method:'POST'})).status,401);
+ assert.equal((await preview('menu.html',{},'other')).status,404);
+ assert.equal((await preview('menu.html',{operationsRevision:0})).status,409);
+ assert.equal((await preview('missing.html')).status,404);
+ assert.equal((await preview('../menu.html')).status,400);
+ const r=await preview('menu.html');assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('cache-control'),'no-store');const a=await r.json();
+ assert.equal(a.publicAccess,false);assert.equal(a.submissionsEnabled,false);assert.equal(a.options.indexable,true);
+ assert.match(a.html,/Shporta e porosisë/);assert.match(a.html,/Preview Pizza/);assert.match(a.html,/Preview pizza photo/);assert.match(a.html,/max="4"/);assert.match(a.html,/data-catalog-filter/);
+ assert.match(a.html,/form-action 'none'/);assert.match(a.html,/name="robots" content="noindex,follow"/);assert.match(a.html,/button type="submit" disabled/);
+ assert.doesNotMatch(a.html,/name="release"|name="requestId"|action="\/sites\/|href="\/sites\/|Private photo|private-preview@example.invalid|Private preview message/);
+ assert.match((await(await preview('contact.html')).json()).html,/Dërgo mesazhin/);
+ assert.match((await(await preview('reservations.html')).json()).html,/Kërko rezervim/);
+ assert.doesNotMatch((await(await preview('menu.html',{includeCatalog:false,includeOrders:false})).json()).html,/Preview Pizza|Shporta e porosisë/);
+ assert.equal((await f.runtime.getPublication('owner',f.id)).published,false);assert.equal((await fetch(f.site+'menu.html')).status,404);
+ assert.deepEqual(await f.runtime.getOperations('owner',f.id),state);assert.equal((await f.runtime.getAnalytics('owner',f.id)).firstDay,null);
+});
