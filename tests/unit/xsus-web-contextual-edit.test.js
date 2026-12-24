@@ -77,5 +77,17 @@ describe('Contextual editing workspace',()=>{
   await expect(f.workspace.prepare('Rename page "Menu" to "Products"')).rejects.toThrow('Invalid proposal operations');
   expect(f.workspace.snapshot().proposal).toBeNull();expect(f.history.length).toBe(1);f.view.dispose();
  });
+ it('advanced style guidance and section layout proposals use the exact edited page',async()=>{
+  const edited={...old,'menu.html':'<html><title>Menu</title><body><div class="items xs-ve-layout-two">Pizza 12 €</div></body></html>'};
+  const f=await fixture({proposalFiles:edited,operations:[{kind:'section-layout',path:'menu.html'}]});await f.workspace.open('project');
+  const help=f.container.querySelector('.studio-assistant-help');
+  expect(help.textContent).toContain('Change design style to minimalist');expect(help.textContent).toContain('Enable subtle animations');expect(help.textContent).toContain('two columns');
+  f.container.querySelector('.studio-intelligence textarea').value='Set section "Items" on page Menu to two columns';
+  f.button('Propose changes').click();await tick();
+  expect(f.container.querySelector('.studio-proposal-review pre').textContent).toContain('Change section layout: menu.html');
+  expect(f.container.querySelector('.studio-proposal-review select').value).toBe('menu.html');expect(f.counts().writes).toBe(0);
+  f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
+ });
 });
+
 

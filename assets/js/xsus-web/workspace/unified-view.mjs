@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=23';
+import {studioText,localizeStudio} from './studio-language.mjs?v=25';
 import {mountWebsiteOperations} from './operations-view.mjs?v=17';
 import {mountPublication} from './publication-view.mjs?v=17';
 import {mountSeoView} from './seo-view.mjs?v=14';
@@ -45,9 +45,9 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  buttons['Propose changes'].className='studio-edit-button';buttons['Propose changes'].hidden=true;
  const assistantHelp=make('details'),assistantTitle=make('summary','Examples of changes'),assistantIntro=make('p','Use the exact page, section or card name and write the text you want. Review before accepting.');
  assistantHelp.className='studio-assistant-help';assistantHelp.hidden=true;assistantTitle.dataset.copy='Examples of changes';assistantIntro.dataset.copy='Use the exact page, section or card name and write the text you want. Review before accepting.';
- const exampleList=make('ul');for(const key of ['Change the heading on page Home to "Welcome"','Add a section "Information" on page Home: "Your text"','Rename page "Contact" to "Contact us"','Change the text of the card "Card name" on page Home to "Your text"','Make text larger; round the buttons']){const item=make('li',key);item.dataset.copy=key;exampleList.append(item)}
+ const exampleList=make('ul');for(const key of ['Change the heading on page Home to "Welcome"','Add a section "Information" on page Home: "Your text"','Rename page "Contact" to "Contact us"','Change the text of the card "Card name" on page Home to "Your text"','Make text larger; round the buttons','Change design style to minimalist','Enable subtle animations','Set section "Items" on page Home to two columns']){const item=make('li',key);item.dataset.copy=key;exampleList.append(item)}
  assistantHelp.append(assistantTitle,assistantIntro,exampleList);
- const operationLabels={palette:'Change palette',accent:'Change accent',gallery:'Add gallery', 'add-page':'Add page',headline:'Change heading',text:'Change text',title:'Change title','legacy-title':'Change title','card-text':'Edit card text','section-text':'Edit section text','add-section':'Add section','rename-page':'Rename page',style:'Change design'};
+ const operationLabels={palette:'Change palette',accent:'Change accent',gallery:'Add gallery', 'add-page':'Add page',headline:'Change heading',text:'Change text',title:'Change title','legacy-title':'Change title','card-text':'Edit card text','section-text':'Edit section text','add-section':'Add section','rename-page':'Rename page','section-layout':'Change section layout',style:'Change design'};
  const promptSettings=make('details');promptSettings.className='studio-prompt-settings';promptSettings.append(make('summary','Project settings'),name,language);
 
  const presetGroup=make('div'),presetTitle=make('p'),presetList=make('div');

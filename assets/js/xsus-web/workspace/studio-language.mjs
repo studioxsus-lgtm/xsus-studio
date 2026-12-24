@@ -1,4 +1,8 @@
 const labels = {
+  'Change design style to minimalist':['Ndrysho stilin në minimalist','Changez le style en minimaliste'],
+  'Enable subtle animations':['Aktivizo animacione të lehta','Activez les animations légères'],
+  'Set section "Items" on page Home to two columns':['Vendos seksionin "Artikujt" në faqen Ballina në dy kolona','Mettez la section "Articles" sur la page Accueil en deux colonnes'],
+  'Change section layout':['Ndrysho kompozimin e seksionit','Modifier la disposition de la section'],
   'Examples of changes':['Shembuj komandash','Exemples de modifications'],
   'Use the exact page, section or card name and write the text you want. Review before accepting.':['Përdor emrin e saktë të faqes, seksionit ose kartës dhe shkruaj tekstin që dëshiron. Shqyrto propozimin para miratimit.','Utilisez le nom exact de la page, section ou carte et indiquez le texte souhaité. Vérifiez la proposition avant de l’accepter.'],
   'Change the heading on page Home to "Welcome"':['Ndrysho titullin kryesor të faqes Ballina në "Mirë se vini"','Modifiez le titre principal de la page Accueil à "Bienvenue"'],
@@ -95,4 +99,5 @@ export function localizeStudio(document,root){
   for(const el of root.querySelectorAll('[data-hint]'))el.placeholder=studioText(document,el.dataset.hint);
   for(const el of root.querySelectorAll('[data-label-key]'))el.setAttribute('aria-label',studioText(document,el.dataset.labelKey));
 }
+
 
