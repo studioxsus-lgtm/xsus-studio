@@ -6,6 +6,7 @@ import {coverImageDimensions} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {orderForm,orderScript,orderReceiptPage,orderErrorPage} from './order-form.mjs';
 import {websiteFeatures} from './website-operations.mjs';
+import {structuredBriefScript} from './structured-brief.mjs';
 import {defaultBookingSchedule,scheduleLabel} from './business-time.mjs';
 import {catalogCss,catalogScript,readOnlyCatalog} from './catalog-presentation.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
@@ -17,7 +18,7 @@ export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(v
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count open hidden type maxlength min max value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-brief data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support open hidden type maxlength min max value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
@@ -52,11 +53,14 @@ function safePage(source,path,files,id){
    if(key==='src'&&tag==='img'){rendered+=' src="'+val+'"';continue}
    if(tag==='img'&&['width','height','loading','decoding','fetchpriority'].includes(key))continue;
    if(key==='href'&&tag==='a'){
+    if(typeof val==='string'&&/^#[a-zA-Z0-9_-]+$/.test(val)){
+     if(!source.includes('id="'+val.slice(1)+'"'))fail('missing_link');rendered+=' href="'+val+'"';continue
+    }
     if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail('unsupported_link');
     const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail('missing_link');rendered+=' href="/sites/'+id+'/'+target+'"';continue
    }
    if(!attributes.has(key))fail();
-   if(val===null){if(!['open','hidden','data-xs-search','data-xs-count'].includes(key))fail();rendered+=' '+key;continue}
+   if(val===null){if(!['open','hidden','data-xs-search','data-xs-count','data-xs-brief','data-xs-amount'].includes(key))fail();rendered+=' '+key;continue}
    rendered+=' '+key+'="'+esc(decode(val))+'"';
   }
   if(tag==='img'){const logo=(attrs.class??'').split(/\s+/).includes('xs-site-logo');const hero=!logo&&imageCount++===0&&path==='index.html';rendered+=' width="'+dimensions.width+'" height="'+dimensions.height+'" decoding="async" loading="'+(hero||logo?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')}
@@ -76,7 +80,7 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w,lang){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const zone=release.bookingTimeZone??'UTC',hours=release.bookingSchedule??defaultBookingSchedule();
@@ -93,12 +97,13 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  else if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra=readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12]);
  const hasCatalog=['menu','products','tickets'].includes(role)&&release.features.catalog;
  let html=page.html;
+ if(release.features.contact&&/<section\b[^>]*data-xs-feature="contact"[^>]*>/.test(html)){html=html.replace(/(<section\b[^>]*data-xs-feature="contact"[^>]*>[\s\S]*?)(<\/section>)/,(_,start,end)=>start+form(release,'contact',w,page.lang)+end);extra=''}
  const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
  const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
  html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+'</style>':'')+'</head>');
  if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+'</body>');
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
 // Same reviewed renderer, with no public navigation, submissions or indexing.

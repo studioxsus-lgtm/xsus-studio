@@ -15,7 +15,7 @@ const empty=()=>({version:1,revision:0,capacity:null,bookingTimeZone:'UTC',booki
 const MAX_BYTES=262144,MAX_RECORDS=100;
 export function websiteFeatures(files){
  const roles=new Set(Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>pageRole({path,title:''})));
- return {contact:roles.has('contact'),booking:roles.has('reservations')||roles.has('appointments'),catalog:roles.has('menu')||roles.has('products')||roles.has('tickets')};
+ return {contact:roles.has('contact')||Object.entries(files).some(([p,v])=>p.endsWith('.html')&&typeof v==='string'&&/<section\b[^>]*data-xs-feature="contact"[^>]*>/.test(v)),booking:roles.has('reservations')||roles.has('appointments'),catalog:roles.has('menu')||roles.has('products')||roles.has('tickets')};
 }
 const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
 function apply(state,action,p,features,now,mediaItems){

@@ -7,6 +7,7 @@ import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
+import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
@@ -39,10 +40,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
- try{job=await registry.create(owner,{name:input.name,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
+ const projectName=parseStructuredBrief(input.prompt,input.language??'en')&&declaredProjectName(input.prompt)||input.name;
+ try{job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
- const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:input.name,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
+ const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('Generation timeout'));controller.abort()},generationTimeoutMs)});
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
