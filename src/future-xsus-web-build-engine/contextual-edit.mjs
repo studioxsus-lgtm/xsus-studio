@@ -34,6 +34,8 @@ const paletteNames=new Map([
  ['dark','studio'],['black','studio'],['erret','studio'],['zeze','studio'],['noir','studio'],['sombre','studio'],['studio','studio'],
  ['cream','sand'],['beige','sand'],['krem','sand'],['sable','sand'],['sand','sand'],
  ['terracotta','bistro'],['terrakote','bistro'],['bistro','bistro'],
+ ['teal','coast'],['turquoise','coast'],['turkuaz','coast'],['coast','coast'],
+ ['pink','rose'],['roze','rose'],['rose','rose'],
  ['purple','market'],['violet','market'],['vjollce','market'],['lejla','market'],['market','market']
 ]);
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
@@ -120,3 +122,4 @@ export function editWebsiteContextually(prompt,original,language){
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
  return {files:candidate,operations:commands.map(({kind,path})=>({kind,...(path?{path}:{})}))};
 }
+
