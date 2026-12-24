@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
 import {inferWebsiteLanguage,suggestWebsiteName} from '../../assets/js/xsus-web/workspace/prompt-language.mjs';
 const request='Me bëj një web per muze. Ku shfaqen reklamat biletat dhe shitjet e biletave';
 function fixture(){
- document.body.innerHTML='<section id="xsus-ai-workspace"></section>';
+ document.body.innerHTML='<select id="language"><option>en</option><option>sq</option><option>fr</option></select><section id="xsus-ai-workspace"></section>';
  document.documentElement.lang='en';
  const container=document.querySelector('#xsus-ai-workspace');
  let state={id:null,source:null,busy:false,dirty:false};
@@ -36,5 +36,29 @@ describe('Web Studio focused preview',()=>{
   const panel=container.querySelector('.studio-intelligence');panel.querySelector('textarea').value=request;
   const selector=panel.querySelector('select');selector.value='fr';selector.dispatchEvent(new Event('change'));
   panel.querySelector('button').click();await tick();expect(calls[0].language).toBe('fr');view.dispose();
+ });
+});
+
+describe('Quick start website examples',()=>{
+ const setLocale=lang=>{document.documentElement.lang=lang;document.querySelector('#language').dispatchEvent(new Event('change'))};
+ it('shows five secondary examples below Generate, fills a real localized prompt and never auto-generates',async()=>{
+  const {container,view,calls}=fixture(),panel=container.querySelector('.studio-intelligence'),group=panel.querySelector('.studio-presets'),prompt=panel.querySelector('textarea');
+  expect(group.previousElementSibling.textContent).toBe('Propose changes');
+  expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Restaurant','Online store','Bookings','Portfolio','Museum']);
+  setLocale('sq');expect(group.getAttribute('aria-label')).toBe('Fillo me një model');
+  expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Restorant','Dyqan online','Rezervime','Portofol','Muze']);
+  const shop=group.querySelector('[data-preset=shop]');shop.click();expect(prompt.value).toMatch(/dyqan online/);expect(prompt.value).toContain('pa pagesa online');expect(shop.getAttribute('aria-pressed')).toBe('true');expect(calls).toHaveLength(0);
+  group.querySelector('[data-preset=restaurant]').click();expect(prompt.value).toContain('restorant');expect(shop.getAttribute('aria-pressed')).toBe('false');
+  panel.querySelector('[data-copy=Generate]').click();await tick();expect(calls[0].language).toBe('sq');expect(calls[0].prompt).toContain('restorant');expect(group.hidden).toBe(true);view.dispose();
+ });
+ it('honors explicit website language and preserves typed instructions unless the user approves replacement',()=>{
+  const {container,view,calls}=fixture(),panel=container.querySelector('.studio-intelligence'),group=panel.querySelector('.studio-presets'),prompt=panel.querySelector('textarea'),select=panel.querySelector('select');
+  setLocale('sq');select.value='fr';select.dispatchEvent(new Event('change'));
+  prompt.value='Custom unsaved instructions';prompt.dispatchEvent(new Event('input'));
+  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false);
+  group.querySelector('[data-preset=museum]').click();expect(prompt.value).toBe('Custom unsaved instructions');
+  confirm.mockReturnValue(true);group.querySelector('[data-preset=museum]').click();expect(prompt.value).toContain('musée');expect(select.value).toBe('fr');expect(calls).toHaveLength(0);
+  setLocale('fr');expect(group.getAttribute('aria-label')).toBe('Commencez avec un modèle');expect(group.querySelector('[data-preset=shop]').textContent).toBe('Boutique en ligne');
+  expect(prompt.value).toContain('musée');confirm.mockRestore();view.dispose();
  });
 });

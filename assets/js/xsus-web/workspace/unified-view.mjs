@@ -7,6 +7,7 @@ import {mountVisualIdentity} from './visual-identity-view.mjs?v=14';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=12';
+import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=11';
 export function mountUnifiedView({document,container,app,preferences}={}){
  if(!document||!container||!app?.workspace)throw TypeError('Invalid view');
@@ -37,7 +38,27 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const history=make('details'),historyTitle=make('summary','Version history'),savedVersions=make('select'),restore=make('button','Restore selected version');history.className='studio-version-history';historyTitle.dataset.copy='Version history';savedVersions.dataset.labelKey='Saved version';restore.type='button';restore.dataset.copy='Restore selected version';history.append(historyTitle,savedVersions,restore);advanced.append(advancedTitle,history);
  buttons['Propose changes'].className='studio-edit-button';buttons['Propose changes'].hidden=true;
  const promptSettings=make('details');promptSettings.className='studio-prompt-settings';promptSettings.append(make('summary','Project settings'),name,language);
- intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],review,advanced);
+
+ const presetGroup=make('div'),presetTitle=make('p'),presetList=make('div');
+ presetGroup.className='studio-presets';presetGroup.setAttribute('role','group');presetList.className='studio-preset-list';presetGroup.append(presetTitle,presetList);
+ let lastPreset=null,lastPresetText='';
+ const uiLocale=()=>Object.hasOwn(presetCopy,document.documentElement.lang)?document.documentElement.lang:'en';
+ const presetButtons=websitePresets.map(preset=>{
+  const button=make('button'),label=make('span'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  button.type='button';button.className='studio-preset';button.dataset.preset=preset.id;button.setAttribute('aria-pressed','false');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',preset.icon);svg.append(path);button.append(svg,label);presetList.append(button);
+  button.addEventListener('click',()=>{
+   if(button.disabled||app.workspace.snapshot().id)return;
+   if(prompt.value.trim()&&prompt.value!==lastPresetText&&!document.defaultView.confirm(presetCopy[uiLocale()].replace))return;
+   const locale=languageExplicit?language.value:uiLocale();const selected=Object.hasOwn(preset.prompt,locale)?locale:uiLocale();
+   prompt.value=preset.prompt[selected];lastPreset=preset.id;lastPresetText=prompt.value;language.value=selected;
+   prompt.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));prompt.focus();render();
+  });
+  return {preset,button,label};
+ });
+ function translatePresets(){const lang=uiLocale();presetTitle.textContent=presetCopy[lang].heading;presetGroup.setAttribute('aria-label',presetCopy[lang].heading);for(const {preset,label} of presetButtons)label.textContent=preset.label[lang]}
+ prompt.addEventListener('input',()=>{for(const {preset,button} of presetButtons)button.setAttribute('aria-pressed',String(lastPreset===preset.id&&prompt.value===lastPresetText))});
+ intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
  let draft=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
@@ -63,6 +84,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  async function refreshHistory(){const s=app.workspace.snapshot();if(!s.id||typeof app.workspace.history!=='function')return;const versions=await app.workspace.history();if(disposed)return;const now=app.workspace.snapshot();if(now.id!==s.id||now.revision!==s.revision)return;savedVersions.replaceChildren(...versions.map(n=>{const o=make('option',t('Saved · Version')+' '+n);o.value=String(n);o.disabled=n===s.revision;return o}));savedVersions.value=String(versions.find(n=>n<s.revision)??'');historyKey=s.id+':'+s.revision;}
  function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft;
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
+ presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
  buttons['Propose changes'].hidden=!s.id;
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
@@ -105,11 +127,8 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);view.translate();operations.translate();publication.translate();visual.translate();visualEditor.translate();seo.translate()}
+ function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();visualEditor.translate();seo.translate()}
  translate();languagePicker?.addEventListener('change',translate);
  const off=app.workspace.subscribe(render);render();
  return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
-
-
-
