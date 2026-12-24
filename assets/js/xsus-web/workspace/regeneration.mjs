@@ -3,13 +3,13 @@ export function createRegeneration({editor,propose}={}){
  if(!editor||typeof editor.snapshot!=='function'||typeof propose!=='function')throw TypeError('Invalid regeneration configuration');
  let pending=null,busy=false;
  return Object.freeze({
- async prepare(prompt){
+ async prepare(prompt,focus){
  if(busy)throw Error('Regeneration in progress');
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000)throw TypeError('Invalid prompt');
  busy=true;pending=null;
  try{
  const base=editor.snapshot();
- const result=await propose({prompt:prompt.trim(),files:structuredClone(base.files),revision:base.revision,executionAllowed:false});
+ const result=await propose({prompt:prompt.trim(),files:structuredClone(base.files),revision:base.revision,executionAllowed:false,...(focus?{focus:structuredClone(focus)}:{})});
  if(result?.reviewRequired!==true||result.executable!==false)throw Error('Invalid proposal contract');
  const candidate=createSourceEditor(result.files).snapshot().files;
  const changes=[];
@@ -18,11 +18,13 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','section-text','add-section','rename-page','rename-section','move-section','section-layout','style']);
+ const known=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
- pending={baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ const nextFocus=result.focus;
+ if(nextFocus!==undefined&&(!result.contextualEditing||!nextFocus||typeof nextFocus!=='object'||Array.isArray(nextFocus)||Object.keys(nextFocus).length!==3||!['section','card'].includes(nextFocus.kind)||typeof nextFocus.path!=='string'||!nextFocus.path.endsWith('.html')||!Object.hasOwn(candidate,nextFocus.path)||typeof nextFocus.name!=='string'||!nextFocus.name.trim()||nextFocus.name.length>200||/[\u0000-\u001f]/u.test(nextFocus.name)))throw Error('Invalid proposal context');
+ pending={...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

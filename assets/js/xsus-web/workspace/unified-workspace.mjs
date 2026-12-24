@@ -1,5 +1,5 @@
-import {createWebClient} from './browser-client.mjs?v=35';
-import {createWorkspaceController} from './workspace-controller.mjs?v=40';
+import {createWebClient} from './browser-client.mjs?v=41';
+import {createWorkspaceController} from './workspace-controller.mjs?v=41';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
@@ -9,7 +9,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  propose:async input=>{
  const state=workspace.snapshot();
  if(!metadata||!state.id)throw Error('Workspace unavailable');
- const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision});
+ const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(input.focus?{focus:input.focus}:{})});
  if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
  if(result.mode==='targeted-edit'&&(!result.contextualEditing||Object.keys(input.files).some(p=>!Object.hasOwn(result.files??{},p))))throw Error('Invalid contextual proposal');
  return result;

@@ -276,3 +276,9 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace [data-ops-panel=community]>section{display:grid;gap:12px;min-width:0;padding:14px 0;border-bottom:1px solid #334155}
 #xsus-ai-workspace [data-ops-panel=community]>section[hidden],#xsus-ai-workspace [data-ops-panel=community] .studio-ops-form[hidden]{display:none}
 #xsus-ai-workspace [data-ops-panel=community] h4{margin:0;color:#dbeafe;overflow-wrap:anywhere}
+
+/* Current conversational focus: visible only after a saved targeted edit. */
+#xsus-ai-workspace .studio-edit-context{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap;border:1px solid #335466;padding:.55rem .75rem;border-radius:.65rem;background:#111f2d;color:#b8e4ea}
+#xsus-ai-workspace .studio-edit-context[hidden]{display:none!important}
+#xsus-ai-workspace .studio-edit-context small{font-size:.82rem;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+#xsus-ai-workspace .studio-edit-context button{width:auto;min-height:44px;font-size:.78rem;padding:.45rem .65rem;background:#17283b;border:1px solid #396273;color:#e3f6fa;border-radius:.5rem}
