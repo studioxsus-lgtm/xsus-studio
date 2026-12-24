@@ -5,9 +5,9 @@ import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=44';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
-import {createBrowserPreview} from './browser-preview.mjs?v=12';
+import {createBrowserPreview} from './browser-preview.mjs?v=46';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=44';
+import {mountWorkspaceView} from './workspace-view.mjs?v=46';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -105,9 +105,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   if(!s.proposal){proposalView?.dispose();proposalView=null;proposalKey=null;proposalPages.replaceChildren();return}
   const key=JSON.stringify([s.id,s.revision,s.proposal.files]);if(key===proposalKey)return;
   proposalView?.dispose();proposalView=null;proposalKey=key;proposalPages.replaceChildren();proposalSurface.replaceChildren();
-  try{proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files});const pages=proposalView.initial.pages;proposalPages.replaceChildren(...pages.map(p=>{const o=make('option',p);o.value=p;return o}));
+  try{const pages=Object.keys(s.proposal.files).filter(p=>/\.html$/.test(p)).sort();
    const changedPaths=new Set(s.proposal.changes.filter(c=>c.operation!=='remove').map(c=>c.path));
-   const first=s.proposal.operations?.find(o=>pages.includes(o.path)&&changedPaths.has(o.path))?.path??s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??s.proposal.changes.find(c=>c.operation==='update'&&c.path.endsWith('.html'))?.path??'index.html';proposalPages.value=first;proposalView.select(first);proposalView.resize(document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop');proposalSurface.querySelector('iframe').title=t('Proposal preview');
+   const first=s.proposal.operations?.find(o=>pages.includes(o.path)&&changedPaths.has(o.path))?.path??s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??s.proposal.changes.find(c=>c.operation==='update'&&c.path.endsWith('.html'))?.path??'index.html';
+   proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files,initialPage:first,initialDevice:document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop'});
+   proposalPages.replaceChildren(...proposalView.initial.pages.map(p=>{const o=make('option',p);o.value=p;return o}));proposalPages.value=first;proposalSurface.querySelector('iframe').title=t('Proposal preview');
   }catch{proposalSurface.textContent=t('Preview unavailable')}
  }
  proposalPages.addEventListener('change',()=>proposalView?.select(proposalPages.value));

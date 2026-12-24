@@ -115,3 +115,10 @@ describe('Advanced conversation proposals',()=>{
   expect(f.workspace.snapshot().source.files).toEqual(old);f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
  });
 });
+it('mounts the changed page as the initial document instead of navigating from an unrelated home frame',async()=>{
+ const edited={...old,'menu.html':'<html><title>Menu</title><body>Changed menu</body></html>'};
+ const f=await fixture({proposalFiles:edited,operations:[{kind:'replace-copy',path:'menu.html'}]});await f.workspace.open('project');
+ await f.workspace.prepare('Replace "Pizza" with "Menu" on page Menu');
+ const frame=f.container.querySelector('.studio-proposal-preview iframe');expect(frame.srcdoc).toContain('Changed menu');expect(frame.srcdoc).not.toContain('Original home');
+ expect(f.container.querySelector('.studio-proposal-review select').value).toBe('menu.html');f.view.dispose()
+});

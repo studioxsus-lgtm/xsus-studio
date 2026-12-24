@@ -58,3 +58,9 @@ describe('XSUS Web V3 visual identity',()=>{
   document.documentElement.lang='sq';view.translate();expect(host.textContent).toContain('Dizajni dhe fotot');view.dispose()
  });
 });
+it('creates the first preview document directly at the selected page and device',()=>{
+ document.body.innerHTML='<div id="preview"></div>';
+ const host=document.querySelector('#preview'),view=createBrowserPreview({document,container:host,files:{'index.html':'<html><body>HOME</body></html>','archive.html':'<html><body>ARCHIVE</body></html>'},initialPage:'archive.html',initialDevice:'mobile'});
+ expect(view.initial.page).toBe('archive.html');expect(view.initial.width).toBe(390);
+ expect(host.querySelector('iframe').srcdoc).toContain('ARCHIVE');expect(host.querySelector('iframe').srcdoc).not.toContain('HOME');view.dispose()
+});

@@ -1,5 +1,5 @@
 import {validCoverImage} from './embedded-image.mjs?v=11';
-export function createBrowserPreview({document,container,files,onSelect}={}){
+export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop'}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -7,7 +7,8 @@ export function createBrowserPreview({document,container,files,onSelect}={}){
  const frame=document.createElement('iframe');
  frame.setAttribute('sandbox',typeof onSelect==='function'?'allow-scripts':'');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('title','Website preview');
  frame.style.maxWidth='100%';frame.style.height='720px';frame.style.border='0';
- let page='index.html',device='desktop',disposed=false,channel=null;
+ if(!pages.includes(initialPage)||!Object.hasOwn(widths,initialDevice))throw TypeError('Invalid initial preview');
+ let page=initialPage,device=initialDevice,disposed=false,channel=null;
  const win=document.defaultView;
  const receive=event=>{if(typeof onSelect!=='function'||disposed||event.source!==frame.contentWindow||event.origin!=='null'||event.data?.type!=='xsus-visual-select'||event.data.channel!==channel||!Number.isSafeInteger(event.data.id)||event.data.id<0)return;onSelect(event.data.id)};
  if(typeof onSelect==='function')win.addEventListener('message',receive);
@@ -34,4 +35,3 @@ export function createBrowserPreview({document,container,files,onSelect}={}){
  const initial=render();container.append(frame);
  return Object.freeze({initial,select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }
-
