@@ -7,8 +7,8 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
- const {files,operations}=editWebsiteContextually(input.prompt.trim(),original,language);
- return {files,operations,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
+ const {files,operations,focus}=editWebsiteContextually(input.prompt.trim(),original,language,{focus:input.focus});
+ return {files,operations,...(focus?{focus}:{}),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  const result=await generateFromPrompt({prompt:input.prompt,name,language},transport);
  if(result.status!=='draft'||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false)throw Error('Draft unavailable');

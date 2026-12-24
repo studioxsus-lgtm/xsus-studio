@@ -1,3 +1,4 @@
+import {normalizeEditFocus} from './edit-conversation-context.mjs';
 import {parseConversationalEdit} from './conversational-edit.mjs';
 import {applyCreativeComposition} from './creative-direction.mjs';
 import {posix} from 'node:path';
@@ -67,10 +68,11 @@ function unique(source,pattern){
 function replace(source,pattern,fn){const found=unique(source,pattern);return source.slice(0,found.index)+fn(found)+source.slice(found.index+found[0].length)}
 function findNamedBlocks(html,kind,heading){
  const main=unique(html,/<main\b[^>]*>[\s\S]*?<\/main>/gi)[0];
- const blocks=kind==='card-text'?[...main.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)]:[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
- const tag=kind==='card-text'?'h3':'h2';
+ const card=kind==='card-text'||kind==='card-title'||kind==='card-style';
+ const blocks=card?[...main.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)]:[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
+ const tag=card?'h3':'h2';
  const matches=blocks.filter(m=>{
-  if(new RegExp('<'+(kind==='card-text'?'article':'section')+'\\b','gi').test(m[0].replace(/^<[^>]*>/,'')))return false;
+  if(new RegExp('<'+(card?'article':'section')+'\\b','gi').test(m[0].replace(/^<[^>]*>/,'')))return false;
   const title=new RegExp('<'+tag+'\\b[^>]*>([^<>]+)</'+tag+'>','i').exec(m[0]);return title&&fold(decode(title[1]))===fold(heading);
  });
  return {main,matches};
@@ -82,14 +84,43 @@ export function resolveAssistantSectionPage(files,op){
  const candidates=[];for(const [path,html] of Object.entries(files)){if(!path.endsWith('.html'))continue;const {matches}=findNamedBlocks(html,op.kind,op.section);for(const match of matches)candidates.push(path)}
  if(candidates.length!==1)invalid();return candidates[0];
 }
+export function validateAssistantFocus(files,raw){
+ const focus=normalizeEditFocus(raw);
+ if(!Object.hasOwn(files,focus.path))invalid();
+ matchingBlock(files[focus.path],focus.kind==='card'?'card-text':'section-text',focus.name);
+ return focus;
+}
 function replaceNamedText(html,op){
  const {main,block}=matchingBlock(html,op.kind,op.section);
  // Only a unique simple paragraph may be edited. Ambiguous text, nested
  // markup and card-only sections are rejected rather than rewriting content.
- const candidate=unique(block,/<p\b([^>]*)>[^<>]*<\/p>/gi);
- if(op.kind==='section-text'&&/<article\b/i.test(block.slice(0,candidate.index)))invalid();
+ const scoped=op.kind==='section-text'?block.replace(/<(article|form|details|nav)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)):block;
+ const candidate=unique(scoped,/<p\b([^>]*)>[^<>]*<\/p>/gi);
  const updated=block.slice(0,candidate.index)+'<p'+candidate[1]+'>'+esc(op.value)+'</p>'+block.slice(candidate.index+candidate[0].length);
  return html.replace(main,()=>main.replace(block,()=>updated));
+}
+function renameCard(html,op){
+ const {main,block}=matchingBlock(html,'card-text',op.section);
+ const h=unique(block,/<h3\b([^>]*)>([^<>]+)<\/h3>/gi);
+ if([...main.matchAll(/<h3\b[^>]*>([^<>]+)<\/h3>/gi)].some(m=>fold(decode(m[1]))===fold(op.value)&&fold(decode(m[1]))!==fold(op.section)))invalid();
+ const edited=block.slice(0,h.index)+'<h3'+h[1]+'>'+esc(op.value)+'</h3>'+block.slice(h.index+h[0].length);
+ return html.replace(main,()=>main.replace(block,()=>edited));
+}
+function appendCard(html,op){
+ const {main,block}=matchingBlock(html,'section-text',op.section);
+ // Business data belongs to the owner dashboard. This operation adds static
+ // editorial content only to an existing simple article grid.
+ if(/\bdata-xs-feature=/i.test(block.match(/^<section\b[^>]*>/i)[0]))invalid();
+ // A wrapper div may consume the grid's closing tag in a regex scan; locate
+ // the class directly as a separate bounded match if necessary.
+ const openings=[...block.matchAll(/<div\b[^<>]*\bclass="([^"]*)"[^<>]*>/gi)].filter(m=>m[1].split(/\s+/).some(c=>c==='items'||c==='xs-flex-cards'));
+ if(openings.length!==1)invalid();
+ const open=openings[0],start=open.index+open[0].length,end=block.indexOf('</div>',start);
+ if(end<0)invalid();const inner=block.slice(start,end),cards=[...inner.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)];
+ if(!cards.length||cards.length>=32||inner.replace(/<article\b[^>]*>[\s\S]*?<\/article>/gi,'').trim()||cards.some(m=>!/^<article\b[^>]*\bclass="[^"]*\bitem\b[^"]*"/i.test(m[0])||/<article\b/i.test(m[0].replace(/^<[^>]*>/,''))))invalid();
+ if([...main.matchAll(/<h3\b[^>]*>([^<>]+)<\/h3>/gi)].some(m=>fold(decode(m[1]))===fold(op.title)))invalid();
+ const card='<article class="item"><h3>'+esc(op.title)+'</h3><p>'+esc(op.value)+'</p></article>';
+ return html.replace(main,()=>main.replace(block,()=>block.slice(0,end)+card+block.slice(end)));
 }
 function renameSection(html,op){
  const {main,block}=matchingBlock(html,'section-text',op.section);
@@ -171,6 +202,29 @@ function editSectionCardLayout(files,op){
  if(!Object.hasOwn(files,'design.css'))invalid();
  files['design.css']=ensureSectionLayouts(files['design.css']);
 }
+const scopedStyles={
+ minimal:'background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--accent)!important;border-radius:0!important',
+ elegant:'background:var(--surface)!important;box-shadow:none!important;border:1px solid var(--accent)!important;border-radius:.2rem!important',
+ editorial:'background:transparent!important;border:0!important;border-top:1px solid var(--accent)!important;border-radius:0!important;box-shadow:none!important',
+ showcase:'background:color-mix(in srgb,var(--accent) 10%,var(--surface))!important;border:1px solid var(--accent)!important;border-radius:1.5rem!important',
+ balanced:'background:var(--surface)!important;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--surface))!important;border-radius:.8rem!important'
+};
+const scopeCss='\n/* XSUS assistant scoped design */\n'+Object.entries(scopedStyles).map(([style,css])=>{
+ const base='body main :is(section,article).xs-assistant-scoped.xs-assistant-tone-'+style+':not([class*="xs-ve-"])';
+ const font=['elegant','editorial'].includes(style)?"Georgia,serif":"system-ui,sans-serif";
+ return base+'{'+css+'}'+base+'>:is(h2,h3):not([class*="xs-ve-"]){font-family:'+font+'!important;letter-spacing:-.025em}';
+}).join('\n')+'\n';
+function applyScopedStyle(files,op){
+ const html=files[op.path],{main,block}=matchingBlock(html,op.kind,op.section);
+ if(!Object.hasOwn(scopedStyles,op.style)||!Object.hasOwn(files,'design.css'))invalid();
+ const tag=block.match(/^<(?:section|article)\b[^>]*>/i)[0];
+ // Preserve layout, identifiers, media and the user's manual overrides.
+ const match=/\bclass="([^"]*)"/i.exec(tag);if(match?.[1].split(/\s+/).some(c=>c.startsWith('xs-ve-')))invalid();const classes=(match?.[1]??'').split(/\s+/).filter(Boolean).filter(c=>c!=='xs-assistant-scoped'&&!c.startsWith('xs-assistant-tone-'));
+ classes.push('xs-assistant-scoped','xs-assistant-tone-'+op.style);
+ const updated=match?tag.replace(match[0],()=> 'class="'+classes.join(' ')+'"'):tag.replace(/>$/,()=> ' class="'+classes.join(' ')+'">');
+ files[op.path]=html.replace(main,()=>main.replace(block,()=>updated+block.slice(tag.length)));
+ if(!files['design.css'].includes('/* XSUS assistant scoped design */'))files['design.css']+=scopeCss;
+}
 export function applyAssistantEdit(files,op){
  if(op.kind==='style'){
   if(!Object.hasOwn(files,'design.css'))invalid();
@@ -182,8 +236,11 @@ export function applyAssistantEdit(files,op){
   if(!css){files['design.css']=before;return}
   files['design.css']=before+'\n/* XSUS assistant '+key+' start */'+css+'/* XSUS assistant '+key+' end */\n';return;
  }
+ if(op.kind==='section-style'||op.kind==='card-style'){applyScopedStyle(files,op);return}
  if(op.kind==='section-layout'){editSectionCardLayout(files,op);return}
  if(op.kind==='rename-page'){renamePage(files,op);return}
+ if(op.kind==='card-title'){files[op.path]=renameCard(files[op.path],op);return}
+ if(op.kind==='add-card'){files[op.path]=appendCard(files[op.path],op);return}
  if(op.kind==='rename-section'){files[op.path]=renameSection(files[op.path],op);return}
  if(op.kind==='move-section'){files[op.path]=moveSection(files[op.path],op);return}
  if(op.kind==='add-section'){files[op.path]=appendSection(files[op.path],op);return}

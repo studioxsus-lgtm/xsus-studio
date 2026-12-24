@@ -4,7 +4,8 @@ import {contrastRatio} from './brand.mjs';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {createSourceEditor} from './source-editor.mjs';
-import {parseAssistantEdit,resolveAssistantPage,resolveAssistantSectionPage,applyAssistantEdit} from './assistant-edits.mjs';
+import {parseContextualFollowup,bindFollowup} from './edit-conversation-context.mjs';
+import {parseAssistantEdit,resolveAssistantPage,resolveAssistantSectionPage,validateAssistantFocus,applyAssistantEdit} from './assistant-edits.mjs';
 
 const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -22,7 +23,7 @@ function splitCommands(prompt){
  const parts=[];let start=0,quote=null;
  for(let i=0;i<prompt.length;i++){
   const c=prompt[i];if(quote){if(c===quote)quote=null;continue}if(c==='"'||c==='“'||c==='«'){quote=c==='"'?'"':c==='“'?'”':'»';continue}
-  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|make|bëje|beje|rendez|hiq|turn off|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
+  const join=/^(?:\s*;\s*|\n+|\s+(?:(?:and|dhe|et)\s+(?:(?:then|pastaj|puis)\s+)?|(?:then|pastaj|puis)\s+)(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|zhvendose|levize|lëvize|riemertoje|riemërtoje|make|bëje|beje|rendez|mettez|mettez-la|hiq|turn off|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
   if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
  }
  if(quote)unsupported();parts.push(prompt.slice(start).trim());
@@ -41,7 +42,8 @@ const paletteNames=new Map([
 ]);
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
 function parse(command){
- const advanced=parseAssistantEdit(command);if(advanced)return advanced;
+ command=command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'');
+ const advanced=parseContextualFollowup(command)??parseAssistantEdit(command);if(advanced)return advanced;
  const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
  if(targeted){const [,path,key,value]=targeted;const k=fold(key);return {kind:/^(title|titulli|titre)$/.test(k)?'legacy-title':/^(heading|titulli kryesor|en-tete)$/.test(k)?'headline':'text',path,value:plain(value,k==='text'||k==='teksti'||k==='texte'?2000:200)}}
  const colors=/^(?:change|set|ndrysho|vendos|modifie(?:r|z)?|changez)\s+(?:the\s+|les?\s+|la\s+)?(?:website\s+)?(?:colou?rs?|palette|theme|ngjyrat?|tem[ëa]|couleurs?|thème)\s+(?:to|n[ëe]|en|à)\s+(.+)$/iu.exec(command);
@@ -107,25 +109,39 @@ function addPage(files,op,language){
  // Reuse the reviewed site shell, without copying scripts, fake forms or images.
  files[path]='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><link rel="stylesheet" href="design.css"></head><body>'+newHeader+'<main><h1>'+escape(title)+'</h1><section aria-labelledby="section-0" data-section-kind="hero"><h2 id="section-0">'+escape(title)+'</h2><p>'+escape(body)+'</p></section></main>'+(footer[0]?.[0]??'')+'</body></html>';
 }
-export function editWebsiteContextually(prompt,original,language){
+export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
  const commands=splitCommands(prompt).map(parse);
  const files=structuredClone(original);
  const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
  const legacy=commands.every(c=>c.kind==='legacy-title');
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
- for(const op of commands){
+ let focus=initialFocus===undefined||initialFocus===null?null:validateAssistantFocus(files,initialFocus);
+ const applied=[];
+ for(let op of commands){
+  if(op.requiresFocus)op=bindFollowup(op,focus);
+  if(op.preferFocus)op=focus?{...op,kind:focus.kind==='card'?'card-style':'section-style',target:focus.path,section:focus.name}:{kind:'style',style:'composition-'+op.style};
   if(op.target){op.path=resolveAssistantPage(files,op.target)}
   else if(op.section){op.path=resolveAssistantSectionPage(files,op)}
   if(op.kind==='style')op.path='design.css';
-  if(['card-text','section-text','add-section','rename-page','rename-section','move-section','section-layout','style'].includes(op.kind))applyAssistantEdit(files,op);
+  if(['card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style'].includes(op.kind))applyAssistantEdit(files,op);
   else if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
   else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,siteLanguage);
   else textEdit(files,op);
+  applied.push(op);
+  // Only an exact, uniquely resolved target becomes the next turn's context.
+  // An unrelated global/page action clears it rather than guessing what "it" means.
+  const next=op.kind==='add-card'?{kind:'card',path:op.path,name:op.title}
+   :op.kind==='card-title'?{kind:'card',path:op.path,name:op.value}
+   :['card-text','card-style'].includes(op.kind)?{kind:'card',path:op.path,name:op.section}
+   :op.kind==='add-section'?{kind:'section',path:op.path,name:op.title}
+   :op.kind==='rename-section'?{kind:'section',path:op.path,name:op.value}
+   :['section-text','section-layout','move-section','section-style'].includes(op.kind)?{kind:'section',path:op.path,name:op.section}:null;
+  focus=next?validateAssistantFocus(files,next):null;
  }
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
- if(commands.some(c=>['move-section','rename-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
+ if(applied.some(c=>['move-section','rename-section','add-card','card-title','section-style','card-style'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
- return {files:candidate,operations:commands.map(({kind,path})=>({kind,...(path?{path}:{})}))};
+ return {files:candidate,operations:applied.map(({kind,path})=>({kind,...(path?{path}:{})})),...(focus?{focus}:{})};
 }
