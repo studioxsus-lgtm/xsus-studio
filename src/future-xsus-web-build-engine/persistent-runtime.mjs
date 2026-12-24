@@ -123,13 +123,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  })},
  previewPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
-  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable','path'];
-  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||!(input.expectedRelease===null||typeof input.expectedRelease==='string')||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision)||!['includeCatalog','includeOrders','indexable'].every(k=>typeof input[k]==='boolean')||typeof input.path!=='string'||input.path.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(input.path))throw TypeError('Invalid publication preview');
+  const batch=Array.isArray(input?.paths),requested=batch?input.paths:[input?.path];
+  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable',batch?'paths':'path'];
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||!(input.expectedRelease===null||typeof input.expectedRelease==='string')||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision)||!['includeCatalog','includeOrders','indexable'].every(k=>typeof input[k]==='boolean')||requested.length<1||requested.length>4||new Set(requested).size!==requested.length||requested.some(p=>typeof p!=='string'||p.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p)))throw TypeError('Invalid publication preview');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  if(!Object.hasOwn(files,input.path))throw Error('Not found');
-  return publications.preview(job.owner,id,{path:input.path,publicOrigin:publicationOrigin,files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  if(requested.some(p=>!Object.hasOwn(files,p)))throw Error('Not found');
+  return publications.preview(job.owner,id,{...(batch?{paths:requested}:{path:requested[0]}),publicOrigin:publicationOrigin,files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
  })},
  mutatePublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);

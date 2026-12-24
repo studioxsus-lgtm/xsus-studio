@@ -1,3 +1,5 @@
+import {publicationQualityCss,privateLayoutScript} from './publication-quality.mjs';
+export {privateLayoutScript} from './publication-quality.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
 import {auditWebsitePage} from './quality-audit.mjs';
 import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs';
@@ -75,6 +77,7 @@ function safePage(source,path,files,id){
  }
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
  if(!style.includes('html{-webkit-text-size-adjust:100%'))style+=mobileCss;
+ if(!style.includes('/* XSUS publication usability */'))style+=publicationQualityCss;
  output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}.xsus-public-form input[type=hidden]{display:none}.xsus-public-form input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}.xsus-public-form input[name^=qty-]{width:8rem;max-width:100%}.xsus-public-form output{font-weight:bold}</style>\n</head>');
  const existing=readSeo(source),suggested=suggestSeo(source);
  const metadata={title:existing.description&&existing.title?existing.title.slice(0,120):suggested.title,description:existing.description?existing.description.slice(0,250):suggested.description};
@@ -132,13 +135,14 @@ export const privateNavigationScript="document.addEventListener('click',e=>{cons
 // Same reviewed renderer, with no public navigation, submissions or indexing.
 // This script runs only in the sandboxed private preview. It reports geometry,
 // never visitor data or source. The host verifies the exact iframe sender.
-export const privateLayoutScript="(()=>{let errors=0,last='';function report(){if(!document.body)return;const width=document.documentElement.clientWidth,scrollWidth=Math.max(width,document.documentElement.scrollWidth,document.body.scrollWidth);const data={type:'xsus-layout-v1',width,scrollWidth,errors};const key=JSON.stringify(data);if(key!==last){last=key;parent.postMessage(data,'*')}}addEventListener('error',()=>{errors=Math.min(1000,errors+1);requestAnimationFrame(report)});addEventListener('unhandledrejection',()=>{errors=Math.min(1000,errors+1);requestAnimationFrame(report)});addEventListener('load',()=>{requestAnimationFrame(report);if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(report);observer.observe(document.documentElement);observer.observe(document.body)}});addEventListener('resize',()=>requestAnimationFrame(report))})();";
+
 export function privatePublicationPage(release,path,publicOrigin,liveCatalog){
  const prefix='/sites/'+release.id+'/';
  const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'":s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog})
   .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'"><script>'+privateLayoutScript+'</script>')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
+  .replace(/<img\b[^>]*>/gi,tag=>tag.replace('loading="lazy"','loading="eager"'))
   .replace(/<input type="hidden" name="release" value="[^"]+">/g,'')
   .replace(/<input type="hidden" name="requestId" value="[^"]+">/g,'')
   .replace(/<button type="submit">/g,'<button type="submit" disabled>')
@@ -230,13 +234,16 @@ export function createPublications({directory}){
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    return preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders,indexable,mediaItems},true).report
   })},
-  preview(owner,id,{path,publicOrigin,...input}){return serial(id,async()=>{
+  preview(owner,id,{path,paths,publicOrigin,...input}){return serial(id,async()=>{
    if(typeof input.includeCatalog!=='boolean'||typeof input.indexable!=='boolean'||typeof input.includeOrders!=='boolean'||input.includeOrders&&!input.includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==input.expectedRelease)throw Error('Revision conflict');
+   const batch=Array.isArray(paths),requested=batch?paths:[path];
+   if((batch&&path!==undefined)||!requested.length||requested.length>4||new Set(requested).size!==requested.length||requested.some(p=>typeof p!=='string'||!Object.hasOwn(input.files,p)||!p.endsWith('.html')))throw TypeError('Invalid publication preview');
    const {data}=preparePublication(owner,id,input);
-   const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog);
-   if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');
-   return {projectId:id,publicAccess:false,submissionsEnabled:false,path,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable},html};
+   const pages=requested.map(path=>{const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html}});
+   if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
+   const common={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable}};
+   return batch?{...common,pages}:{...common,...pages[0]};
   })},
   publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
    if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
