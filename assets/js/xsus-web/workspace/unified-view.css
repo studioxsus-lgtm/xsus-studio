@@ -205,3 +205,18 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 
 
 #xsus-ai-workspace .studio-assistant-help{border:1px solid #334155;border-radius:.65rem;padding:.65rem .8rem;color:#c5d5e5;font-size:.88rem;min-width:0}#xsus-ai-workspace .studio-assistant-help[hidden]{display:none!important}#xsus-ai-workspace .studio-assistant-help summary{cursor:pointer;color:#a6e4ee;font-weight:650}#xsus-ai-workspace .studio-assistant-help p{margin:.65rem 0;font-size:.88rem}#xsus-ai-workspace .studio-assistant-help ul{padding-inline-start:1.2rem;margin:.5rem 0}#xsus-ai-workspace .studio-assistant-help li{margin:.45rem 0;overflow-wrap:anywhere}
+
+
+#xsus-ai-workspace .studio-media-library{padding:1rem;margin:.75rem 0;border:1px solid #334155;border-radius:.9rem;background:rgba(20,28,44,.7);min-width:0}
+#xsus-ai-workspace .studio-media-library summary{cursor:pointer;font-weight:650;color:#a6e4ee}
+#xsus-ai-workspace .studio-media-library p{font-size:.92rem;line-height:1.55}
+#xsus-ai-workspace .studio-media-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem;align-items:end;margin:.75rem 0}
+#xsus-ai-workspace .studio-media-fields label{min-width:0;display:grid;gap:.35rem;font-size:.85rem}
+#xsus-ai-workspace .studio-media-fields input,#xsus-ai-workspace .studio-media-fields select{width:100%;min-width:0;box-sizing:border-box}
+#xsus-ai-workspace .studio-media-fields button{min-height:44px}
+#xsus-ai-workspace .studio-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.65rem}
+#xsus-ai-workspace .studio-media-thumb{display:grid;grid-template-rows:auto 1fr;width:100%;min-width:0;text-align:start;padding:.45rem;background:#111b2b;border:1px solid #334155;gap:.35rem;border-radius:.65rem}
+#xsus-ai-workspace .studio-media-thumb[aria-pressed=true]{border:2px solid #58e5d7;background:#163343}
+#xsus-ai-workspace .studio-media-thumb img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#0d1420;border-radius:.4rem}
+#xsus-ai-workspace .studio-media-thumb span{font-size:.82rem;overflow-wrap:anywhere;white-space:normal}
+#xsus-ai-workspace .studio-media-library[hidden],#xsus-ai-workspace .studio-media-library [hidden]{display:none!important}

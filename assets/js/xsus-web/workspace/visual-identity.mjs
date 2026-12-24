@@ -47,7 +47,8 @@ export function removeCover(files,path){
  return {...files,[path]:source}
 }
 export const hasCover=(files,path)=>typeof files?.[path]==='string'&&/<figure class="xs-owner-cover(?:[ "])/.test(files[path]);
-export async function encodeCover(file,document){
+export async function encodeCover(file,document,{maxData=175000}={}){
+ if(!Number.isInteger(maxData)||maxData<1000||maxData>175000)throw TypeError('Invalid image limit');
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>15000000)throw TypeError('Choose a JPG, PNG or WebP under 15 MB');
  const win=document.defaultView;
  let bitmap;
@@ -56,9 +57,10 @@ export async function encodeCover(file,document){
   else{const url=win.URL.createObjectURL(file);try{const image=new win.Image();image.src=url;await image.decode();bitmap=image}finally{win.URL.revokeObjectURL(url)}}
   const w=bitmap.width,h=bitmap.height;if(!w||!h||w*h>40000000)throw TypeError('Image too large');
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Image processing unavailable');
-  for(const size of [1280,1024,800,640]){
+  for(const size of (maxData<175000?[1280,1024,800,640,480,320]:[1280,1024,800,640])){
    const factor=Math.min(1,size/Math.max(w,h));canvas.width=Math.max(1,Math.round(w*factor));canvas.height=Math.max(1,Math.round(h*factor));ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-   for(const quality of [.84,.72,.6,.48]){const data=canvas.toDataURL('image/jpeg',quality);if(validCoverImage(data))return data}
+   for(const quality of [.84,.72,.6,.48]){const data=canvas.toDataURL('image/jpeg',quality);if(data.length<=maxData&&validCoverImage(data))return data}
   }throw TypeError('Image cannot be compressed safely')
  }finally{bitmap?.close?.()}
 }
+
