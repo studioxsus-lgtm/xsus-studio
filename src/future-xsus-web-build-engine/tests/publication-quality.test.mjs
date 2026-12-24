@@ -9,15 +9,15 @@ import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';impor
 const pages=['index','contact','gallery','about','visits'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p}]}));
 const generation=async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Quality QA',pages,language:'en',design:{visualProfile:'museum'}})}});
 const owner=async t=>{
- const directory=await mkdtemp(join(tmpdir(),'xsus-quality-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const directory=await mkdtemp(join(tmpdir(),'xsus-quality-'));
  const runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>token==='owner'||token==='other'?{id:token}:null,generate:generation}),{server}=createPersistentGateway({runtime});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.close(r);server.closeAllConnections()}));
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{recursive:true,force:true})});
  const id=(await runtime.generate('owner',{name:'Quality QA',prompt:'Build a museum',language:'en'})).job.id,base='http://127.0.0.1:'+server.address().port;
- const call=(path,data,token='owner')=>fetch(base+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});
+ const call=async(path,data,token='owner')=>{const response=await fetch(base+path,{signal:AbortSignal.timeout(10000),method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,Connection:'close',...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})});const body=await response.arrayBuffer();return new Response(body,{status:response.status,headers:response.headers})};
  const input={sourceRevision:0,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
  return {id,call,input,runtime}
 };
-test('real HTTP batch preview verifies owner, exact saved revision, ordered page list, non-public behavior and trusted CSP',async t=>{
+test('real HTTP batch preview verifies owner, exact saved revision, ordered page list, non-public behavior and trusted CSP',{timeout:30000},async t=>{
  const {id,call,input,runtime}=await owner(t),endpoint='/projects/'+id+'/publication/preview',paths=['index.html','contact.html','gallery.html','about.html'];
  assert.equal((await call(endpoint,{...input,paths},'other')).status,404);
  for(const body of [{...input,sourceRevision:1,paths},{...input,operationsRevision:1,paths},{...input,expectedRelease:'wrong',paths}])assert.equal((await call(endpoint,body)).status,409);
@@ -31,7 +31,7 @@ test('real HTTP batch preview verifies owner, exact saved revision, ordered page
  assert.equal((await runtime.listVersions('owner',id)).revision,0);const single=await(await call(endpoint,{...input,path:'index.html'})).json();assert.equal(single.path,'index.html');assert.equal(single.pages,undefined);
  const second=await(await call(endpoint,{...input,paths:['visits.html']})).json();assert.deepEqual(second.pages.map(x=>x.path),['visits.html']);
 });
-test('successful private batches do not alter owner data; existing publication remains separately approved and does not receive private probe',async t=>{
+test('successful private batches do not alter owner data; existing publication remains separately approved and does not receive private probe',{timeout:30000},async t=>{
  const {id,call,input,runtime}=await owner(t),prior=await runtime.getOperations('owner',id);
  const response=await call('/projects/'+id+'/publication/preview',{...input,paths:['index.html','contact.html']});assert.equal(response.status,200);
  const post=await runtime.getOperations('owner',id);assert.deepEqual(prior,post);
