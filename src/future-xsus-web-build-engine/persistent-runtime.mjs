@@ -1,3 +1,4 @@
+import {analyzeWebsiteIntent,clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {communityCapabilities,emptyCommunity} from './community-content.mjs';
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
@@ -40,6 +41,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
+ const requirements=analyzeWebsiteIntent(input.prompt,input.language??'en');if(requirements.questions.length)throw clarificationError(requirements.questions);
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
  const projectName=(parseStructuredBrief(input.prompt,input.language??'en')||parseFlexibleBrief(input.prompt,input.language??'en'))&&declaredProjectName(input.prompt)||input.name;
@@ -49,6 +51,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('Generation timeout'));controller.abort()},generationTimeoutMs)});
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
+ const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
  artifact=await storage.save(token,result.result.project);
  try{job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id)}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}

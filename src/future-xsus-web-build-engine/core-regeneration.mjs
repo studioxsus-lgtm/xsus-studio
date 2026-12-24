@@ -1,3 +1,4 @@
+import {clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {generateFromPrompt} from './intelligence.mjs';
 import {editWebsiteContextually,isExplicitReplacement} from './contextual-edit.mjs';
@@ -11,6 +12,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return {files,operations,...(focus?{focus}:{}),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  const result=await generateFromPrompt({prompt:input.prompt,name,language},transport);
+ const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result.status!=='draft'||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false)throw Error('Draft unavailable');
  const files=createSourceEditor(result.result.project.files).snapshot().files;
  const changes=Object.keys(original).filter(path=>!Object.hasOwn(files,path));

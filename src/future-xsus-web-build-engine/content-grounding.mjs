@@ -1,3 +1,4 @@
+import {analyzeWebsiteIntent} from './requirements-intent.mjs';
 import {inferPresentationProfile} from './adaptive-design.mjs';
 import {additionalSectorCopy,editorialVariant,editorialItemNotice} from './sector-editorial.mjs';
 import {extractDeclaredBusinessDetails,attachDeclaredBusinessDetails} from './declared-business-details.mjs';
@@ -258,20 +259,20 @@ function enrichPage(page,profile,language,prompt,name,allowCompletion){
  }
  return changed?{...page,sections}:page;
 }
-export function groundPageContent(spec,{prompt,name,language}){
+export function groundPageContent(spec,{prompt,name,language,intent=analyzeWebsiteIntent(prompt,language)}){
  const profile=inferPresentationProfile(prompt);
  if(!profile)return spec;
- const normalized=norm(prompt);
+ const normalized=norm(intent.positivePrompt);
  // A negation anywhere in the request makes inferred page/category addition unsafe;
  // preserve the reviewed routes and facts rather than guessing scope of the exclusion.
- const allowCompletion=!/\b(?:no|not|without|exclude|omit|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(normalized);
+ const allowCompletion=!intent.unknownNegation&&!/\b(?:not|jo|sauf)\b/u.test(normalized);
  let pages=spec.pages.map(page=>enrichPage(page,profile,language,normalized,name,allowCompletion));
  if(allowCompletion){
   const have=new Set(pages.map(pageRole));
   if(profile==='appointments'&&(have.has('reservations')||have.has('appointments'))){have.add('reservations');have.add('appointments');}
   const paths=new Set(pages.map(p=>p.path.toLowerCase()));
   for(const role of allowed[profile]){
-   if(have.has(role)||!requested[role]?.test(normalized)||pages.length>=100)continue;
+   if(have.has(role)||!requested[role]?.test(normalized)||pages.length>=100||intent.excluded.includes(({reservations:'booking',appointments:'booking',products:'catalog'})[role]??role))continue;
    if(profile==='appointments'&&role==='reservations'&&(have.has('appointments')||requested.appointments.test(normalized)))continue;
    const path=canonical[role]??role+'.html';
    if(paths.has(path.toLowerCase()))continue;
@@ -284,4 +285,3 @@ export function groundPageContent(spec,{prompt,name,language}){
  if(details.size){const index=pages.findIndex(p=>pageRole(p)==='contact');if(index>=0)pages[index]=attachDeclaredBusinessDetails(pages[index],language,details);}
  return pages.length!==spec.pages.length||pages.some((p,i)=>p!==spec.pages[i])?{...spec,pages}:spec;
 }
-

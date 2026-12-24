@@ -1,3 +1,4 @@
+import {markRequirementPolicy} from './requirement-policy.mjs';
 import {markCreativePage,creativeCss,creativeActionRoles} from './creative-direction.mjs';
 import {flexiblePresentationCss,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {renderFlexiblePage,flexibleCss} from './flexible-brief.mjs';
@@ -47,6 +48,7 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  if(design.flexibleBrief){const presentation=design.flexPresentation??resolveFlexiblePresentation('',design,design.flexibleBrief);for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path,presentation,creativeDirection:design.creativeDirection});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:presentation.motion})+flexibleCss+flexiblePresentationCss(presentation);delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
  else if(design.structuredBrief){files['index.html']=structuredHome({name,language,brief:design.structuredBrief,pages});files['design.css']+=structuredCss(design.structuredBrief);files['xs-brief.js']=structuredBriefScript}
  if(design.creativeDirection){for(const page of pages)files[page.path]=markCreativePage(files[page.path],page.path,pages,design.creativeDirection);files['design.css']+=creativeCss(design.creativeDirection)}
+ if(Array.isArray(design.requirementPolicy))files=markRequirementPolicy(files,design.requirementPolicy);
  files=optimizeWebsiteSeo(files,{name});
  const baseValidation=validateProject(files);
  const audit=baseValidation.valid?auditGeneratedWebsite(files):null;

@@ -1,3 +1,4 @@
+import {analyzeWebsiteIntent} from './requirements-intent.mjs';
 import {creativeFlexibleAction} from './creative-direction.mjs';
 import {presentationClasses,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {structuredBriefCopy} from './structured-brief.mjs';
@@ -30,18 +31,6 @@ function validTheme(theme){if(theme===null)return true;if(!theme||!['bg','fg','a
  const l=h=>h.match(/[a-f0-9]{2}/gi).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0),contrast=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
  return contrast(theme.bg,theme.fg)>=4.5&&contrast(theme.bg,theme.accent)>=4.5}
 function explicitTheme(lines){const start=lines.findIndex(l=>/^\s*(?:COLORS|COLOURS|NGJYRAT|COULEURS)\s*:/iu.test(l));if(start<0)return null;const colors=[];for(const line of lines.slice(start,start+8)){if(line!==lines[start]&&/^[A-ZÀ-Þ .]+:\s*$/.test(line.trim()))break;for(const m of line.matchAll(/#[a-f0-9]{6}\b/gi))colors.push(m[0].toUpperCase());if(colors.length>=3)break}const theme=colors.length===3?{bg:colors[0],fg:colors[1],accent:colors[2]}:null;return validTheme(theme)?theme:null}
-function excludedFeatures(prompt){
- const p=fold(prompt),prefix='(?:no|without|exclude|omit|do not (?:add|include|enable)|pa|mos (?:shto|perfshi|aktivizo)|sans|ne pas (?:ajouter|activer))\\s+(?:online\\s+)?';
- const rules={contact:'(?:contact forms?|formular\\w* kontakt\\w*|formulaires? de contact)',booking:'(?:booking\\w*|reservation\\w*|appointments?|rezervim\\w*|rendez-vous)',catalog:'(?:catalogue?\\w*|products?|katalog\\w*|produkte\\w*|produits?)'};
- const excluded=new Set();
- for(const m of p.matchAll(new RegExp('\\b'+prefix+'([^\\n.;]{1,120})','gu'))){
-  const parts=m[1].split(/\s+(?:and|or|dhe|ose|et|ou)\s+|,\s*/u);
-  const match=part=>Object.keys(rules).find(k=>new RegExp('^(?:online\\s+)?'+rules[k]+'\\b','u').test(part.trim()));
-  if(!match(parts[0])&&!/^(?:online )?(?:payments?|pagesa|paiements?)\b/u.test(parts[0]))continue;
-  for(const part of parts){const k=match(part);if(k)excluded.add(k)}
- }
- return [...excluded]
-}
 function cleanInline(value){return value.split(/\.\s+(?=(?:no|without|exclude|omit|do not|use|add|make|pa|mos|sans|ne pas|avec|ajoutez|utilisez)\b)/iu)[0].trim().replace(/[.!?]$/,'')}
 const labels={
  en:{home:'Home',menu:'Menu',close:'Close image',image:'View image',contact:'Contact the owner for further information.',booking:'Reservation requests require confirmation. Opening hours and capacity are managed by the owner.',catalog:'The owner manages available items, prices and stock. Ordering is available only if activated; no online payments.',gallery:'Approved photographs will appear here once uploaded.',faq:'No confirmed questions and answers have been supplied.',event:'No confirmed events have been supplied.',support:'No payment functionality is active. Contact the owner for support information.',missing:'Information will be provided by the owner.',staticContact:'Contact requests are available after approved publication through XSUS Web.',view:'Explore',rights:'All rights reserved.',name:'Name',email:'Email',message:'Message',send:'Send message',missingTarget:'Destination not configured'},
@@ -75,6 +64,10 @@ function pageEntry(line){const m=line.match(/^\s*(?:\d{1,2}[.)]|[-*])\s+(.+)$/u)
 function titleEntry(raw){const p=splitEntry(raw);return bounded(p[0],120)?{title:p[0],body:p.length===2&&bounded(p[1],1000)?p[1]:null}:null}
 export function parseFlexibleBrief(prompt,language='en'){
  if(typeof prompt!=='string'||prompt.length>12000||!Object.hasOwn(labels,language))return null;
+ const intent=analyzeWebsiteIntent(prompt,language),exact=intent.pageList;
+ if(exact&&!exact.duplicate&&(exact.count===null||exact.count===exact.names.length)){
+  return {mode:'pages',entries:exact.names.map(title=>({...section(title),sections:[]})),explicit:false,scoped:false,natural:true,standardNatural:false,strict:true,language,theme:null,excluded:[...new Set([...intent.excluded,...intent.disabled])],required:intent.required};
+ }
  const lines=prompt.split(/\r?\n/);let header=-1,mode=null,inline='',natural=false;
  for(let i=0;i<lines.length;i++){const a=pageHeader.exec(lines[i].trim()),b=structureHeader.exec(lines[i].trim());if(a||b){header=i;mode=a?'pages':'sections';inline=cleanInline((a??b)[1]);break}}
  // Typical short requests: an explicit comma-delimited list after “pages:”.
@@ -96,11 +89,11 @@ export function parseFlexibleBrief(prompt,language='en'){
  const allExplicit=entries.some(e=>e.heading||e.body.length||e.items.length||e.sections.length||e.layout||e.actions.length);
  const scoped=mode==='sections'&&entries.some(e=>['hero','footer'].includes(e.role));
  const standardNatural=natural&&entries.every(e=>roleOf(e.title)!=='custom'||e.title.split(/\s+(?:and|dhe|et)\s+/iu).length>1&&e.title.split(/\s+(?:and|dhe|et)\s+/iu).every(x=>roleOf(x)!=='custom'));
- return {mode,entries,explicit:allExplicit,scoped,natural,standardNatural,language,theme:explicitTheme(lines),excluded:excludedFeatures(prompt)};
+ return {mode,entries,explicit:allExplicit,scoped,natural,standardNatural,language,theme:explicitTheme(lines),excluded:[...new Set([...intent.excluded,...intent.disabled])],required:intent.required};
 }
-function featureSet(sections,excluded){const seen=new Set();for(const s of sections){if(s.role==='gallery'){if(seen.has('gallery'))s.role='custom';else seen.add('gallery')}if(marker[s.role]&&!excluded.includes(marker[s.role])&&!seen.has(marker[s.role])){s.feature=marker[s.role];seen.add(s.feature)}else s.feature=null}return sections}
+function featureSet(sections,excluded){const seen=new Set();for(const s of sections){if(s.role==='gallery'){if(excluded.includes('gallery')||seen.has('gallery'))s.role='custom';else seen.add('gallery')}if(marker[s.role]&&!excluded.includes(marker[s.role])&&!seen.has(marker[s.role])){s.feature=marker[s.role];seen.add(s.feature)}else s.feature=null}return sections}
 export function compileFlexibleBrief(brief,name,legacy=null){
- if(!brief||!['pages','sections'].includes(brief.mode)||!Object.hasOwn(labels,brief.language)||!Array.isArray(brief.entries)||brief.entries.length<2||brief.entries.length>30||!bounded(name,120))throw TypeError('Invalid flexible brief');
+ if(!brief||!['pages','sections'].includes(brief.mode)||!Object.hasOwn(labels,brief.language)||!Array.isArray(brief.entries)||brief.entries.length<(brief.strict?1:2)||brief.entries.length>30||!bounded(name,120))throw TypeError('Invalid flexible brief');
  brief=structuredClone(brief);let pages;const cultural=legacy?.culture===true&&brief.mode==='sections'?structuredBriefCopy(brief.language):null;
  if(cultural){
   const first=brief.entries.find(e=>e.role==='hero'),mission=brief.entries.find(e=>e.role==='mission'),about=brief.entries.find(e=>e.role==='about'),support=brief.entries.find(e=>e.role==='support');
@@ -122,6 +115,15 @@ export function compileFlexibleBrief(brief,name,legacy=null){
    const hasOwn=e.heading||e.body.length||e.items.length||e.actions.length||e.layout||!e.sections.length||['contact','booking','catalog','gallery'].includes(e.role)&&!e.sections.some(s=>s.role===e.role);
    return {path,title:e.title,sections:finalize([...(hasOwn?[own]:[]),...e.sections])}
   });
+ }
+ const requiredRoles={contact:'contact',booking:'booking',catalog:'catalog',orders:'catalog'};
+ const requiredTitles={en:{contact:'Contact',booking:'Reservations',catalog:'Catalog'},sq:{contact:'Kontakt',booking:'Rezervime',catalog:'Katalogu'},fr:{contact:'Contact',booking:'Réservations',catalog:'Catalogue'}};
+ const home=pages.find(p=>p.path==='index.html');
+ for(const key of brief.required??[]){
+  const role=requiredRoles[key];if(!role||(brief.excluded??[]).includes(role)||pages.some(p=>p.sections.some(s=>s.feature===role)))continue;
+  const title=requiredTitles[brief.language][role],used=new Set(home.sections.map(s=>s.id));
+  if(home.sections.length>=30)throw TypeError('Too many required sections');
+  home.sections.push({title,heading:title,role,id:uniqueSlug(title,used,'required-'+role),body:[],items:[],layout:null,actions:[],goal:null,received:null,feature:role});
  }
  if(pages.some(p=>!p.sections.length))throw TypeError('Empty flexible page');
  for(const p of pages)for(const s of p.sections){

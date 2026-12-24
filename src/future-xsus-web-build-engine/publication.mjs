@@ -1,3 +1,4 @@
+import {ordersAllowed} from './requirement-policy.mjs';
 import {auditWebsitePage} from './quality-audit.mjs';
 import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs';
 import {snapshotCommunity,renderCommunity} from './community-content.mjs';
@@ -21,7 +22,7 @@ export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(v
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support open hidden type maxlength min max value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support open hidden type maxlength min max value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
@@ -158,7 +159,7 @@ export function receiptPage(release,kind,order){
 // It does not expose source, catalog contents, private records, tokens or a real release.
 function preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]},diagnostic=false){
  const pages=Object.create(null),paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),f=websiteFeatures(files);
- const features={contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders};
+ const features={contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders&&ordersAllowed(files)};
  const report={projectId:id,publicAccess:false,sourceRevision,operationsRevision:operations.revision,expectedRelease,options:{includeCatalog,includeOrders,indexable},ready:false,pages:[],issues:[],warnings:[],features,catalogItems:0,catalogPhotos:0,publicHtmlBytes:null};
  const issue=(code,error)=>{if(!diagnostic)throw error;report.issues.push(code)};
  if(!paths.includes('index.html'))issue('missing_home',TypeError('Unsupported public source'));
@@ -173,6 +174,7 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  if(report.pages.some(p=>p.ok&&(!p.metadata||!p.viewport)))report.warnings.push('metadata_or_viewport_missing');
  if(f.booking&&operations.capacity===null)report.warnings.push('booking_capacity_missing');
  if(includeCatalog&&!f.catalog)report.warnings.push('catalog_page_missing');
+ if(includeOrders&&!ordersAllowed(files))issue('orders_excluded',TypeError('Order requests excluded'));
  if(includeOrders&&!f.catalog)issue('catalog_page_missing',TypeError('Invalid order publication'));
  if(includeOrders&&!includeCatalog)issue('orders_need_catalog',TypeError('Invalid indexing permission'));
  if(report.issues.length)return {data:null,report};

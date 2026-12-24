@@ -1,3 +1,4 @@
+import {disabledWebsiteFeature} from './requirement-policy.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
@@ -15,11 +16,11 @@ const find=(records,id)=>{if(!uuid(id))throw TypeError('Invalid record ID');cons
 const empty=()=>({version:1,revision:0,capacity:null,bookingTimeZone:'UTC',bookingSchedule:defaultBookingSchedule(),contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
 const MAX_BYTES=262144,MAX_RECORDS=100;
 export function hasWebsiteFeature(source,feature){
- if(typeof source!=='string'||!['contact','booking','catalog'].includes(feature))return false;
+ if(typeof source!=='string'||!['contact','booking','catalog'].includes(feature)||disabledWebsiteFeature(source,feature))return false;
  return new RegExp('<section\\b[^>]*data-xs-feature="'+feature+'"[^>]*>').test(source);
 }
 export function pageWebsiteFeature(path,source,feature){
- if(typeof source!=='string')return false;
+ if(typeof source!=='string'||disabledWebsiteFeature(source,feature))return false;
  if(hasWebsiteFeature(source,feature))return true;
  if(/<body\b[^>]*\bdata-xs-flex(?:[\s>])/.test(source))return false;
  const role=pageRole({path,title:''});

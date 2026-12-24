@@ -1,3 +1,4 @@
+import {analyzeWebsiteIntent} from './requirements-intent.mjs';
 import {inferVisualProfile} from './adaptive-design.mjs';
 import {pageRole,isPlaceholderSection} from './content-grounding.mjs';
 // Ground explicit museum requirements without inventing exhibition dates, prices or live payments.
@@ -9,13 +10,13 @@ const copy={
  en:{brand:'Museum',home:'Home',discover:'Discover the museum',intro:'Explore exhibitions and plan a visit. Museum information is maintained by its administrator.',ann:'Announcements and promotions',annText:'Exhibitions, events and offers are published here. No announcements have been confirmed yet.',tickets:'Tickets',ticketText:'Admission and ticket information. Prices and availability have not been configured yet.',sales:'Ticket sales',salesText:'Online sales are not active. The museum must configure prices, capacity and a payment method before visitors can purchase tickets.',visit:'Plan your visit',visitText:'Check announcements and ticket information before visiting.'},
  fr:{brand:'Musée',home:'Accueil',discover:'Découvrez le musée',intro:'Découvrez les expositions et préparez votre visite. Les informations sont mises à jour par le musée.',ann:'Annonces et promotions',annText:'Les expositions, activités et offres sont publiées ici. Aucune annonce n’est encore confirmée.',tickets:'Billets',ticketText:'Informations sur les entrées et les billets. Les tarifs et disponibilités ne sont pas encore configurés.',sales:'Vente de billets',salesText:'La vente en ligne n’est pas active. Le musée doit configurer les tarifs, la capacité et un moyen de paiement avant tout achat.',visit:'Préparez votre visite',visitText:'Consultez les annonces et les informations sur les billets avant votre visite.'}
 };
-export function groundWebsiteSpecification(spec,{prompt,name,language}){
- const s=fold(prompt);
+export function groundWebsiteSpecification(spec,{prompt,name,language,intent=analyzeWebsiteIntent(prompt,language)}){
+ const s=fold(intent.positivePrompt);
  const museum=inferVisualProfile(prompt)==='museum';
- if(/\b(?:no|not|without|exclude|omit|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(s))return {name,spec};
- const announcements=has(s,/\b(?:reklam\w*|njoftim\w*|advert\w*|announcement\w*|promotion\w*|annonce\w*|publicite\w*)\b/u);
+ if(intent.unknownNegation||/\b(?:not|jo|sauf)\b/u.test(s))return {name,spec};
+ const announcements=!intent.excluded.includes('announcements')&&has(s,/\b(?:reklam\w*|njoftim\w*|advert\w*|announcement\w*|promotion\w*|annonce\w*|publicite\w*)\b/u);
  const tickets=has(s,/\b(?:bilet\w*|ticket\w*|billet\w*)\b/u);
- const sales=tickets&&has(s,/\b(?:shit\w*\s+(?:(?:e|te|se)\s+)?bilet\w*|ble\w*\s+bilet\w*|bilet\w*\s+(?:per\s+)?shit\w*|ticket\s+sales|sales?\s+of\s+tickets?|(?:buy|sell|purchase)\s+(?:the\s+)?tickets?|vente\s+(?:de\s+)?billets?|achat\s+(?:de\s+)?billets?)\b/u);
+ const sales=tickets&&!intent.excluded.includes('ticketSales')&&has(s,/\b(?:shit\w*\s+(?:(?:e|te|se)\s+)?bilet\w*|ble\w*\s+bilet\w*|bilet\w*\s+(?:per\s+)?shit\w*|ticket\s+sales|sales?\s+of\s+tickets?|(?:buy|sell|purchase)\s+(?:the\s+)?tickets?|vente\s+(?:de\s+)?billets?|achat\s+(?:de\s+)?billets?)\b/u);
  if(!museum||(!announcements&&!tickets))return {name,spec};
  if(!Array.isArray(spec.pages))throw TypeError('Invalid strategic pages');
  // Only replace the generic home and the explicit museum sections; keep other reviewed pages.
