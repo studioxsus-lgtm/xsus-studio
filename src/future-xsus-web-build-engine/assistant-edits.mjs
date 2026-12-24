@@ -1,5 +1,6 @@
 import {normalizeEditFocus} from './edit-conversation-context.mjs';
 import {parseConversationalEdit} from './conversational-edit.mjs';
+import {clearOriginalComposition} from './original-composition.mjs';
 import {applyCreativeComposition} from './creative-direction.mjs';
 import {posix} from 'node:path';
 import {readSeo} from './seo.mjs';
@@ -236,7 +237,7 @@ function applyScopedStyle(files,op){
 export function applyAssistantEdit(files,op){
  if(op.kind==='style'){
   if(!Object.hasOwn(files,'design.css'))invalid();
-  if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));applyCreativeComposition(files,op.style.slice(12));return}
+  if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));applyCreativeComposition(files,op.style.slice(12));clearOriginalComposition(files);return}
   if(op.style==='motion-on'||op.style==='motion-off'){files['design.css']=withMotion(files['design.css'],op.style==='motion-on');return}
   if(!Object.hasOwn(styles,op.style))invalid();
   const {key,css}=styles[op.style],marker=new RegExp('\\n?/\\* XSUS assistant '+key+' start \\*/[\\s\\S]*?/\\* XSUS assistant '+key+' end \\*/\\n?','g');

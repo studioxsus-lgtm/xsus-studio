@@ -1,5 +1,6 @@
 import {analyzeWebsiteIntent,clarificationQuestions} from './requirements-intent.mjs';
 import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-policy.mjs';
+import {planOriginalComposition} from './original-composition.mjs';
 import {resolveCreativeDirection} from './creative-direction.mjs';
 import {normalizeProjectIdentity} from './project-identity.mjs';
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
@@ -37,12 +38,14 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
- const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,...reviewedDesign}=spec.design??{};
+ const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,design,{flexible:!!flexible,theme:flexible?.theme??null});
- const result=generateCustomWebsite({name:grounded.name,language,pages:flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
+ const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
+ const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,design,flexible);
+ const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
