@@ -2,12 +2,13 @@
 import {describe,it,expect} from 'vitest';
 import {mountPublication} from '../../assets/js/xsus-web/workspace/publication-view.mjs';
 const tick=()=>new Promise(r=>setTimeout(r,0));
-function fixture({fail=false,deferred=false,technical=null}={}){
+function fixture({fail=false,deferred=false,technical=null,quality=false}={}){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';
  const container=document.querySelector('#container');let project={id:'a',revision:2,busy:false,dirty:false},state={published:false,release:null},calls=[],checksCalls=[],queued=[],localDraft=false;const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const operations={get:async()=>({revision:7,sourceRevision:project.revision,features:{contact:true,booking:true,catalog:true},catalog:[{name:'Pizza'}],capacity:4})};
  const publication={preview:async(id,input)=>{calls.push(['preview',id,input]);return {projectId:id,publicAccess:false,submissionsEnabled:false,path:input.path,sourceRevision:input.sourceRevision,operationsRevision:input.operationsRevision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable},html:`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"></head><body>Real pizza</body></html>`}},check:async(id,input)=>{checksCalls.push([id,input]);const result={projectId:id,publicAccess:false,sourceRevision:input.sourceRevision,operationsRevision:input.operationsRevision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable},ready:!fail,pages:[{path:'index.html',ok:!fail,reason:fail?(technical?'technical_check_failed':'missing_link'):null,metadata:!fail,viewport:!fail,metadataAdjusted:false,...(technical?{technical}:{})}],issues:fail?['page_validation_failed']:[],warnings:[],features:{contact:true,booking:true,catalog:input.includeCatalog,orders:input.includeOrders},catalogItems:input.includeCatalog?1:0,catalogPhotos:0,publicHtmlBytes:fail?null:1024,domain:{stage:'unbound',domain:null,activeUrl:null}};return deferred?new Promise(r=>queued.push(()=>r(result))):result},get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',features:{catalog:input.includeCatalog===true,orders:input.includeOrders===true},indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
+ if(quality)publication.qualityPreview=async(id,input)=>({projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operationsRevision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable},pages:input.paths.map(path=>({path,html:`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="form-action 'none'"></head><body>Real QA</body></html>`}))});
  const view=mountPublication({document,container,app:{workspace,operations,publication},hasDraft:()=>localDraft});
  const root=container.querySelector('details'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),checks=['approve-publication','include-catalog','allow-indexing','include-orders'].map(n=>root.querySelector('input[name='+n+']'));
  const open=async()=>{root.open=true;root.dispatchEvent(new Event('toggle'));await tick();await tick()};
@@ -68,4 +69,27 @@ it('displays verified technical metrics and blocks technical failures rather tha
  const good=fixture({technical});await good.open();expect(good.root.textContent).toContain('Internal links checked5');expect(good.root.textContent).toContain('Responsive CSS rules1/1');good.view.dispose();
  const bad=fixture({fail:true,technical:{...technical,issues:['duplicate_id','invalid_css_structure']}});await bad.open();expect(bad.root.textContent).toContain('Duplicate or empty element ID');expect(bad.root.textContent).toContain('Unbalanced CSS structure');expect(bad.button('Publish saved version').disabled).toBe(true);bad.view.dispose();
  const forged=fixture({technical:{...technical,issues:['duplicate_id']}});await forged.open();expect(forged.root.textContent).toContain('Publication check failed');expect(forged.button('Publish saved version').disabled).toBe(true);forged.view.dispose()
+});
+it('production quality gate requires every browser measurement, resets on option changes, and never publishes automatically',async()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.open=true};HTMLDialogElement.prototype.close=function(){this.open=false};
+ const f=fixture({quality:true});await f.open();expect(f.checks[0].disabled).toBe(true);
+ f.button('Check all pages on 3 devices').click();await tick();
+ for(const width of [390,768,1280]){
+  const frame=document.querySelector('.xsus-quality-audit iframe');expect(frame?.style.width).toBe(width+'px');
+  window.dispatchEvent(new MessageEvent('message',{source:frame.contentWindow,origin:'null',data:{type:'xsus-layout-v1',qualityVersion:1,ready:true,width,scrollWidth:width,errors:0,images:0,brokenImages:0,pendingImages:0,fields:0,unlabelledFields:0,controls:1,smallControls:0,mainCount:1,headingCount:1}}));
+  await new Promise(r=>setTimeout(r,340));
+ }
+ expect(f.root.textContent).toContain('Browser quality check passed');expect(f.checks[0].disabled).toBe(false);expect(f.button('Publish saved version').disabled).toBe(true);
+ expect(f.calls.some(c=>c[1]?.action==='publish')).toBe(false);f.select(0);expect(f.button('Publish saved version').disabled).toBe(false);
+ f.select(2);await tick();expect(f.checks[0].disabled).toBe(true);expect(f.button('Publish saved version').disabled).toBe(true);f.view.dispose()
+});
+it('known overflow blocks publication on the checked revision and an interrupted scan is not a pass',async()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.open=true};HTMLDialogElement.prototype.close=function(){this.open=false};
+ const f=fixture({quality:true});await f.open();f.button('Check all pages on 3 devices').click();await tick();
+ for(const width of [390,768,1280]){
+  const frame=document.querySelector('.xsus-quality-audit iframe');window.dispatchEvent(new MessageEvent('message',{source:frame.contentWindow,origin:'null',data:{type:'xsus-layout-v1',qualityVersion:1,ready:true,width,scrollWidth:width===390?600:width,errors:0,images:0,brokenImages:0,pendingImages:0,fields:0,unlabelledFields:0,controls:1,smallControls:0,mainCount:1,headingCount:1}}));await new Promise(r=>setTimeout(r,340));
+ }
+ expect(f.root.textContent).toContain('Browser quality check did not pass');expect(f.root.textContent).toContain('Horizontal overflow');expect(f.checks[0].disabled).toBe(true);
+ f.select(0);expect(f.button('Publish saved version').disabled).toBe(true);
+ f.button('Check all pages on 3 devices').click();await tick();document.querySelector('.xsus-quality-audit button').click();await tick();expect(f.root.textContent).toContain('Browser quality check incomplete');expect(f.button('Publish saved version').disabled).toBe(true);f.view.dispose()
 });

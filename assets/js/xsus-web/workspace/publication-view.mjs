@@ -1,6 +1,29 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=49';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=39';
 const labels={
+ 'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
+ 'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
+ 'Run the browser quality check for this saved version before publishing.':['Kryej kontrollin në shfletues për këtë version para publikimit.','Lancez le contrôle qualité dans le navigateur avant publication.'],
+ 'Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.':['Kontrollon faqet e renderuara realisht në 390, 768 dhe 1280 px. Nuk dërgon kërkesa; nuk garanton çdo ndërveprim.','Vérifie les pages rendues à 390, 768 et 1280 px. Aucune demande n’est envoyée ; ce contrôle ne garantit pas chaque interaction.'],
+ 'Browser checks passed':['Kontrolle në shfletues që kaluan','Contrôles navigateur réussis'],
+ 'Rendered HTML total (KiB)':['Madhësia totale e HTML (KiB)','Taille HTML totale (Kio)'],
+ 'Browser quality check in progress':['Kontrolli në shfletues në proces','Contrôle navigateur en cours'],
+ 'Browser quality check passed':['Kontrolli në shfletues kaloi','Contrôle navigateur réussi'],
+ 'Browser quality check did not pass. Fix the issues and run it again.':['Kontrolli në shfletues nuk kaloi. Rregullo problemet dhe kontrollo përsëri.','Le contrôle navigateur a échoué. Corrigez les problèmes puis relancez-le.'],
+ 'Browser quality check incomplete. Run it again.':['Kontrolli në shfletues është i paplotë. Riprovoje.','Contrôle navigateur incomplet. Relancez-le.'],
+ 'Browser results by page':['Rezultatet në shfletues për çdo faqe','Résultats navigateur par page'],
+ 'mobile':['Telefon','Téléphone'],'tablet':['Tablet','Tablette'],'desktop':['Kompjuter','Ordinateur'],
+ 'Browser check unavailable':['Kontrolli në shfletues nuk është i disponueshëm','Contrôle navigateur indisponible'],
+ 'Horizontal overflow: review widths and spacing.':['Tejkalim horizontal: kontrollo gjerësitë dhe hapësirat.','Débordement horizontal : vérifiez les largeurs et espacements.'],
+ 'Browser errors: review scripts and resources.':['Gabime shfletuesi: kontrollo skriptet dhe skedarët.','Erreurs navigateur : vérifiez les scripts et ressources.'],
+ 'Broken image: review owner-approved photos.':['Imazh i prishur: kontrollo fotot e aprovuara.','Image cassée : vérifiez les photos approuvées.'],
+ 'Unlabelled field: add an accessible label.':['Fushë pa etiketë: shto një etiketë të aksesueshme.','Champ sans libellé : ajoutez un libellé accessible.'],
+ 'Page needs one main region and one main heading.':['Faqja duhet të ketë një rajon kryesor dhe një titull kryesor.','La page doit avoir une région principale et un titre principal.'],
+ 'Measurement unavailable; no pass recorded.':['Matja nuk është e disponueshme; nuk u shënua sukses.','Mesure indisponible ; aucun succès enregistré.'],
+ 'Small controls: consider enlarging tap areas.':['Kontrolle të vogla: zmadho zonat e prekjes.','Petits contrôles : agrandissez les zones tactiles.'],
+ 'Some small controls need visual review.':['Disa kontrolle të vogla kërkojnë rishikim pamor.','Certains petits contrôles nécessitent une vérification visuelle.'],
+
  'Technical check failed':['Kontrolli teknik dështoi','Échec du contrôle technique'],
  'Internal links checked':['Lidhje të kontrolluara','Liens internes vérifiés'],
  'Buttons checked':['Butona të kontrolluar','Boutons vérifiés'],
@@ -139,24 +162,31 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
  const checkBox=make('section');checkBox.className='studio-pub-stage';const checkStatus=make('p');checkStatus.setAttribute('role','status');const checkMetrics=make('div');checkMetrics.className='studio-pub-metrics';const checkIssues=make('ul');checkIssues.className='studio-pub-issues';const technicalNote=make('p','Static checks do not prove all interactions. Open real publication preview to measure layout on each device.');technicalNote.hidden=true;const checkedPages=make('details');checkedPages.className='studio-pub-pages';const pageRows=make('ul');checkedPages.append(make('summary','Checked pages'),pageRows);checkBox.append(make('h3','1. Automatic check'),checkStatus,checkMetrics,checkIssues,checkedPages,technicalNote,refresh,make('p','Review all pages visually too. The check is not a speed or SEO ranking guarantee.'));
+ const qualityRequired=typeof app.publication.qualityPreview==='function';
+ const qualityBox=make('section');qualityBox.className='studio-pub-stage studio-pub-quality';qualityBox.hidden=!qualityRequired;
+ const qualityButton=make('button','Check all pages on 3 devices');qualityButton.type='button';
+ const qualityStatus=make('p'),qualityDetails=make('details'),qualityRows=make('ul');qualityStatus.setAttribute('role','status');qualityDetails.append(make('summary','Browser results by page'),qualityRows);qualityBox.append(make('h3','Full website quality check'),make('p','Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.'),qualityStatus,qualityButton,qualityDetails);checkBox.append(qualityBox);
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
  liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
+ let qualityResult=null;
+ const qualityAudit=qualityRequired?mountQualityAudit({document,fetchBatch:(id,request)=>app.publication.qualityPreview(id,request),onUpdate:result=>{qualityResult=result;render()}}):null;
  const realPreview=mountPublicationPreview({document,fetchPage:(id,request)=>app.publication.preview(id,request),onClose:()=>{if(!previewButton.disabled)previewButton.focus()}});
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
  const signature=JSON.stringify;
  const verified=()=>!!report&&report.ready&&report.signature===signature(input());
- function invalidate(){realPreview.close();checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
+ const qualityVerified=()=>!qualityRequired||!!qualityResult&&qualityResult.status==='complete'&&qualityResult.passed&&qualityResult.id===app.workspace.snapshot().id&&qualityResult.signature===signature(input());
+ function invalidate(){realPreview.close();qualityAudit?.reset();qualityResult=null;checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
  function checked(){
   const s=app.workspace.snapshot();checkMetrics.replaceChildren();checkIssues.replaceChildren();pageRows.replaceChildren();checkedPages.hidden=!report?.result?.pages.length;
   const r=report?.result;technicalNote.hidden=!r?.pages.some(p=>p.technical);checkStatus.textContent=checkBusy?t('Checking the saved website…'):s.dirty||s.proposal||hasDraft()?t('Save changes before checking.'):checkError?t('Publication check failed. Refresh and try again.'):r?t(r.ready?'Ready for review and publication':'Fix the issues before publishing'):'';
   checkStatus.className=r?.ready?'studio-pub-ready':r&&!r.ready||checkError?'studio-pub-error':'';
   if(r){
    const metric=(copy,n)=>{const a=make('div');const strong=make('strong');strong.textContent=n;a.append(make('span',copy),strong);checkMetrics.append(a)};
-   metric('Pages passed',r.pages.filter(p=>p.ok).length+'/'+r.pages.length);metric('Metadata present',r.pages.filter(p=>p.metadata).length+'/'+r.pages.length);metric('Mobile viewport present',r.pages.filter(p=>p.viewport).length+'/'+r.pages.length);
+   metric('Pages passed',r.pages.filter(p=>p.ok).length+'/'+r.pages.length);metric('Metadata present',r.pages.filter(p=>p.metadata).length+'/'+r.pages.length);metric('Mobile viewport present',r.pages.filter(p=>p.viewport).length+'/'+r.pages.length);if(integer(r.publicHtmlBytes))metric('Rendered HTML total (KiB)',String(Math.ceil(r.publicHtmlBytes/1024)));
    const checked=r.pages.filter(p=>p.technical);
    if(checked.length){for(const [copy,key] of [['Internal links checked','links'],['Buttons checked','controls'],['Stylesheet structures checked','stylesheets'],['Script syntax checked','scripts']])metric(copy,String(checked.reduce((sum,p)=>sum+p.technical[key],0)));metric('Responsive CSS rules',checked.filter(p=>p.technical.responsiveCss).length+'/'+r.pages.length)}
    if(r.features.catalog){metric('Catalog items',String(r.catalogItems));metric('Linked catalog photos',String(r.catalogPhotos))}
@@ -166,6 +196,18 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   checkIssues.hidden=!checkIssues.children.length;checkMetrics.hidden=!checkMetrics.children.length;
   const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
   domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
+ }
+ const qualityIssues={horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.'};
+ function renderQuality(){
+  if(!qualityRequired)return;
+  const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length;
+  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
+  qualityStatus.className=r?.status==='complete'?(r.passed?'studio-pub-ready':'studio-pub-error'):r&&r.status!=='running'?'studio-pub-warning':'';
+  qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();
+  for(const path of [...new Set(rows.map(x=>x.path))]){
+   const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
+   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
+  }
  }
  async function preflight(){
   const s=app.workspace.snapshot();if(disposed||busy||checkBusy||!state||!ops||!s.id||s.busy||s.dirty||s.proposal||hasDraft()||isBlocked()||!root.open)return;
@@ -182,9 +224,10 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   root.hidden=!s.id;
   domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
   const unsaved=s.dirty||!!s.proposal||hasDraft();if(unsaved&&!priorDraft)invalidate();priorDraft=unsaved;const blocked=busy||s.busy||unsaved||isBlocked();
-  refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;const allowsOrders=!Object.entries(s.source?.files??{}).some(([p,v])=>p.endsWith('.html')&&/<body\b[^>]*\bdata-xs-disabled-features="[^"]*\borders\b[^"]*"[^>]*>/i.test(v));orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked||!allowsOrders;if(!catalog.checked||!allowsOrders)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog||!allowsOrders;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
+  refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified()||!qualityVerified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;const allowsOrders=!Object.entries(s.source?.files??{}).some(([p,v])=>p.endsWith('.html')&&/<body\b[^>]*\bdata-xs-disabled-features="[^"]*\borders\b[^"]*"[^>]*>/i.test(v));orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked||!allowsOrders;if(!catalog.checked||!allowsOrders)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog||!allowsOrders;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
   previewButton.disabled=blocked||checkBusy||!state||!ops||!verified()||typeof app.publication.preview!=='function';
-  publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!approve.checked;
+  qualityButton.disabled=blocked||checkBusy||!state||!ops||!verified()||qualityResult?.status==='running';
+  publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!qualityVerified()||!approve.checked;
   unpublish.disabled=busy||isBlocked()||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
   if(state?.published&&state.features?.booking&&ops&&((state.bookingTimeZone??'UTC')!==(ops.bookingTimeZone??'UTC')||JSON.stringify(state.bookingSchedule??defaultSchedule())!==JSON.stringify(ops.bookingSchedule??defaultSchedule())))info.textContent+=' · '+t('Booking settings changed; publish again to update the public reservation form.');
@@ -198,7 +241,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
   if(!sitemap.hidden)sitemap.href=new URL('sitemap.xml',app.publication.url(s.id,state.path)).href;else sitemap.removeAttribute('href');
-  checked();if(root.open&&needsCheck&&state&&ops&&!blocked&&!checkBusy)void preflight();
+  checked();renderQuality();if(root.open&&needsCheck&&state&&ops&&!blocked&&!checkBusy)void preflight();
  }
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id)return;const generation=++epoch;busy=true;clear();setStatus('Loading publication…');render();
@@ -210,7 +253,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
  async function mutate(action){
-  const s=app.workspace.snapshot();if(disposed||busy||isBlocked()||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||hasDraft()||!approve.checked||!ops||!verified()))return;
+  const s=app.workspace.snapshot();if(disposed||busy||isBlocked()||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||hasDraft()||!approve.checked||!ops||!verified()||!qualityVerified()))return;
   const generation=++epoch;busy=true;invalidate();setStatus('Saving publication…');render();
   try{const result=await app.publication.mutate(s.id,{action,expectedRelease:state.release??null,...(action==='publish'?{approved:true,includeCatalog:catalog.checked,...(orders.checked?{includeOrders:true}:{}),indexable:indexing.checked,sourceRevision:s.revision,operationsRevision:ops.revision}:{})});
    if(disposed||epoch!==generation)return;
@@ -220,8 +263,9 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
+ qualityButton.addEventListener('click',()=>{if(!qualityAudit||qualityButton.disabled||!verified())return;try{approve.checked=false;qualityAudit.start({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Browser check unavailable')}});
  previewButton.addEventListener('click',()=>{if(previewButton.disabled||!verified())return;try{realPreview.open({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Preview unavailable. Refresh publication checks.')}});
  root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
- return {render,refresh(){if(root.open)void load()},translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();off();root.remove()}};
+ return {render,refresh(){if(root.open)void load()},translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();qualityAudit?.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();qualityAudit?.dispose();off();root.remove()}};
 }

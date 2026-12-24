@@ -1,0 +1,97 @@
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=21';
+export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
+const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
+const counts=['width','scrollWidth','errors','images','brokenImages','pendingImages','fields','unlabelledFields','controls','smallControls','mainCount','headingCount'];
+export function checkedQualityMeasurement(data,width){
+ if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
+ return Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]]));
+}
+export function qualityOutcome(evidence){
+ if(!evidence||!evidence.ready||evidence.pendingImages)return {status:'unavailable',issues:['measurement_unavailable'],warnings:[]};
+ const issues=[],warnings=[];
+ if(evidence.scrollWidth>evidence.width+1)issues.push('horizontal_overflow');
+ if(evidence.errors)issues.push('browser_errors');
+ if(evidence.brokenImages)issues.push('broken_images');
+ if(evidence.unlabelledFields)issues.push('unlabelled_fields');
+ if(evidence.mainCount!==1||evidence.headingCount!==1)issues.push('semantic_structure');
+ if(evidence.smallControls)warnings.push('small_controls');
+ return {status:issues.length?'failed':'passed',issues,warnings,evidence};
+}
+const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'AbortError'});
+const safeHtml=html=>typeof html==='string'&&html.length<=2000000&&html.startsWith('<!doctype html>')&&html.includes('http-equiv="Content-Security-Policy"')&&html.includes("form-action 'none'");
+export function checkQualityBatch(result,id,input,paths){
+ if(result?.projectId!==id||result.publicAccess!==false||result.submissionsEnabled!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length!==paths.length||result.pages.some((p,i)=>p.path!==paths[i]||!safeHtml(p.html)))throw Error('Invalid quality preview');
+ return result.pages.map(({path,html})=>({path,html}));
+}
+// Mount the exact private rendering directly at the selected viewport. Only
+// a verified opaque-frame message is evidence; never infer pass from load.
+export function measurePrivatePage({document,stage,surface,html,device,signal,timeoutMs=5000,settleMs=300}){
+ const win=document.defaultView;
+ return new Promise((resolve,reject)=>{
+  if(signal.aborted){reject(abortError());return}
+  const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Private quality preview';
+  frame.style.border='0';frame.style.width=device.width+'px';frame.style.height='800px';
+  let closed=false,timer=null,settle=null,evidence=null;
+  function fit(){
+   const width=surface.clientWidth||device.width,height=surface.clientHeight||720,g=fullPreviewGeometry(device.name,width,height);
+   const scale=g?g.scale:Math.min(1,width/device.width);stage.style.width=Math.floor(device.width*scale)+'px';stage.style.height=Math.floor(800*scale)+'px';frame.style.transformOrigin='top left';frame.style.transform='scale('+scale+')';
+  }
+  function finish(result,error){if(closed)return;closed=true;win.clearTimeout(timer);win.clearTimeout(settle);win.removeEventListener('message',message);win.removeEventListener('resize',fit);signal.removeEventListener('abort',cancel);frame.remove();if(error)reject(error);else resolve(result)}
+  function cancel(){finish(null,abortError())}
+  function message(e){
+   if(e.source!==frame.contentWindow||e.origin!=='null')return;
+   const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;
+   evidence=checked;win.clearTimeout(settle);if(checked.ready&&!checked.pendingImages)settle=win.setTimeout(()=>finish(qualityOutcome(evidence)),settleMs);
+  }
+  win.addEventListener('message',message);win.addEventListener('resize',fit);signal.addEventListener('abort',cancel,{once:true});
+  timer=win.setTimeout(()=>finish(qualityOutcome(null)),timeoutMs);
+  frame.srcdoc=html;stage.replaceChildren(frame);fit();
+ });
+}
+const labels={
+ 'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
+ 'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
+ 'Close quality check':['Mbyll kontrollin','Fermer le contrôle'],
+ 'Checking real private previews…':['Po kontrollohen parapamjet reale private…','Vérification des aperçus privés réels…'],
+ 'No public website is created. Forms remain disabled.':['Nuk krijohet website publik. Formularët mbeten të çaktivizuar.','Aucun site public n’est créé. Les formulaires restent désactivés.'],
+ 'Quality check completed':['Kontrolli i cilësisë përfundoi','Contrôle qualité terminé'],
+ 'Quality check interrupted':['Kontrolli i cilësisë u ndërpre','Contrôle qualité interrompu'],
+ 'mobile':['Telefon','Téléphone'],'tablet':['Tablet','Tablette'],'desktop':['Kompjuter','Ordinateur']
+};
+export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=measurePrivatePage}){
+ const win=document.defaultView,t=k=>labels[k]?.[document.documentElement.lang==='sq'?0:document.documentElement.lang==='fr'?1:-1]??k;
+ const make=(tag,copy)=>{const el=document.createElement(tag);if(copy){el.dataset.qualityCopy=copy;el.textContent=t(copy)}return el};
+ const dialog=make('dialog');dialog.className='xsus-full-preview xsus-quality-audit';
+ const title=make('h2','Full website quality check'),header=make('header'),close=make('button','Close quality check'),note=make('p','No public website is created. Forms remain disabled.'),status=make('p'),surface=make('div'),stage=make('div');
+ header.className='xsus-full-preview-header';close.type='button';status.setAttribute('role','status');status.className='xsus-full-preview-status';surface.className='xsus-full-preview-surface';stage.className='xsus-full-preview-stage';surface.append(stage);header.append(title,close);dialog.append(header,note,status,surface);document.body.append(dialog);
+ let active=null,disposed=false,snapshot=null;
+ function emit(next){snapshot=next;onUpdate(structuredClone(next))}
+ function stop(notify=true){const task=active;if(!task)return;active=null;task.controller.abort();stage.replaceChildren();if(notify&&snapshot?.status==='running'){emit({...snapshot,status:'cancelled',passed:false});status.textContent=t('Quality check interrupted')}}
+ function reset(){stop(false);snapshot=null;if(dialog.open)dialog.close();stage.replaceChildren()}
+ function closeDialog(){stop(true);if(dialog.open)dialog.close()}
+ async function run(task){
+  const {id,input,pages,controller}=task;
+  try{
+   for(let i=0;i<pages.length;i+=4){
+    if(active!==task||controller.signal.aborted)throw abortError();
+    const requested=pages.slice(i,i+4),payload=await fetchBatch(id,{...input,paths:requested});
+    if(active!==task||controller.signal.aborted)throw abortError();
+    const batch=checkQualityBatch(payload,id,input,requested);
+    for(const page of batch)for(const device of qualityDevices){
+     if(active!==task||controller.signal.aborted)throw abortError();
+     status.textContent=t('Checking real private previews…')+' '+page.path+' · '+t(device.name)+' ('+snapshot.rows.length+'/'+snapshot.total+')';
+     const measurement=await measure({document,stage,surface,html:page.html,device,signal:controller.signal});
+     if(active!==task||controller.signal.aborted)throw abortError();
+     emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement}]});
+    }
+   }
+   if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed');emit({...snapshot,status:'complete',passed});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
+  }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
+ }
+ close.addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});dialog.addEventListener('close',()=>{if(!dialog.open)stop(true)});
+ return Object.freeze({start({id,input,pages}){
+  if(disposed||active||!Array.isArray(pages)||!pages.includes('index.html')||pages.length>100||new Set(pages).size!==pages.length||typeof dialog.showModal!=='function')throw Error('Quality check unavailable');
+  const controller=new win.AbortController(),task={id,input:{...input},pages:[...pages],controller};
+  active=task;try{dialog.showModal();close.focus();emit({id,signature:JSON.stringify(input),status:'running',passed:false,rows:[],total:pages.length*qualityDevices.length});void run(task)}catch(e){reset();throw e}
+ },reset,translate(){for(const el of dialog.querySelectorAll('[data-quality-copy]'))el.textContent=t(el.dataset.qualityCopy)},dispose(){if(disposed)return;disposed=true;reset();dialog.remove()}});
+}
