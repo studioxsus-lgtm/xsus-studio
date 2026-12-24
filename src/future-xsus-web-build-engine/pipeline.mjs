@@ -1,3 +1,4 @@
+import {markCreativePage,creativeCss,creativeActionRoles} from './creative-direction.mjs';
 import {flexiblePresentationCss,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {renderFlexiblePage,flexibleCss} from './flexible-brief.mjs';
 import {structuredHome,structuredCss,structuredFrameworkCss,structuredBriefScript} from './structured-brief.mjs';
@@ -38,13 +39,14 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  files[page.path]=files[page.path].replace(anchor,anchor+search).replace('</body>','<script src="'+script+'" defer></script></body>');
  }
  if(searchable){files['xs-search.js']="document.querySelectorAll('[data-xs-search]').forEach(input=>{const main=input.closest('main');const cards=[...main.querySelectorAll('.item')];const status=main.querySelector('[data-xs-count]');function filter(){const q=input.value.trim().toLocaleLowerCase(document.documentElement.lang);let count=0;for(const card of cards){card.hidden=!card.textContent.toLocaleLowerCase(document.documentElement.lang).includes(q);if(!card.hidden)count++}status.textContent=String(count)+' / '+cards.length}input.addEventListener('input',filter);filter()});";files['design.css']+=' .xs-search{padding:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.xs-search input{max-width:100%;padding:.75rem;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--accent);border-radius:.5rem}.item[hidden]{display:none!important}';}
- if(design.visualProfile){files['index.html']=professionalHome(files['index.html'],pages,design.visualProfile);files['design.css']+=professionalCss+professionalLayout(design.visualProfile);}
+ if(design.visualProfile){files['index.html']=professionalHome(files['index.html'],pages,design.visualProfile,{actionRoles:creativeActionRoles(design.creativeDirection)});files['design.css']+=professionalCss+professionalLayout(design.visualProfile);}
  if(design.visualProfile||design.advancedStyle){
   for(const page of pages)files[page.path]=markPageRole(files[page.path],pageRole(page));
   files['design.css']=ensureSectionLayouts(withMotion(withComposition(files['design.css']+roleDesignCss+reviewedColumnCss(design.layout),selectComposition(design)),design.motion===true));
  }else if(design.motion===true)files['design.css']=withMotion(files['design.css'],true);
- if(design.flexibleBrief){const presentation=design.flexPresentation??resolveFlexiblePresentation('',design,design.flexibleBrief);for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path,presentation});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:presentation.motion})+flexibleCss+flexiblePresentationCss(presentation);delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
+ if(design.flexibleBrief){const presentation=design.flexPresentation??resolveFlexiblePresentation('',design,design.flexibleBrief);for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path,presentation,creativeDirection:design.creativeDirection});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:presentation.motion})+flexibleCss+flexiblePresentationCss(presentation);delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
  else if(design.structuredBrief){files['index.html']=structuredHome({name,language,brief:design.structuredBrief,pages});files['design.css']+=structuredCss(design.structuredBrief);files['xs-brief.js']=structuredBriefScript}
+ if(design.creativeDirection){for(const page of pages)files[page.path]=markCreativePage(files[page.path],page.path,pages,design.creativeDirection);files['design.css']+=creativeCss(design.creativeDirection)}
  files=optimizeWebsiteSeo(files,{name});
  const baseValidation=validateProject(files);
  const audit=baseValidation.valid?auditGeneratedWebsite(files):null;

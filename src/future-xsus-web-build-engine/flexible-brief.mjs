@@ -1,3 +1,4 @@
+import {creativeFlexibleAction} from './creative-direction.mjs';
 import {presentationClasses,resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {structuredBriefCopy} from './structured-brief.mjs';
 // Explicit structural compilation, independent of sector and fixed templates.
@@ -55,9 +56,9 @@ function parseField(target,line){
  const clean=line.trim().replace(/^[-*]\s*/,'');
  const m=clean.match(/^(?:heading|headline|title|titulli|titull|kryetitulli|titre)\s*:\s*(.+)$/iu);
  if(m&&bounded(unquote(m[1]),200)){target.heading=unquote(m[1]);return true}
- const body=clean.match(/^(?:text|body|description|subtitle|pershkrim(?:i)?|përshkrim(?:i)?|teksti|nentitulli|nëntitulli|texte|sous-titre)\s*:\s*(.+)$/iu);
+ const body=clean.match(/^(?:text|body|description|subtitle|pershkrim(?:i)?|përshkrim(?:i)?|tekst(?:i)?|nentitulli|nëntitulli|texte|sous-titre)\s*:\s*(.+)$/iu);
  if(body&&bounded(unquote(body[1]),1000)){if(target.body.length<6)target.body.push(unquote(body[1]));return true}
- const item=clean.match(/^(?:item|card|question|event|service|product|artikull|karte|kartë|pyetje|aktivitet|sherbim|shërbim|produkt|article|carte|evenement|événement|prestation|produit)\s*:\s*(.+)$/iu);
+ const item=clean.match(/^(?:item|card|question|event|service|product|artikull|karte|kartë|pyetje|aktivitet|sherbim|shërbim|produkt|article|carte|élément|element|evenement|événement|prestation|produit)\s*:\s*(.+)$/iu);
  if(item){const parts=splitEntry(item[1]);if(parts.length===2&&bounded(parts[0],160)&&bounded(parts[1],600)&&target.items.length<24)target.items.push({title:parts[0],body:parts[1]});else if(parts.length===3&&/^\d{4}-\d{2}-\d{2}$/.test(parts[1])&&Number.isFinite(Date.parse(parts[1]+'T00:00Z'))&&new Date(Date.parse(parts[1]+'T00:00Z')).toISOString().slice(0,10)===parts[1]&&bounded(parts[0],160)&&bounded(parts[2],600)&&target.items.length<24)target.items.push({title:parts[0],body:parts[2],date:parts[1]});return true}
  const amount=clean.match(/^(Donation goal|Goal|Objektivi|Objectif|Donations received|Received|Shuma e mbledhur|Montant reçu)\s*:\s*(?:EUR\s*|€\s*)?(\d{1,8})(?:\s*EUR|\s*€)?$/iu);
  if(amount){const key=/^(?:donation goal|goal|objektivi|objectif)$/i.test(amount[1])?'goal':'received';target[key]=key==='goal'&&Number(amount[2])===0?null:Number(amount[2]);return true}
@@ -141,7 +142,7 @@ function actionPath(model,page,target){
  if(local)return '#'+local.id;
  const other=model.pages.find(p=>fold(p.title)===key||p.path===slug(target)+'.html');if(other)return other.path;const role=roleOf(target),candidates=model.pages.filter(p=>role!=='custom'&&p.sections.some(s=>s.role===role));return candidates.length===1?candidates[0].path:null
 }
-export function renderFlexiblePage({name,language,model,path,presentation=resolveFlexiblePresentation('',{},model)}){
+export function renderFlexiblePage({name,language,model,path,presentation=resolveFlexiblePresentation('',{},model),creativeDirection=null}){
  safeModel(model);const p=model.pages.find(p=>p.path===path);if(!p||!Object.hasOwn(labels,language))throw TypeError('Invalid flexible page');
  const classesForPresentation=presentationClasses(presentation);
  const c=labels[language],isLanding=p.sections.some(s=>s.role==='hero'),single=model.mode==='sections';
@@ -152,7 +153,8 @@ export function renderFlexiblePage({name,language,model,path,presentation=resolv
   let body=s.body.map(v=>'<p>'+esc(v)+'</p>').join('');
   if(!body&&!s.items.length&&!['hero','gallery'].includes(s.role))body='<p>'+esc(marker[s.role]&&!s.feature?c.missing:c[s.role]??c.missing)+'</p>';
   const items=s.items.length?'<div class="xs-flex-cards">'+s.items.map(item=>['faq','event','mission'].includes(s.role)?'<details><summary>'+(item.date?'<span class="xs-brief-number">'+esc(item.date)+'</span>':'')+esc(item.title)+'</summary><p>'+esc(item.body)+'</p></details>':'<article class="item"><h3>'+esc(item.title)+'</h3><p>'+esc(item.body)+'</p></article>').join('')+'</div>':'';
-  const actions=s.actions.map(a=>{const href=actionPath(model,p,a.target);return href?anchor(href,a.label,'xs-brief-button'):'<p>'+esc(a.label)+' · '+esc(c.missingTarget)+'</p>'}).filter(Boolean).join('');
+  let actions=s.actions.map(a=>{const href=actionPath(model,p,a.target);return href?anchor(href,a.label,'xs-brief-button'):'<p>'+esc(a.label)+' · '+esc(c.missingTarget)+'</p>'}).filter(Boolean).join('');
+  if(!s.actions.length&&s.role==='hero'){const suggested=creativeFlexibleAction(creativeDirection,model,p);if(suggested)actions=anchor(suggested.href,suggested.label,'xs-brief-button')}
   const supportCopy=structuredBriefCopy(language),contactTarget=p.sections.find(x=>x.feature==='contact'),showSupport=s.role==='support'&&contactTarget;
   const support=showSupport?'<p>'+esc(supportCopy.supportNote)+'</p>'+(s.goal!==null&&s.received!==null?'<p>'+esc(supportCopy.goal)+': €'+s.goal+' · '+esc(supportCopy.received)+': €'+s.received+'</p><meter min="0" max="'+s.goal+'" value="'+Math.min(s.goal,s.received)+'" aria-label="'+esc(supportCopy.goal)+'"></meter>':'<p>'+esc(supportCopy.noGoal)+'</p>')+'<p>'+esc(supportCopy.choose)+'</p><div class="xs-brief-amounts">'+[10,25,50,100].map(v=>'<a href="#'+s.id+'" class="xs-brief-button xs-brief-outline" data-xs-pledge="'+v+'">€'+v+'</a>').join('')+'<output data-xs-amount aria-live="polite"></output></div><a href="#'+contactTarget.id+'" class="xs-brief-button" data-xs-support="'+esc(supportCopy.supportMessage)+'">'+esc(supportCopy.support)+'</a>':'';
   const gallery=s.role==='gallery'?'<p class="xs-brief-gallery-empty">'+esc(c.gallery)+'</p><div class="xs-library-grid"></div>':'';

@@ -1,6 +1,6 @@
 import {adaptivePresentation,visualProfiles} from './adaptive-design.mjs';
 import {compositionNames} from './advanced-composition.mjs';
-const palettes={ocean:['#eff6ff','#172554','#1d4ed8','#ffffff'],forest:['#f0fdf4','#14532d','#166534','#ffffff'],studio:['#18181b','#fafafa','#c4b5fd','#27272a'],sand:['#fffbeb','#451a03','#92400e','#ffffff'],bistro:['#1c1513','#fff4e6','#f0bc86','#30221d'],market:['#f5f2fb','#222039','#5842a4','#ffffff'],coast:['#f8f5ed','#173b3b','#176268','#ffffff'],rose:['#fdf4f5','#462438','#9b365b','#ffffff']};
+const palettes={ocean:['#eff6ff','#172554','#1d4ed8','#ffffff'],forest:['#f0fdf4','#14532d','#166534','#ffffff'],studio:['#18181b','#fafafa','#c4b5fd','#27272a'],sand:['#fffbeb','#451a03','#92400e','#ffffff'],bistro:['#1c1513','#fff4e6','#f0bc86','#30221d'],market:['#f5f2fb','#222039','#5842a4','#ffffff'],coast:['#f8f5ed','#173b3b','#176268','#ffffff'],rose:['#fdf4f5','#462438','#9b365b','#ffffff'],espresso:['#20130e','#fff3e5','#f7c88e','#302018'],harvest:['#fff8e9','#3a2412','#81451b','#ffffff'],atelier:['#f9f6f0','#231f1c','#79502b','#ffffff'],midnight:['#0c1525','#eef6ff','#70dce3','#13253a'],steel:['#edf1f4','#202c36','#355a72','#ffffff'],garden:['#f3f6ed','#1b3123','#32663f','#ffffff']};
 const layouts=['grid','split','stack'];
 const kinds=['hero','features','metrics','faq','cta'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,5 +26,3 @@ export function composePage({title,language='en',sections,design={}}){
  }).join('');
  return {html:'<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+heading+'</title><link rel="stylesheet" href="design.css"></head><body><main><h1>'+heading+'</h1>'+html+'</main></body></html>',css:system.css,design:system,reviewRequired:true};
 }
-
-

@@ -1,3 +1,4 @@
+import {applyCreativeComposition} from './creative-direction.mjs';
 import {posix} from 'node:path';
 import {readSeo} from './seo.mjs';
 import {compositionForName,withComposition,withMotion,ensureSectionLayouts} from './advanced-composition.mjs';
@@ -116,8 +117,8 @@ function renamePage(files,op){
 const styles={
  'large-text':{key:'text',css:'main p,main .item p,main label{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.7}'},
  'regular-text':{key:'text',css:''},
- 'round-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:2rem}'},
- 'square-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:.2rem}'}
+ 'round-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body.xs-creative :is(.xs-hero-link,.xs-brief-button),body .xs-hero-link,main button,.xsus-public-form button{border-radius:2rem}'},
+ 'square-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body.xs-creative :is(.xs-hero-link,.xs-brief-button),body .xs-hero-link,main button,.xsus-public-form button{border-radius:.2rem}'}
 };
 function editSectionCardLayout(files,op){
  const html=files[op.path],{main,block}=matchingBlock(html,'section-text',op.section);
@@ -135,7 +136,7 @@ function editSectionCardLayout(files,op){
 export function applyAssistantEdit(files,op){
  if(op.kind==='style'){
   if(!Object.hasOwn(files,'design.css'))invalid();
-  if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));return}
+  if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));applyCreativeComposition(files,op.style.slice(12));return}
   if(op.style==='motion-on'||op.style==='motion-off'){files['design.css']=withMotion(files['design.css'],op.style==='motion-on');return}
   if(!Object.hasOwn(styles,op.style))invalid();
   const {key,css}=styles[op.style],marker=new RegExp('\\n?/\\* XSUS assistant '+key+' start \\*/[\\s\\S]*?/\\* XSUS assistant '+key+' end \\*/\\n?','g');
@@ -149,4 +150,3 @@ export function applyAssistantEdit(files,op){
  if(op.kind==='card-text'||op.kind==='section-text'){files[op.path]=replaceNamedText(files[op.path],op);return}
  invalid();
 }
-

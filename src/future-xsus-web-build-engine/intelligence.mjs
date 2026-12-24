@@ -1,3 +1,4 @@
+import {resolveCreativeDirection} from './creative-direction.mjs';
 import {normalizeProjectIdentity} from './project-identity.mjs';
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
 import {createBrandTokens} from './brand.mjs';
@@ -30,11 +31,12 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  for(const page of reviewed.pages)composePage({title:page.title,language,sections:page.sections,design:reviewed.design});
  const grounded=groundWebsiteSpecification(strategy.specification,request);
  const spec=groundPageContent(grounded.spec,{...request,name:grounded.name});
- const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,...reviewedDesign}=spec.design??{};
+ const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
- const result=generateCustomWebsite({name:grounded.name,language,pages:flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{})}});
+ const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,design,{flexible:!!flexible,theme:flexible?.theme??null});
+ const result=generateCustomWebsite({name:grounded.name,language,pages:flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

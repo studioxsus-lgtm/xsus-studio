@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const priorities={museum:['exhibitions','tickets','announcements','contact'],restaurant:['menu','reservations','contact'],retail:['products','delivery','contact'],portfolio:['projects','gallery','contact'],professional:['services','appointments','contact'],education:['courses','admissions','contact'],hospitality:['rooms','reservations','gallery','contact'],appointments:['services','appointments','reservations','contact']};
 // Home hero is a real route-based navigation surface. No fabricated business claims,
 // links, photos, reviews, credentials or operating data. Graphic art uses CSS, not stock photos.
-export function professionalHome(html,pages,profile){
+export function professionalHome(html,pages,profile,{actionRoles=[]}={}){
  if(!Object.hasOwn(priorities,profile))return html;
  const role=p=>{
   const normalize=v=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -12,7 +12,7 @@ export function professionalHome(html,pages,profile){
   return pageRole(p);
  };
  const byRole=new Map(pages.filter(p=>p.path!=='index.html').map(p=>[role(p),p]));
- const chosen=priorities[profile].map(r=>byRole.get(r)).filter(Boolean).slice(0,2);
+ const chosen=[...new Set([...actionRoles,...priorities[profile]])].map(r=>byRole.get(r)).filter(Boolean).slice(0,2);
  const actions=chosen.length?'<div class="xs-hero-actions">'+chosen.map((p,i)=>'<a class="xs-hero-link'+(i?' xs-hero-secondary':'')+'" href="'+esc(posix.relative('.',p.path))+'">'+esc(p.title)+'</a>').join('')+'</div>':'';
  // Only edit the first generated hero; all other source content is retained.
  return html.replace(/(<section\b[^>]*data-section-kind="hero"[^>]*>)([\s\S]*?)(<\/section>)/,(_,start,body,end)=>start+'<div class="xs-hero-copy">'+body+actions+'</div><div class="xs-hero-art xs-art-'+profile+'" aria-hidden="true"><span></span><span></span><span></span></div>'+end).replace('<body>','<body class="xs-professional-home xs-profile-'+profile+'">');
