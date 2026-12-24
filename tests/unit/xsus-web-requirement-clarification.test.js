@@ -24,3 +24,7 @@ describe('XSUS requirement clarification',()=>{
   expect(panel.hidden).toBe(true);expect(state.id).toBe('fixed');expect(calls).toHaveLength(2);v.dispose();
  });
 });
+it('forwards a clean repair check from the real API client instead of an unsupported change',async()=>{
+ const client=createWebClient({baseUrl:'https://example.test',getToken:async()=> 'token',fetchImpl:async()=>new Response(JSON.stringify({error:'No repair needed'}),{status:422,headers:{'Content-Type':'application/json'}})});
+ await expect(client.proposeVersion('11111111-1111-4111-8111-111111111111',{name:'QA',prompt:'Check and repair website errors',files:{'index.html':'<html></html>'},expectedRevision:1,language:'en'})).rejects.toMatchObject({status:422,code:'No repair needed'});
+});
