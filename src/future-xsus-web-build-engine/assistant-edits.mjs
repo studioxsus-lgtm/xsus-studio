@@ -1,3 +1,4 @@
+import {parseConversationalEdit} from './conversational-edit.mjs';
 import {applyCreativeComposition} from './creative-direction.mjs';
 import {posix} from 'node:path';
 import {readSeo} from './seo.mjs';
@@ -46,7 +47,7 @@ export function parseAssistantEdit(command){
   ['square-buttons',/^(?:beji butonat me cepa katrore|make (?:the )?buttons square|rends? les boutons carres|rendez les boutons carres)$/u]
  ].find(([,re])=>re.test(normalized));
  if(styles)return {kind:'style',style:styles[0]};
- return null;
+ return parseConversationalEdit(command);
 }
 export function resolveAssistantPage(files,raw){
  const target=unquote(raw);if(Object.hasOwn(files,target)&&target.endsWith('.html'))return target;
@@ -64,7 +65,7 @@ function unique(source,pattern){
  const matches=[...source.matchAll(pattern)];if(matches.length!==1)invalid();return matches[0];
 }
 function replace(source,pattern,fn){const found=unique(source,pattern);return source.slice(0,found.index)+fn(found)+source.slice(found.index+found[0].length)}
-function matchingBlock(html,kind,heading){
+function findNamedBlocks(html,kind,heading){
  const main=unique(html,/<main\b[^>]*>[\s\S]*?<\/main>/gi)[0];
  const blocks=kind==='card-text'?[...main.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)]:[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
  const tag=kind==='card-text'?'h3':'h2';
@@ -72,7 +73,14 @@ function matchingBlock(html,kind,heading){
   if(new RegExp('<'+(kind==='card-text'?'article':'section')+'\\b','gi').test(m[0].replace(/^<[^>]*>/,'')))return false;
   const title=new RegExp('<'+tag+'\\b[^>]*>([^<>]+)</'+tag+'>','i').exec(m[0]);return title&&fold(decode(title[1]))===fold(heading);
  });
- if(matches.length!==1)invalid();return {main,block:matches[0][0]};
+ return {main,matches};
+}
+function matchingBlock(html,kind,heading){
+ const {main,matches}=findNamedBlocks(html,kind,heading);if(matches.length!==1)invalid();return {main,block:matches[0][0]};
+}
+export function resolveAssistantSectionPage(files,op){
+ const candidates=[];for(const [path,html] of Object.entries(files)){if(!path.endsWith('.html'))continue;const {matches}=findNamedBlocks(html,op.kind,op.section);for(const match of matches)candidates.push(path)}
+ if(candidates.length!==1)invalid();return candidates[0];
 }
 function replaceNamedText(html,op){
  const {main,block}=matchingBlock(html,op.kind,op.section);
@@ -82,6 +90,36 @@ function replaceNamedText(html,op){
  if(op.kind==='section-text'&&/<article\b/i.test(block.slice(0,candidate.index)))invalid();
  const updated=block.slice(0,candidate.index)+'<p'+candidate[1]+'>'+esc(op.value)+'</p>'+block.slice(candidate.index+candidate[0].length);
  return html.replace(main,()=>main.replace(block,()=>updated));
+}
+function renameSection(html,op){
+ const {main,block}=matchingBlock(html,'section-text',op.section);
+ const h=unique(block,/<h2\b([^>]*)>([^<>]+)<\/h2>/gi);
+ if([...main.matchAll(/<h2\b[^>]*>([^<>]+)<\/h2>/gi)].some(m=>fold(decode(m[1]))===fold(op.value)&&fold(decode(m[1]))!==fold(op.section)))invalid();
+ const tag=block.match(/^<section\b[^>]*>/i)[0], ids=new Set([/\bid="([^"]+)"/i.exec(tag)?.[1],/\bid="([^"]+)"/i.exec(h[1])?.[1]].filter(Boolean));
+ const updated=block.slice(0,h.index)+'<h2'+h[1]+'>'+esc(op.value)+'</h2>'+block.slice(h.index+h[0].length);
+ // Keep anchors stable. Update only links that already point at this exact
+ // section and use its old heading as the link's entire label.
+ return html.replace(main,()=>main.replace(block,()=>updated)).replace(/<a\b([^>]*)>([^<>]+)<\/a>/gi,(original,attrs,text)=>{
+  const href=/\bhref="#([^"]+)"/i.exec(attrs)?.[1];
+  return ids.has(href)&&fold(decode(text))===fold(op.section)?'<a'+attrs+'>'+esc(op.value)+'</a>':original;
+ });
+}
+function moveSection(html,op){
+ const {main,block}=matchingBlock(html,'section-text',op.section),reference=matchingBlock(html,'section-text',op.relative).block;
+ if(block===reference||/data-section-kind="hero"/i.test(block)||op.position==='before'&&/data-section-kind="hero"/i.test(reference))invalid();
+ // Generated main sections are siblings. Refuse ambiguous/nested structures;
+ // move the original bytes, including IDs, forms, gallery and business data.
+ const sections=[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
+ if(sections.length!==[...main.matchAll(/<section\b/gi)].length||sections.some(m=>/<section\b/i.test(m[0].replace(/^<[^>]*>/,'')))||sections.slice(1).some((m,i)=>main.slice(sections[i].index+sections[i][0].length,m.index).trim()))invalid();
+ const reordered=main.replace(block,'').replace(reference,()=>op.position==='before'?block+reference:reference+block);
+ const ids=[...reordered.matchAll(/<section\b[^>]*\bid="([^"]+)"/gi)].map(m=>m[1]);
+ // Section navigation follows the new order when it is a complete local
+ // anchor menu. Preserve other navigation, labels and link attributes.
+ return html.replace(main,()=>reordered).replace(/(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/gi,(original,start,body,end)=>{
+  const links=[...body.matchAll(/<a\b[^>]*\bhref="#([^"]+)"[^>]*>[\s\S]*?<\/a>/gi)];
+  if(!ids.length||links.length!==ids.length||new Set(links.map(m=>m[1])).size!==ids.length||ids.some(id=>!links.some(m=>m[1]===id))||body.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi,'').trim())return original;
+  return start+ids.map(id=>links.find(m=>m[1]===id)[0]).join('')+end;
+ });
 }
 function appendSection(html,op){
  const main=unique(html,/<main\b[^>]*>[\s\S]*?<\/main>/gi)[0];
@@ -122,7 +160,7 @@ const styles={
 };
 function editSectionCardLayout(files,op){
  const html=files[op.path],{main,block}=matchingBlock(html,'section-text',op.section);
- const candidates=[...block.matchAll(/<div\b([^<>]*\bclass="([^"]*)"[^<>]*)>/gi)].filter(m=>m[2].split(/\s+/).includes('items'));
+ const candidates=[...block.matchAll(/<div\b([^<>]*\bclass="([^"]*)"[^<>]*)>/gi)].filter(m=>m[2].split(/\s+/).some(c=>c==='items'||c==='xs-flex-cards'));
  if(candidates.length!==1||!['one','two','three'].includes(op.columns))invalid();
  const count=[...block.matchAll(/<article\b[^<>]*\bclass="([^"]*)"[^<>]*>/gi)].filter(m=>m[1].split(/\s+/).includes('item')).length;
  if(count<({one:1,two:2,three:3}[op.columns]))invalid();
@@ -146,6 +184,8 @@ export function applyAssistantEdit(files,op){
  }
  if(op.kind==='section-layout'){editSectionCardLayout(files,op);return}
  if(op.kind==='rename-page'){renamePage(files,op);return}
+ if(op.kind==='rename-section'){files[op.path]=renameSection(files[op.path],op);return}
+ if(op.kind==='move-section'){files[op.path]=moveSection(files[op.path],op);return}
  if(op.kind==='add-section'){files[op.path]=appendSection(files[op.path],op);return}
  if(op.kind==='card-text'||op.kind==='section-text'){files[op.path]=replaceNamedText(files[op.path],op);return}
  invalid();

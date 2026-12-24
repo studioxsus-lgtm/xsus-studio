@@ -2,8 +2,9 @@ import {posix} from 'node:path';
 import {createDesignSystem} from './design.mjs';
 import {contrastRatio} from './brand.mjs';
 import {validateProject} from './quality.mjs';
+import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {createSourceEditor} from './source-editor.mjs';
-import {parseAssistantEdit,resolveAssistantPage,applyAssistantEdit} from './assistant-edits.mjs';
+import {parseAssistantEdit,resolveAssistantPage,resolveAssistantSectionPage,applyAssistantEdit} from './assistant-edits.mjs';
 
 const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -21,7 +22,7 @@ function splitCommands(prompt){
  const parts=[];let start=0,quote=null;
  for(let i=0;i<prompt.length;i++){
   const c=prompt[i];if(quote){if(c===quote)quote=null;continue}if(c==='"'||c==='“'||c==='«'){quote=c==='"'?'"':c==='“'?'”':'»';continue}
-  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
+  const join=/^(?:\s*;\s*|\n+|\s+(?:and|dhe|et)\s+(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|make|bëje|beje|rendez|hiq|turn off|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
   if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
  }
  if(quote)unsupported();parts.push(prompt.slice(start).trim());
@@ -115,17 +116,16 @@ export function editWebsiteContextually(prompt,original,language){
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  for(const op of commands){
   if(op.target){op.path=resolveAssistantPage(files,op.target)}
+  else if(op.section){op.path=resolveAssistantSectionPage(files,op)}
   if(op.kind==='style')op.path='design.css';
-  if(['card-text','section-text','add-section','rename-page','section-layout','style'].includes(op.kind))applyAssistantEdit(files,op);
+  if(['card-text','section-text','add-section','rename-page','rename-section','move-section','section-layout','style'].includes(op.kind))applyAssistantEdit(files,op);
   else if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
   else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,siteLanguage);
   else textEdit(files,op);
  }
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
+ if(commands.some(c=>['move-section','rename-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
  return {files:candidate,operations:commands.map(({kind,path})=>({kind,...(path?{path}:{})}))};
 }
-
-
-

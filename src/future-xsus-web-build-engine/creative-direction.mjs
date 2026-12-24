@@ -2,6 +2,7 @@
 // creative constraints select independent layout/type/rhythm/motif axes.
 // No inferred business facts, URLs, external assets or runtime capabilities.
 import {pageRole} from './content-grounding.mjs';
+import {naturalCreativeIntent} from './natural-intent.mjs';
 import {posix} from 'node:path';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -67,8 +68,8 @@ const tones={
  editorial:{hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'frames'}
 };
 const goals={
- booking:{match:/\b(?:reservations?|book(?:ing)? (?:a table|appointments?|a room)|appointments?|rezervim\w*|takim\w*|rendez-vous)\b/,roles:['reservations','appointments'],flex:['booking']},
- inquiry:{match:/\b(?:contact|inquiries|enquiries|quote\w*|consultation|kerkesa\w*|kontakt\w*|ofert\w*|devis|demande de contact)\b/,roles:['contact','services'],flex:['contact','services']},
+ booking:{match:/\b(?:reservations?|book(?:ing)? (?:a table|appointments?|a room)|reserve (?:a table|a room)|rezervojne|rezervoj|reserver|reservent|appointments?|rezervim\w*|takim\w*|rendez-vous)\b/,roles:['reservations','appointments'],flex:['booking']},
+ inquiry:{match:/\b(?:contact|inquiries|enquiries|quote\w*|consultation|contact us|na kontaktojne|nous contacter|kerkesa\w*|kontakt\w*|ofert\w*|devis|demande de contact)\b/,roles:['contact','services'],flex:['contact','services']},
  catalog:{match:/\b(?:products?|catalogue|catalog|menu|produkt\w*|katalog\w*|menuja|produits?|boutique)\b/,roles:['products','menu','tickets'],flex:['catalog']},
  portfolio:{match:/\b(?:portfolio|projects?|gallery|portofol\w*|projekt\w*|galeri\w*|realisations)\b/,roles:['projects','gallery'],flex:['gallery']},
  events:{match:/\b(?:events?|eventet|aktivitetet|evenements)\b/,roles:['announcements','exhibitions'],flex:['event']},
@@ -88,13 +89,18 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  const source=preamble(prompt),scope=opening(prompt),industry=value(source,'industry');
  const id=classify(industry||scope);
  // An explicit creative field can guide an otherwise unclassified project.
- const style=value(source,'style'),audience=value(source,'audience'),tone=requestedTone(style),goal=primaryGoal(value(source,'goal'));
- if(!id&&!tone&&!goal)return null;
- const base=id?directions[id]:tone?tones[tone]:{hero:'inherit',type:'inherit',cards:'inherit',nav:'inherit',motif:'none'};
+ const natural=naturalCreativeIntent(prompt);
+ const explicitStyle=value(source,'style'),explicitAudience=value(source,'audience'),explicitGoal=value(source,'goal');
+ const style=explicitStyle||natural.style,audience=explicitAudience||natural.audience;
+ const family=/\b(?:children|families|femij\w*|familj\w*|enfants|familles)\b/.exec(audience);
+ const familyAudience=family&&!rejectNegation(audience,family);
+ const tone=requestedTone(style),goal=primaryGoal(explicitGoal||natural.goal);
+ if(!id&&!tone&&!goal&&!familyAudience)return null;
+ const base=id?directions[id]:tone?tones[tone]:familyAudience?tones.warm:{hero:'inherit',type:'inherit',cards:'inherit',nav:'inherit',motif:'none'};
  const result={id:id??'custom-positioning',hero:base.hero,type:base.type,cards:base.cards,nav:base.nav,motif:base.motif,palette:base.palette??null};
  // Deliberate user-specified positioning beats inferred sector defaults.
  if(tone)Object.assign(result,tones[tone]);
- if(!tone&&audience&&/\b(?:children|families|femij\w*|familj\w*|enfants|familles)\b/.test(audience)&&!/(?:not|no|pa|sans|pas de)\s/.test(audience)){result.type='round';result.cards='tiles'}
+ if(!tone&&familyAudience){result.type='round';result.cards='tiles'}
  const explicitHero=value(source,'hero'),explicitType=value(source,'typography');
  const heroMap={split:'split-right','two columns':'split-right','dy kolona':'split-right','deux colonnes':'split-right','split left':'split-left','left image':'split-left','foto majtas':'split-left','image a gauche':'split-left','full screen':'poster','full-screen':'poster','ekran i plote':'poster','plein ecran':'poster',centered:'poster',centred:'poster','ne qender':'poster',centre:'poster',compact:'compact',kompakt:'compact',compacte:'compact'};
  const typeMap={serif:'serif',georgia:'serif','sans-serif':'sans','sans serif':'sans','system-ui':'sans',monospace:'mono',mono:'mono',monoespace:'mono'};
@@ -102,9 +108,9 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  if(explicitType)result.type=typeMap[explicitType]??'inherit';
  // Existing flexible compiler understands exact user style, typography and hero
  // choices. Do not silently override them if the requested style was ambiguous.
- if(style&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit';result.nav='inherit';result.cards='inherit'}
+ if(explicitStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit';result.nav='inherit';result.cards='inherit'}
  if(flexible&&design.advancedStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
- if(design.advancedStyle&&!style&&!explicitHero){result.hero='inherit';result.type='inherit'}
+ if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero){result.hero='inherit';result.type='inherit'}
  if(/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:decorative\s+|dekorativ\w*\s+)?(?:graphics|illustrations?|abstract art|artwork|imazhe|ilustrim\w*|grafik\w*|illustration\w*|graphique\w*)\b/.test(scope)||/\b(?:text only|vetem tekst|texte uniquement)\b/.test(scope))result.motif='none';
  // Never substitute a preset for an explicitly selected color scheme.
  if(theme||declarations.colors.test(source)||/\b(?:colou?rs?|palette|ngjyr\w*|couleurs?|theme|tema)\b/.test(scope)||/#[a-f0-9]{6}\b/.test(scope))result.palette=null;

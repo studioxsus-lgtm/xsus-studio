@@ -132,4 +132,11 @@ body .items.xs-ve-layout-two{display:grid!important;grid-template-columns:repeat
 body .items.xs-ve-layout-three{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1rem!important}
 @media(max-width:640px){body .items:is(.xs-ve-layout-one,.xs-ve-layout-two,.xs-ve-layout-three){grid-template-columns:minmax(0,1fr)!important}}
 `;
-export function ensureSectionLayouts(css){return css.includes('/* XSUS advanced section columns */')?css:css+sectionLayouts}
+const flexSectionLayouts=String.raw`
+/* XSUS flexible section columns */
+body .xs-flex-cards.xs-ve-layout-one{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
+body .xs-flex-cards.xs-ve-layout-two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:1rem!important}
+body .xs-flex-cards.xs-ve-layout-three{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:1rem!important}
+@media(max-width:640px){body .xs-flex-cards:is(.xs-ve-layout-one,.xs-ve-layout-two,.xs-ve-layout-three){grid-template-columns:minmax(0,1fr)!important}}
+`;
+export function ensureSectionLayouts(css){const base=css.includes('/* XSUS advanced section columns */')?css:css+sectionLayouts;return base.includes('/* XSUS flexible section columns */')?base:base+flexSectionLayouts}
