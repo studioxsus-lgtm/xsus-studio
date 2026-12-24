@@ -1,6 +1,11 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=31';
 const labels={
+ 'Managed events':['Eventet e menaxhuara','Événements gérés'],
+ 'Owner-reported donation totals':['Shumat e donacioneve të raportuara nga pronari','Montants des dons déclarés par le propriétaire'],
+ 'Managed event listings and offline donation totals are included when you approve publication.':['Eventet e menaxhuara dhe shumat e donacioneve offline përfshihen kur miraton publikimin.','Les événements gérés et les dons hors ligne sont inclus lorsque vous approuvez la publication.'],
+ 'Managed content changed; publish again to update the public website.':['Përmbajtja e menaxhuar ka ndryshuar; publiko përsëri për ta përditësuar website-in publik.','Le contenu géré a changé ; republiez pour mettre à jour le site public.'],
+
  'Booking settings changed; publish again to update the public reservation form.':['Cilësimet e rezervimit ndryshuan; publiko përsëri për të përditësuar formularin publik.','Les paramètres de réservation ont changé ; republiez pour mettre à jour le formulaire public.'],
  'Real publication preview':['Parapamje reale e publikimit','Aperçu réel de publication'],
  'Preview unavailable. Refresh publication checks.':['Parapamja nuk është e disponueshme. Rifresko kontrollin e publikimit.','Aperçu indisponible. Actualisez la vérification.'],
@@ -100,7 +105,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.publishCopy=copy;e.textContent=t(copy)}return e};
  const root=make('details');root.className='studio-publication';root.hidden=true;
  const status=make('p');status.setAttribute('role','status');
- const info=make('p'),features=make('p'),note=make('p','Publish only the saved website and selected public content. Private messages and reservation records stay private. Unsupported scripts are excluded.');
+ const info=make('p'),features=make('p'),communityNote=make('p','Managed event listings and offline donation totals are included when you approve publication.'),note=make('p','Publish only the saved website and selected public content. Private messages and reservation records stay private. Unsupported scripts are excluded.');
  const approve=make('input'),catalog=make('input'),orders=make('input'),indexing=make('input');approve.type=catalog.type=orders.type=indexing.type='checkbox';approve.name='approve-publication';catalog.name='include-catalog';orders.name='include-orders';indexing.name='allow-indexing';
  const approvalLabel=make('label'),catalogLabel=make('label'),ordersLabel=make('label'),orderStatus=make('p'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices, stock, categories and linked photos in the public website.'));
  ordersLabel.append(orders,make('span','Accept order requests without online payment.'));
@@ -110,7 +115,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
  const checkBox=make('section');checkBox.className='studio-pub-stage';const checkStatus=make('p');checkStatus.setAttribute('role','status');const checkMetrics=make('div');checkMetrics.className='studio-pub-metrics';const checkIssues=make('ul');checkIssues.className='studio-pub-issues';const checkedPages=make('details');checkedPages.className='studio-pub-pages';const pageRows=make('ul');checkedPages.append(make('summary','Checked pages'),pageRows);checkBox.append(make('h3','1. Automatic check'),checkStatus,checkMetrics,checkIssues,checkedPages,refresh,make('p','Review all pages visually too. The check is not a speed or SEO ranking guarantee.'));
- const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
+ const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
  liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
@@ -159,7 +164,10 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   if(state?.published&&state.features?.booking&&ops&&((state.bookingTimeZone??'UTC')!==(ops.bookingTimeZone??'UTC')||JSON.stringify(state.bookingSchedule??defaultSchedule())!==JSON.stringify(ops.bookingSchedule??defaultSchedule())))info.textContent+=' · '+t('Booking settings changed; publish again to update the public reservation form.');
   if(state?.published&&state.features?.catalog&&ops&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Business data changed; publish again to approve updated catalog content.');
   catalogLabel.hidden=!ops?.features.catalog;
-  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Business dashboard first.'):t('Reservation requests')+' ('+(ops.bookingTimeZone??'UTC')+' · '+scheduleDisplay(ops.bookingSchedule??defaultSchedule(),document.documentElement.lang||'en')+')'):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null].filter(Boolean).join(' · '):'';
+  const eventCount=ops?.communityFeatures?.events&&Array.isArray(ops.community?.events)?ops.community.events.length:null,hasSupport=ops?.communityFeatures?.support&&ops.community?.support!==null&&ops.community?.support!==undefined;
+  communityNote.hidden=eventCount===null&&!hasSupport;
+  if(state?.published&&!communityNote.hidden&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Managed content changed; publish again to update the public website.');
+  features.textContent=ops?[ops.features.contact?t('Contact requests'):null,ops.features.booking?(ops.capacity===null?t('Configure booking capacity in Business dashboard first.'):t('Reservation requests')+' ('+(ops.bookingTimeZone??'UTC')+' · '+scheduleDisplay(ops.bookingSchedule??defaultSchedule(),document.documentElement.lang||'en')+')'):null,ops.features.catalog?t('Catalog items')+': '+ops.catalog.length:null,eventCount!==null?t('Managed events')+': '+eventCount:null,hasSupport?t('Owner-reported donation totals'):null].filter(Boolean).join(' · '):'';
   link.hidden=!state?.published;if(state?.published)link.href=app.publication.url(s.id,state.path);else link.removeAttribute('href');
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
@@ -189,5 +197,5 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  previewButton.addEventListener('click',()=>{if(previewButton.disabled||!verified())return;try{realPreview.open({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Preview unavailable. Refresh publication checks.')}});
  root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
- return {render,translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();off();root.remove()}};
+ return {render,refresh(){if(root.open)void load()},translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();off();root.remove()}};
 }

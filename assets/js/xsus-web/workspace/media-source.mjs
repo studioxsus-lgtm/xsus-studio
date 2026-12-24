@@ -1,3 +1,4 @@
+import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs?v=38';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 import {coverSource,removeCover,hasCover} from './visual-identity.mjs?v=37';
 export const MEDIA_MAX_ITEMS=12,MEDIA_MAX_DATA=65000;
@@ -48,7 +49,16 @@ function appendGallery(files,path,item){
   const section='<section class="xs-library-gallery" aria-labelledby="xs-library-gallery-title" data-section-kind="features"><h2 id="xs-library-gallery-title">'+localized[galleryLanguage(html)]+'</h2><div class="xs-library-grid">'+figure+'</div></section>';
   changed=html.replace(/<\/main>/i,()=>section+'</main>');
  }
- return checked(files,withCss({...files,[path]:changed}));
+ const next=withCss({...files,[path]:changed});
+ // A generic photo gallery also works in the downloaded static website.
+ // Structured brief galleries already have their own trusted viewer.
+ if(/<section\b[^>]*class="xs-library-gallery(?: |")/.test(changed)){
+  const relative='../'.repeat(path.split('/').length-1)+'xs-gallery.js',tag='<script src="'+relative+'" defer></script>';
+  if(Object.hasOwn(next,'xs-gallery.js')&&next['xs-gallery.js']!==galleryScript)bad();
+  if(!changed.includes(tag)){if([...changed.matchAll(/<\/body>/gi)].length!==1)bad();next[path]=changed.replace(/<\/body>/i,()=>tag+'</body>')}
+  next['xs-gallery.js']=galleryScript;if(!next['design.css'].includes('/* XSUS full image viewer */'))next['design.css']+=galleryViewerCss;
+ }
+ return checked(files,next);
 }
 function logoSource(files,item){
  const next={...files},img='<img class="xs-site-logo" src="'+item.data+'" alt="'+esc(item.alt)+'" loading="eager">';
@@ -81,7 +91,12 @@ export function removeMediaPlacement(files,{placement,path,id}){
   // Delete only the now-empty, recognizable library-generated section, never
   // unrelated content or user-added sections.
   if(/^<section class="xs-library-gallery" aria-labelledby="xs-library-gallery-title" data-section-kind="features"><h2 id="xs-library-gallery-title">[^<>]+<\/h2><div class="xs-library-grid"><\/div><\/section>$/.test(changed))changed='';
-  return checked(files,{...files,[path]:html.replace(g,()=>changed)});
+  const next={...files,[path]:html.replace(g,()=>changed)};
+  if(!changed&&next['xs-gallery.js']===galleryScript){
+   const relative='../'.repeat(path.split('/').length-1)+'xs-gallery.js';next[path]=next[path].replace('<script src="'+relative+'" defer></script>','');
+   if(!Object.entries(next).some(([p,v])=>p.endsWith('.html')&&v.includes('xs-gallery.js"'))){delete next['xs-gallery.js'];next['design.css']=next['design.css'].replace(galleryViewerCss,'')}
+  }
+  return checked(files,next);
  }
  bad();
 }

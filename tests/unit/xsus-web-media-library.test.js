@@ -17,14 +17,14 @@ describe('media library source placements',()=>{
  it('inserts multiple real pictures and removes exactly one without changing other pages',()=>{
   let next=placeMedia(files,{placement:'gallery',path:'gallery.html',item:a});
   next=placeMedia(next,{placement:'gallery',path:'gallery.html',item:b});
-  expect(next['gallery.html']).toContain(first);expect(next['gallery.html']).toContain(second);
+  expect(next['gallery.html']).toContain(first);expect(next['gallery.html']).toContain(second);expect(next['gallery.html'].match(/src="xs-gallery.js"/g)).toHaveLength(1);expect(next['xs-gallery.js']).toContain('ArrowLeft');expect(next['design.css']).toContain('XSUS full image viewer');
   expect(next['gallery.html']).toContain('QA one &amp; detail');expect(next['index.html']).toBe(files['index.html']);
   expect(placedGalleryPhotos(next,'gallery.html')).toEqual([{id:firstId,alt:a.alt},{id:secondId,alt:b.alt}]);
   expect(()=>placeMedia(next,{placement:'gallery',path:'gallery.html',item:a})).toThrow('already placed');
   const removed=removeMediaPlacement(next,{placement:'gallery',path:'gallery.html',id:firstId});
   expect(removed['gallery.html']).not.toContain(first);expect(removed['gallery.html']).toContain(second);
   const empty=removeMediaPlacement(removed,{placement:'gallery',path:'gallery.html',id:secondId});
-  expect(empty['gallery.html']).toBe(files['gallery.html']);
+  expect(empty['gallery.html']).toBe(files['gallery.html']);expect(empty['xs-gallery.js']).toBeUndefined();
  });
  it('sets one site logo on every page, replaces it without duplicates, preserves brand and removes it',()=>{
   const next=placeMedia(files,{placement:'logo',item:a});expect(hasLogo(next)).toBe(true);

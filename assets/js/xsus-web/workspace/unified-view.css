@@ -273,3 +273,6 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-booking-days>label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px}
 #xsus-ai-workspace .studio-booking-days input[type=checkbox]{width:1.1rem;min-height:1.1rem;flex:0 0 auto}
 #xsus-ai-workspace .studio-ops-form[data-ops-form=capacity]>p{grid-column:1/-1;font-size:.85rem;color:#a8b7cc}
+#xsus-ai-workspace [data-ops-panel=community]>section{display:grid;gap:12px;min-width:0;padding:14px 0;border-bottom:1px solid #334155}
+#xsus-ai-workspace [data-ops-panel=community]>section[hidden],#xsus-ai-workspace [data-ops-panel=community] .studio-ops-form[hidden]{display:none}
+#xsus-ai-workspace [data-ops-panel=community] h4{margin:0;color:#dbeafe;overflow-wrap:anywhere}

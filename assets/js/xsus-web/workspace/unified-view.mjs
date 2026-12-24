@@ -1,10 +1,10 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=25';
-import {mountWebsiteOperations} from './operations-view.mjs?v=37';
-import {mountPublication} from './publication-view.mjs?v=36';
+import {mountWebsiteOperations} from './operations-view.mjs?v=38';
+import {mountPublication} from './publication-view.mjs?v=38';
 import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
-import {mountMediaLibrary} from './media-library-view.mjs?v=37';
+import {mountMediaLibrary} from './media-library-view.mjs?v=38';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=21';
@@ -88,7 +88,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  let catalog=new Map(),trashedCatalog=new Map(),publication=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
- const operations=mountWebsiteOperations({document,container:editor,app});
+ const operations=mountWebsiteOperations({document,container:editor,app,onMutation:()=>publication.refresh?.()});
  publication=mountPublication({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy});
  let visual=null,visualEditor=null,seo=null,media=null;
  const updateSourceLock=()=>view.setLocked(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy);

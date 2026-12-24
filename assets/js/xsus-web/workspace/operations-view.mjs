@@ -1,8 +1,30 @@
 import {defaultSchedule,validZone,validSchedule,validUtcMinute,localDisplay,weekDay,hourLabel,scheduleDisplay,timeZones} from './booking-time-view.mjs?v=36';
-import {checkMediaResponse} from './media-source.mjs?v=37';
+import {checkMediaResponse} from './media-source.mjs?v=38';
 import {mountWebsiteStatistics} from './statistics-view.mjs?v=28';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
+ 'Events & support':['Evente dhe mbështetje','Événements et soutien'],
+ 'Manage public event listings':['Menaxho eventet publike','Gérer les événements publics'],
+ 'Event title':['Titulli i eventit','Titre de l’événement'],
+ 'Event date':['Data e eventit','Date de l’événement'],
+ 'Event location (optional)':['Vendndodhja (opsionale)','Lieu (facultatif)'],
+ 'Add event':['Shto event','Ajouter un événement'],
+ 'Update event':['Përditëso eventin','Modifier l’événement'],
+ 'Edit event':['Modifiko eventin','Modifier l’événement'],
+ 'Managed events replace the original event listing when saved. Changes appear publicly only after you publish again.':['Eventet e menaxhuara zëvendësojnë listën fillestare pasi ruhen. Ndryshimet bëhen publike vetëm pasi të publikosh përsëri.','Les événements gérés remplacent la liste initiale après enregistrement. Les changements ne deviennent publics qu’après republication.'],
+ 'No managed events yet.':['Ende nuk ka evente të menaxhuara.','Aucun événement géré pour le moment.'],
+ 'Donation progress (offline)':['Progresi i donacioneve (offline)','Progression des dons (hors ligne)'],
+ 'Donation goal (EUR)':['Objektivi i donacioneve (EUR)','Objectif des dons (EUR)'],
+ 'Received offline (EUR)':['Mbledhur jashtë website-it (EUR)','Reçu hors ligne (EUR)'],
+ 'Support description (optional)':['Përshkrimi i mbështetjes (opsional)','Description du soutien (facultative)'],
+ 'Save donation progress':['Ruaj progresin e donacioneve','Enregistrer la progression des dons'],
+ 'Clear donation progress':['Hiq progresin e donacioneve','Effacer la progression des dons'],
+ 'Clear the public donation goal and totals?':['Të heqim objektivin dhe shumat publike të donacioneve?','Effacer l’objectif et les montants publics des dons ?'],
+ 'Enter only real amounts received outside XSUS Web. No payment is processed. Publish again to display the updated totals.':['Vendos vetëm shumat reale të mbledhura jashtë XSUS Web. Nuk përpunohet asnjë pagesë. Publiko përsëri për të shfaqur shumat e përditësuara.','Saisissez uniquement les montants réellement reçus hors de XSUS Web. Aucun paiement n’est traité. Republiez pour afficher les montants actualisés.'],
+ 'No managed donation totals yet.':['Ende nuk ka shuma donacionesh të menaxhuara.','Aucun montant de dons géré pour le moment.'],
+ 'Donation goal cleared.':['Objektivi i donacioneve është hequr.','Objectif de dons effacé.'],
+ 'Owner-reported as of':['Raportuar nga pronari më','Déclaré par le propriétaire le'],
+
  'Booking settings':['Cilësimet e rezervimeve','Paramètres des réservations'],
  'Business time zone':['Zona kohore e biznesit','Fuseau horaire de l’établissement'],
  'Opening days':['Ditët e hapjes','Jours d’ouverture'],
@@ -78,8 +100,14 @@ const labels={
 const priceMinor=value=>{const s=String(value).trim().replace(',','.');if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(s))throw Error('Invalid price');const [whole,fraction='']=s.split('.');const n=Number(whole)*100+Number(fraction.padEnd(2,'0'));if(n>100000000)throw Error('Invalid price');return n};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const record=(r,keys)=>r&&keys.every(k=>typeof r[k]==='string')&&typeof r.id==='string';
-const validData=(d,s)=>d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&(d.bookingTimeZone===undefined||validZone(d.bookingTimeZone))&&(d.bookingSchedule===undefined||validSchedule(d.bookingSchedule))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&validUtcMinute(r.slot)&&(r.timeZone===undefined||validZone(r.timeZone))&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
-export function mountWebsiteOperations({document,container,app}){
+const validCommunity=d=>{
+ if(!d)return false;
+ if(d.community===undefined&&d.communityFeatures===undefined)return true;
+ const c=d.community,f=d.communityFeatures,uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00Z'))&&new Date(Date.parse(v+'T00:00Z')).toISOString().slice(0,10)===v,txt=(v,max)=>typeof v==='string'&&v.length<=max;
+ return !!c&&typeof f?.events==='boolean'&&typeof f?.support==='boolean'&&(c.events===null||Array.isArray(c.events)&&c.events.length<=50&&new Set(c.events.map(e=>e.id)).size===c.events.length&&c.events.every(e=>uuid(e.id)&&txt(e.title,150)&&day(e.date)&&txt(e.description,1000)&&txt(e.venue,160)))&&(c.support===null||c.support&&day(c.support.asOf)&&txt(c.support.description,600)&&(c.support.goalMinor===null?c.support.receivedMinor===null:integer(c.support.goalMinor,1,100000000)&&integer(c.support.receivedMinor,0,100000000)));
+};
+const validData=(d,s)=>validCommunity(d)&&d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&(d.bookingTimeZone===undefined||validZone(d.bookingTimeZone))&&(d.bookingSchedule===undefined||validSchedule(d.bookingSchedule))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&validUtcMinute(r.slot)&&(r.timeZone===undefined||validZone(r.timeZone))&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
+export function mountWebsiteOperations({document,container,app,onMutation=()=>{}}){
  if(!app?.operations)return {translate(){},dispose(){}};
  const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:key)??key;
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.opsCopy=copy;e.textContent=t(copy)}return e};
@@ -96,13 +124,13 @@ export function mountWebsiteOperations({document,container,app}){
  const unavailable=make('p','No verified data yet. Refresh to load the dashboard.');overview.append(unavailable);
  const stale=make('p','Data may be outdated. Refresh before making changes.');stale.className='studio-ops-stale';root.insertBefore(stale,regions);
  const makeRegion=title=>{const section=make('section');section.className='studio-ops-region';section.append(make('h3',title));regions.append(section);return section};
- const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog'),orders=makeRegion('Orders');
+ const contact=makeRegion('Contact inbox'),booking=makeRegion('Reservations'),catalog=makeRegion('Catalog'),orders=makeRegion('Orders'),community=makeRegion('Events & support');
  orders.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));const orderRows=make('div');orderRows.className='studio-ops-rows';orders.append(orderRows);
  const empty=make('p','No supported website functions on these saved pages.');regions.append(empty);
- let data=null,verified=false,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='',active='overview',needsLoad=false,photos=null,photosBusy=false,photoError=false,photoChoice='',categoryChoice='*';
+ let data=null,verified=false,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='',active='overview',needsLoad=false,photos=null,photosBusy=false,photoError=false,photoChoice='',categoryChoice='*',editingEvent=null;
  const stats=make('section');stats.className='studio-ops-region studio-statistics';regions.append(stats);const statsView=mountWebsiteStatistics({document,container:stats,app});
- const panels={overview,contact,booking,catalog,orders,stats},tabs={};
- for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',orders:'Orders',stats:'Statistics'})){
+ const panels={overview,contact,booking,catalog,orders,community,stats},tabs={};
+ for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',orders:'Orders',community:'Events & support',stats:'Statistics'})){
   const button=make('button',label);button.type='button';button.dataset.opsTab=key;panels[key].dataset.opsPanel=key;nav.append(button);tabs[key]=button;
   button.addEventListener('click',()=>{active=key;render();if(key==='catalog')void loadPhotos();if(key==='stats')void statsView.refresh()});
  }
@@ -131,6 +159,7 @@ export function mountWebsiteOperations({document,container,app}){
   if(available.contact)metric('Unread messages',data.contacts.filter(r=>r.status==='unread').length,'Total records',data.contacts.length);
   if(available.booking)metric('Pending reservations',data.reservations.filter(r=>r.status==='pending').length,'Confirmed reservations',data.reservations.filter(r=>r.status==='confirmed').length);
   if(available.catalog)metric('Catalog items',data.catalog.length,'Out of stock',data.catalog.filter(r=>r.stock===0).length);
+  if(available.community&&Array.isArray(data.community?.events))metric('Manage public event listings',data.community.events.length);
   if(available.orders)metric('Pending orders',(data.orders??[]).filter(r=>r.status==='pending').length,'Confirmed orders',(data.orders??[]).filter(r=>r.status==='confirmed').length);
  }
  const setStatus=key=>{statusKey=key;status.textContent=t(key)};
@@ -166,6 +195,27 @@ export function mountWebsiteOperations({document,container,app}){
  const search=field(catalog,'search','Search catalog','search',{maxLength:200});
  const categoryFilter=make('select');categoryFilter.name='catalogCategory';const categoryFilterLabel=make('label');categoryFilterLabel.className='studio-ops-filter';categoryFilterLabel.append(make('span','Category'),categoryFilter);catalog.append(categoryFilterLabel);categoryFilter.addEventListener('change',()=>{categoryChoice=categoryFilter.value;renderCatalog()});
  const catalogRows=make('div');catalogRows.className='studio-ops-rows';catalog.append(catalogRows);
+ const eventsPanel=make('section');eventsPanel.append(make('h4','Manage public event listings'),make('p','Managed events replace the original event listing when saved. Changes appear publicly only after you publish again.'));
+ const ef=form(eventsPanel,'event'),et=field(ef,'title','Event title','text',{required:true,maxLength:150}),ed=field(ef,'date','Event date','date',{required:true,min:'1900-01-01',max:'2100-12-31'}),ev=field(ef,'venue','Event location (optional)','text',{maxLength:160}),eb=field(ef,'description','Description','textarea',{required:true,maxLength:1000,rows:3});
+ const saveEvent=submit(ef,'Add event'),cancelEvent=make('button','Cancel edit');cancelEvent.type='button';cancelEvent.hidden=true;ef.append(cancelEvent);
+ const eventsRows=make('div');eventsRows.className='studio-ops-rows';eventsPanel.append(eventsRows);
+ const supportPanel=make('section');supportPanel.append(make('h4','Donation progress (offline)'),make('p','Enter only real amounts received outside XSUS Web. No payment is processed. Publish again to display the updated totals.'));
+ const sf=form(supportPanel,'support'),sg=field(sf,'goal','Donation goal (EUR)','number',{required:true,min:'.01',max:'1000000',step:'.01'}),sr=field(sf,'received','Received offline (EUR)','number',{required:true,min:'0',max:'1000000',step:'.01'}),sd=field(sf,'description','Support description (optional)','textarea',{maxLength:600,rows:2});submit(sf,'Save donation progress');
+ const supportStatus=make('p'),supportActions=make('div');supportPanel.append(supportStatus,supportActions);community.append(eventsPanel,supportPanel);
+ function resetEvent(){editingEvent=null;ef.reset();saveEvent.dataset.opsCopy='Add event';saveEvent.textContent=t('Add event');cancelEvent.hidden=true}cancelEvent.addEventListener('click',resetEvent);
+ function renderCommunity(){
+  const s=app.workspace.snapshot(),c=data?.community,f=data?.communityFeatures,blocked=busy||!verified||s.busy||s.dirty||!!s.proposal;
+  eventsPanel.hidden=!f?.events&&!c?.events?.length;supportPanel.hidden=!f?.support&&c?.support==null;
+  ef.hidden=!f?.events;sf.hidden=!f?.support;for(const form of [ef,sf])for(const button of form.querySelectorAll('button'))button.disabled=blocked;
+  eventsRows.replaceChildren();supportActions.replaceChildren();for(const e of [...(c?.events??[])].sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title))){
+   const item=row(eventsRows,e.title,[e.date,...(e.venue?[e.venue]:[]),e.description]);
+   action(item,'Edit event',()=>{editingEvent=e.id;et.value=e.title;ed.value=e.date;ev.value=e.venue;eb.value=e.description;saveEvent.dataset.opsCopy='Update event';saveEvent.textContent=t('Update event');cancelEvent.hidden=false;et.focus()},!f?.events||blocked);
+   action(item,'Delete record',()=>{if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate('event.remove',{id:e.id},()=>{if(editingEvent===e.id)resetEvent()})},blocked);
+  }if(!eventsRows.children.length)eventsRows.append(make('p','No managed events yet.'));
+  const p=c?.support,money=n=>new Intl.NumberFormat(document.documentElement.lang||'en',{style:'currency',currency:'EUR'}).format(n/100);
+  supportStatus.textContent=!p?t('No managed donation totals yet.'):p.goalMinor===null?t('Donation goal cleared.'):money(p.receivedMinor)+' / '+money(p.goalMinor)+' · '+t('Owner-reported as of')+' '+p.asOf;
+  if(p&&p.goalMinor!==null)action(supportActions,'Clear donation progress',()=>{if(document.defaultView.confirm(t('Clear the public donation goal and totals?')))void mutate('support.clear',{})},blocked);
+ }
  const contactForm=manual(contact,'Add message manually',cf);
  const capacityForm=manual(booking,'Booking settings',bf);
  const reservationForm=manual(booking,'Add reservation manually',rf);reservationForm.insertBefore(make('p','Use the saved business time zone and a full hour, not the device time zone.'),rf);
@@ -177,7 +227,7 @@ export function mountWebsiteOperations({document,container,app}){
  orders.insertBefore(filters.orders.parentElement,orderRows);
  function resetEdit(){editing=null;pf.reset();photoChoice='';renderPhotoSelect();saveItem.dataset.opsCopy='Add catalog item';saveItem.textContent=t('Add catalog item');cancelEdit.hidden=true}
  cancelEdit.addEventListener('click',resetEdit);
- function resetForms(){cf.reset();bf.reset();rf.reset();resetEdit();search.value='';categoryChoice='*';request=null;active='overview';Object.values(filters).forEach(f=>f.value='');for(const form of [contactForm,capacityForm,reservationForm,catalogForm])form.open=false}
+ function resetForms(){cf.reset();bf.reset();rf.reset();resetEdit();resetEvent();sf.reset();search.value='';categoryChoice='*';request=null;active='overview';Object.values(filters).forEach(f=>f.value='');for(const form of [contactForm,capacityForm,reservationForm,catalogForm])form.open=false}
  function action(parent,copy,fn,disabled=false){const b=make('button',copy);b.type='button';const s=app.workspace.snapshot();b.disabled=busy||!verified||s.busy||s.dirty||disabled;b.addEventListener('click',fn);parent.append(b);return b}
  function row(parent,heading,lines){const el=make('article');el.className='studio-ops-record';const title=make('strong');title.textContent=heading;el.append(title);for(const line of lines){const p=make('p');p.textContent=line;el.append(p)}parent.append(el);return el}
  function blank(parent,hasFilter=false){if(!parent.children.length)parent.append(make('p',hasFilter?'No matching records.':'No records yet.'))}
@@ -206,14 +256,14 @@ export function mountWebsiteOperations({document,container,app}){
  function render(){
   const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
   const has=k=>!!data?.features[k];
-  const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),orders:!!(has('catalog')||data?.orders?.length),stats:statsView.available};
+  const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),orders:!!(has('catalog')||data?.orders?.length),community:!!(data?.communityFeatures?.events||data?.communityFeatures?.support||data?.community?.events?.length||data?.community?.support),stats:statsView.available};
   dashboard(available);
   empty.hidden=active==='stats'||!data||Object.keys(available).some(k=>k!=='overview'&&k!=='stats'&&available[k]);
   const savedZone=data?.bookingTimeZone??'UTC',savedSchedule=data?.bookingSchedule??defaultSchedule();
   capacityStatus.textContent=(data?.capacity==null?t('Capacity not configured'):t('Capacity per hour')+': '+data.capacity)+' · '+savedZone+' · '+t('Booking hours')+': '+scheduleDisplay(savedSchedule,document.documentElement.lang||'en');
   rs.parentElement.querySelector('span').textContent=t('Requested local hour')+' ('+savedZone+')';
   for(const [f,wrap,k] of [[cf,contactForm,'contact'],[bf,capacityForm,'booking'],[rf,reservationForm,'booking'],[pf,catalogForm,'catalog']]){wrap.hidden=!has(k);f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!verified||s.busy||s.dirty}
-  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();if(!data)return;
+  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();renderCommunity();if(!data)return;
   for(const r of filtered('contact',data.contacts)){const item=row(contactRows,r.name,[r.email,r.message,t(r.status)]);if(r.status==='unread')action(item,'Mark read',()=>mutate('contact.read',{id:r.id}));action(item,'Delete record',()=>remove('contact.remove',r.id))}
   blank(contactRows,!!filters.contact.value);
   for(const r of filtered('booking',data.reservations)){const item=row(bookingRows,r.name,[r.email,localDisplay(r.slot,r.timeZone??'UTC')+' · '+r.quantity+' · '+t(r.status)]);
@@ -230,7 +280,7 @@ export function mountWebsiteOperations({document,container,app}){
   }blank(orderRows,!!filters.orders.value);
  }
  function check(key,s,result){if(disposed||epoch!==key||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision)return false;if(!validData(result,s))throw Error('Invalid operations response');return true}
- function apply(result){data=result;verified=true;capacity.value=result.capacity===null?'':String(result.capacity);const z=result.bookingTimeZone??'UTC',schedule=result.bookingSchedule??defaultSchedule();if(![...zone.options].some(o=>o.value===z)){const o=make('option');o.value=z;o.textContent=z;zone.append(o)}zone.value=z;openHour.value=String(schedule.startHour);closeHour.value=String(schedule.endHour);for(const d of dayFields)d.input.checked=schedule.days.includes(d.day)}
+ function apply(result){data=result;verified=true;const support=result.community?.support;sg.value=support?.goalMinor==null?'':(support.goalMinor/100).toFixed(2);sr.value=support?.receivedMinor==null?'':(support.receivedMinor/100).toFixed(2);sd.value=support?.description??'';capacity.value=result.capacity===null?'':String(result.capacity);const z=result.bookingTimeZone??'UTC',schedule=result.bookingSchedule??defaultSchedule();if(![...zone.options].some(o=>o.value===z)){const o=make('option');o.value=z;o.textContent=z;zone.append(o)}zone.value=z;openHour.value=String(schedule.startHour);closeHour.value=String(schedule.endHour);for(const d of dayFields)d.input.checked=schedule.days.includes(d.day)}
  function err(error){return error?.code==='Booking configuration has active reservations'?'Resolve upcoming reservations before changing their time zone or closing their hours.':error?.code==='Outside booking hours'?'The requested hour is outside business hours.':error?.code==='Booking settings changed'?'Booking settings changed. Refresh before retrying.':['Invalid booking hour','Ambiguous or nonexistent booking hour'].includes(error?.code)?'Choose a future, unambiguous full hour in the business time zone.':error?.code==='Catalog image not found'?'The selected photo no longer exists. Refresh and choose again.':error?.code==='Catalog image quota exceeded'?'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;needsLoad=false;setStatus('Loading data…');render();
@@ -239,16 +289,18 @@ export function mountWebsiteOperations({document,container,app}){
   finally{if(epoch===key&&!disposed){busy=false;render()}}
  }
  async function mutate(actionName,payload,reset){
-  const s=app.workspace.snapshot();if(disposed||busy||!data||!verified||!s.id||s.busy||s.dirty)return;const key=epoch;
+  const s=app.workspace.snapshot();if(disposed||busy||!data||!verified||!s.id||s.busy||s.dirty||s.proposal)return;const key=epoch;
   const signature=JSON.stringify([actionName,payload]);if(request?.signature!==signature)request={signature,id:document.defaultView.crypto.randomUUID()};
   busy=true;setStatus('Saving data…');render();
   try{
    const result=await app.operations.mutate(s.id,{action:actionName,payload,requestId:request.id,expectedRevision:data.revision,sourceRevision:s.revision});
-   if(check(key,s,result)){apply(result);request=null;reset?.();setStatus('Saved on server.')}
+   if(check(key,s,result)){apply(result);request=null;reset?.();setStatus('Saved on server.');onMutation()}
   }catch(e){if(epoch===key&&!disposed){verified=false;setStatus(err(e))}}
   finally{if(epoch===key&&!disposed){busy=false;render()}}
  }
  const onSubmit=(f,handler)=>f.addEventListener('submit',event=>{event.preventDefault();if(!f.checkValidity())return;try{handler()}catch{setStatus('Check the fields and try again.')}});
+ onSubmit(ef,()=>mutate(editingEvent?'event.update':'event.create',{...(editingEvent?{id:editingEvent}:{}),title:et.value,date:ed.value,description:eb.value,venue:ev.value},resetEvent));
+ onSubmit(sf,()=>mutate('support.configure',{goalMinor:priceMinor(sg.value),receivedMinor:priceMinor(sr.value),description:sd.value}));
  onSubmit(cf,()=>mutate('contact.create',{name:cn.value,email:ce.value,message:cm.value},()=>cf.reset()));
  onSubmit(bf,()=>{const schedule={days:dayFields.filter(d=>d.input.checked).map(d=>d.day).sort((a,b)=>a-b),startHour:Number(openHour.value),endHour:Number(closeHour.value)};if(!validSchedule(schedule)){setStatus('Choose at least one opening day and a closing hour after opening.');return}if(!validZone(zone.value)){setStatus('Check the fields and try again.');return}void mutate('booking.configure',{capacity:Number(capacity.value),timeZone:zone.value,schedule})});
  onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value),timeZone:data?.bookingTimeZone??'UTC'},()=>rf.reset()));
