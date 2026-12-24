@@ -44,3 +44,12 @@ describe('XSUS Web my projects',()=>{
   confirm.mockRestore();f.view.dispose()
  });
 });
+it('keeps a single collapsed project manager between generation and the editor on empty and open projects',async()=>{
+ const f=fixture();await f.view.refresh();const root=f.container.querySelector('.studio-v2'),panels=()=>[...root.querySelectorAll(':scope > .studio-panel')].map(e=>[...e.classList].find(c=>['studio-intelligence','studio-projects','studio-editor'].includes(c)));
+ expect(panels()).toEqual(['studio-intelligence','studio-projects','studio-editor']);
+ expect(root.querySelectorAll('.studio-project-options')).toHaveLength(1);
+ const manager=root.querySelector('.studio-project-options');expect(manager.open).toBe(false);manager.open=true;f.project().value=a;f.button('Open project').click();await tick();
+ expect(root.classList.contains('studio-has-source')).toBe(true);expect(panels()).toEqual(['studio-intelligence','studio-projects','studio-editor']);
+ expect(root.querySelectorAll('.studio-project-options')).toHaveLength(1);expect(manager.open).toBe(true);
+ expect(f.button('Save current project').disabled).toBe(false);f.view.dispose()
+});

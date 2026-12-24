@@ -84,7 +84,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  prompt.addEventListener('input',()=>{for(const {preset,button} of presetButtons)button.setAttribute('aria-pressed',String(lastPreset===preset.id&&prompt.value===lastPresetText))});
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,assistantHelp,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
- intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
+ intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,projectPanel,editor,status);container.append(root);selectPanel('Intelligence');
  let catalog=new Map(),trashedCatalog=new Map(),publication=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
