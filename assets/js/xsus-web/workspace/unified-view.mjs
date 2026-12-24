@@ -6,7 +6,7 @@ import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=14';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=12';
+import {mountWorkspaceView} from './workspace-view.mjs?v=21';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=11';
 export function mountUnifiedView({document,container,app,preferences}={}){

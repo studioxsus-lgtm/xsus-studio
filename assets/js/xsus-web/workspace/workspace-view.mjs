@@ -1,21 +1,24 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=8';
+import {studioText,localizeStudio} from './studio-language.mjs?v=21';
+import {mountFullPreview} from './full-preview-view.mjs?v=21';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{}}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
  const root=make('section');root.className='xsus-web-workspace';
- const toolbar=make('div'),files=make('select'),pageSelect=make('select'),devices=make('select'),source=make('textarea'),status=make('p'),preview=make('div'),save=make('button','Save'),refresh=make('button','Preview');
+ const toolbar=make('div'),files=make('select'),pageSelect=make('select'),devices=make('select'),source=make('textarea'),status=make('p'),preview=make('div'),save=make('button','Save'),refresh=make('button','Preview'),fullButton=make('button','Full screen preview');
  const codePanel=make('details'),codeSummary=make('summary','Source code'),codeToolbar=make('div');codePanel.className='studio-code-panel';codeSummary.dataset.copy='Source code';codeToolbar.className='studio-code-toolbar';preview.className='studio-preview-surface';toolbar.className='studio-preview-toolbar';pageSelect.dataset.labelKey='Preview page';
  files.dataset.labelKey='Source file';devices.dataset.labelKey='Preview device';source.dataset.labelKey='Source code';status.setAttribute('role','status');
  for(const d of ['desktop','tablet','mobile']){const o=make('option',d);o.dataset.copy=d;o.value=d;devices.append(o)}
- for(const b of [save,refresh])b.type='button';
- save.dataset.copy='Save';refresh.dataset.copy='Preview';
+ for(const b of [save,refresh,fullButton])b.type='button';
+ save.dataset.copy='Save';refresh.dataset.copy='Preview';fullButton.dataset.copy='Full screen preview';fullButton.className='studio-full-preview-button';
  devices.value=document.defaultView.matchMedia?.('(max-width: 640px)').matches?'mobile':'desktop';
- toolbar.append(pageSelect,devices,refresh);codeToolbar.append(files,save);codePanel.append(codeSummary,codeToolbar,source);root.append(toolbar,codePanel,status,preview);container.append(root);
+ toolbar.append(pageSelect,devices,refresh,fullButton);codeToolbar.append(files,save);codePanel.append(codeSummary,codeToolbar,source);root.append(toolbar,codePanel,status,preview);container.append(root);
  let selected=null,previewPage=null,view=null,disposed=false,localDirty=false,lastId=null,lastPreviewKey=null;
  const win=document.defaultView;
- let timer=null,locked=false,saving=false,failure='';
+ let timer=null,locked=false,saving=false,failure='',fullKey=null;
+ const full=mountFullPreview({document,onClose(){fullKey=null;if(fullButton.isConnected&&!fullButton.disabled)fullButton.focus()}});
+ const fullSnapshotKey=s=>JSON.stringify([s.id,s.revision,s.source?.revision]);
  function cancelTimer(){clearTimeout(timer);timer=null}
  function schedule(){
    cancelTimer();
@@ -41,6 +44,8 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  source.disabled=files.disabled=!selected||blocked;pageSelect.disabled=!previewPage||blocked;
  save.disabled=blocked||(!localDirty&&!s.dirty)||!win.navigator.onLine;
  refresh.disabled=!selected||blocked||localDirty;
+ fullButton.disabled=!previewPage||blocked||localDirty||s.dirty;fullButton.hidden=!previewPage;
+ if(full.isOpen()&&(fullButton.disabled||fullSnapshotKey(s)!==fullKey))full.close();
  status.textContent=!win.navigator.onLine?t('Offline'):saving?t('Saving…'):failure||(
    s.busy?t('Working…'):localDirty||s.dirty?t('Unsaved changes'):s.revision?t('Saved · Version')+' '+s.revision:'');
  if(selected&&!s.busy&&!localDirty&&JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])!==lastPreviewKey){try{showPreview(s)}catch{status.textContent=t('Preview unavailable')}}
@@ -67,6 +72,10 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  }
  save.addEventListener('click',persist);
  refresh.addEventListener('click',()=>action(()=>{showPreview(workspace.snapshot())}));
+ fullButton.addEventListener('click',()=>{const s=workspace.snapshot();if(disposed||fullButton.disabled||!s.source)return;
+  try{fullKey=fullSnapshotKey(s);full.open({files:s.source.files,initialPage:previewPage,initialDevice:devices.value})}
+  catch{fullKey=null;status.textContent=t('Preview unavailable')}
+ });
  devices.addEventListener('change',()=>action(()=>view?.resize(devices.value)));
  let previousDirty=false;
  const off=workspace.subscribe(s=>{
@@ -75,7 +84,5 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
    render(s);
    if(becameDirty&&!s.busy)schedule();
  });render(workspace.snapshot());
- return Object.freeze({translate(){localizeStudio(document,root);render(workspace.snapshot())},setLocked(value){locked=value;if(value)cancelTimer();else if(localDirty||workspace.snapshot().dirty)schedule();render(workspace.snapshot())},dispose(){disposed=true;cancelTimer();win.removeEventListener('beforeunload',guardUnload);win.removeEventListener('online',online);win.removeEventListener('offline',offline);off();view?.dispose();root.remove()}});
+ return Object.freeze({translate(){localizeStudio(document,root);full.translate();render(workspace.snapshot())},setLocked(value){locked=value;if(value)cancelTimer();else if(localDirty||workspace.snapshot().dirty)schedule();render(workspace.snapshot())},dispose(){disposed=true;cancelTimer();win.removeEventListener('beforeunload',guardUnload);win.removeEventListener('online',online);win.removeEventListener('offline',offline);off();full.dispose();view?.dispose();root.remove()}});
 }
-
-
