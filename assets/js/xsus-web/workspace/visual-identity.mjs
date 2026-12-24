@@ -25,12 +25,12 @@ export function coverSource(files,path,value,alt){
  if(previous?.length===1){const next=files[path].replace(coverRe,m=>m.replace(/\bsrc="[^"]+"/,()=>'src="'+value+'"').replace(/\balt="[^"]*"/,()=>'alt="'+escape(alt.trim())+'"'));if(next.length>250000)throw TypeError('Page is too large');return {...files,[path]:next}}
  const source=files[path].replace(coverRe,'');
  const photo='<figure class="xs-owner-cover"><img src="'+value+'" alt="'+escape(alt.trim())+'" loading="lazy"></figure>';
- const art=/<div class="xs-hero-art xs-art-[a-z]+" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
+ const art=/<div class="(?:xs-hero-art xs-art-[a-z]+|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
  // Keep the decorative graphic separate from meaningful photo alt text. The figure
  // replaces only the known art region and restores it on removal.
  let changed=source.replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',photo+'</div>'));
  if(changed===source){
-  const existing=/<div class="xs-hero-art xs-art-[a-z]+"><span><\/span><span><\/span><span><\/span><\/div>/;
+  const existing=/<div class="(?:xs-hero-art xs-art-[a-z]+|xs-brief-art)"><span><\/span><span><\/span><span><\/span><\/div>/;
   changed=source.replace(existing,m=>m.replace('</div>',photo+'</div>'));
  }
  if(changed===source){if(!/<\/h1>/i.test(source))throw TypeError('Unsupported photo placement');changed=source.replace(/<\/h1>/i,'</h1>'+photo)}
@@ -43,7 +43,7 @@ export function coverSource(files,path,value,alt){
 }
 export function removeCover(files,path){
  if(!Object.hasOwn(files,path)||!path.endsWith('.html'))throw TypeError('Invalid photo page');
- const source=files[path].replace(coverRe,'').replace(/<div class="(xs-hero-art xs-art-[a-z]+)"><span><\/span><span><\/span><span><\/span><\/div>/g,'<div class="$1" aria-hidden="true"><span></span><span></span><span></span></div>');
+ const source=files[path].replace(coverRe,'').replace(/<div class="(xs-hero-art xs-art-[a-z]+|xs-brief-art)"><span><\/span><span><\/span><span><\/span><\/div>/g,'<div class="$1" aria-hidden="true"><span></span><span></span><span></span></div>');
  return {...files,[path]:source}
 }
 export const hasCover=(files,path)=>typeof files?.[path]==='string'&&/<figure class="xs-owner-cover(?:[ "])/.test(files[path]);
@@ -63,4 +63,3 @@ export async function encodeCover(file,document,{maxData=175000}={}){
   }throw TypeError('Image cannot be compressed safely')
  }finally{bitmap?.close?.()}
 }
-

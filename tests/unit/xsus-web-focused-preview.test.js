@@ -62,3 +62,6 @@ describe('Quick start website examples',()=>{
   expect(prompt.value).toContain('musée');confirm.mockRestore();view.dispose();
  });
 });
+it('uses the exact explicitly declared project name rather than a generic category',()=>{
+ expect(suggestWebsiteName('Create a complete modern website.\n\nPROJECT NAME:\nAlbanian Cultural Center Belgium\n\nWEBSITE STRUCTURE:\n1. HERO SECTION','en')).toBe('Albanian Cultural Center Belgium')
+});

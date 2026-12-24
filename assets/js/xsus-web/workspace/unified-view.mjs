@@ -1,15 +1,15 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=25';
-import {mountWebsiteOperations} from './operations-view.mjs?v=36';
+import {mountWebsiteOperations} from './operations-view.mjs?v=37';
 import {mountPublication} from './publication-view.mjs?v=36';
 import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
-import {mountVisualIdentity} from './visual-identity-view.mjs?v=14';
-import {mountMediaLibrary} from './media-library-view.mjs?v=27';
+import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
+import {mountMediaLibrary} from './media-library-view.mjs?v=37';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=21';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
-import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=11';
+import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
  if(!document||!container||!app?.workspace)throw TypeError('Invalid view');
  const t=key=>studioText(document,key);

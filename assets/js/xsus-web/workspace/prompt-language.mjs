@@ -1,4 +1,4 @@
-import {suggestProjectIdentity} from './project-identity.mjs?v=11';
+import {suggestProjectIdentity} from './project-identity.mjs?v=37';
 // Preserve an explicit language choice; only infer a language from a clear request.
 export function inferWebsiteLanguage(prompt,fallback='en'){
  const text=String(prompt).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();

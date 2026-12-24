@@ -1,5 +1,5 @@
 import {validCoverImage} from './embedded-image.mjs?v=11';
-import {coverSource,removeCover,hasCover} from './visual-identity.mjs?v=24';
+import {coverSource,removeCover,hasCover} from './visual-identity.mjs?v=37';
 export const MEDIA_MAX_ITEMS=12,MEDIA_MAX_DATA=65000;
 const idOk=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,7 +16,7 @@ export function checkMediaResponse(result,id){
  return {projectId:id,revision:result.revision,items,publicAccess:false};
 }
 function itemOk(item){if(!item||!idOk(item.id)||typeof item.alt!=='string'||!item.alt.trim()||item.alt.length>150||/[\u0000-\u001f]/u.test(item.alt)||typeof item.data!=='string'||item.data.length>MEDIA_MAX_DATA||!validCoverImage(item.data))bad()}
-const galleryPattern=()=>/<section\b[^>]*class="xs-library-gallery(?: xs-ve-[a-z0-9-]+)*"[^>]*>[\s\S]*?<\/section>/gi;
+const galleryPattern=()=>/<section\b[^>]*class="(?:xs-library-gallery|xs-brief-section xs-brief-gallery)(?: xs-ve-[a-z0-9-]+)*"[^>]*>[\s\S]*?<\/section>/gi;
 const figurePattern=()=>/<figure class="xs-library-photo(?: xs-ve-[a-z0-9-]+)*" id="xs-media-([a-f0-9-]{36})"><img\b[^<>]*><figcaption>([^<>]*)<\/figcaption><\/figure>/gi;
 const logoPattern=()=>/<img class="xs-site-logo(?: xs-ve-[a-z0-9-]+)*"(?=\s|>)[^<>]*>/gi;
 const galleryCSS='\n/* XSUS photo library */\n.xs-library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}.xs-library-photo{margin:0;min-width:0;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--surface));border-radius:.7rem;overflow:hidden}.xs-library-photo img{width:100%;height:auto;max-height:420px;object-fit:contain;display:block}.xs-library-photo figcaption{padding:.75rem;overflow-wrap:anywhere;font-size:.95rem}.xs-site-logo{width:3.75rem;height:3.75rem;max-width:100%;object-fit:contain;order:-1;flex:none;border-radius:.35rem}body>header:has(.xs-site-logo){gap:.75rem;justify-content:flex-start}body>header:has(.xs-site-logo) nav,body>header:has(.xs-site-logo) details{margin-inline-start:auto}@media(max-width:640px){.xs-site-logo{width:2.8rem;height:2.8rem}body>header:has(.xs-site-logo) details{margin-inline-start:0}}';

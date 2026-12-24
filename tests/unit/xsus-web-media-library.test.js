@@ -84,3 +84,11 @@ describe('authenticated media UI',()=>{
   ui.dispose();confirm.mockRestore();
  });
 });
+it('places photos inside the structured brief gallery and restores its empty state; cover uses the cinematic art region',()=>{
+ const source='<html lang="en"><main><h1>Culture</h1><section id="hero"><h2>Our culture</h2><div class="xs-brief-art" aria-hidden="true"><span></span><span></span><span></span></div></section><section id="gallery" class="xs-brief-section xs-brief-gallery" aria-labelledby="section-5" data-section-kind="features"><h2 id="section-5">Gallery</h2><p class="xs-brief-gallery-empty">No approved photos</p><div class="xs-library-grid"></div></section><section id="contact"><p>Contact</p></section></main></html>';
+ const original={'index.html':source,'design.css':'.xs-brief-art .xs-owner-cover img{width:100%}'};
+ const added=placeMedia(original,{placement:'gallery',path:'index.html',item:a});expect(added['index.html']).toMatch(/id="gallery"[\s\S]*QA one &amp; detail[\s\S]*<section id="contact"/);
+ expect(placedGalleryPhotos(added,'index.html')).toEqual([{id:firstId,alt:a.alt}]);expect(removeMediaPlacement(added,{placement:'gallery',path:'index.html',id:firstId})['index.html']).toBe(source);
+ const cover=placeMedia(original,{placement:'cover',path:'index.html',item:b});expect(cover['index.html']).toMatch(/class="xs-brief-art"><span><\/span><span><\/span><span><\/span><figure class="xs-owner-cover">/);
+ expect(removeMediaPlacement(cover,{placement:'cover',path:'index.html'})['index.html']).toBe(source)
+});

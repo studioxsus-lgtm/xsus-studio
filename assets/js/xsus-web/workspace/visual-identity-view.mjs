@@ -1,4 +1,4 @@
-import {publicBrand,renamePublicBrand,hasCover,coverSource,removeCover,encodeCover} from './visual-identity.mjs?v=14';
+import {publicBrand,renamePublicBrand,hasCover,coverSource,removeCover,encodeCover} from './visual-identity.mjs?v=37';
 const words={
  'Design and photos':['Dizajni dhe fotot','Design et photos'],
  'Public website name':['Emri publik i website-it','Nom public du site'],

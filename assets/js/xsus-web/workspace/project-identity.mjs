@@ -21,6 +21,7 @@ const sectors=[
 ];
 export function suggestProjectIdentity(prompt,language='en'){
  const raw=String(prompt).trim(),s=fold(raw);
+ const declared=raw.match(/^\s*(?:PROJECT NAME|EMRI I PROJEKTIT|NOM DU PROJET)\s*:\s*([^\r\n]{1,120})\s*$/im);if(declared?.[1]?.trim())return declared[1].trim();
  const explicit=raw.match(/(?:\bme\s+emrin|\bquajtur|\bnamed|\bcalled|\bnomm[ée]e?|\bappel[ée]e?)\s+["“«]([^"”»\n]{1,70})["”»]/iu);
  if(explicit&&/^[\p{L}\p{N}][\p{L}\p{N} .&’'\-]{0,69}$/u.test(explicit[1].trim()))return explicit[1].trim();
  let matches=sectors.filter(([,re])=>re.test(s));if(/\b(?:not|without|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,2}(?:restaurant\w*|restorant\w*|museum|muze\w*|shop|dyqan\w*|school|shkoll\w*)\b/u.test(s))matches=[];

@@ -1,5 +1,5 @@
-import {MEDIA_MAX_DATA,MEDIA_MAX_ITEMS,checkMediaResponse,placeMedia,removeMediaPlacement,placedGalleryPhotos,hasLogo} from './media-source.mjs?v=24';
-import {encodeCover,hasCover} from './visual-identity.mjs?v=24';
+import {MEDIA_MAX_DATA,MEDIA_MAX_ITEMS,checkMediaResponse,placeMedia,removeMediaPlacement,placedGalleryPhotos,hasLogo} from './media-source.mjs?v=37';
+import {encodeCover,hasCover} from './visual-identity.mjs?v=37';
 const words={
  'This photo is linked to a catalog item. Unlink it in the business dashboard first.':['Kjo foto është e lidhur me një artikull. Hiq lidhjen te Paneli i administrimit fillimisht.','Cette photo est associée à un article. Dissociez-la d’abord dans le tableau de bord.'],
  'Image library':['Biblioteka e imazheve','Bibliothèque d’images'],
