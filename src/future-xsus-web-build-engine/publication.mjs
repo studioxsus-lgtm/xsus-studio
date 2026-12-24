@@ -1,3 +1,4 @@
+import {auditWebsitePage} from './quality-audit.mjs';
 import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs';
 import {snapshotCommunity,renderCommunity} from './community-content.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
@@ -119,11 +120,14 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
 // snapshot. Cross-page navigation remains the private preview's page selector.
 export const privateNavigationScript="document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;e.preventDefault();const href=a.getAttribute('href');if(href?.startsWith('#')&&href.length>1&&!a.hasAttribute('data-xs-pledge'))document.getElementById(href.slice(1))?.scrollIntoView({block:'start'})},true);document.addEventListener('auxclick',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()},true);";
 // Same reviewed renderer, with no public navigation, submissions or indexing.
+// This script runs only in the sandboxed private preview. It reports geometry,
+// never visitor data or source. The host verifies the exact iframe sender.
+export const privateLayoutScript="(()=>{let errors=0,last='';function report(){if(!document.body)return;const width=document.documentElement.clientWidth,scrollWidth=Math.max(width,document.documentElement.scrollWidth,document.body.scrollWidth);const data={type:'xsus-layout-v1',width,scrollWidth,errors};const key=JSON.stringify(data);if(key!==last){last=key;parent.postMessage(data,'*')}}addEventListener('error',()=>{errors=Math.min(1000,errors+1);requestAnimationFrame(report)});addEventListener('unhandledrejection',()=>{errors=Math.min(1000,errors+1);requestAnimationFrame(report)});addEventListener('load',()=>{requestAnimationFrame(report);if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(report);observer.observe(document.documentElement);observer.observe(document.body)}});addEventListener('resize',()=>requestAnimationFrame(report))})();";
 export function privatePublicationPage(release,path,publicOrigin,liveCatalog){
  const prefix='/sites/'+release.id+'/';
- const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"'":s).join('; ')+"; form-action 'none'";
+ const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'":s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog})
-  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">')
+  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'"><script>'+privateLayoutScript+'</script>')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
   .replace(/<input type="hidden" name="release" value="[^"]+">/g,'')
   .replace(/<input type="hidden" name="requestId" value="[^"]+">/g,'')
@@ -184,7 +188,19 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,bookingTimeZone:operations.bookingTimeZone??'UTC',bookingSchedule:operations.bookingSchedule??defaultBookingSchedule(),pages,features,catalog:approvedCatalog,...(community.events!==null||community.support!==null?{community}:{})};
  if(Buffer.byteLength(JSON.stringify({data,sha256:hash(JSON.stringify(data))}))>12000000)issue('publication_size_limit',Error('Publication quota exceeded'));
  if(report.issues.length)return {data:null,report};
- let total=0;for(const path of Object.keys(pages)){try{total+=Buffer.byteLength(publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog}))}catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed';}}
+ let total=0;const actualPages=Object.create(null);
+ for(const path of Object.keys(pages)){
+  try{const rendered=publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog});actualPages[path]=rendered;total+=Buffer.byteLength(rendered)}
+  catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed'}
+ }
+ for(const path of Object.keys(actualPages)){
+  const row=report.pages.find(p=>p.path===path);
+  try{
+   const audit=auditWebsitePage(actualPages,path,{rendered:true,sitePrefix:'/sites/'+id+'/'});
+   row.technical=audit;
+   if(audit.issues.length){row.ok=false;row.reason='technical_check_failed';if(!diagnostic)fail('technical_check_failed')}
+  }catch(e){if(!diagnostic)throw e;row.ok=false;row.reason='public_render_failed'}
+ }
  if(report.pages.some(p=>!p.ok))report.issues.push('page_validation_failed');
  if(report.issues.length)return {data:null,report};
  report.publicHtmlBytes=total;report.ready=true;return {data,report};

@@ -8,6 +8,7 @@ import {professionalHome,professionalCss,professionalLayout} from './professiona
 import {createVisualEditor} from './editor.mjs';
 import {renderComponent,componentCss} from './components.mjs';
 import {validateProject} from './quality.mjs';
+import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {createHash} from 'node:crypto';
 import {posix} from 'node:path';
 export function generateUnifiedProject({name,pages,design={},language='en'}){
@@ -45,7 +46,9 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  if(design.flexibleBrief){const presentation=design.flexPresentation??resolveFlexiblePresentation('',design,design.flexibleBrief);for(const page of design.flexibleBrief.pages)files[page.path]=renderFlexiblePage({name,language,model:design.flexibleBrief,path:page.path,presentation});files['design.css']+=structuredFrameworkCss({theme:design.flexibleBrief.theme,motion:presentation.motion})+flexibleCss+flexiblePresentationCss(presentation);delete files['xs-search.js'];files['xs-brief.js']=structuredBriefScript}
  else if(design.structuredBrief){files['index.html']=structuredHome({name,language,brief:design.structuredBrief,pages});files['design.css']+=structuredCss(design.structuredBrief);files['xs-brief.js']=structuredBriefScript}
  files=optimizeWebsiteSeo(files,{name});
- const validation=validateProject(files);
+ const baseValidation=validateProject(files);
+ const audit=baseValidation.valid?auditGeneratedWebsite(files):null;
+ const validation={valid:baseValidation.valid&&audit?.valid===true,errors:[...baseValidation.errors,...(audit?.errors??[])],...(audit?{technical:audit}: {})};
  if(!validation.valid)return {status:'validation_failed',validation,reviewRequired:true,publicationAuthorized:false};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
  return {status:'draft',files,manifest,revision,validation,reviewRequired:true,executable:false,publicationAuthorized:false};
