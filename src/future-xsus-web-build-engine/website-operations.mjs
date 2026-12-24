@@ -13,9 +13,20 @@ const keys=(p,allowed)=>{if(!p||typeof p!=='object'||Array.isArray(p)||Object.ke
 const find=(records,id)=>{if(!uuid(id))throw TypeError('Invalid record ID');const r=records.find(r=>r.id===id);if(!r)throw Error('Not found');return r};
 const empty=()=>({version:1,revision:0,capacity:null,bookingTimeZone:'UTC',bookingSchedule:defaultBookingSchedule(),contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
 const MAX_BYTES=262144,MAX_RECORDS=100;
+export function hasWebsiteFeature(source,feature){
+ if(typeof source!=='string'||!['contact','booking','catalog'].includes(feature))return false;
+ return new RegExp('<section\\b[^>]*data-xs-feature="'+feature+'"[^>]*>').test(source);
+}
+export function pageWebsiteFeature(path,source,feature){
+ if(typeof source!=='string')return false;
+ if(hasWebsiteFeature(source,feature))return true;
+ if(/<body\b[^>]*\bdata-xs-flex(?:[\s>])/.test(source))return false;
+ const role=pageRole({path,title:''});
+ return feature==='contact'?role==='contact':feature==='booking'?['reservations','appointments'].includes(role):feature==='catalog'?['menu','products','tickets'].includes(role):false
+}
 export function websiteFeatures(files){
- const roles=new Set(Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>pageRole({path,title:''})));
- return {contact:roles.has('contact')||Object.entries(files).some(([p,v])=>p.endsWith('.html')&&typeof v==='string'&&/<section\b[^>]*data-xs-feature="contact"[^>]*>/.test(v)),booking:roles.has('reservations')||roles.has('appointments'),catalog:roles.has('menu')||roles.has('products')||roles.has('tickets')};
+ const pages=Object.entries(files).filter(([p,v])=>p.endsWith('.html')&&typeof v==='string');
+ return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
 const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
 function apply(state,action,p,features,now,mediaItems){

@@ -7,6 +7,7 @@ import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
+import {parseFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
@@ -40,7 +41,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
- const projectName=parseStructuredBrief(input.prompt,input.language??'en')&&declaredProjectName(input.prompt)||input.name;
+ const projectName=(parseStructuredBrief(input.prompt,input.language??'en')||parseFlexibleBrief(input.prompt,input.language??'en'))&&declaredProjectName(input.prompt)||input.name;
  try{job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
