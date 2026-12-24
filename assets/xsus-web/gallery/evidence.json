@@ -1,0 +1,66 @@
+{
+  "engineCommit": "729c4a4ea655a5ee21e5a3a20a3b9ab69c200661",
+  "source": "Generated through the live XSUS Web interface and exported as ZIP. Only screenshots of synthetic projects are public.",
+  "examples": [
+    {
+      "preset": "restaurant",
+      "archiveSha256": "2e683a77c818dcb0785b8dc3e1fb5017c0e2934aefab9623fa33768af47c5851",
+      "homeSha256": "c877785a95fd38eecf515f029499f6dd54d88487bb7789ca6c239c343922b191",
+      "pages": [
+        "about.html",
+        "contact.html",
+        "index.html",
+        "menu.html",
+        "reservations.html"
+      ],
+      "title": "Home | XSUS Gallery Bistro",
+      "hero": "Welcome to the restaurant",
+      "screenshotSha256": "2b749e865cc7afc5fa3e998d0fa857b76d06aa856f4fa5db0577f2271488efa0",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "image": "assets/xsus-web/gallery/restaurant.jpg"
+    },
+    {
+      "preset": "shop",
+      "archiveSha256": "19f257b6feb95769be1350a1c3644c3dbeeec8947fdc2fb3644bfadba91343c4",
+      "homeSha256": "4c971947415312d8b1b1fe2b65624a7c2dd95a4e418d34853d1012b3d236e303",
+      "pages": [
+        "about.html",
+        "catalog.html",
+        "contact.html",
+        "index.html"
+      ],
+      "title": "Home | XSUS Gallery Market",
+      "hero": "Discover the shop",
+      "screenshotSha256": "fd88fc3bdcd21ccb3903c9199b3238c9a0759c7415110736e2dfd295c76a2895",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "image": "assets/xsus-web/gallery/shop.jpg"
+    },
+    {
+      "preset": "portfolio",
+      "archiveSha256": "6959de8b1498d795f94d82f1f86456766e519117e1eef4f3275c0f1d737f99af",
+      "homeSha256": "aeceac82070c8ea3ac52476d2bf5299a25b4bf55550e087516355481256e7925",
+      "pages": [
+        "about.html",
+        "contact.html",
+        "gallery.html",
+        "index.html",
+        "portfolio.html",
+        "services.html"
+      ],
+      "title": "Home | XSUS Gallery Studio",
+      "hero": "Discover the portfolio",
+      "screenshotSha256": "155322a159e2e7d04357370cc0a6208eb31052a9c65d370f6d3656b7c8389adc",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "image": "assets/xsus-web/gallery/portfolio.jpg"
+    }
+  ]
+}

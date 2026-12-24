@@ -56,6 +56,19 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   });
   return {preset,button,label};
  });
+ const gallery=document.getElementById('studio-gallery');
+ const galleryBindings=[...(gallery?.querySelectorAll('[data-gallery-preset]')??[])].flatMap(link=>{
+  const model=presetButtons.find(x=>x.preset.id===link.dataset.galleryPreset);if(!model)return [];
+  const fallback=link.getAttribute('href');
+  const use=e=>{e.preventDefault();if(!model.button.disabled&&!app.workspace.snapshot().id)model.button.click()};
+  link.setAttribute('href','#xsus-ai-workspace');link.addEventListener('click',use);
+  return [{link,model,fallback,use}];
+ });
+ function renderGallery(s){
+  if(gallery)gallery.hidden=!!s.id;
+  for(const {link,model} of galleryBindings)link.setAttribute('aria-disabled',String(model.button.disabled));
+ }
+ function disposeGallery(){if(gallery)gallery.hidden=false;for(const {link,fallback,use} of galleryBindings){link.removeEventListener('click',use);link.removeAttribute('aria-disabled');if(fallback===null)link.removeAttribute('href');else link.setAttribute('href',fallback)}}
  function translatePresets(){const lang=uiLocale();presetTitle.textContent=presetCopy[lang].heading;presetGroup.setAttribute('aria-label',presetCopy[lang].heading);for(const {preset,label} of presetButtons)label.textContent=preset.label[lang]}
  prompt.addEventListener('input',()=>{for(const {preset,button} of presetButtons)button.setAttribute('aria-pressed',String(lastPreset===preset.id&&prompt.value===lastPresetText))});
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,review,advanced);
@@ -84,7 +97,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  async function refreshHistory(){const s=app.workspace.snapshot();if(!s.id||typeof app.workspace.history!=='function')return;const versions=await app.workspace.history();if(disposed)return;const now=app.workspace.snapshot();if(now.id!==s.id||now.revision!==s.revision)return;savedVersions.replaceChildren(...versions.map(n=>{const o=make('option',t('Saved · Version')+' '+n);o.value=String(n);o.disabled=n===s.revision;return o}));savedVersions.value=String(versions.find(n=>n<s.revision)??'');historyKey=s.id+':'+s.revision;}
  function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft;
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
- presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;
+ presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;renderGallery(s);
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
  buttons['Propose changes'].hidden=!s.id;
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
@@ -130,5 +143,5 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();visualEditor.translate();seo.translate()}
  translate();languagePicker?.addEventListener('change',translate);
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
