@@ -8,7 +8,7 @@ const unquote=v=>v.trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/
 const value=(v,limit)=>{const s=unquote(v??'');if(!s||s.length>limit||/[\u0000-\u001f]/u.test(s))throw TypeError('Unsupported contextual edit');return s};
 const change='(?:ndrysho|modifiko|change|set|modify|modifie(?:r|z)?|changez)';
 const dest='(?:ne|në|to|en|à)';
-const target='(?:e tij|e saj|tij|saj|t[eë] atij seksioni|t[eë] asaj karte|of it|of (?:that|this) (?:section|card)|de (?:cette|la) (?:section|carte)|de celui-ci|de celle-ci)';
+const target='(?:e tij|e saj|tij|saj|t[eë] atij seksioni|t[eë] asaj karte|of it|of (?:that|this) (?:section|card|page)|de (?:cette|la) (?:section|carte|page)|de celui-ci|de celle-ci)';
 const section='(?:seksionin|seksionit|seksion|section)';
 const pagePhrase='(?:ne faqen|në faqen|on (?:the )?page|in (?:the )?page|sur la page|dans la page)';
 const article='(?:(?:the|la|le|du|de la)\\s+)?';
@@ -23,7 +23,7 @@ export function parseContextualFollowup(raw){
  // Explicit pronouns only. A plain "change title" retains its old home-page meaning.
  m=re('^(?:'+change+'\\s+(?:(?:the|le|la)\\s+)?(titullin|tekstin|heading|title|text|titre|texte)\\s+'+target+'|'+change+'\\s+(?:its|son|sa)\\s+(heading|title|text|titre|texte))\\s+'+dest+'\\s+(.+)$').exec(s);
  if(m){const key=fold(m[1]??m[2]);return {kind:/text|tekst/.test(key)?'focused-text':'focused-title',requiresFocus:true,value:value(m[3],/text|tekst/.test(key)?2000:120)}}
- m=re('^(?:riemertoje|riemërtoje|rename (?:it|that (?:section|card))|renomme(?:z|r)? (?:cette (?:section|carte)|la|le))\\s+'+dest+'\\s+(.+)$').exec(s);
+ m=re('^(?:riemertoje|riemërtoje|rename (?:it|that (?:section|card|page))|renomme(?:z|r)? (?:cette (?:section|carte|page)|la|le))\\s+'+dest+'\\s+(.+)$').exec(s);
  if(m)return {kind:'focused-title',requiresFocus:true,value:value(m[1],120)};
  m=re('^(?:beje|bëje|vendose|make it|set it|make that section|mettez (?:cette section|la)|mettez-la)\\s+(?:ne|në|in|into|to|en)?\\s*'+column+'\\s+(?:kolona?|columns?|colonnes?)\\.?$').exec(s);
  if(m)return {kind:'section-layout',requiresFocus:true,columns:columns(m[1])};
@@ -53,11 +53,15 @@ export function parseContextualFollowup(raw){
  return null;
 }
 export function normalizeEditFocus(focus){
- if(!focus||typeof focus!=='object'||Array.isArray(focus)||Object.keys(focus).length!==3||!['section','card'].includes(focus.kind)||typeof focus.path!=='string'||focus.path.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(focus.path)||typeof focus.name!=='string'||!focus.name.trim()||focus.name.length>200||/[\u0000-\u001f]/u.test(focus.name))throw TypeError('Invalid contextual target');
+ if(!focus||typeof focus!=='object'||Array.isArray(focus)||Object.keys(focus).length!==3||!['section','card','page'].includes(focus.kind)||typeof focus.path!=='string'||focus.path.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(focus.path)||typeof focus.name!=='string'||!focus.name.trim()||focus.name.length>200||/[\u0000-\u001f]/u.test(focus.name))throw TypeError('Invalid contextual target');
  return {kind:focus.kind,path:focus.path,name:focus.name.trim()};
 }
 export function bindFollowup(op,focus){
  if(!focus)throw TypeError('Contextual reference needs a target');
- if(focus.kind==='card'&&!['focused-title','focused-text'].includes(op.kind))throw TypeError('Contextual reference needs a target');
+ if(focus.kind==='page'){
+  if(!['focused-title','focused-text','add-section'].includes(op.kind))throw TypeError('Contextual reference needs a target');
+  return {...op,kind:op.kind==='focused-title'?'rename-page':op.kind==='focused-text'?'text':'add-section',target:focus.path,...(op.kind==='add-section'?{}:{pageFocus:true})};
+ }
+ if(op.kind==='add-section'||focus.kind==='card'&&!['focused-title','focused-text'].includes(op.kind))throw TypeError('Contextual reference needs a target');
  return {...op,kind:op.kind==='focused-title'?(focus.kind==='card'?'card-title':'rename-section'):op.kind==='focused-text'?(focus.kind==='card'?'card-text':'section-text'):op.kind,target:focus.path,section:focus.name};
 }

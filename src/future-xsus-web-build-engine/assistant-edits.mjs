@@ -87,7 +87,7 @@ export function resolveAssistantSectionPage(files,op){
 export function validateAssistantFocus(files,raw){
  const focus=normalizeEditFocus(raw);
  if(!Object.hasOwn(files,focus.path))invalid();
- matchingBlock(files[focus.path],focus.kind==='card'?'card-text':'section-text',focus.name);
+ if(focus.kind==='page'){const seo=readSeo(files[focus.path]);if(seo.h1Count!==1||fold(seo.heading)!==fold(focus.name))invalid()}else matchingBlock(files[focus.path],focus.kind==='card'?'card-text':'section-text',focus.name);
  return focus;
 }
 function replaceNamedText(html,op){
@@ -147,9 +147,10 @@ function moveSection(html,op){
  // Section navigation follows the new order when it is a complete local
  // anchor menu. Preserve other navigation, labels and link attributes.
  return html.replace(main,()=>reordered).replace(/(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/gi,(original,start,body,end)=>{
-  const links=[...body.matchAll(/<a\b[^>]*\bhref="#([^"]+)"[^>]*>[\s\S]*?<\/a>/gi)];
-  if(!ids.length||links.length!==ids.length||new Set(links.map(m=>m[1])).size!==ids.length||ids.some(id=>!links.some(m=>m[1]===id))||body.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi,'').trim())return original;
-  return start+ids.map(id=>links.find(m=>m[1]===id)[0]).join('')+end;
+  const links=[...body.matchAll(/<a\b[^>]*>[^<>]+<\/a>/gi)];
+  const local=links.map(x=>({html:x[0],id:/\bhref="#([^"]+)"/i.exec(x[0])?.[1]})).filter(x=>x.id);
+  if(!ids.length||local.length!==ids.length||new Set(local.map(m=>m.id)).size!==ids.length||ids.some(id=>!local.some(m=>m.id===id))||body.replace(/<a\b[^>]*>[^<>]+<\/a>/gi,'').trim())return original;
+  let i=0;return start+body.replace(/<a\b[^>]*>[^<>]+<\/a>/gi,a=>{if(!/\bhref="#[^"]+"/i.test(a))return a;const id=ids[i++];return local.find(x=>x.id===id).html})+end;
  });
 }
 function appendSection(html,op){
@@ -157,9 +158,16 @@ function appendSection(html,op){
  if([...main.matchAll(/<section\b/gi)].length>=40||[...main.matchAll(/<h2\b[^>]*>([^<>]+)<\/h2>/gi)].some(m=>fold(decode(m[1]))===fold(op.title)))invalid();
  const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
  let i=0;while(ids.has('xsus-assistant-'+i))i++;
- const id='xsus-assistant-'+i;
- const section='<section aria-labelledby="'+id+'" data-section-kind="features"><h2 id="'+id+'">'+esc(op.title)+'</h2><p>'+esc(op.value)+'</p></section>';
- return html.replace(main,()=>main.replace(/<\/main>$/i,()=>section+'</main>'));
+ const id='xsus-assistant-'+i,sectionId='xsus-assistant-block-'+i;
+ if(ids.has(sectionId))invalid();
+ const section='<section id="'+sectionId+'"'+(/\bdata-xs-flex(?:\s|>)/.test(html)?' class="xs-brief-section xs-brief-custom"':'')+' aria-labelledby="'+id+'" data-section-kind="features"><h2 id="'+id+'">'+esc(op.title)+'</h2><p>'+esc(op.value)+'</p></section>';
+ const previousIds=[...main.matchAll(/<section\b[^>]*\bid="([^"]+)"/gi)].map(m=>m[1]);
+ return html.replace(main,()=>main.replace(/<\/main>$/i,()=>section+'</main>')).replace(/(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/gi,(all,open,body,close)=>{
+  const local=[...body.matchAll(/<a\b[^>]*\bhref="#([^"]+)"[^>]*>[^<>]+<\/a>/gi)];
+  if(!previousIds.length||local.length!==previousIds.length||previousIds.some(id=>!local.some(m=>m[1]===id)))return all;
+  const last=local.at(-1),at=last.index+last[0].length;
+  return open+body.slice(0,at)+'<a href="#'+sectionId+'">'+esc(op.title)+'</a>'+body.slice(at)+close;
+ });
 }
 function renamePage(files,op){
  const old=readSeo(files[op.path]).heading;
@@ -169,7 +177,7 @@ function renamePage(files,op){
  // Preserve a custom SEO title; rename the default generated title only.
  html=replace(html,/<title>([^<>]+)<\/title>/gi,m=>{
   const title=decode(m[1]);if(title===old)return '<title>'+esc(op.value)+'</title>';
-  if(title.startsWith(old+' | '))return '<title>'+esc(op.value+title.slice(old.length))+'</title>';
+  if(title.startsWith(old+' | ')||title.startsWith(old+' · '))return '<title>'+esc(op.value+title.slice(old.length))+'</title>';
   return m[0];
  });
  const matchingH2=[...html.matchAll(/<h2\b([^>]*)>([^<>]+)<\/h2>/gi)].filter(m=>fold(decode(m[2]))===fold(old));

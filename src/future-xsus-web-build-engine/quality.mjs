@@ -10,8 +10,15 @@ export function validateProject(files){
   if(!path.endsWith('.html'))continue;
   for(const [pattern,code] of [[/<title>[^<]+<\/title>/i,'MISSING_TITLE'],[/<html lang="/i,'MISSING_LANGUAGE'],[/name="viewport"/i,'MISSING_VIEWPORT'],[/<h1>/i,'MISSING_HEADING']])if(!pattern.test(content))errors.push({path,code});
   for(const match of content.matchAll(/\b(?:href|src)="([^"]+)"/g)){
-   const target=match[1];
+   let target=match[1];
    if(target.startsWith('#'))continue;
+   if(match[0].startsWith('href=')&&target.includes('#')){
+    const valid=/^((?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html)#([a-zA-Z0-9_-]+)$/.exec(target);
+    if(!valid){errors.push({path,code:'UNSUPPORTED_REFERENCE',target});continue}
+    const linked=files[posix.normalize(posix.join(posix.dirname(path),valid[1]))];
+    if(typeof linked!=='string'||!new RegExp('(?:^|\\s)id="'+valid[2]+'"').test(linked)){errors.push({path,code:'MISSING_TARGET',target});continue}
+    target=valid[1];
+   }
    if(match[0].startsWith('src=')&&validCoverImage(target))continue;
    if(!/^(?:\.\.\/)*[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js)$/.test(target)){errors.push({path,code:'UNSUPPORTED_REFERENCE',target});continue}
    const resolved=posix.normalize(posix.join(posix.dirname(path),target));
@@ -31,4 +38,3 @@ export function prepareExport(input,options={},metadata={}){
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
  return {plan,files,manifest,validation,publicationAuthorized:false};
 }
-

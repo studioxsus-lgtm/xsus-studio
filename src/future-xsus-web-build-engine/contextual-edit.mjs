@@ -1,4 +1,5 @@
-import {posix} from 'node:path';
+import {readSeo} from './seo.mjs';
+import {parseStructuralEdit,addStructuralPage,movePageNavigation,editButton,stylePage,syncSectionNavigation} from './structural-edit.mjs';
 import {createDesignSystem} from './design.mjs';
 import {contrastRatio} from './brand.mjs';
 import {validateProject} from './quality.mjs';
@@ -23,7 +24,7 @@ function splitCommands(prompt){
  const parts=[];let start=0,quote=null;
  for(let i=0;i<prompt.length;i++){
   const c=prompt[i];if(quote){if(c===quote)quote=null;continue}if(c==='"'||c==='“'||c==='«'){quote=c==='"'?'"':c==='“'?'”':'»';continue}
-  const join=/^(?:\s*;\s*|\n+|\s+(?:(?:and|dhe|et)\s+(?:(?:then|pastaj|puis)\s+)?|(?:then|pastaj|puis)\s+)(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|zhvendose|levize|lëvize|riemertoje|riemërtoje|make|bëje|beje|rendez|mettez|mettez-la|hiq|turn off|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
+  const join=/^(?:\s*;\s*|\n+|\s+(?:(?:and|dhe|et)\s+(?:(?:then|pastaj|puis)\s+)?|(?:then|pastaj|puis)\s+)(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|zhvendose|levize|lëvize|riemertoje|riemërtoje|link|connect|lidhe|lidhi|relie(?:r|z)?|liez|make|bëje|beje|rendez|mettez|mettez-la|hiq|turn off|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
   if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
  }
  if(quote)unsupported();parts.push(prompt.slice(start).trim());
@@ -43,7 +44,7 @@ const paletteNames=new Map([
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
 function parse(command){
  command=command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'');
- const advanced=parseContextualFollowup(command)??parseAssistantEdit(command);if(advanced)return advanced;
+ const advanced=parseContextualFollowup(command)??parseStructuralEdit(command)??parseAssistantEdit(command);if(advanced)return advanced;
  const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
  if(targeted){const [,path,key,value]=targeted;const k=fold(key);return {kind:/^(title|titulli|titre)$/.test(k)?'legacy-title':/^(heading|titulli kryesor|en-tete)$/.test(k)?'headline':'text',path,value:plain(value,k==='text'||k==='teksti'||k==='texte'?2000:200)}}
  const colors=/^(?:change|set|ndrysho|vendos|modifie(?:r|z)?|changez)\s+(?:the\s+|les?\s+|la\s+)?(?:website\s+)?(?:colou?rs?|palette|theme|ngjyrat?|tem[ëa]|couleurs?|thème)\s+(?:to|n[ëe]|en|à)\s+(.+)$/iu.exec(command);
@@ -76,38 +77,12 @@ function textEdit(files,op){
   // Edit only the first simple text node in the first generated main section.
   const main=/<main>[\s\S]*?<\/main>/i.exec(html);if(!main)targetError();
   const pattern=op.kind==='headline'?/<h2\b[^>]*>[^<]*<\/h2>/i:/<p>[^<]*<\/p>/i;
+  if(op.pageFocus){const sections=[...main[0].matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];const first=sections[0]?.[0];if(!first)targetError();const safe=first.replace(/<(article|form|details|nav)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));const paragraphs=[...safe.matchAll(/<p>[^<>]*<\/p>/gi)];if(paragraphs.length!==1)targetError();const m=paragraphs[0],edited=first.slice(0,m.index)+'<p>'+v+'</p>'+first.slice(m.index+m[0].length);files[op.path]=html.replace(main[0],()=>main[0].replace(first,()=>edited));return;}
   if(!pattern.test(main[0]))targetError();
   const updated=main[0].replace(pattern,m=>m.replace(/>[^<]*<\/(h2|p)>$/i,(_,tag)=> '>'+v+'</'+tag+'>'));
   html=html.replace(main[0],()=>updated);
  }
  files[op.path]=html;
-}
-const galleryCopy={
- en:['Gallery','Photographs and descriptions will be added by the website owner. Only approved images will be published here.'],
- sq:['Galeria','Fotografitë dhe përshkrimet do të shtohen nga pronari. Këtu do të publikohen vetëm imazhe të miratuara.'],
- fr:['Galerie','Les photographies et leurs descriptions seront ajoutées par le propriétaire. Seules les images approuvées seront publiées ici.']
-};
-function addPage(files,op,language){
- const [title,body]=op.kind==='gallery'?galleryCopy[language]:[op.title,op.body];
- const slug=op.kind==='gallery'?'gallery':fold(title).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70);
- if(!slug||slug==='index')targetError();
- const path=slug+'.html';
- if(Object.keys(files).some(p=>p.toLowerCase()===path)||op.kind==='gallery'&&Object.keys(files).some(p=>/(?:^|\/)(?:gallery|galeria|galeri|galerie)\.html$/i.test(p)))throw TypeError('Page already exists');
- if(!Object.hasOwn(files,'design.css'))targetError();
- const pages=Object.keys(files).filter(p=>p.endsWith('.html'));if(pages.length>=100)unsupported();
- const originalHome=files['index.html'];let newHeader;
- for(const p of pages){
-  const href=posix.relative(posix.dirname(p),path);
-  files[p]=replaceOne(files[p],/<header\b[^>]*>[\s\S]*?<\/header>/gi,header=>{
-   const changed=replaceOne(header,/<nav\b[^>]*>[\s\S]*?<\/nav>/gi,nav=>nav.replace(/<\/nav>$/i,()=>'<a href="'+href+'">'+escape(title)+'</a></nav>'));
-   if(p==='index.html')newHeader=changed.replace(/\s+aria-current="page"/g,'').replace('<a href="'+path+'">','<a href="'+path+'" aria-current="page">');
-   return changed;
-  });
- }
- if(!newHeader)targetError();
- const footer=[...originalHome.matchAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi)];if(footer.length>1)targetError();
- // Reuse the reviewed site shell, without copying scripts, fake forms or images.
- files[path]='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+escape(title)+'</title><link rel="stylesheet" href="design.css"></head><body>'+newHeader+'<main><h1>'+escape(title)+'</h1><section aria-labelledby="section-0" data-section-kind="hero"><h2 id="section-0">'+escape(title)+'</h2><p>'+escape(body)+'</p></section></main>'+(footer[0]?.[0]??'')+'</body></html>';
 }
 export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
@@ -120,18 +95,22 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  const applied=[];
  for(let op of commands){
   if(op.requiresFocus)op=bindFollowup(op,focus);
-  if(op.preferFocus)op=focus?{...op,kind:focus.kind==='card'?'card-style':'section-style',target:focus.path,section:focus.name}:{kind:'style',style:'composition-'+op.style};
+  if(op.preferFocus)op=focus?{...op,kind:focus.kind==='page'?'page-style':focus.kind==='card'?'card-style':'section-style',target:focus.path,...(focus.kind==='page'?{}:{section:focus.name})}:{kind:'style',style:'composition-'+op.style};
   if(op.target){op.path=resolveAssistantPage(files,op.target)}
   else if(op.section){op.path=resolveAssistantSectionPage(files,op)}
   if(op.kind==='style')op.path='design.css';
-  if(['card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style'].includes(op.kind))applyAssistantEdit(files,op);
+  if(['card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style'].includes(op.kind)){const before=files[op.path];applyAssistantEdit(files,op);if(['add-section','rename-section','move-section'].includes(op.kind))syncSectionNavigation(files,op.path,before)}
   else if(op.kind==='palette'||op.kind==='accent')paletteEdit(files,op);
-  else if(op.kind==='gallery'||op.kind==='add-page')addPage(files,op,siteLanguage);
+  else if(op.kind==='gallery'||op.kind==='add-page')op.path=addStructuralPage(files,op,siteLanguage);
+  else if(op.kind==='move-page')movePageNavigation(files,op);
+  else if(op.kind==='link-button'||op.kind==='button-label')editButton(files,op);
+  else if(op.kind==='page-style')stylePage(files,op);
   else textEdit(files,op);
   applied.push(op);
   // Only an exact, uniquely resolved target becomes the next turn's context.
   // An unrelated global/page action clears it rather than guessing what "it" means.
-  const next=op.kind==='add-card'?{kind:'card',path:op.path,name:op.title}
+  const next=['add-page','gallery','rename-page','move-page','page-style'].includes(op.kind)||op.pageFocus?{kind:'page',path:op.path,name:readSeo(files[op.path]).heading}
+   :op.kind==='add-card'?{kind:'card',path:op.path,name:op.title}
    :op.kind==='card-title'?{kind:'card',path:op.path,name:op.value}
    :['card-text','card-style'].includes(op.kind)?{kind:'card',path:op.path,name:op.section}
    :op.kind==='add-section'?{kind:'section',path:op.path,name:op.title}
@@ -141,7 +120,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  }
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
- if(applied.some(c=>['move-section','rename-section','add-card','card-title','section-style','card-style'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
+ if(applied.some(c=>['move-section','rename-section','add-card','card-title','section-style','card-style','add-page','gallery','move-page','link-button','button-label','page-style','rename-page','add-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
  return {files:candidate,operations:applied.map(({kind,path})=>({kind,...(path?{path}:{})})),...(focus?{focus}:{})};
 }

@@ -59,8 +59,11 @@ function safePage(source,path,files,id){
     if(typeof val==='string'&&/^#[a-zA-Z0-9_-]+$/.test(val)){
      if(!source.includes('id="'+val.slice(1)+'"'))fail('missing_link');rendered+=' href="'+val+'"';continue
     }
-    if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail('unsupported_link');
-    const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail('missing_link');rendered+=' href="/sites/'+id+'/'+target+'"';continue
+    const local=typeof val==='string'&&/^((?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html)(#[a-zA-Z0-9_-]+)?$/.exec(val);
+    if(!local)fail('unsupported_link');
+    const target=posix.normalize(posix.join(posix.dirname(path),local[1]));
+    if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2].slice(1)+'"').test(files[target]))fail('missing_link');
+    rendered+=' href="/sites/'+id+'/'+target+(local[2]??'')+'"';continue
    }
    if(!attributes.has(key))fail();
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count','data-xs-brief','data-xs-flex','data-xs-amount'].includes(key))fail();rendered+=' '+key;continue}
