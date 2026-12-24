@@ -1,3 +1,4 @@
+import {repairWebsite} from './automatic-repair.mjs';
 import {applyOriginalComposition,originalCompositionCss} from './original-composition.mjs';
 import {markRequirementPolicy} from './requirement-policy.mjs';
 import {markCreativePage,creativeCss,creativeActionRoles} from './creative-direction.mjs';
@@ -52,8 +53,11 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  if(design.originalComposition){for(const page of pages)files[page.path]=applyOriginalComposition(files[page.path],page.path,design.originalComposition);files['design.css']+=originalCompositionCss;}
  if(Array.isArray(design.requirementPolicy))files=markRequirementPolicy(files,design.requirementPolicy);
  files=optimizeWebsiteSeo(files,{name});
- const baseValidation=validateProject(files);
- const audit=baseValidation.valid?auditGeneratedWebsite(files):null;
+ let baseValidation=validateProject(files);
+ let audit=baseValidation.valid?auditGeneratedWebsite(files):null;
+ // A failed generated draft gets one bounded repair pass before rejection.
+ // No change is made when the original has unresolved problems.
+ if(!baseValidation.valid||audit?.valid!==true){const repaired=repairWebsite(files,{language});if(repaired.status==='ready'){files=repaired.files;baseValidation=validateProject(files);audit=auditGeneratedWebsite(files)}}
  const validation={valid:baseValidation.valid&&audit?.valid===true,errors:[...baseValidation.errors,...(audit?.errors??[])],...(audit?{technical:audit}: {})};
  if(!validation.valid)return {status:'validation_failed',validation,reviewRequired:true,publicationAuthorized:false};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));

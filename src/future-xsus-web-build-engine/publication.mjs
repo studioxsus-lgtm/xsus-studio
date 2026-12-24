@@ -81,6 +81,12 @@ function safePage(source,path,files,id){
  if(metadata.title&&metadata.description)output=writeSeo(output,metadata);
  return {html:output,lang};
 }
+// Read-only compatibility check for the exact publication sanitizer. No
+// release, records, public URL access or user script execution takes place.
+export function inspectPublicationSource(files,path){
+ try{safePage(files[path],path,files,'00000000-0000-4000-8000-000000000000');return {ok:true}}
+ catch(e){return {ok:false,reason:typeof e?.reason==='string'?e.reason:'unsupported_source'}}
+}
 const words={
  en:['Contact us','Name','Email','Message','Send message','Request a reservation','Date and hour (UTC)','Guests','Send request','Request only; confirmation by the owner is required.','Catalogue','Stock','No items published yet.','Your request was received.','Back to website','Your name, email and request are shared with the website owner.'],
  sq:['Na kontakto','Emri','Email','Mesazhi','Dërgo mesazhin','Kërko rezervim','Data dhe ora (UTC)','Persona','Dërgo kërkesën','Vetëm kërkesë; duhet konfirmuar nga pronari.','Katalogu','Stoku','Nuk ka artikuj të publikuar.','Kërkesa u pranua.','Kthehu te website-i','Emri, emaili dhe kërkesa i dërgohen pronarit të website-it.'],

@@ -1,3 +1,4 @@
+import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
 import {clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {generateFromPrompt} from './intelligence.mjs';
@@ -7,6 +8,10 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return async function propose(input){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
+ if(isRepairRequest(input.prompt)){
+ const result=prepareRepairProposal(original,language,input.focus);
+ return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
+ }
  if(!isExplicitReplacement(input.prompt)){
  const {files,operations,focus}=editWebsiteContextually(input.prompt.trim(),original,language,{focus:input.focus});
  return {files,operations,...(focus?{focus}:{}),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
