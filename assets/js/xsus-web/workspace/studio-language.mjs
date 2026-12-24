@@ -1,11 +1,21 @@
 const labels = {
-  'Follow-up changes remember the last accepted section or card on this device.':['Ndryshimet e radhës mbajnë mend seksionin ose kartën e fundit të miratuar në këtë pajisje.','Les modifications suivantes mémorisent la dernière section ou carte acceptée sur cet appareil.'],
+  'Reorder page navigation':['Riorganizo menunë e faqeve','Réorganiser la navigation'],
+  'Change button destination':['Ndrysho destinacionin e butonit','Modifier la destination du bouton'],
+  'Change button label':['Ndrysho tekstin e butonit','Modifier le libellé du bouton'],
+  'Change page design':['Ndrysho dizajnin e faqes','Modifier le design de la page'],
+  'Add page "Visits": "Your text"':['Shto faqen "Vizita": "Teksti yt"','Ajoutez une page « Visites » : « Votre texte »'],
+  'Add there a section "Information": "Your text"':['Shto aty seksionin "Informacion": "Teksti yt"','Ajoutez ici une section « Informations » : « Votre texte »'],
+  'Move page "Visits" before page "Contact"':['Zhvendos faqen "Vizita" para faqes "Kontakt"','Déplacez la page « Visites » avant la page « Contact »'],
+  'Link button "Discover more" on page Home to page "Visits"':['Lidhe butonin "Zbulo më shumë" në faqen Kreu me faqen "Vizita"','Reliez le bouton « Découvrir » sur la page Accueil à la page « Visites »'],
+
+  'Follow-up changes remember the last accepted page, section or card on this device.':['Ndryshimet e radhës mbajnë mend faqen, seksionin ose kartën e fundit të miratuar në këtë pajisje.','Les modifications suivantes mémorisent la dernière page, section ou carte acceptée sur cet appareil.'],
 
   'Change card design':['Ndrysho dizajnin e kartës','Modifier le design de la carte'],
   'Change section design':['Ndrysho dizajnin e seksionit','Modifier le design de la section'],
   'Make it more elegant':['Bëje më elegante','Rendez-la plus élégante'],
 
   'Continue editing':['Vazhdo redaktimin','Continuer la modification'],
+  'Page':['Faqja','Page'],
   'Section':['Seksioni','Section'],
   'Card':['Karta','Carte'],
   'Clear context':['Pastro kontekstin','Effacer le contexte'],
@@ -14,7 +24,7 @@ const labels = {
   'Add card "New service" in section "Services": "Your text"':['Shto kartën "Shërbim i ri" në seksionin "Shërbimet": "Teksti yt"','Ajoutez une carte « Nouveau service » dans la section « Services » : « Votre texte »'],
   'Change its text to "New text"':['Ndrysho tekstin e tij në "Teksti i ri"','Modifiez son texte en « Nouveau texte »'],
   'Make it two columns':['Bëje në dy kolona','Mettez-la en deux colonnes'],
-  'Name the section or card first, then refer to it in follow-up changes.':['Emërto fillimisht seksionin ose kartën, pastaj përdor referenca në ndryshimet e radhës.','Nommez d’abord la section ou la carte, puis utilisez des références dans les modifications suivantes.'],
+  'Name the page, section or card first, then refer to it in follow-up changes.':['Emërto fillimisht faqen, seksionin ose kartën, pastaj përdor referenca në ndryshimet e radhës.','Nommez d’abord la page, section ou carte, puis utilisez des références dans les modifications suivantes.'],
 
   'The change could not be verified. No changes were saved.':['Ndryshimi nuk kaloi verifikimin. Nuk u ruajt asnjë ndryshim.','La modification n’a pas pu être vérifiée. Aucune modification enregistrée.'],
   'Make the website more elegant':['Bëje faqen më elegante','Rendez le site plus élégant'],

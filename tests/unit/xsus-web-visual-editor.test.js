@@ -55,3 +55,11 @@ describe('XSUS Web visual editor',()=>{
   document.documentElement.lang='sq';view.translate();expect(host.textContent).toContain('Editori vizual');view.dispose()
  });
 });
+it('keeps an existing cross-page anchor target selected instead of losing it',async()=>{
+ const {internalTarget}=await import('../../assets/js/xsus-web/workspace/visual-editor.mjs');
+ const f={'index.html':'<section id="home"></section>','nested/visits.html':'<section id="hours"></section>'};
+ expect(internalTarget('index.html','nested/visits.html#hours',f)).toBe('nested/visits.html#hours');
+ expect(internalTarget('nested/visits.html','../index.html#home',f)).toBe('index.html#home');
+ expect(internalTarget('nested/visits.html','#hours',f)).toBe('nested/visits.html#hours');
+ expect(internalTarget('index.html','nested/visits.html#missing',f)).toBe('');
+});

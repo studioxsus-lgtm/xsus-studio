@@ -1,5 +1,5 @@
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=41';
+import {createRegeneration} from './regeneration.mjs?v=42';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null,focus=null;
@@ -23,10 +23,10 @@ export function createWorkspaceController({versions,propose}={}){
  },
  prepare(prompt){ready();if(dirty)throw Error('Unsaved changes');const r=regeneration,expected=revision;proposalServerRevision=null;return run(async()=>{await r.prepare(prompt,focus);return ()=>{proposalServerRevision=expected}})},
  restoreFocus(saved,expected){
-  ready();if(dirty||regeneration.snapshot()||revision!==expected||!saved||!['section','card'].includes(saved.kind)||typeof saved.path!=='string'||typeof saved.name!=='string'||!saved.name.trim()||saved.name.length>200||!Object.hasOwn(editor.snapshot().files,saved.path)||!saved.path.endsWith('.html'))return notify();
+  ready();if(dirty||regeneration.snapshot()||revision!==expected||!saved||!['section','card','page'].includes(saved.kind)||typeof saved.path!=='string'||typeof saved.name!=='string'||!saved.name.trim()||saved.name.length>200||!Object.hasOwn(editor.snapshot().files,saved.path)||!saved.path.endsWith('.html'))return notify();
   if(typeof DOMParser!=='function')return notify();
   const doc=new DOMParser().parseFromString(editor.snapshot().files[saved.path],'text/html'),fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
-  const headings=[...doc.querySelectorAll(saved.kind==='card'?'main article h3':'main section h2')].filter(e=>fold(e.textContent)===fold(saved.name));
+  const headings=[...doc.querySelectorAll(saved.kind==='page'?'main h1':saved.kind==='card'?'main article h3':'main section h2')].filter(e=>fold(e.textContent)===fold(saved.name));
   if(headings.length===1)focus={kind:saved.kind,path:saved.path,name:saved.name};return notify();
  },
  clearFocus(){ready();if(regeneration.snapshot())throw Error('Proposal pending');focus=null;return notify()},

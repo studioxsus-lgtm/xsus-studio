@@ -68,3 +68,18 @@ it('device-local context is keyed by owner, project and exact version; opening v
  await w.open('one');expect(w.snapshot().focus).toBeNull();w.restoreFocus(p.focusFor('one',2),2);expect(w.snapshot().focus).toEqual(focus);
  w.clearFocus();w.restoreFocus({...focus,name:'Missing'},2);expect(w.snapshot().focus).toBeNull();w.restoreFocus(focus,1);expect(w.snapshot().focus).toBeNull();p.rememberFocus('one',2,null);expect(p.focusFor('one',2)).toBeNull()
 });
+it('recognizes page-focused proposals, preserves scope after restore and displays new structural operation labels',async()=>{
+ document.documentElement.lang='en';document.body.innerHTML='<section id="workspace"></section>';
+ const f=setup(),w=f.workspace,container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace:w,list:async()=>[]}});
+ await w.open('one');
+ const pageFocus={kind:'page',path:'visits.html',name:'Visits'};
+ const candidate={...source,'visits.html':'<!doctype html><html lang="en"><title>Visits</title><body><main><h1>Visits</h1><section><h2>Info</h2><p>Details</p></section></main></body></html>'};
+ f.setResponse({...record(candidate,pageFocus),operations:[{kind:'add-page',path:'visits.html'},{kind:'link-button',path:'index.html'},{kind:'move-page',path:'visits.html'},{kind:'page-style',path:'visits.html'}]});
+ await w.prepare('Add page Visits');expect(w.snapshot().focus).toBeNull();expect(w.snapshot().proposal.focus).toEqual(pageFocus);
+ expect(container.querySelector('.studio-proposal-review pre').textContent).toContain('Change button destination: index.html');
+ await w.acceptAndSave(w.snapshot().proposal.baseRevision);expect(container.querySelector('.studio-edit-context').textContent).toContain('Page · Visits');expect(container.querySelector('.studio-preview-toolbar select').value).toBe('visits.html');
+ await w.open('one');w.restoreFocus(pageFocus,2);expect(w.snapshot().focus).toEqual(pageFocus);
+ f.setResponse({...record({...candidate,'visits.html':candidate['visits.html'].replace('Details','New details')},pageFocus),operations:[{kind:'text',path:'visits.html'}]});
+ await w.prepare('Change its text to New details');expect(f.calls.at(-1).focus).toEqual(pageFocus);w.reject();
+ w.clearFocus();w.restoreFocus({...pageFocus,name:'Missing'},2);expect(w.snapshot().focus).toBeNull();v.dispose();
+});

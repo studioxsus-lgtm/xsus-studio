@@ -31,3 +31,9 @@ describe('XSUS Web SEO',()=>{
   document.documentElement.lang='sq';view.translate();expect(host.textContent).toContain('SEO dhe performanca');view.dispose()
  });
 });
+it('recognizes existing cross-page sections and flags missing fragments',()=>{
+ const next=optimizeWebsiteSeo({...files,'menu.html':files['menu.html'].replace('<section>','<section id="offers">'),'index.html':files['index.html'].replace('href="menu.html"','href="menu.html#offers"')});
+ expect(auditWebsiteSeo(next)[0].issues).not.toContain('link');
+ next['index.html']=next['index.html'].replace('#offers','#missing');
+ expect(auditWebsiteSeo(next)[0].issues).toContain('link');
+});

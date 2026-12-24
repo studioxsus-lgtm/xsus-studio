@@ -1,4 +1,4 @@
-import {auditWebsiteSeo,readSeo,suggestSeo,writeSeo,optimizeWebsiteSeo} from './seo.mjs?v=14';
+import {auditWebsiteSeo,readSeo,suggestSeo,writeSeo,optimizeWebsiteSeo} from './seo.mjs?v=42';
 const labels={
  'SEO and performance':['SEO dhe performanca','SEO et performances'],
  'Technical audit of the saved website, not a search ranking or speed score.':['Kontroll teknik i website-it të ruajtur, jo renditje në kërkim ose rezultat shpejtësie.','Audit technique du site enregistré, pas un classement de recherche ni un score de vitesse.'],

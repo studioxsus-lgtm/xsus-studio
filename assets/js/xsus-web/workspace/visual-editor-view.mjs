@@ -1,4 +1,4 @@
-import {inspectVisualPage,editVisualElement,addVisualSection,visualPreviewFiles,visualStyleOptions,internalTarget} from './visual-editor.mjs?v=13';
+import {inspectVisualPage,editVisualElement,addVisualSection,visualPreviewFiles,visualStyleOptions,internalTarget} from './visual-editor.mjs?v=42';
 import {createBrowserPreview} from './browser-preview.mjs?v=12';
 const L={
  'Visual editor':['Editori vizual','Éditeur visuel'],
@@ -65,7 +65,7 @@ export function mountVisualEditor({document,container,workspace,isBlocked=()=>fa
   textField.hidden=d?.text===null||!d;altField.hidden=d?.alt===null||!d;linkField.hidden=d?.href===null||!d;
   if(force||previous!==selected||!text.matches(':focus'))text.value=d?.text??'';
   if(force||previous!==selected||!alt.matches(':focus'))alt.value=d?.alt??'';
-  link.replaceChildren(opt('','Choose an internal page'),...Object.keys(files).filter(p=>p.endsWith('.html')).map(p=>opt(p,p,true)));link.value=internalTarget(page.value,d?.href,files);
+  link.replaceChildren(opt('','Choose an internal page'),...Object.keys(files).filter(p=>p.endsWith('.html')).map(p=>opt(p,p,true)));const currentLink=internalTarget(page.value,d?.href,files);if(currentLink.includes('#'))link.append(opt(currentLink,currentLink,true));link.value=currentLink;
   text.disabled=alt.disabled=link.disabled=locked;apply.disabled=locked||(!d||d.text===null&&d.alt===null&&d.href===null);
   for(const [g,{select,wrap}] of Object.entries(styleSelects)){select.disabled=locked;select.value=d?.styles[g]??'default';wrap.hidden=!d?.groups.includes(g)}
   up.disabled=locked||!d?.canMoveUp;down.disabled=locked||!d?.canMoveDown;remove.disabled=locked||!d?.canRemove;heading.disabled=body.disabled=add.disabled=locked;

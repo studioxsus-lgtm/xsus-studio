@@ -132,4 +132,4 @@ export function visualPreviewFiles(files,path,selected){
  // Preview only: no marker attributes ever enter a saved version.
  return {...files,[path]:next}
 }
-export function internalTarget(path,href,files){if(typeof href!=='string')return '';const items=path.split('/').slice(0,-1);for(const seg of href.split('/')){if(seg==='..')items.pop();else if(seg!=='.')items.push(seg)}const target=items.join('/');return Object.hasOwn(files,target)?target:''}
+export function internalTarget(path,href,files){if(typeof href!=='string')return '';const local=/^((?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html)?(?:#([a-zA-Z0-9_-]+))?$/.exec(href);if(!local||!href)return '';const items=path.split('/').slice(0,-1);if(local[1]){for(const seg of local[1].split('/')){if(seg==='..'){if(!items.length)return '';items.pop()}else items.push(seg)}}const target=local[1]?items.join('/'):path;if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2]+'"').test(files[target]))return '';return target+(local[2]?'#'+local[2]:'')}

@@ -14,7 +14,7 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  save.dataset.copy='Save';refresh.dataset.copy='Preview';fullButton.dataset.copy='Full screen preview';fullButton.className='studio-full-preview-button';
  devices.value=document.defaultView.matchMedia?.('(max-width: 640px)').matches?'mobile':'desktop';
  toolbar.append(pageSelect,devices,refresh,fullButton);codeToolbar.append(files,save);codePanel.append(codeSummary,codeToolbar,source);root.append(toolbar,codePanel,status,preview);container.append(root);
- let selected=null,previewPage=null,view=null,disposed=false,localDirty=false,lastId=null,lastPreviewKey=null;
+ let selected=null,previewPage=null,view=null,disposed=false,localDirty=false,lastId=null,lastPreviewKey=null,lastFocusKey=null;
  const win=document.defaultView;
  let timer=null,locked=false,saving=false,failure='',fullKey=null;
  const full=mountFullPreview({document,onClose(){fullKey=null;if(fullButton.isConnected&&!fullButton.disabled)fullButton.focus()}});
@@ -34,9 +34,9 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  win.addEventListener('online',online);
  win.addEventListener('offline',offline);
  function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files});view.resize(devices.value);if(previewPage)view.select(previewPage);lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);}
- function render(s){if(disposed)return;const paths=Object.keys(s.source?.files??{});if(s.id!==lastId){failure='';lastPreviewKey=null;localDirty=false;selected=null;previewPage=null;codePanel.open=false;lastId=s.id;view?.dispose();view=null}
+ function render(s){if(disposed)return;const paths=Object.keys(s.source?.files??{});if(s.id!==lastId){failure='';lastPreviewKey=null;localDirty=false;selected=null;previewPage=null;lastFocusKey=null;codePanel.open=false;lastId=s.id;view?.dispose();view=null}
  if(!paths.includes(selected))selected=paths.includes('index.html')?'index.html':paths[0]??null;
- const pages=paths.filter(path=>path.endsWith('.html'));if(!pages.includes(previewPage))previewPage=pages.includes('index.html')?'index.html':pages[0]??null;
+ const pages=paths.filter(path=>path.endsWith('.html'));const focusKey=s.focus&&pages.includes(s.focus.path)?JSON.stringify([s.id,s.revision,s.focus.path,s.focus.kind,s.focus.name]):null;if(focusKey&&focusKey!==lastFocusKey&&!localDirty){previewPage=s.focus.path;selected=s.focus.path}lastFocusKey=focusKey;if(!pages.includes(previewPage))previewPage=pages.includes('index.html')?'index.html':pages[0]??null;
  pageSelect.replaceChildren(...pages.map(p=>{const o=make('option',p);o.value=p;return o}));pageSelect.value=previewPage??'';
  files.replaceChildren(...paths.map(p=>{const o=make('option',p);o.value=p;return o}));files.value=selected??'';
  if(!localDirty)source.value=selected?s.source.files[selected]:'';

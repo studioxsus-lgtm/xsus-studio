@@ -56,7 +56,12 @@ export function auditWebsiteSeo(files){
   if(!m.description||m.descriptionCount!==1)issues.push('missing_description');else if(m.description.length>170)issues.push('long_description');else if(descriptions.get(m.description.toLocaleLowerCase())>1)issues.push('duplicate_description');
   if(!m.viewport)issues.push('viewport');if(m.h1Count!==1)issues.push('heading');if(!m.language)issues.push('language');
   for(const image of html.matchAll(/<img\b[^<>]*>/gi))if(!attr(image[0],'alt')?.trim()){issues.push('image_alt');break}
-  for(const match of html.matchAll(/<a\b[^<>]*>/gi)){const href=attr(match[0],'href');if(href&&!href.startsWith('#')&&(!/^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(href)||!Object.hasOwn(files,route(m.path,href)))){issues.push('link');break}}
+  for(const match of html.matchAll(/<a\b[^<>]*>/gi)){
+   const href=attr(match[0],'href');if(!href)continue;
+   const local=/^((?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html)?(?:#([a-zA-Z0-9_-]+))?$/.exec(href);
+   const target=local?.[1]?route(m.path,local[1]):m.path;
+   if(!local||!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2]+'"').test(files[target])){issues.push('link');break}
+  }
   const bytes=new TextEncoder().encode(html).length;if(bytes>200000)issues.push('large_page');
   return {path:m.path,title:m.title,description:m.description,bytes,issues}
  })
