@@ -250,3 +250,20 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-stats-table-wrap caption{text-align:left;padding:10px;font-weight:700;color:#a8e8f4}
 #xsus-ai-workspace .studio-stats-table-wrap th,#xsus-ai-workspace .studio-stats-table-wrap td{border-top:1px solid #33475e;padding:8px 10px;overflow-wrap:anywhere}
 #xsus-ai-workspace .studio-stats-table-wrap td:last-child,#xsus-ai-workspace .studio-stats-table-wrap th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+/* Three compact stages; keep all existing approval and publication controls. */
+#xsus-ai-workspace .studio-publication{font-size:.92rem;line-height:1.55}
+#xsus-ai-workspace .studio-publication p{font-size:.9rem;line-height:1.55}
+#xsus-ai-workspace .studio-pub-stage{display:grid;gap:8px;min-width:0;border-top:1px solid #34445b;padding:12px 0}
+#xsus-ai-workspace .studio-pub-stage h3{margin:0;color:#a8e8f4;font-size:1rem}
+#xsus-ai-workspace .studio-pub-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:7px}
+#xsus-ai-workspace .studio-pub-metrics>div{display:grid;gap:4px;padding:8px;border:1px solid #405069;border-radius:8px;background:#142034;min-width:0}
+#xsus-ai-workspace .studio-pub-metrics span{font-size:.82rem;color:#c9d6e5}
+#xsus-ai-workspace .studio-pub-metrics strong{color:#8eddec;font-size:1.08rem;font-variant-numeric:tabular-nums}
+#xsus-ai-workspace .studio-pub-ready{color:#83e2b7;font-weight:700}
+#xsus-ai-workspace .studio-pub-error{color:#ffb4ad;font-weight:600;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-pub-warning{color:#f5cf86;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-pub-issues,#xsus-ai-workspace .studio-pub-pages ul{margin:0;padding-inline-start:1.3rem;display:grid;gap:4px;font-size:.84rem;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-pub-pages{border:1px solid #405069;border-radius:8px;padding:6px;min-width:0}
+#xsus-ai-workspace .studio-pub-stage a{overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-pub-stage button{min-height:40px}
+@media(max-width:480px){#xsus-ai-workspace .studio-pub-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

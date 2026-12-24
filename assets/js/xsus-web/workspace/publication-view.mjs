@@ -1,4 +1,47 @@
 const labels={
+ '1. Automatic check':['1. Kontrolli automatik','1. Vérification automatique'],
+ '2. Publication options':['2. Zgjedhjet e publikimit','2. Options de publication'],
+ '3. Website and domain':['3. Website-i dhe domeni','3. Site et domaine'],
+ 'Check saved version again':['Kontrollo përsëri','Vérifier à nouveau'],
+ 'Checking the saved website…':['Po kontrollohet website-i i ruajtur…','Vérification du site enregistré…'],
+ 'Save changes before checking.':['Ruaj ndryshimet para kontrollit.','Enregistrez les modifications avant la vérification.'],
+ 'Publication check failed. Refresh and try again.':['Kontrolli i publikimit dështoi. Rifresko dhe riprovo.','La vérification de publication a échoué. Actualisez et réessayez.'],
+ 'Ready for review and publication':['Gati për shqyrtim dhe publikim','Prêt pour la vérification et la publication'],
+ 'Fix the issues before publishing':['Rregullo problemet para publikimit','Corrigez les problèmes avant de publier'],
+ 'Pages passed':['Faqe që kaluan kontrollin','Pages validées'],
+ 'Metadata present':['Metadata e përgatitur','Métadonnées présentes'],
+ 'Mobile viewport present':['Konfigurimi për ekranet mobile','Configuration mobile'],
+ 'Review all pages visually too. The check is not a speed or SEO ranking guarantee.':['Kontrollo edhe pamjen e çdo faqeje. Ky kontroll nuk garanton shpejtësinë apo renditjen në motorët e kërkimit.','Vérifiez aussi l’apparence de chaque page. Ce contrôle ne garantit ni vitesse ni classement SEO.'],
+ 'Checked pages':['Faqet e kontrolluara','Pages vérifiées'],
+ 'Passed':['Kaloi','Validée'],
+ 'Metadata will be prepared on publication':['Metadata përgatitet gjatë publikimit','Les métadonnées seront préparées lors de la publication'],
+ 'Missing home page':['Mungon faqja kryesore','Page d’accueil manquante'],
+ 'Too many pages':['Shumë faqe','Trop de pages'],
+ 'Page compatibility check failed':['Kontrolli i përputhshmërisë së faqes dështoi','Échec de la compatibilité des pages'],
+ 'Catalog page unavailable':['Faqja e katalogut mungon','Page catalogue indisponible'],
+ 'Orders require a public catalog':['Porositë kërkojnë katalog publik','Les commandes nécessitent un catalogue public'],
+ 'Catalog image unavailable':['Fotoja e katalogut mungon','Photo du catalogue indisponible'],
+ 'Catalog image size limit':['Kufiri i madhësisë së fotove të katalogut','Limite de taille des photos du catalogue'],
+ 'Publication package too large':['Paketa e publikimit është shumë e madhe','Le paquet de publication est trop volumineux'],
+ 'Unsupported markup':['Kod i pambështetur','Code non pris en charge'],
+ 'Missing internal page link':['Mungon faqja ku të çon lidhja','Page cible du lien manquante'],
+ 'Unsupported link':['Lidhje e pambështetur','Lien non pris en charge'],
+ 'Missing stylesheet':['Mungon skedari i stilit','Feuille de style manquante'],
+ 'Unsupported stylesheet':['Stil i pambështetur','Feuille de style non prise en charge'],
+ 'Invalid image or description':['Imazh ose përshkrim i pavlefshëm','Image ou description non valide'],
+ 'Public rendering failed':['Gjenerimi i pamjes publike dështoi','Échec du rendu public'],
+ 'Some metadata or mobile settings are missing. Review SEO.':['Mungojnë disa metadata ose konfigurime mobile. Kontrollo SEO.','Certaines métadonnées ou configurations mobiles manquent. Vérifiez le SEO.'],
+ 'Reservations remain disabled until capacity is configured.':['Rezervimet publike mbeten të çaktivizuara derisa të konfigurohet kapaciteti.','Les réservations publiques restent désactivées tant que la capacité n’est pas configurée.'],
+ 'The selected catalog is empty.':['Katalogu i zgjedhur është bosh.','Le catalogue sélectionné est vide.'],
+ 'Linked catalog photos':['Fotot e lidhura të katalogut','Photos associées au catalogue'],
+ 'Domain is optional; the public website gets its own link.':['Domeni është opsional; website-i publik merr lidhjen e vet.','Le domaine est facultatif ; le site public reçoit son propre lien.'],
+ 'Domain not connected':['Domeni nuk është lidhur','Domaine non connecté'],
+ 'Domain awaiting verification':['Domeni në pritje të verifikimit','Domaine en attente de vérification'],
+ 'Domain ownership verified, hosting not active':['Pronësia e domenit e verifikuar, hostimi joaktiv','Propriété du domaine vérifiée, hébergement non actif'],
+ 'Domain active according to the saved verification':['Domeni aktiv sipas verifikimit të ruajtur','Domaine actif selon la vérification enregistrée'],
+ 'Manage domain in XSUS Domain':['Menaxho domenin në XSUS Domain','Gérer le domaine dans XSUS Domain'],
+ 'Open active domain':['Hap domenin aktiv','Ouvrir le domaine actif'],
+
  'Business data changed; publish again to approve updated catalog content.':['Të dhënat e biznesit kanë ndryshuar; publiko përsëri për të miratuar përmbajtjen e përditësuar të katalogut.','Les données métier ont changé ; republiez pour approuver le contenu actualisé du catalogue.'],
  'Catalog photo unavailable or too large. Refresh and review the catalog.':['Fotoja e katalogut mungon ose është shumë e madhe. Rifresko dhe kontrollo katalogun.','Photo du catalogue indisponible ou trop volumineuse. Actualisez et vérifiez le catalogue.'],
 
@@ -13,7 +56,7 @@ const labels={
  'Search indexing not configured for this publication.':['Indeksimi nuk është konfiguruar për këtë publikim.','Indexation non configurée pour cette publication.'],
  'Open XML sitemap':['Hap hartën XML të website-it','Ouvrir le sitemap XML'],
  'Publish website':['Publiko website-in','Publier le site'],
- 'Publication is public. Review every page before publishing. Only saved source is published; private messages and reservation records are never shared. Custom scripts and unsupported markup are not published.':['Publikimi është publik. Kontrollo çdo faqe para publikimit. Publikohet vetëm kodi i ruajtur; mesazhet dhe rezervimet private nuk ndahen. Skriptet e personalizuara dhe kodi i pambështetur nuk publikohen.','La publication est publique. Vérifiez chaque page avant de publier. Seule la source enregistrée est publiée ; les messages et réservations privés ne sont jamais partagés. Les scripts personnalisés et le code non pris en charge ne sont pas publiés.'],
+ 'Publish only the saved website and selected public content. Private messages and reservation records stay private. Unsupported scripts are excluded.':['Publikohet vetëm website-i i ruajtur dhe përmbajtja publike e zgjedhur. Mesazhet dhe rezervimet private nuk ndahen. Skriptet e pambështetura nuk publikohen.','Seuls le site enregistré et le contenu public sélectionné sont publiés. Les messages et réservations privés restent privés. Les scripts non pris en charge sont exclus.'],
  'I approve public access to this saved website.':['Miratoj aksesin publik në këtë website të ruajtur.','J’approuve l’accès public à ce site enregistré.'],
  'Include current catalog items, prices, stock, categories and linked photos in the public website.':['Përfshi artikujt, çmimet, stokun, kategoritë dhe fotot e lidhura të katalogut në website-in publik.','Inclure les articles, prix, stocks, catégories et photos associées du catalogue sur le site public.'],
  'Publish saved version':['Publiko versionin e ruajtur','Publier la version enregistrée'],
@@ -37,34 +80,73 @@ const labels={
  'Publication failed. Check the saved source and refresh.':['Publikimi dështoi. Kontrollo kodin e ruajtur dhe rifresko.','Échec de la publication. Vérifiez la source enregistrée et actualisez.'],
  'Unsupported public source. Review custom markup.':['Kodi publik nuk mbështetet. Kontrollo kodin e personalizuar.','Source publique non prise en charge. Vérifiez le code personnalisé.']
 };
+const issues={missing_home:'Missing home page',too_many_pages:'Too many pages',page_validation_failed:'Page compatibility check failed',catalog_page_missing:'Catalog page unavailable',orders_need_catalog:'Orders require a public catalog',catalog_image_missing:'Catalog image unavailable',catalog_image_limit:'Catalog image size limit',publication_size_limit:'Publication package too large',unsupported_source:'Unsupported markup',missing_link:'Missing internal page link',unsupported_link:'Unsupported link',missing_stylesheet:'Missing stylesheet',unsafe_stylesheet:'Unsupported stylesheet',invalid_image:'Invalid image or description',public_render_failed:'Public rendering failed',metadata_or_viewport_missing:'Some metadata or mobile settings are missing. Review SEO.',booking_capacity_missing:'Reservations remain disabled until capacity is configured.',catalog_empty:'The selected catalog is empty.'};
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const pagePath=p=>typeof p==='string'&&p.length<=220&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p);
+function checkResult(result,id,input){
+ if(!result||result.projectId!==id||result.publicAccess!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||typeof result.ready!=='boolean'||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length>100||new Set(result.pages.map(p=>p.path)).size!==result.pages.length||result.pages.some(p=>!pagePath(p.path)||!['ok','metadata','viewport','metadataAdjusted'].every(k=>typeof p[k]==='boolean')||(p.ok?p.reason!==null:!Object.hasOwn(issues,p.reason)))||!['issues','warnings'].every(k=>Array.isArray(result[k])&&result[k].length<=20&&result[k].every(code=>Object.hasOwn(issues,code)))||!['contact','booking','catalog','orders'].every(k=>typeof result.features?.[k]==='boolean')||!integer(result.catalogItems)||result.catalogItems>100||!integer(result.catalogPhotos)||result.catalogPhotos>result.catalogItems||!(result.publicHtmlBytes===null||integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
+ if(result.ready!==(!result.issues.length&&result.pages.length>0&&result.pages.every(p=>p.ok))||result.ready&&(!result.pages.some(p=>p.path==='index.html')||!integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
+ const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
+ return result;
+}
 export function mountPublication({document,container,app}){
  if(!app?.publication)return {translate(){},dispose(){}};
  const t=k=>(document.documentElement.lang==='sq'?labels[k]?.[0]:document.documentElement.lang==='fr'?labels[k]?.[1]:k)??k;
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.publishCopy=copy;e.textContent=t(copy)}return e};
  const root=make('details');root.className='studio-publication';root.hidden=true;
  const status=make('p');status.setAttribute('role','status');
- const info=make('p'),features=make('p'),note=make('p','Publication is public. Review every page before publishing. Only saved source is published; private messages and reservation records are never shared. Custom scripts and unsupported markup are not published.');
- const approve=make('input'),catalog=make('input'),orders=make('input'),indexing=make('input');approve.type=catalog.type=orders.type=indexing.type='checkbox';
+ const info=make('p'),features=make('p'),note=make('p','Publish only the saved website and selected public content. Private messages and reservation records stay private. Unsupported scripts are excluded.');
+ const approve=make('input'),catalog=make('input'),orders=make('input'),indexing=make('input');approve.type=catalog.type=orders.type=indexing.type='checkbox';approve.name='approve-publication';catalog.name='include-catalog';orders.name='include-orders';indexing.name='allow-indexing';
  const approvalLabel=make('label'),catalogLabel=make('label'),ordersLabel=make('label'),orderStatus=make('p'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices, stock, categories and linked photos in the public website.'));
  ordersLabel.append(orders,make('span','Accept order requests without online payment.'));
- const publish=make('button','Publish saved version'),refresh=make('button','Refresh publication'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
+ const publish=make('button','Publish saved version'),refresh=make('button','Check saved version again'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
  const sitemap=make('a','Open XML sitemap');sitemap.target='_blank';sitemap.rel='noopener noreferrer';sitemap.hidden=true;
  const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
- root.append(make('summary','Publish website'),note,info,features,approvalLabel,catalogLabel,indexLabel,ordersLabel,publish,refresh,unpublish,link,domainLink,orderStatus,indexStatus,sitemap,make('p','No online payments. Reservation requests require owner confirmation.'),status);
+ const checkBox=make('section');checkBox.className='studio-pub-stage';const checkStatus=make('p');checkStatus.setAttribute('role','status');const checkMetrics=make('div');checkMetrics.className='studio-pub-metrics';const checkIssues=make('ul');checkIssues.className='studio-pub-issues';const checkedPages=make('details');checkedPages.className='studio-pub-pages';const pageRows=make('ul');checkedPages.append(make('summary','Checked pages'),pageRows);checkBox.append(make('h3','1. Automatic check'),checkStatus,checkMetrics,checkIssues,checkedPages,refresh,make('p','Review all pages visually too. The check is not a speed or SEO ranking guarantee.'));
+ const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,catalogLabel,ordersLabel,indexLabel,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
+ const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
+ liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
+ root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
- let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='';
+ let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false;
+ function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
+ const signature=JSON.stringify;
+ const verified=()=>!!report&&report.ready&&report.signature===signature(input());
+ function invalidate(){checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
+ function checked(){
+  const s=app.workspace.snapshot();checkMetrics.replaceChildren();checkIssues.replaceChildren();pageRows.replaceChildren();checkedPages.hidden=!report?.result?.pages.length;
+  const r=report?.result;checkStatus.textContent=checkBusy?t('Checking the saved website…'):s.dirty||s.proposal?t('Save changes before checking.'):checkError?t('Publication check failed. Refresh and try again.'):r?t(r.ready?'Ready for review and publication':'Fix the issues before publishing'):'';
+  checkStatus.className=r?.ready?'studio-pub-ready':r&&!r.ready||checkError?'studio-pub-error':'';
+  if(r){
+   const metric=(copy,n)=>{const a=make('div');const strong=make('strong');strong.textContent=n;a.append(make('span',copy),strong);checkMetrics.append(a)};
+   metric('Pages passed',r.pages.filter(p=>p.ok).length+'/'+r.pages.length);metric('Metadata present',r.pages.filter(p=>p.metadata).length+'/'+r.pages.length);metric('Mobile viewport present',r.pages.filter(p=>p.viewport).length+'/'+r.pages.length);
+   if(r.features.catalog){metric('Catalog items',String(r.catalogItems));metric('Linked catalog photos',String(r.catalogPhotos))}
+   for(const code of [...r.issues,...r.warnings]){const li=make('li',issues[code]);li.className=r.issues.includes(code)?'studio-pub-error':'studio-pub-warning';checkIssues.append(li)}
+   for(const p of r.pages){const li=make('li');li.textContent=p.path+' · '+t(p.ok?'Passed':issues[p.reason])+(p.metadataAdjusted?' · '+t('Metadata will be prepared on publication'):'');if(!p.ok){li.className='studio-pub-error';const error=make('li');error.textContent=li.textContent;error.className=li.className;checkIssues.append(error)}pageRows.append(li)}
+  }
+  checkIssues.hidden=!checkIssues.children.length;checkMetrics.hidden=!checkMetrics.children.length;
+  const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
+  domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
+ }
+ async function preflight(){
+  const s=app.workspace.snapshot();if(disposed||busy||checkBusy||!state||!ops||!s.id||s.busy||s.dirty||s.proposal||!root.open)return;
+  const request=input(s),seq=++checkSeq,gen=epoch;report=null;checkError=false;checkBusy=true;needsCheck=false;approve.checked=false;render();
+  try{if(typeof app.publication.check!=='function')throw Error('Publication check unavailable');const result=checkResult(await app.publication.check(s.id,request),s.id,request);if(!disposed&&gen===epoch&&seq===checkSeq&&signature(input())===signature(request))report={result,ready:result.ready,signature:signature(request)}}
+  catch{if(!disposed&&gen===epoch&&seq===checkSeq)checkError=true}
+  finally{if(!disposed&&gen===epoch&&seq===checkSeq){checkBusy=false;render()}}
+ }
  const setStatus=k=>{statusKey=k;status.textContent=t(k)};
- const clear=()=>{state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
+ const clear=()=>{invalidate();state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
  function render(){
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id?s.id+':'+s.revision:null;
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
   root.hidden=!s.id;
   domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
   const blocked=busy||s.busy||s.dirty||!!s.proposal;
-  refresh.disabled=busy||!s.id;approve.disabled=blocked||!state||!ops;catalog.disabled=approve.disabled||!ops?.features.catalog;indexing.disabled=approve.disabled;orders.disabled=approve.disabled||!ops?.features.catalog||!catalog.checked;if(!catalog.checked)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
-  publish.disabled=blocked||!state||!ops||!approve.checked;
-  unpublish.disabled=busy||!state?.published;
+  refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked;if(!catalog.checked)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
+  publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!approve.checked;
+  unpublish.disabled=busy||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
   if(state?.published&&state.features?.catalog&&ops&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Business data changed; publish again to approve updated catalog content.');
   catalogLabel.hidden=!ops?.features.catalog;
@@ -73,6 +155,7 @@ export function mountPublication({document,container,app}){
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
   if(!sitemap.hidden)sitemap.href=new URL('sitemap.xml',app.publication.url(s.id,state.path)).href;else sitemap.removeAttribute('href');
+  checked();if(root.open&&needsCheck&&state&&ops&&!blocked&&!checkBusy)void preflight();
  }
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id)return;const generation=++epoch;busy=true;clear();setStatus('Loading publication…');render();
@@ -84,8 +167,8 @@ export function mountPublication({document,container,app}){
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
  async function mutate(action){
-  const s=app.workspace.snapshot();if(disposed||busy||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||!approve.checked||!ops))return;
-  const generation=++epoch;busy=true;setStatus('Saving publication…');render();
+  const s=app.workspace.snapshot();if(disposed||busy||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||!approve.checked||!ops||!verified()))return;
+  const generation=++epoch;busy=true;invalidate();setStatus('Saving publication…');render();
   try{const result=await app.publication.mutate(s.id,{action,expectedRelease:state.release??null,...(action==='publish'?{approved:true,includeCatalog:catalog.checked,...(orders.checked?{includeOrders:true}:{}),indexable:indexing.checked,sourceRevision:s.revision,operationsRevision:ops.revision}:{})});
    if(disposed||epoch!==generation)return;
    if(result?.published!==(action==='publish')||typeof result.release!=='string'||action==='publish'&&result.sourceRevision!==s.revision)throw Error('Invalid publication response');
@@ -94,7 +177,7 @@ export function mountPublication({document,container,app}){
   }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
- root.addEventListener('toggle',()=>{if(root.open&&!state)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);catalog.addEventListener('change',render);indexing.addEventListener('change',render);catalog.addEventListener('change',render);orders.addEventListener('change',render);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
+ root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
  return {translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);render()},dispose(){disposed=true;epoch++;off();root.remove()}};
 }

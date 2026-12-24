@@ -2,22 +2,22 @@
 import {describe,it,expect} from 'vitest';
 import {mountPublication} from '../../assets/js/xsus-web/workspace/publication-view.mjs';
 const tick=()=>new Promise(r=>setTimeout(r,0));
-function fixture(){
+function fixture({fail=false,deferred=false}={}){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';
- const container=document.querySelector('#container');let project={id:'a',revision:2,busy:false,dirty:false},state={published:false,release:null},calls=[];const listeners=new Set();
+ const container=document.querySelector('#container');let project={id:'a',revision:2,busy:false,dirty:false},state={published:false,release:null},calls=[],checksCalls=[],queued=[];const listeners=new Set();
  const workspace={snapshot:()=>({...project}),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
  const operations={get:async()=>({revision:7,sourceRevision:project.revision,features:{contact:true,booking:true,catalog:true},catalog:[{name:'Pizza'}],capacity:4})};
- const publication={get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',features:{catalog:input.includeCatalog===true,orders:input.includeOrders===true},indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
+ const publication={check:async(id,input)=>{checksCalls.push([id,input]);const result={projectId:id,publicAccess:false,sourceRevision:input.sourceRevision,operationsRevision:input.operationsRevision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable},ready:!fail,pages:[{path:'index.html',ok:!fail,reason:fail?'missing_link':null,metadata:!fail,viewport:!fail,metadataAdjusted:false}],issues:fail?['page_validation_failed']:[],warnings:[],features:{contact:true,booking:true,catalog:input.includeCatalog,orders:input.includeOrders},catalogItems:input.includeCatalog?1:0,catalogPhotos:0,publicHtmlBytes:fail?null:1024,domain:{stage:'unbound',domain:null,activeUrl:null}};return deferred?new Promise(r=>queued.push(()=>r(result))):result},get:async id=>{calls.push(['get',id]);return {...state}},url:(id,path)=>{if(path!=='/sites/'+id+'/index.html')throw Error('Invalid public path');return 'https://example.test'+path},mutate:async(id,input)=>{calls.push([id,input]);state={published:input.action==='publish',release:'release-1',sourceRevision:project.revision,path:'/sites/'+id+'/index.html',features:{catalog:input.includeCatalog===true,orders:input.includeOrders===true},indexable:input.indexable===true,sitemapPath:input.indexable===true?'/sites/'+id+'/sitemap.xml':null};return {...state}}};
  const view=mountPublication({document,container,app:{workspace,operations,publication}});
- const root=container.querySelector('details'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),checks=[...root.querySelectorAll('input[type=checkbox]')];
+ const root=container.querySelector('details'),button=label=>[...root.querySelectorAll('button')].find(x=>x.textContent===label),checks=['approve-publication','include-catalog','allow-indexing','include-orders'].map(n=>root.querySelector('input[name='+n+']'));
  const open=async()=>{root.open=true;root.dispatchEvent(new Event('toggle'));await tick();await tick()};
  const select=(index,value=true)=>{checks[index].checked=value;checks[index].dispatchEvent(new Event('change'))};
- return {view,root,calls,button,checks,open,select,change(p){project={...project,...p};for(const fn of listeners)fn(project)},switch(){project={id:'b',revision:1,busy:false,dirty:false};state={published:false,release:null};for(const fn of listeners)fn(project)}};
+ return {view,root,calls,checksCalls,queued,button,checks,open,select,change(p){project={...project,...p};for(const fn of listeners)fn(project)},switch(){project={id:'b',revision:1,busy:false,dirty:false};state={published:false,release:null};for(const fn of listeners)fn(project)}};
 }
 describe('XSUS Web public publishing',()=>{
  it('requires explicit approval and saves the exact source and operational revision; verified link and unpublish',async()=>{
   const f=fixture();await f.open();expect(f.button('Publish saved version').disabled).toBe(true);
-  f.select(1);expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);expect(f.button('Publish saved version').disabled).toBe(false);
+  f.select(1);await tick();expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);expect(f.button('Publish saved version').disabled).toBe(false);
   f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)).toEqual(['a',{action:'publish',expectedRelease:null,approved:true,includeCatalog:true,indexable:false,sourceRevision:2,operationsRevision:7}]);
   expect(f.root.querySelector('a').href).toBe('https://example.test/sites/a/index.html');expect(f.root.querySelector('a').hidden).toBe(false);
   expect(f.checks[0].checked).toBe(false);f.button('Unpublish website').click();await tick();expect(f.calls.at(-1)[1]).toEqual({action:'unpublish',expectedRelease:'release-1'});expect(f.root.querySelector('a').hidden).toBe(true);f.view.dispose()
@@ -26,7 +26,7 @@ describe('XSUS Web public publishing',()=>{
   const f=fixture();await f.open();f.select(0);f.change({dirty:true});expect(f.button('Publish saved version').disabled).toBe(true);f.change({dirty:false});f.button('Publish saved version').click();await tick();f.switch();await tick();expect(f.root.querySelector('a').hidden).toBe(true);expect(f.checks[0].checked).toBe(false);expect(f.calls.at(-1)).toEqual(['get','b']);f.view.dispose()
  });
  it('search indexing is separate opt-in and only shows the verified scoped sitemap',async()=>{
-  const f=fixture();await f.open();expect(f.checks[2].checked).toBe(false);f.select(2);expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);
+  const f=fixture();await f.open();expect(f.checks[2].checked).toBe(false);f.select(2);await tick();expect(f.button('Publish saved version').disabled).toBe(true);f.select(0);
   f.button('Publish saved version').click();await tick();expect(f.calls.at(-1)[1].indexable).toBe(true);
   const sitemap=[...f.root.querySelectorAll('a')].find(x=>x.textContent==='Open XML sitemap');expect(sitemap.hidden).toBe(false);expect(sitemap.href).toBe('https://example.test/sites/a/sitemap.xml');
   f.button('Unpublish website').click();await tick();expect(sitemap.hidden).toBe(true);f.view.dispose()
@@ -40,6 +40,16 @@ describe('XSUS Web public publishing',()=>{
 it('requires a separate orders opt-in and disables it when catalog consent is unchecked',async()=>{
  const f=fixture();await f.open();expect(f.checks[3].disabled).toBe(true);
  f.select(1);expect(f.checks[3].disabled).toBe(false);f.select(3);f.select(1,false);expect(f.checks[3].checked).toBe(false);
- f.select(1);f.select(3);f.select(0);f.button('Publish saved version').click();await tick();
+ f.select(1);f.select(3);await tick();f.select(0);f.button('Publish saved version').click();await tick();
  expect(f.calls.at(-1)[1]).toMatchObject({includeCatalog:true,includeOrders:true,approved:true,indexable:false});expect(f.root.textContent).toContain('Order requests enabled (no payment)');f.view.dispose()
+});
+
+it('automatically checks the exact options and never publishes on a check. A blocked page stays blocked.',async()=>{
+ const f=fixture({fail:true});await f.open();expect(f.checksCalls.length).toBeGreaterThan(0);expect(f.root.textContent).toContain('Fix the issues before publishing');expect(f.root.textContent).toContain('Missing internal page link');expect(f.checks[0].disabled).toBe(true);
+ f.select(0);f.button('Publish saved version').click();await tick();expect(f.calls.some(c=>c[1]?.action==='publish')).toBe(false);f.view.dispose()
+});
+it('discards a stale check when options change and resets approval before rechecking',async()=>{
+ const f=fixture({deferred:true});await f.open();expect(f.checks[0].disabled).toBe(true);f.select(1);expect(f.queued.length).toBeGreaterThanOrEqual(2);
+ f.queued[0]();await tick();expect(f.checks[0].disabled).toBe(true);f.queued.at(-1)();await tick();expect(f.checks[0].disabled).toBe(false);f.select(0);expect(f.button('Publish saved version').disabled).toBe(false);
+ f.select(2);expect(f.checks[0].checked).toBe(false);expect(f.button('Publish saved version').disabled).toBe(true);f.queued.at(-1)();await tick();expect(f.checks[0].disabled).toBe(false);expect(f.checks[0].checked).toBe(false);expect(f.checksCalls.at(-1)[1]).toMatchObject({includeCatalog:true,indexable:true,sourceRevision:2,operationsRevision:7});f.view.dispose()
 });
