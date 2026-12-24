@@ -38,6 +38,7 @@ test('real domain engine TXT contract, exact owner/project isolation, TLS/routin
  const pub=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,indexable:true,expectedRelease:null,sourceRevision:0,operationsRevision:0});
  const home=await f.call('/',{host:hostname});assert.equal(home.status,200);assert.match(home.text,/href="\/menu.html"/);assert.match(home.text,/rel="canonical" href="https:\/\/qa-owned.example.com\/"/);
  const defaultPage=await f.call('/sites/'+f.id+'/index.html');assert.match(defaultPage.text,/rel="canonical" href="https:\/\/qa-owned.example.com\/"/);
+ const traffic=await f.runtime.getAnalytics('owner',f.id);assert.equal(traffic.periods[7].views,2);assert.deepEqual(traffic.periods[7].topPages,[{path:'index.html',views:2}]);
  const sitemap=await f.call('/sitemap.xml',{host:hostname});assert.equal(sitemap.status,200);assert.match(sitemap.text,/<loc>https:\/\/qa-owned.example.com\/<\/loc>/);
  assert.doesNotMatch(sitemap.text,/sites\/|onrender.com/);assert.equal((await f.call('/projects/'+f.id+'/domain',{host:hostname,token:'owner'})).status,404);
  assert.equal((await f.call('/sites/'+f.id+'/index.html',{host:hostname})).status,404);

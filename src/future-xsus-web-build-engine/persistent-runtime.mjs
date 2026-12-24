@@ -2,6 +2,7 @@ import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
 import {createMediaLibrary} from './media-library.mjs';
+import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mjs';
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
@@ -16,6 +17,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
  const media=createMediaLibrary({directory:join(directory,'media')});
+ const traffic=createWebsiteTraffic({directory:join(directory,'traffic')});
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
@@ -76,6 +78,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{await owned(token,id);return versions.restore(token,id,revision,expected)})},
  getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
  mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);if(input?.action==='remove'&&(await operations.get(job.owner,id)).catalog.some(item=>item.photoId===input.id))throw Error('Catalog image in use');return media.mutate(job.owner,id,input)})},
+ async getAnalytics(token,id){const job=await owned(token,id);const [data,records,publication]=await Promise.all([traffic.get(id),operations.get(job.owner,id),publications.status(job.owner,id)]);return {projectId:id,publicAccess:false,published:publication.published,metric:'successful-public-html-get',firstDay:data.firstDay,complete:data.complete,periods:{7:summarizeWebsiteTraffic(data,records,7),30:summarizeWebsiteTraffic(data,records,30)}}},
+ recordPageView(id,path){return traffic.record(id,path)},
  async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,context.features,mediaItems);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
