@@ -100,3 +100,9 @@ test('advanced composition supports the exact public sanitizer and adds no scrip
  assert.match(html,/class="items xs-ve-layout-two"/);assert.match(html,/80 €/);
  assert.doesNotMatch(out.files['design.css'],/url\s*\(|@import/i);
 });
+
+test('reviewed two-column or one-column contract survives adaptive role CSS',async()=>{
+ for(const layout of ['split','stack']){const output=generateUnifiedProject({name:'Hotel QA',language:'sq',pages,design:{palette:'coast',visualProfile:'hospitality',layout}});
+  const css=output.files['design.css'];assert.ok(css.indexOf('XSUS reviewed column layout: '+layout)>css.indexOf('XSUS role-aware sections'));assert.match(css,/body\[class\*="xs-page-"\] main>section \.items\{grid-template-columns:/);
+ }
+});

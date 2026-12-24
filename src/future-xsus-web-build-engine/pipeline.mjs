@@ -1,6 +1,6 @@
 import {optimizeWebsiteSeo} from './seo.mjs';
 import {pageRole} from './content-grounding.mjs';
-import {markPageRole,roleDesignCss,selectComposition,withComposition,withMotion,ensureSectionLayouts} from './advanced-composition.mjs';
+import {markPageRole,roleDesignCss,reviewedColumnCss,selectComposition,withComposition,withMotion,ensureSectionLayouts} from './advanced-composition.mjs';
 import {professionalHome,professionalCss,professionalLayout} from './professional-design.mjs';
 import {createVisualEditor} from './editor.mjs';
 import {renderComponent,componentCss} from './components.mjs';
@@ -37,7 +37,7 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  if(design.visualProfile){files['index.html']=professionalHome(files['index.html'],pages,design.visualProfile);files['design.css']+=professionalCss+professionalLayout(design.visualProfile);}
  if(design.visualProfile||design.advancedStyle){
   for(const page of pages)files[page.path]=markPageRole(files[page.path],pageRole(page));
-  files['design.css']=ensureSectionLayouts(withMotion(withComposition(files['design.css']+roleDesignCss,selectComposition(design)),design.motion===true));
+  files['design.css']=ensureSectionLayouts(withMotion(withComposition(files['design.css']+roleDesignCss+reviewedColumnCss(design.layout),selectComposition(design)),design.motion===true));
  }else if(design.motion===true)files['design.css']=withMotion(files['design.css'],true);
  files=optimizeWebsiteSeo(files,{name});
  const validation=validateProject(files);

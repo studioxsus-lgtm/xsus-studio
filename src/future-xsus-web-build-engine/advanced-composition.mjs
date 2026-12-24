@@ -92,6 +92,13 @@ main>section[data-section-kind=faq] summary{font-weight:650;cursor:pointer;min-h
 .xs-page-gallery .xs-library-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
 @media(max-width:640px){.xs-page-menu main>section .items,:is(.xs-page-products,.xs-page-rooms,.xs-page-services,.xs-page-courses,.xs-page-projects,.xs-page-exhibitions) main>section .items,.xs-page-gallery .xs-library-grid{grid-template-columns:minmax(0,1fr)}}
 `;
+// A reviewed split/stack layout is an explicit design contract. Role-aware
+// styling adapts appearance, but must not silently change its column count.
+export function reviewedColumnCss(layout){
+ if(layout!=='split'&&layout!=='stack')return '';
+ const columns=layout==='split'?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)';
+ return '\n/* XSUS reviewed column layout: '+layout+' */\nbody[class*="xs-page-"] main>section .items{grid-template-columns:'+columns+'} @media(max-width:640px){body[class*="xs-page-"] main>section .items{grid-template-columns:minmax(0,1fr)}}';
+}
 const defaults={museum:'editorial',restaurant:'elegant',retail:'showcase',portfolio:'editorial',professional:'minimal',education:'balanced',hospitality:'elegant',appointments:'minimal'};
 export function selectComposition(design){return design.advancedStyle??defaults[design.visualProfile]??'balanced'}
 const marker=(key)=>new RegExp('\\n?/\\* XSUS advanced '+key+' start \\*/[\\s\\S]*?/\\* XSUS advanced '+key+' end \\*/\\n?','g');
