@@ -1,3 +1,4 @@
+import {calculationScript,validFormula} from './source-synthesis.mjs';
 import {publicationQualityCss,privateLayoutScript} from './publication-quality.mjs';
 export {privateLayoutScript} from './publication-quality.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
@@ -24,14 +25,14 @@ export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(v
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support open hidden type maxlength min max value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-calculator data-xs-number data-xs-calculation data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
  if(typeof source!=='string'||source.length>250000)fail();
  const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
  if(!tokens||tokens.join('')!==source)fail();
- let output='',skip=null,style='',lang='en',imageCount=0;const stack=[];
+ let output='',skip=null,style='',lang='en',imageCount=0,calculation=null,calculationCount=0;const stack=[];
  for(const raw of tokens){
   if(!raw.startsWith('<')){if(!skip)output+=raw;continue}
   if(/^<!doctype html>$/i.test(raw)){if(output||skip)fail();output+='<!doctype html>';continue}
@@ -39,7 +40,7 @@ function safePage(source,path,files,id){
   const [,closing,tag0,rest]=parsed,tag=tag0.toLowerCase();
   if(skip){if(closing&&tag===skip){skip=null}continue}
   if(!closing&&['script','form'].includes(tag)){skip=tag;continue}
-  if(closing){if(rest.trim()||stack.pop()!==tag)fail();output+='</'+tag+'>';continue}
+  if(closing){if(rest.trim()||stack.pop()!==tag)fail();if(calculation&&stack.length===calculation.depth){const fields=calculation.fields,program=calculation.program;if(!program||!fields.size||fields.size>12||program.some(t=>typeof t==='string'&&t.startsWith('$')&&!fields.has(t.slice(1)))||[...fields].some(k=>!program.includes('$'+k)))fail('invalid_calculation');calculation=null}output+='</'+tag+'>';continue}
   const attrs=Object.create(null);let rem=rest;
   while(rem.length){if(!rem.trim())break;const a=/^\s+([a-z][a-z0-9-]*)(?:="([^"]*)")?/i.exec(rem);if(!a||Object.hasOwn(attrs,a[1].toLowerCase()))fail();attrs[a[1].toLowerCase()]=a[2]??null;rem=rem.slice(a[0].length)}
   if(tag==='meta'){if(Object.keys(attrs).length===1&&attrs.charset==='utf-8')output+='<meta charset="utf-8">';else if(attrs.name==='viewport')output+='<meta name="viewport" content="width=device-width, initial-scale=1">';continue}
@@ -51,7 +52,11 @@ function safePage(source,path,files,id){
   }
   if(!tagSet.has(tag))fail();
   if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
-  if(tag==='input'&&attrs.type!=='search')fail();
+  if(Object.hasOwn(attrs,'data-xs-calculator')){if(tag!=='section'||attrs['data-xs-calculator']!=='1'||calculation||++calculationCount>6)fail('invalid_calculation');calculation={depth:stack.length,fields:new Set(),program:null}}
+  if(tag==='input'&&attrs.type!=='search'){const key=attrs['data-xs-number'];if(!calculation||attrs.type!=='number'||typeof key!=='string'||!/^[a-z][a-z0-9_]{0,23}$/.test(key)||attrs.step!=='any'||attrs.min!=='-1000000000000'||attrs.max!=='1000000000000'||calculation.fields.has(key))fail('invalid_calculation');calculation.fields.add(key)}
+  else if(Object.hasOwn(attrs,'data-xs-number'))fail('invalid_calculation');
+  if(Object.hasOwn(attrs,'data-xs-calculation')){let program;try{program=JSON.parse(decode(attrs['data-xs-calculation']))}catch{fail('invalid_calculation')}if(!calculation||calculation.program||tag!=='output'||!validFormula(program)||!['data-xs-empty','data-xs-undefined'].every(k=>typeof attrs[k]==='string'&&decode(attrs[k]).length>0&&decode(attrs[k]).length<=200))fail('invalid_calculation');calculation.program=program}
+  else if(Object.hasOwn(attrs,'data-xs-empty')||Object.hasOwn(attrs,'data-xs-undefined'))fail('invalid_calculation');
   const dimensions=tag==='img'?coverImageDimensions(attrs.src):null;
   if(tag==='img'&&(!dimensions||typeof attrs.alt!=='string'||!decode(attrs.alt).trim()||attrs.alt.length>250))fail('invalid_image');
   let rendered='';
@@ -96,7 +101,7 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w,lang){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const zone=release.bookingTimeZone??'UTC',hours=release.bookingSchedule??defaultBookingSchedule();
@@ -125,7 +130,7 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+'</style>':'')+(hasGallery?'<style>'+galleryViewerCss+'</style>':'')+'</head>');
  if(bookingPage&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+'</body>');
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>',()=>'<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+(html.includes('data-xs-calculator="1"')?'<script>'+calculationScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
 // A srcdoc document inherits its parent's base URL; a bare fragment can otherwise
