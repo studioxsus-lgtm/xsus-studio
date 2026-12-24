@@ -20,8 +20,8 @@ function check(data,id){
 const encode=data=>JSON.stringify({data,sha256:hash(JSON.stringify(data))});
 export function createWebsiteTraffic({directory,clock=Date.now,maxBytes=40000000}={}){
  if(typeof directory!=='string'||!directory||typeof clock!=='function'||!Number.isSafeInteger(maxBytes)||maxBytes<1000)throw TypeError('Invalid traffic configuration');
- let chain=Promise.resolve(),used=null;const sizes=new Map(),incomplete=new Set();
- const serial=fn=>{const task=chain.then(fn);chain=task.catch(()=>{});return task};
+ let chain=Promise.resolve(),used=null,pending=0;const sizes=new Map(),incomplete=new Set();
+ const serial=fn=>{pending++;const task=chain.then(fn).finally(()=>{pending--});chain=task.catch(()=>{});return task};
  const file=id=>{if(!uuid(id))throw TypeError('Invalid project ID');return join(directory,id+'.json')};
  async function init(){if(used!==null)return;await mkdir(directory,{recursive:true,mode:0o700});let total=0;for(const e of await readdir(directory,{withFileTypes:true})){if(!e.isFile()||!/(?:\.json|\.tmp)$/.test(e.name))continue;const size=(await stat(join(directory,e.name))).size;sizes.set(e.name,size);total+=size}used=total}
  async function read(id){let raw;try{const p=file(id);if((await stat(p)).size>MAX_PROJECT_BYTES)throw Error('Invalid traffic storage');raw=await readFile(p,'utf8')}catch(e){if(e.code==='ENOENT')return empty(id);throw e}
@@ -44,7 +44,8 @@ export function createWebsiteTraffic({directory,clock=Date.now,maxBytes=40000000
     await write(id,raw);
    }catch(e){incomplete.add(id);throw e}
   })},
-  get(id){file(id);return serial(async()=>{const today=dateKey(clock()),data=await read(id);return {today,firstDay:data.firstDay,days:window(data,today),complete:!incomplete.has(id)}})}
+  get(id){file(id);return serial(async()=>{const today=dateKey(clock()),data=await read(id);return {today,firstDay:data.firstDay,days:window(data,today),complete:!incomplete.has(id)}})},
+  flush(){return chain},pending(){return pending}
  });
 }
 export function summarizeWebsiteTraffic(traffic,records,days){

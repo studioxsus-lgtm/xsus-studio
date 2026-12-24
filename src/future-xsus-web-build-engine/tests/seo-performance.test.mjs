@@ -15,7 +15,7 @@ const generation=async()=>({status:'draft',publicationAuthorized:false,result:{p
 const identity=async token=>token==='owner'?{id:'owner'}:null;
 async function fixture(t){
  const directory=await mkdtemp(join(tmpdir(),'xsus-seo-'));const runtime=await createPersistentRuntime({directory,verifyIdentity:identity,generate:generation,publicOrigin:'https://verified.example.test'});
- const {server}=createPersistentGateway({runtime});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rm(directory,{force:true,recursive:true})});
+ const {server}=createPersistentGateway({runtime});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
  const created=await runtime.generate('owner',{name:'Bella Italia QA',prompt:'restaurant'});const id=created.job.id,base='http://127.0.0.1:'+server.address().port,site=base+'/sites/'+id+'/';
  const publish=input=>fetch(base+'/projects/'+id+'/publication',{method:'POST',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({action:'publish',approved:true,includeCatalog:false,expectedRelease:null,sourceRevision:0,operationsRevision:0,...input})});
  const raw=(url,headers={},method='GET')=>new Promise((resolve,reject)=>{const r=request(url,{method,headers},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}))});r.on('error',reject);r.end()});

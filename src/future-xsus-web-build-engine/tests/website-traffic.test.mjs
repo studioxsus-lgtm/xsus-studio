@@ -9,7 +9,7 @@ async function directory(t){const d=await mkdtemp(join(tmpdir(),'xsus-traffic-')
 test('UTC aggregate counts are atomic, durable, bounded to the requested reporting window, and contain no visitor identifiers',async t=>{
  const dir=await directory(t),id=randomUUID();let now=date('2027-01-02');
  const a=createWebsiteTraffic({directory:dir,clock:()=>now});assert.equal((await a.get(id)).firstDay,null);
- await Promise.all(Array.from({length:24},()=>a.record(id,'menu.html')));await a.record(id,'index.html');
+ const writes=Array.from({length:24},()=>a.record(id,'menu.html'));assert.equal(a.pending(),24);await a.flush();await Promise.all(writes);assert.equal(a.pending(),0);await a.record(id,'index.html');
  now=date('2027-01-03');await a.record(id,'index.html');
  const restarted=createWebsiteTraffic({directory:dir,clock:()=>now}),d=await restarted.get(id);
  const records={contacts:[{createdAt:'2027-01-02T18:00:00Z',email:'private@example.invalid'}],reservations:[{createdAt:'2027-01-03T03:00:00Z'}],orders:[]};
@@ -31,9 +31,9 @@ test('traffic storage failures are explicit and cannot fabricate counts',async t
  assert.equal(failure,true);const data=await a.get(id);assert.equal(data.complete,false);assert(data.days[0].total<100);
 });
 test('authenticated HTTP stats count only completed 200 public GET pages; exclude private previews, HEAD, receipts, failed paths, sitemap and other projects',async t=>{
- const dir=await directory(t),pages=['index','contact','menu'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p}]}));
+ const dir=await mkdtemp(join(tmpdir(),'xsus-traffic-http-')),pages=['index','contact','menu'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p}]}));
  const config={directory:dir,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'QA traffic',pages})}})};
- const runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.close(r);server.closeAllConnections()}));
+ const runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})});
  const base='http://127.0.0.1:'+server.address().port;
  const job=(await runtime.generate('owner',{name:'QA',prompt:'Create website'})).job,id=job.id,other=(await runtime.generate('other',{name:'QA2',prompt:'Create website'})).job.id;
  const api=base+'/projects/'+id+'/analytics',site=base+'/sites/'+id+'/';
