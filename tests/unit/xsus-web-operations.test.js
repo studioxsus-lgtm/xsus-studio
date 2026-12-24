@@ -117,3 +117,10 @@ it('does not send an empty or inverted weekly schedule, and validates returned z
  const f=fixture();await f.open();const form=f.select('capacity');f.fill(form,{capacity:4,startHour:20,endHour:10});const n=f.calls.length;await f.submit(form);expect(f.calls.length).toBe(n);expect(f.container.textContent).toContain('Choose at least one opening day');
  f.view.dispose();const g=fixture(null,{bookingTimeZone:'Mars/Nowhere'});await g.open();expect(g.container.textContent).toContain('Operation not verified.');g.view.dispose()
 });
+
+it('translates weekday labels in all three interface languages regardless of device Intl fallback',async()=>{
+ const f=fixture();await f.open();f.tab('booking').click();const fieldset=f.select('capacity').querySelector('fieldset');
+ document.documentElement.lang='sq';f.view.translate();expect(fieldset.textContent).toContain('E hënë');expect(fieldset.textContent).not.toContain('Monday');
+ document.documentElement.lang='fr';f.view.translate();expect(fieldset.textContent).toContain('Lundi');
+ document.documentElement.lang='en';f.view.translate();expect(fieldset.textContent).toContain('Monday');f.view.dispose()
+});

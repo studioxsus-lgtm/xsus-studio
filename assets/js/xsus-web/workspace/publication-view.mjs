@@ -1,4 +1,4 @@
-import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=35';
+import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=31';
 const labels={
  'Booking settings changed; publish again to update the public reservation form.':['Cilësimet e rezervimit ndryshuan; publiko përsëri për të përditësuar formularin publik.','Les paramètres de réservation ont changé ; republiez pour mettre à jour le formulaire public.'],
