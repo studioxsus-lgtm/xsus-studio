@@ -1,3 +1,4 @@
+import {assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
 import {clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {createSourceEditor} from './source-editor.mjs';
@@ -10,6 +11,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  const original=createSourceEditor(input.files).snapshot().files;
  if(isRepairRequest(input.prompt)){
  const result=prepareRepairProposal(original,language,input.focus);
+ assertCalculatorsPreserved(original,result.files,language);
  return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  if(!isExplicitReplacement(input.prompt)){

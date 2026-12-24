@@ -1,3 +1,4 @@
+import {calculationAnalysis,calculationEditKinds} from './calculation-edits.mjs';
 import {analyzeSourceDependencies} from './source-dependencies.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
@@ -10,7 +11,7 @@ import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {validateProject} from './quality.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);
-const kinds=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility']);
+const kinds=new Set([...calculationEditKinds,'palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility']);
 const keys=new Set(['contact','booking','catalog','orders','payments','gallery','announcements','ticketSales','pasta','pizza','desserts']);
 const clean=s=>String(s??'').replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m])).replace(/[\u0000-\u001f]/g,' ').replace(/\s+/gu,' ').trim().slice(0,200);
 const uniq=(v,max)=>[...new Set(v)].slice(0,max);
@@ -49,7 +50,7 @@ export function analyzeProject(files){
   return {path,title:clean(seo.heading||seo.title||path),sectionCount,cardCount,linkCount,sections:sectionHeads.slice(0,20),cards:cardHeads.slice(0,20),valid:audit?.pages.find(p=>p.path===path)?.issues.length===0};
  });
  const excluded=['contact','booking','catalog','orders'].filter(k=>paths.some(p=>disabledWebsiteFeature(files[p],k)));
- return {dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
+ return {calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
  return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:analyzeProject(files),publicAccess:false};

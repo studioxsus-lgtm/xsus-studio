@@ -30,3 +30,18 @@ Albanian labels: `Kalkulatori`, `Fushat`, `Formula`, `Rezultati`, optional `Faqj
 The owner-only saved-version memory now derives a static literal dependency graph from that exact version's files: HTML navigation, anchors, stylesheet/script and local asset references, CSS imports and URLs, and bounded literal JavaScript import/export/require references. It computes the transitive pages using shared resources, incoming page links, and missing files or anchors. External addresses are counted without exposing URLs or requesting them. Dynamic references are counted as unresolved; this is not general JavaScript control-flow or runtime verification. Display lists are bounded and explicitly indicate truncation. No project data is sent to another provider.
 
 Every server-generated proposal is compared with its authoritative saved baseline before a receipt is issued. It reports direct changes, pages using changed resources, incoming linked pages, and new broken dependencies. Newly introduced missing literal references or an incomplete bounded scan block the proposal; pre-existing defects remain available for diagnosis and repair. Manual drafts and version history remain under the user's control. The publication checks from prior phases still apply independently. Both reports are authenticated, and the browser validates their path scope before showing them as text under Project analysis and memory or the already existing proposal review area.
+
+## Conversational functional edits
+
+The owner can edit a generated calculator in an existing project without replacing the website. Exact quoted names resolve to one saved block, optionally scoped to a quoted page (e.g. `on page "index.html"`). The compiler validates all existing field identifiers and formulas; input changes require the complete revised formula in the same command. Examples:
+
+```
+Change the formula of calculator "Estimate" to "hours * rate + materials + 10"
+Change its formula to "hours * rate + materials"
+Add field "delivery" with label "Delivery" to calculator "Estimate" and formula "hours * rate + materials + delivery"
+Remove field "delivery" from calculator "Estimate" and formula "hours * rate + materials"
+Change the field label "hours" in calculator "Estimate" to "Working hours"
+Change the result label of calculator "Estimate" to "Estimated value"
+```
+
+Equivalent Albanian and French commands are supported. A calculator-specific operation preserves the rest of the website's source bytes, then uses the existing revision-bound proposal and acceptance receipt. A follow-up only uses a uniquely identified, accepted section context. Unrelated AI edits must keep previously identified calculator input identifiers, formulas, output labels, local-only note and trusted script connection intact. Calculation definitions appear in saved project memory with their source paths, field names, formulas and script connection status. The proposal preview permits only the fixed built-in calculator interpreter under an opaque sandbox and nonce; it never runs the project's supplied arbitrary JavaScript. Real publication preview and actual production browser tests remain separate evidence.

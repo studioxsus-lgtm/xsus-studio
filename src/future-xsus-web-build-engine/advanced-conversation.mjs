@@ -52,7 +52,7 @@ const mainOf=html=>{const m=[...html.matchAll(/<main\b[^>]*>[\s\S]*?<\/main>/gi)
 const sectionsOf=main=>[...main.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];
 const heading=(markup,tag)=>{const m=[...markup.matchAll(new RegExp('<'+tag+'\\b[^>]*>([^<>]+)<\\/'+tag+'>','gi'))];return m.length===1?decode(m[0][1]):null};
 const tag=markup=>markup.match(/^<[^>]+>/)?.[0]??'';
-const protectedSection=markup=>/\bdata-xs-feature=|\bxs-brief-(?:contact|booking|catalog|support|gallery|events)\b|\bxs-library-gallery\b|<form\b|<script\b|<template\b|<section\b/i.test(markup.slice(tag(markup).length))||/\bdata-xs-feature=|\bxs-brief-(?:contact|booking|catalog|support|gallery|events)\b|\bxs-library-gallery\b/i.test(tag(markup));
+const protectedSection=markup=>/\bdata-xs-feature=|\bdata-xs-calculator=|\bxs-brief-(?:contact|booking|catalog|support|gallery|events)\b|\bxs-library-gallery\b|<form\b|<script\b|<template\b|<section\b/i.test(markup.slice(tag(markup).length))||/\bdata-xs-feature=|\bdata-xs-calculator=|\bxs-brief-(?:contact|booking|catalog|support|gallery|events)\b|\bxs-library-gallery\b/i.test(tag(markup));
 const implicitFeature=(files,path)=>!/<body\b[^>]*\bdata-xs-flex(?:[\s>])/.test(files[path])&&['contact','booking','catalog'].some(k=>pageWebsiteFeature(path,files[path],k));
 function targetPath(files,op,language){
  if(!op.target)return null;
