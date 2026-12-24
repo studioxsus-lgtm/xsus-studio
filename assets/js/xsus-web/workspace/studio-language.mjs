@@ -1,10 +1,19 @@
 const labels = {
+  'The change could not be verified. No changes were saved.':['Ndryshimi nuk kaloi verifikimin. Nuk u ruajt asnjë ndryshim.','La modification n’a pas pu être vérifiée. Aucune modification enregistrée.'],
+  'Make the website more elegant':['Bëje faqen më elegante','Rendez le site plus élégant'],
+  'Move section "About" before section "Services"':['Zhvendos seksionin "Rreth nesh" para seksionit "Shërbimet"','Déplacez la section « À propos » avant la section « Services »'],
+  'Rename section "About" to "Our story"':['Riemërto seksionin "Rreth nesh" në "Historia jonë"','Renommez la section « À propos » en « Notre histoire »'],
+  'Change the text of section "About" to "Your text"':['Ndrysho tekstin e seksionit "Rreth nesh" në "Teksti yt"','Modifiez le texte de la section « À propos » en « Votre texte »'],
+  'Rename section':['Riemërto seksionin','Renommer la section'],
+  'Move section':['Zhvendos seksionin','Déplacer la section'],
+  'Describe a change, e.g. make the website more elegant or move a section.':['Përshkruaj ndryshimin, p.sh. bëje faqen më elegante ose zhvendos një seksion.','Décrivez une modification, par ex. rendez le site plus élégant ou déplacez une section.'],
+
   'Change design style to minimalist':['Ndrysho stilin në minimalist','Changez le style en minimaliste'],
   'Enable subtle animations':['Aktivizo animacione të lehta','Activez les animations légères'],
   'Set section "Items" on page Home to two columns':['Vendos seksionin "Artikujt" në faqen Ballina në dy kolona','Mettez la section "Articles" sur la page Accueil en deux colonnes'],
   'Change section layout':['Ndrysho kompozimin e seksionit','Modifier la disposition de la section'],
   'Examples of changes':['Shembuj komandash','Exemples de modifications'],
-  'Use the exact page, section or card name and write the text you want. Review before accepting.':['Përdor emrin e saktë të faqes, seksionit ose kartës dhe shkruaj tekstin që dëshiron. Shqyrto propozimin para miratimit.','Utilisez le nom exact de la page, section ou carte et indiquez le texte souhaité. Vérifiez la proposition avant de l’accepter.'],
+  'Use the exact page, section or card name and write the text you want. Review before accepting.':['Përdor emrin e saktë të seksionit ose kartës; shto emrin e faqes kur ka disa rezultate. Shqyrto propozimin para miratimit.','Utilisez le nom exact de la section ou carte ; précisez la page si plusieurs résultats existent. Vérifiez la proposition avant de l’accepter.'],
   'Change the heading on page Home to "Welcome"':['Ndrysho titullin kryesor të faqes Ballina në "Mirë se vini"','Modifiez le titre principal de la page Accueil à "Bienvenue"'],
   'Add a section "Information" on page Home: "Your text"':['Shto seksionin "Informacion" në faqen Ballina: "Teksti yt"','Ajoutez une section "Informations" sur la page Accueil : "Votre texte"'],
   'Rename page "Contact" to "Contact us"':['Riemërto faqen "Kontakt" në "Na kontakto"','Renommez la page "Contact" en "Contactez-nous"'],
@@ -99,5 +108,3 @@ export function localizeStudio(document,root){
   for(const el of root.querySelectorAll('[data-hint]'))el.placeholder=studioText(document,el.dataset.hint);
   for(const el of root.querySelectorAll('[data-label-key]'))el.setAttribute('aria-label',studioText(document,el.dataset.labelKey));
 }
-
-

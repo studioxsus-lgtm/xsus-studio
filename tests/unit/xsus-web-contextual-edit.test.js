@@ -89,5 +89,16 @@ describe('Contextual editing workspace',()=>{
   f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
  });
 });
-
-
+describe('Natural language section proposals',()=>{
+ it('shows and accepts reviewed order and heading changes without writing before approval',async()=>{
+  const edited={...old,'menu.html':'<html><title>Menu</title><body>Our story, then Menu</body></html>'};
+  const f=await fixture({proposalFiles:edited,operations:[{kind:'move-section',path:'menu.html'},{kind:'rename-section',path:'menu.html'}]});await f.workspace.open('project');
+  const help=f.container.querySelector('.studio-assistant-help');
+  expect(help.textContent).toContain('Make the website more elegant');expect(help.textContent).toContain('Move section "About"');expect(help.textContent).toContain('Rename section "About"');
+  f.container.querySelector('.studio-intelligence textarea').value='Move section "About" before section "Services"; rename section "About" to "Our story"';
+  f.button('Propose changes').click();await tick();
+  expect(f.counts()).toEqual({writes:0,proposes:1});expect(f.container.querySelector('.studio-proposal-review pre').textContent).toContain('Move section: menu.html');expect(f.container.querySelector('.studio-proposal-review pre').textContent).toContain('Rename section: menu.html');
+  expect(f.container.querySelector('.studio-proposal-review iframe').srcdoc).toContain('Our story, then Menu');expect(f.workspace.snapshot().source.files).toEqual(old);
+  f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
+ });
+});

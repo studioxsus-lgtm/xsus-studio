@@ -1,5 +1,5 @@
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=25';
+import {createRegeneration} from './regeneration.mjs?v=40';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null;
@@ -38,6 +38,3 @@ export function createWorkspaceController({versions,propose}={}){
  }
  });
 }
-
-
-
