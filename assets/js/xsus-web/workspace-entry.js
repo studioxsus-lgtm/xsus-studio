@@ -1,5 +1,5 @@
 import {supabase} from '../../../services/supabase-client.js';
-import {mountPublicWorkspace} from './workspace/public-bootstrap.mjs?v=51';
+import {mountPublicWorkspace} from './workspace/public-bootstrap.mjs?v=52';
 
 const button=document.getElementById('xsus-ai-workspace-open');
 const host=document.getElementById('xsus-ai-workspace');

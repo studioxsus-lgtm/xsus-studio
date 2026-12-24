@@ -6,32 +6,45 @@ export function checkedQualityMeasurement(data,width){
  if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
  return Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]]));
 }
-export function qualityOutcome(evidence){
+export function checkedBehaviorPlan(raw){
+ if(!raw||raw.version!==1||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.caseCount>raw.calculators*4||raw.sourceProblems>raw.calculators||raw.inconclusive>raw.calculators||raw.caseCount<Math.max(0,raw.calculators-raw.sourceProblems-raw.inconclusive)*4)return null;
+ return {version:1,calculators:raw.calculators,caseCount:raw.caseCount,sourceProblems:raw.sourceProblems,inconclusive:raw.inconclusive};
+}
+export function checkedBehaviorMeasurement(data,expected){
+ if(!expected||!data||data.type!=='xsus-behavior-v1'||data.behaviorVersion!==1||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
+ return {caseCount:data.caseCount,passed:data.passed,failed:data.failed};
+}
+export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasurement=null){
  if(!evidence||!evidence.ready||evidence.pendingImages)return {status:'unavailable',issues:['measurement_unavailable'],warnings:[]};
  const issues=[],warnings=[];
+ if(behaviorExpected&&!behaviorMeasurement)return {status:'unavailable',issues:['behavior_unavailable'],warnings:[],evidence};
+ const behavior=behaviorExpected?{...behaviorExpected,...behaviorMeasurement}:null;
+ if(behavior?.failed)issues.push('calculator_behavior_failed');
+ if(behavior?.sourceProblems)issues.push('calculator_source_problem');
+ if(behavior?.inconclusive)issues.push('calculator_behavior_inconclusive');
  if(evidence.scrollWidth>evidence.width+1)issues.push('horizontal_overflow');
  if(evidence.errors)issues.push('browser_errors');
  if(evidence.brokenImages)issues.push('broken_images');
  if(evidence.unlabelledFields)issues.push('unlabelled_fields');
  if(evidence.mainCount!==1||evidence.headingCount!==1)issues.push('semantic_structure');
  if(evidence.smallControls)warnings.push('small_controls');
- return {status:issues.length?'failed':'passed',issues,warnings,evidence};
+ return {status:issues.length?'failed':'passed',issues,warnings,evidence,...(behavior?{behavior}:{})};
 }
 const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'AbortError'});
 const safeHtml=html=>typeof html==='string'&&html.length<=2000000&&html.startsWith('<!doctype html>')&&html.includes('http-equiv="Content-Security-Policy"')&&html.includes("form-action 'none'");
 export function checkQualityBatch(result,id,input,paths){
  if(result?.projectId!==id||result.publicAccess!==false||result.submissionsEnabled!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length!==paths.length||result.pages.some((p,i)=>p.path!==paths[i]||!safeHtml(p.html)))throw Error('Invalid quality preview');
- return result.pages.map(({path,html})=>({path,html}));
+ return result.pages.map(({path,html,behavior})=>{const checked=behavior===undefined?null:checkedBehaviorPlan(behavior);if(behavior!==undefined&&!checked||!checked&&html.includes('data-xs-calculator="1"'))throw Error('Missing functional quality contract');return {path,html,...(checked?{behavior:checked}:{})}});
 }
 // Mount the exact private rendering directly at the selected viewport. Only
 // a verified opaque-frame message is evidence; never infer pass from load.
-export function measurePrivatePage({document,stage,surface,html,device,signal,timeoutMs=5000,settleMs=300}){
+export function measurePrivatePage({document,stage,surface,html,device,signal,behavior=null,timeoutMs=5000,settleMs=300}){
  const win=document.defaultView;
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(abortError());return}
   const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Private quality preview';
   frame.style.border='0';frame.style.width=device.width+'px';frame.style.height='800px';
-  let closed=false,timer=null,settle=null,evidence=null;
+  let closed=false,timer=null,settle=null,evidence=null,functional=null;
   function fit(){
    const width=surface.clientWidth||device.width,height=surface.clientHeight||720,g=fullPreviewGeometry(device.name,width,height);
    const scale=g?g.scale:Math.min(1,width/device.width);stage.style.width=Math.floor(device.width*scale)+'px';stage.style.height=Math.floor(800*scale)+'px';frame.style.transformOrigin='top left';frame.style.transform='scale('+scale+')';
@@ -40,11 +53,11 @@ export function measurePrivatePage({document,stage,surface,html,device,signal,ti
   function cancel(){finish(null,abortError())}
   function message(e){
    if(e.source!==frame.contentWindow||e.origin!=='null')return;
-   const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;
-   evidence=checked;win.clearTimeout(settle);if(checked.ready&&!checked.pendingImages)settle=win.setTimeout(()=>finish(qualityOutcome(evidence)),settleMs);
+   if(e.data?.type==='xsus-behavior-v1'){const checked=checkedBehaviorMeasurement(e.data,behavior);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;evidence=checked}
+   win.clearTimeout(settle);if(evidence?.ready&&!evidence.pendingImages&&(!behavior||functional))settle=win.setTimeout(()=>finish(qualityOutcome(evidence,behavior,functional)),settleMs);
   }
   win.addEventListener('message',message);win.addEventListener('resize',fit);signal.addEventListener('abort',cancel,{once:true});
-  timer=win.setTimeout(()=>finish(qualityOutcome(null)),timeoutMs);
+  timer=win.setTimeout(()=>finish(behavior&&!functional&&evidence?.ready&&!evidence.pendingImages?qualityOutcome(evidence,behavior,null):qualityOutcome(null)),timeoutMs);
   frame.srcdoc=html;stage.replaceChildren(frame);fit();
  });
 }
@@ -80,8 +93,9 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
     for(const page of batch)for(const device of qualityDevices){
      if(active!==task||controller.signal.aborted)throw abortError();
      status.textContent=t('Checking real private previews…')+' '+page.path+' · '+t(device.name)+' ('+snapshot.rows.length+'/'+snapshot.total+')';
-     const measurement=await measure({document,stage,surface,html:page.html,device,signal:controller.signal});
+     let measurement=await measure({document,stage,surface,html:page.html,device,behavior:page.behavior,signal:controller.signal});
      if(active!==task||controller.signal.aborted)throw abortError();
+     if(page.behavior&&!measurement.behavior&&measurement.status==='passed')measurement={status:'unavailable',issues:['behavior_unavailable'],warnings:[]};
      emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement}]});
     }
    }

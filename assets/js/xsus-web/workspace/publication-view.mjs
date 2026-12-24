@@ -1,11 +1,16 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=49';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=52';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=39';
 const labels={
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
  'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
  'Run the browser quality check for this saved version before publishing.':['Kryej kontrollin në shfletues për këtë version para publikimit.','Lancez le contrôle qualité dans le navigateur avant publication.'],
  'Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.':['Kontrollon faqet e renderuara realisht në 390, 768 dhe 1280 px. Nuk dërgon kërkesa; nuk garanton çdo ndërveprim.','Vérifie les pages rendues à 390, 768 et 1280 px. Aucune demande n’est envoyée ; ce contrôle ne garantit pas chaque interaction.'],
+ 'Calculator tests passed':['Testet e kalkulatorëve që kaluan','Tests des calculateurs réussis'],
+ 'Calculator behavior failed: review the generated calculation.':['Sjellja e kalkulatorit dështoi: kontrollo llogaritjen.','Comportement du calculateur en échec : vérifiez le calcul.'],
+ 'Calculator source needs repair: run Check and propose repairs.':['Kodi i kalkulatorit kërkon riparim: përdor Kontrollo dhe propozo riparime.','Le code du calculateur nécessite une réparation : lancez la vérification et les propositions.'],
+ 'Calculator test inconclusive: review the formula.':['Prova e kalkulatorit nuk dha rezultat të sigurt: kontrollo formulën.','Test du calculateur non concluant : vérifiez la formule.'],
+ 'Functional measurement unavailable; no pass recorded.':['Matja funksionale nuk është e disponueshme; nuk u shënua sukses.','Mesure fonctionnelle indisponible ; aucun succès enregistré.'],
  'Browser checks passed':['Kontrolle në shfletues që kaluan','Contrôles navigateur réussis'],
  'Rendered HTML total (KiB)':['Madhësia totale e HTML (KiB)','Taille HTML totale (Kio)'],
  'Browser quality check in progress':['Kontrolli në shfletues në proces','Contrôle navigateur en cours'],
@@ -197,16 +202,16 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
   domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
  }
- const qualityIssues={horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.'};
+ const qualityIssues={calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.'};
  function renderQuality(){
   if(!qualityRequired)return;
-  const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length;
-  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
+  const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0);
+  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t('Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
   qualityStatus.className=r?.status==='complete'?(r.passed?'studio-pub-ready':'studio-pub-error'):r&&r.status!=='running'?'studio-pub-warning':'';
   qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
-   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
+   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t('Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
   }
  }
  async function preflight(){

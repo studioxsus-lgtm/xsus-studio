@@ -1,4 +1,5 @@
 const labels = {
+  'Restore known calculator runtime':['Rikthe skriptin e njohur të kalkulatorit','Restaurer le script de calculateur connu'],
   'Editable calculators':['Kalkulatorët e modifikueshëm','Calculateurs modifiables'],
   'Use the exact calculator name and field identifiers in your request.':['Përdor emrin e saktë të kalkulatorit dhe identifikuesit e fushave në kërkesë.','Utilisez le nom exact du calculateur et les identifiants des champs.'],
   'Formula':['Formula','Formule'],
