@@ -51,7 +51,19 @@ const ask={
  sq:{conflict:x=>'Kërkove dhe njëkohësisht përjashtove '+x+'. Duhet t’i përfshijmë apo t’i përjashtojmë?',optional:x=>'A dëshiron të aktivizosh '+x+', apo t’i lëmë jashtë për momentin?',payment:'XSUS Web nuk kryen pagesa online. A të vazhdojmë me informacion ose kërkesa për porosi pa pagesë online?',count:(n,m)=>'Kërkove '+n+' faqe, por rendite '+m+'. Përcakto listën e saktë të faqeve.',duplicate:'Lista përmban emra faqesh të përsëritur. Përcakto emra të ndryshëm.',condition:x=>'Kushti për '+x+' nuk mbështetet ose nuk është i qartë. Përcakto saktësisht si duhet të funksionojë.'},
  fr:{conflict:x=>'Vous demandez et excluez '+x+'. Faut-il les inclure ou les exclure ?',optional:x=>'Faut-il activer '+x+' ou les laisser de côté pour le moment ?',payment:'XSUS Web ne traite pas de paiements en ligne. Peut-on continuer avec des informations ou des demandes de commande sans paiement ?',count:(n,m)=>'Vous demandez '+n+' pages mais en listez '+m+'. Précisez la liste exacte.',duplicate:'La liste contient des noms de pages répétés. Précisez des noms distincts.',condition:x=>'La condition pour '+x+' est ambiguë ou non prise en charge. Précisez le fonctionnement souhaité.'}
 };
-const naturalHeader=/\b(?:(?:with|containing|including|me|avec|comprenant)\s+(?:(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+)?(?:(\d{1,2})\s+)?(?:pages?|faqe|pages du site)|(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+(?:(\d{1,2})\s+)?(?:pages?|faqe))\s*:\s*/giu;
+// Recognize ordinary written counts in the three supported languages. The
+// bounded vocabulary is intentional: unknown prose is not guessed as a count.
+const countWords=[
+ ['one','një','nje','un','une'],
+ ['two','dy','deux'],['three','tri','tre','trois'],
+ ['four','katër','kater','quatre'],['five','pesë','pese','cinq'],
+ ['six','gjashtë','gjashte','six'],['seven','shtatë','shtate','sept'],
+ ['eight','tetë','tete','huit'],['nine','nëntë','nente','neuf'],
+ ['ten','dhjetë','dhjete','dix']
+];
+const countByWord=new Map(countWords.flatMap((words,i)=>words.map(w=>[fold(w),i+1])));
+const countPattern='(?:\\d{1,2}|'+countWords.flat().join('|')+')';
+const naturalHeader=new RegExp(String.raw`\b(?:(?:with|containing|including|me|avec|comprenant)\s+(?:(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+)?(?:(${countPattern})\s+)?(?:pages?|faqe|pages du site)|(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+(?:(${countPattern})\s+)?(?:pages?|faqe))\s*:\s*`,'giu');
 function splitNaturalPageNames(raw,count){
  // Quoted titles may contain conjunctions; unquoted last conjunction is a list
  // separator only when a declared count needs it. Never reinterpret arbitrary prose.
@@ -72,7 +84,7 @@ export function naturalPageList(prompt){
  // Preserve explicit structured templates and their page fields.
  if(/^\s*(?:website pages|pages|faqet|faqet e website-it|pages du site|website structure|website sections|seksionet|struktura|structure du site)\s*:/imu.test(prompt))return null;
  const matches=[...prompt.matchAll(naturalHeader)];if(matches.length!==1)return null;
- const m=matches[0],count=m[1]||m[2]?Number(m[1]??m[2]):null;
+ const m=matches[0],rawCount=m[1]??m[2],count=rawCount===undefined?null:countByWord.get(fold(rawCount))??Number(rawCount);
  const strict=count!==null||/\b(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\b/iu.test(m[0]);if(!strict)return null;
  let body=prompt.slice(m.index+m[0].length).split('\n')[0];const mask=body.replace(quoted,blank);
  const stop=mask.search(/[.!?;](?:\s|$)|\s+(?:but|por|mais)\s+|\s+(?:and|dhe|et)\s+(?=(?:no\s|without\s|mos\s|pa\s|sans\s|pas de\s))/iu);if(stop>=0)body=body.slice(0,stop);

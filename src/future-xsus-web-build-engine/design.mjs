@@ -5,11 +5,23 @@ const layouts=['grid','split','stack'];
 const kinds=['hero','features','metrics','faq','cta'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function text(v){if(typeof v!=='string'||!v.trim()||v.length>2000)throw new TypeError('Invalid text');return esc(v)}
-export function createDesignSystem({palette='ocean',layout='grid',density='comfortable',motion=false,visualProfile,advancedStyle}={}){
+// The inline three-color contract is ordered: background, text, accent.
+const hex=/^#[a-f0-9]{6}$/i;
+const luminance=h=>h.slice(1).match(/.{2}/g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+const ratio=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+export function validInlineTheme(t){return !!t&&['bg','fg','accent'].every(k=>typeof t[k]==='string'&&hex.test(t[k]))&&ratio(t.bg,t.fg)>=4.5&&ratio(t.bg,t.accent)>=4.5}
+export function parseInlineTheme(prompt){
+ // Mask visitor copy and avoid structured multi-line palettes (handled separately).
+ const text=prompt.split('\n')[0].replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ');
+ const m=text.match(/\b(?:colors?|colours?|ngjyrat|couleurs?|palette)\s*:?\s*(#[a-f0-9]{6})\s*,\s*(#[a-f0-9]{6})\s*(?:,\s*(?:(?:and|dhe|et)\s+)?|(?:and|dhe|et)\s+)(#[a-f0-9]{6})(?![a-f0-9]|\s*,)/iu);
+ return m?{bg:m[1].toUpperCase(),fg:m[2].toUpperCase(),accent:m[3].toUpperCase()}:null;
+}
+export function createDesignSystem({palette='ocean',layout='grid',density='comfortable',motion=false,visualProfile,advancedStyle,inlineTheme}={}){
  if(!Object.hasOwn(palettes,palette)||!layouts.includes(layout)||!['compact','comfortable','spacious'].includes(density)||typeof motion!=='boolean')throw new TypeError('Invalid design');
  if(visualProfile!==undefined&&!visualProfiles.includes(visualProfile))throw new TypeError('Invalid visual profile');
  if(advancedStyle!==undefined&&!compositionNames.includes(advancedStyle))throw new TypeError('Invalid design style');
- const [bg,fg,accent,surface]=palettes[palette],space={compact:'1rem',comfortable:'1.5rem',spacious:'2.5rem'}[density];
+ if(inlineTheme!==undefined&&!validInlineTheme(inlineTheme))throw new TypeError('Invalid inline theme');
+ const [bg,fg,accent,surface]=inlineTheme?[inlineTheme.bg,inlineTheme.fg,inlineTheme.accent,inlineTheme.bg]:palettes[palette],space={compact:'1rem',comfortable:'1.5rem',spacious:'2.5rem'}[density];
  return {palette,layout,density,motion,...(visualProfile===undefined?{}:{visualProfile}),...(advancedStyle===undefined?{}:{advancedStyle}),css:':root{--bg:'+bg+';--fg:'+fg+';--accent:'+accent+';--surface:'+surface+';--space:'+space+'}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.6 system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:var(--space)}section{padding:var(--space);margin-block:var(--space);background:var(--surface);border-radius:1rem}h1{font-size:clamp(2rem,5vw,4rem);line-height:1.15}h2{font-size:clamp(1.4rem,3vw,2rem)}a{color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.items{display:grid;gap:var(--space);grid-template-columns:'+({grid:'repeat(auto-fit,minmax(min(100%,16rem),1fr))',split:'repeat(2,minmax(0,1fr))',stack:'1fr'}[layout])+'}.item{padding:1rem;border:1px solid var(--accent);border-radius:.75rem;overflow-wrap:anywhere}@media(max-width:640px){.items{grid-template-columns:1fr}}'+(motion?'@media(prefers-reduced-motion:no-preference){.item{transition:transform .2s}.item:hover{transform:translateY(-3px)}}':'')+(visualProfile===undefined?'':adaptivePresentation(visualProfile))};
 }
 export function composePage({title,language='en',sections,design={}}){

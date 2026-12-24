@@ -9,7 +9,7 @@ import {createBrandTokens} from './brand.mjs';
 import {resolveAdaptiveDesign} from './adaptive-design.mjs';
 import {resolveAdvancedDesign} from './advanced-composition.mjs';
 import {groundPageContent} from './content-grounding.mjs';
-import {composePage,createDesignSystem} from './design.mjs';
+import {composePage,createDesignSystem,parseInlineTheme,validInlineTheme} from './design.mjs';
 import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
@@ -19,6 +19,11 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const synthesis=parseCalculations(prompt,language);
  if(synthesis.status==='clarification_required')return {...synthesis,executable:false,publicationAuthorized:false};
  const requirements=analyzeWebsiteIntent(prompt,language);
+ const inlineTheme=requirements.pageList?parseInlineTheme(prompt):null;
+ if(inlineTheme&&!validInlineTheme(inlineTheme)){
+  const question={en:'Please choose three colors in background, text and accent order with sufficient contrast.',sq:'Zgjidh tri ngjyra sipas radhës: sfondi, teksti dhe theksi, me kontrast të mjaftueshëm.',fr:'Choisissez trois couleurs dans l’ordre fond, texte et accent, avec un contraste suffisant.'}[language];
+  return {status:'clarification_required',questions:[question],executable:false,publicationAuthorized:false};
+ }
  if(requirements.questions.length)return {status:'clarification_required',questions:requirements.questions,executable:false,publicationAuthorized:false};
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
@@ -41,14 +46,14 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
- const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,...reviewedDesign}=spec.design??{};
+ const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,inlineTheme:ignoredInlineTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,design,{flexible:!!flexible,theme:flexible?.theme??null});
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,design,flexible);
- const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
+ const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
