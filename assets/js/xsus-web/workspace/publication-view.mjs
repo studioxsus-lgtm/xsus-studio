@@ -1,4 +1,7 @@
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=31';
 const labels={
+ 'Real publication preview':['Parapamje reale e publikimit','Aperçu réel de publication'],
+ 'Preview unavailable. Refresh publication checks.':['Parapamja nuk është e disponueshme. Rifresko kontrollin e publikimit.','Aperçu indisponible. Actualisez la vérification.'],
  '1. Automatic check':['1. Kontrolli automatik','1. Vérification automatique'],
  '2. Publication options':['2. Zgjedhjet e publikimit','2. Options de publication'],
  '3. Website and domain':['3. Website-i dhe domeni','3. Site et domaine'],
@@ -99,21 +102,23 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const approve=make('input'),catalog=make('input'),orders=make('input'),indexing=make('input');approve.type=catalog.type=orders.type=indexing.type='checkbox';approve.name='approve-publication';catalog.name='include-catalog';orders.name='include-orders';indexing.name='allow-indexing';
  const approvalLabel=make('label'),catalogLabel=make('label'),ordersLabel=make('label'),orderStatus=make('p'),indexLabel=make('label'),indexStatus=make('p');indexLabel.append(indexing,make('span','Allow search engines to index this public website (optional).'));approvalLabel.append(approve,make('span','I approve public access to this saved website.'));catalogLabel.append(catalog,make('span','Include current catalog items, prices, stock, categories and linked photos in the public website.'));
  ordersLabel.append(orders,make('span','Accept order requests without online payment.'));
+ const previewButton=make('button','Real publication preview');previewButton.type='button';
  const publish=make('button','Publish saved version'),refresh=make('button','Check saved version again'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
  const sitemap=make('a','Open XML sitemap');sitemap.target='_blank';sitemap.rel='noopener noreferrer';sitemap.hidden=true;
  const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
  const checkBox=make('section');checkBox.className='studio-pub-stage';const checkStatus=make('p');checkStatus.setAttribute('role','status');const checkMetrics=make('div');checkMetrics.className='studio-pub-metrics';const checkIssues=make('ul');checkIssues.className='studio-pub-issues';const checkedPages=make('details');checkedPages.className='studio-pub-pages';const pageRows=make('ul');checkedPages.append(make('summary','Checked pages'),pageRows);checkBox.append(make('h3','1. Automatic check'),checkStatus,checkMetrics,checkIssues,checkedPages,refresh,make('p','Review all pages visually too. The check is not a speed or SEO ranking guarantee.'));
- const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,catalogLabel,ordersLabel,indexLabel,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
+ const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
  liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
+ const realPreview=mountPublicationPreview({document,fetchPage:(id,request)=>app.publication.preview(id,request),onClose:()=>{if(!previewButton.disabled)previewButton.focus()}});
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
  const signature=JSON.stringify;
  const verified=()=>!!report&&report.ready&&report.signature===signature(input());
- function invalidate(){checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
+ function invalidate(){realPreview.close();checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
  function checked(){
   const s=app.workspace.snapshot();checkMetrics.replaceChildren();checkIssues.replaceChildren();pageRows.replaceChildren();checkedPages.hidden=!report?.result?.pages.length;
   const r=report?.result;checkStatus.textContent=checkBusy?t('Checking the saved website…'):s.dirty||s.proposal||hasDraft()?t('Save changes before checking.'):checkError?t('Publication check failed. Refresh and try again.'):r?t(r.ready?'Ready for review and publication':'Fix the issues before publishing'):'';
@@ -145,6 +150,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
   const unsaved=s.dirty||!!s.proposal||hasDraft();if(unsaved&&!priorDraft)invalidate();priorDraft=unsaved;const blocked=busy||s.busy||unsaved||isBlocked();
   refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked;if(!catalog.checked)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
+  previewButton.disabled=blocked||checkBusy||!state||!ops||!verified()||typeof app.publication.preview!=='function';
   publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!approve.checked;
   unpublish.disabled=busy||isBlocked()||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
@@ -177,8 +183,8 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
+ previewButton.addEventListener('click',()=>{if(previewButton.disabled||!verified())return;try{realPreview.open({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Preview unavailable. Refresh publication checks.')}});
  root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
- return {render,translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);render()},dispose(){disposed=true;epoch++;off();root.remove()}};
+ return {render,translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();off();root.remove()}};
 }
-

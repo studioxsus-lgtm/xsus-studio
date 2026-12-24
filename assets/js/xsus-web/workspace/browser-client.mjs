@@ -30,6 +30,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  mutateDomain:(id,input)=>request('/projects/'+projectId(id)+'/domain',{method:'POST',body:input}),
  getPublication:id=>request('/projects/'+projectId(id)+'/publication'),
  checkPublication:(id,input)=>request('/projects/'+projectId(id)+'/publication/check',{method:'POST',body:input}),
+ previewPublication:(id,input)=>request('/projects/'+projectId(id)+'/publication/preview',{method:'POST',body:input}),
  mutatePublication:(id,input)=>request('/projects/'+projectId(id)+'/publication',{method:'POST',body:input}),
  publicationUrl(id,path){const expected='/sites/'+projectId(id)+'/index.html';if(path!==expected)throw Error('Invalid public path');return new URL(expected,base).href},
  getMedia:id=>request('/projects/'+projectId(id)+'/media'),
@@ -43,4 +44,3 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  restoreVersion:(id,revision,expectedRevision)=>request(versionPath(id)+'/'+revisionId(revision)+'/restore',{method:'POST',body:{expectedRevision:revisionId(expectedRevision,0)}})
  });
 }
-
