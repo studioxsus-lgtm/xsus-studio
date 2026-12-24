@@ -33,6 +33,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  publicationUrl(id,path){const expected='/sites/'+projectId(id)+'/index.html';if(path!==expected)throw Error('Invalid public path');return new URL(expected,base).href},
  getMedia:id=>request('/projects/'+projectId(id)+'/media'),
  mutateMedia:(id,input)=>request('/projects/'+projectId(id)+'/media',{method:'POST',body:input}),
+ getAnalytics:id=>request('/projects/'+projectId(id)+'/analytics'),
  getOperations:id=>request('/projects/'+projectId(id)+'/operations'),
  mutateOperations:(id,input)=>request('/projects/'+projectId(id)+'/operations',{method:'POST',body:input}),
  listVersions:id=>request(versionPath(id)),

@@ -1,5 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=25';
-import {mountWebsiteOperations} from './operations-view.mjs?v=27';
+import {mountWebsiteOperations} from './operations-view.mjs?v=28';
 import {mountPublication} from './publication-view.mjs?v=27';
 import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';

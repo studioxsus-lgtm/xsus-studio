@@ -242,3 +242,11 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-catalog-photo{display:block;width:min(100%,200px);height:auto;max-height:150px;object-fit:contain;background:#0d1523;border-radius:8px;margin-bottom:8px}
 #xsus-ai-workspace .studio-catalog-photo-preview{width:min(100%,160px);height:auto;max-height:120px;object-fit:contain;border-radius:8px}
 #xsus-ai-workspace .studio-ops-form select[name=photoId]{width:100%;min-width:0}
+#xsus-ai-workspace .studio-stats-content{display:grid;gap:12px;min-width:0}
+#xsus-ai-workspace .studio-stats-period{display:grid;gap:5px;max-width:320px}
+#xsus-ai-workspace .studio-stats-period select{width:100%;min-width:0}
+#xsus-ai-workspace .studio-stats-table-wrap{max-width:100%;min-width:0;overflow:auto;border:1px solid #33475e;border-radius:8px}
+#xsus-ai-workspace .studio-stats-table-wrap table{border-collapse:collapse;width:100%;font-size:.86rem;text-align:left}
+#xsus-ai-workspace .studio-stats-table-wrap caption{text-align:left;padding:10px;font-weight:700;color:#a8e8f4}
+#xsus-ai-workspace .studio-stats-table-wrap th,#xsus-ai-workspace .studio-stats-table-wrap td{border-top:1px solid #33475e;padding:8px 10px;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-stats-table-wrap td:last-child,#xsus-ai-workspace .studio-stats-table-wrap th:last-child{text-align:right;font-variant-numeric:tabular-nums}

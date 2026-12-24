@@ -1,6 +1,8 @@
 import {checkMediaResponse} from './media-source.mjs?v=24';
+import {mountWebsiteStatistics} from './statistics-view.mjs?v=28';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
+ 'Statistics':['Statistikat','Statistiques'],
  'Category':['Kategoria','Catégorie'],
  'All categories':['Të gjitha kategoritë','Toutes les catégories'],
  'Uncategorized':['Pa kategori','Sans catégorie'],
@@ -79,10 +81,11 @@ export function mountWebsiteOperations({document,container,app}){
  orders.append(make('p','Orders reserve available stock until fulfilled or cancelled. No online payment is collected.'));const orderRows=make('div');orderRows.className='studio-ops-rows';orders.append(orderRows);
  const empty=make('p','No supported website functions on these saved pages.');regions.append(empty);
  let data=null,verified=false,busy=false,disposed=false,epoch=0,workspaceKey=null,request=null,editing=null,statusKey='',active='overview',needsLoad=false,photos=null,photosBusy=false,photoError=false,photoChoice='',categoryChoice='*';
- const panels={overview,contact,booking,catalog,orders},tabs={};
- for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',orders:'Orders'})){
+ const stats=make('section');stats.className='studio-ops-region studio-statistics';regions.append(stats);const statsView=mountWebsiteStatistics({document,container:stats,app});
+ const panels={overview,contact,booking,catalog,orders,stats},tabs={};
+ for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',orders:'Orders',stats:'Statistics'})){
   const button=make('button',label);button.type='button';button.dataset.opsTab=key;panels[key].dataset.opsPanel=key;nav.append(button);tabs[key]=button;
-  button.addEventListener('click',()=>{active=key;render();if(key==='catalog')void loadPhotos()});
+  button.addEventListener('click',()=>{active=key;render();if(key==='catalog')void loadPhotos();if(key==='stats')void statsView.refresh()});
  }
  const filters={};
  function filter(parent,key,states){
@@ -176,9 +179,9 @@ export function mountWebsiteOperations({document,container,app}){
  function render(){
   const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
   const has=k=>!!data?.features[k];
-  const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),orders:!!(has('catalog')||data?.orders?.length)};
+  const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),orders:!!(has('catalog')||data?.orders?.length),stats:statsView.available};
   dashboard(available);
-  empty.hidden=!data||Object.keys(available).some(k=>k!=='overview'&&available[k]);
+  empty.hidden=active==='stats'||!data||Object.keys(available).some(k=>k!=='overview'&&k!=='stats'&&available[k]);
   capacityStatus.textContent=data?.capacity==null?t('Capacity not configured'):t('Capacity per UTC hour')+': '+data.capacity;
   for(const [f,wrap,k] of [[cf,contactForm,'contact'],[bf,capacityForm,'booking'],[rf,reservationForm,'booking'],[pf,catalogForm,'catalog']]){wrap.hidden=!has(k);f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!verified||s.busy||s.dirty}
   contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();if(!data)return;
@@ -221,8 +224,8 @@ export function mountWebsiteOperations({document,container,app}){
  onSubmit(bf,()=>mutate('booking.configure',{capacity:Number(capacity.value)}));
  onSubmit(rf,()=>mutate('booking.request',{name:rn.value,email:re.value,slot:rs.value,quantity:Number(rq.value)},()=>rf.reset()));
  onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value),category:category.value,...(photos&&!photosBusy?{photoId:photoChoice||null}:{})},resetEdit));
- root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);
- function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
+ root.addEventListener('toggle',()=>{if(root.open){void load();if(active==='stats')void statsView.refresh()}});refresh.addEventListener('click',()=>{void load();if(active==='stats')void statsView.refresh()});
+ function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;statsView.reset();resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
- return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));render()},dispose(){disposed=true;epoch++;off();root.remove()}});
+ return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();render()},dispose(){disposed=true;epoch++;off();statsView.dispose();root.remove()}});
 }
