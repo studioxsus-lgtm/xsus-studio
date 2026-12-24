@@ -89,7 +89,7 @@ function checkResult(result,id,input){
  const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
  return result;
 }
-export function mountPublication({document,container,app}){
+export function mountPublication({document,container,app,hasDraft=()=>false,isBlocked=()=>false}){
  if(!app?.publication)return {translate(){},dispose(){}};
  const t=k=>(document.documentElement.lang==='sq'?labels[k]?.[0]:document.documentElement.lang==='fr'?labels[k]?.[1]:k)??k;
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.publishCopy=copy;e.textContent=t(copy)}return e};
@@ -109,14 +109,14 @@ export function mountPublication({document,container,app}){
  liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
- let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false;
+ let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
  const signature=JSON.stringify;
  const verified=()=>!!report&&report.ready&&report.signature===signature(input());
  function invalidate(){checkSeq++;report=null;checkBusy=false;checkError=false;needsCheck=true;approve.checked=false}
  function checked(){
   const s=app.workspace.snapshot();checkMetrics.replaceChildren();checkIssues.replaceChildren();pageRows.replaceChildren();checkedPages.hidden=!report?.result?.pages.length;
-  const r=report?.result;checkStatus.textContent=checkBusy?t('Checking the saved website…'):s.dirty||s.proposal?t('Save changes before checking.'):checkError?t('Publication check failed. Refresh and try again.'):r?t(r.ready?'Ready for review and publication':'Fix the issues before publishing'):'';
+  const r=report?.result;checkStatus.textContent=checkBusy?t('Checking the saved website…'):s.dirty||s.proposal||hasDraft()?t('Save changes before checking.'):checkError?t('Publication check failed. Refresh and try again.'):r?t(r.ready?'Ready for review and publication':'Fix the issues before publishing'):'';
   checkStatus.className=r?.ready?'studio-pub-ready':r&&!r.ready||checkError?'studio-pub-error':'';
   if(r){
    const metric=(copy,n)=>{const a=make('div');const strong=make('strong');strong.textContent=n;a.append(make('span',copy),strong);checkMetrics.append(a)};
@@ -130,7 +130,7 @@ export function mountPublication({document,container,app}){
   domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
  }
  async function preflight(){
-  const s=app.workspace.snapshot();if(disposed||busy||checkBusy||!state||!ops||!s.id||s.busy||s.dirty||s.proposal||!root.open)return;
+  const s=app.workspace.snapshot();if(disposed||busy||checkBusy||!state||!ops||!s.id||s.busy||s.dirty||s.proposal||hasDraft()||isBlocked()||!root.open)return;
   const request=input(s),seq=++checkSeq,gen=epoch;report=null;checkError=false;checkBusy=true;needsCheck=false;approve.checked=false;render();
   try{if(typeof app.publication.check!=='function')throw Error('Publication check unavailable');const result=checkResult(await app.publication.check(s.id,request),s.id,request);if(!disposed&&gen===epoch&&seq===checkSeq&&signature(input())===signature(request))report={result,ready:result.ready,signature:signature(request)}}
   catch{if(!disposed&&gen===epoch&&seq===checkSeq)checkError=true}
@@ -143,10 +143,10 @@ export function mountPublication({document,container,app}){
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
   root.hidden=!s.id;
   domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
-  const blocked=busy||s.busy||s.dirty||!!s.proposal;
+  const unsaved=s.dirty||!!s.proposal||hasDraft();if(unsaved&&!priorDraft)invalidate();priorDraft=unsaved;const blocked=busy||s.busy||unsaved||isBlocked();
   refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked;if(!catalog.checked)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
   publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!approve.checked;
-  unpublish.disabled=busy||!state?.published;unpublish.hidden=!state?.published;
+  unpublish.disabled=busy||isBlocked()||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
   if(state?.published&&state.features?.catalog&&ops&&state.operationsRevision!==ops.revision)info.textContent+=' · '+t('Business data changed; publish again to approve updated catalog content.');
   catalogLabel.hidden=!ops?.features.catalog;
@@ -167,7 +167,7 @@ export function mountPublication({document,container,app}){
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
  async function mutate(action){
-  const s=app.workspace.snapshot();if(disposed||busy||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||!approve.checked||!ops||!verified()))return;
+  const s=app.workspace.snapshot();if(disposed||busy||isBlocked()||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||hasDraft()||!approve.checked||!ops||!verified()))return;
   const generation=++epoch;busy=true;invalidate();setStatus('Saving publication…');render();
   try{const result=await app.publication.mutate(s.id,{action,expectedRelease:state.release??null,...(action==='publish'?{approved:true,includeCatalog:catalog.checked,...(orders.checked?{includeOrders:true}:{}),indexable:indexing.checked,sourceRevision:s.revision,operationsRevision:ops.revision}:{})});
    if(disposed||epoch!==generation)return;
@@ -179,6 +179,6 @@ export function mountPublication({document,container,app}){
  }
  root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
- return {translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);render()},dispose(){disposed=true;epoch++;off();root.remove()}};
+ return {render,translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);render()},dispose(){disposed=true;epoch++;off();root.remove()}};
 }
 

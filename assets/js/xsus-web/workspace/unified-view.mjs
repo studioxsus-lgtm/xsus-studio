@@ -1,6 +1,6 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=25';
 import {mountWebsiteOperations} from './operations-view.mjs?v=28';
-import {mountPublication} from './publication-view.mjs?v=29';
+import {mountPublication} from './publication-view.mjs?v=30';
 import {mountSeoView} from './seo-view.mjs?v=14';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=13';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=14';
@@ -85,11 +85,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,assistantHelp,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
- let catalog=new Map(),trashedCatalog=new Map();
+ let catalog=new Map(),trashedCatalog=new Map(),publication=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  const operations=mountWebsiteOperations({document,container:editor,app});
- const publication=mountPublication({document,container:editor,app});
+ publication=mountPublication({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy});
  let visual=null,visualEditor=null,seo=null,media=null;
  const updateSourceLock=()=>view.setLocked(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy);
  visual=mountVisualIdentity({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||mediaBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){visualBusy=value;updateSourceLock();render()}});
@@ -129,7 +129,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  emptyTrash.hidden=trashedCatalog.size>0;trashProjects.hidden=buttons['Restore project'].hidden=trashedCatalog.size===0;
  
  changes.textContent=s.proposal?[...(s.proposal.operations??[]).map(o=>t(operationLabels[o.kind]??'Proposed change')+(o.path?': '+o.path:'')),...(s.proposal.operations?.length?['']:[]),...s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path)].join('\n'):'';
- visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
+ publication?.render?.();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
  }
  async function run(fn){if(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Open Examples of changes for supported commands.','Invalid contextual target':'Page, section or card not found, or its name is ambiguous. Use the exact name.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Open Examples of changes for supported commands.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
  let languageExplicit=false,nameExplicit=false;name.addEventListener('input',()=>{nameExplicit=true});language.addEventListener('change',()=>{languageExplicit=true});
