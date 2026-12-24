@@ -53,3 +53,8 @@ describe('server project memory',()=>{
   v.dispose();
  });
 });
+it('recognizes saved advanced changes but rejects unknown operation kinds',()=>{
+ const memory=makeMemory(2);memory.lastChange.operations=[{kind:'duplicate-card',path:'visits.html'},{kind:'move-card',path:'visits.html'},{kind:'remove-card',path:'visits.html'},{kind:'add-paragraph',path:'visits.html'},{kind:'remove-section',path:'visits.html'},{kind:'replace-copy'}];
+ expect(checkedProjectMemory(memory,{id,revision:2,files}).lastChange.operations).toEqual(memory.lastChange.operations);
+ memory.lastChange.operations.push({kind:'delete-account'});expect(()=>checkedProjectMemory(memory,{id,revision:2,files})).toThrow('Invalid project memory');
+});

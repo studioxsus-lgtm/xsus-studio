@@ -18,7 +18,7 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style']);
+ const known=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));

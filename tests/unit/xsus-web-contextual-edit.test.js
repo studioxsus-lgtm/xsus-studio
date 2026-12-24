@@ -102,3 +102,16 @@ describe('Natural language section proposals',()=>{
   f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
  });
 });
+describe('Advanced conversation proposals',()=>{
+ it('shows all advanced operations and accepts only after review',async()=>{
+  const edited={...old,'menu.html':'<html><title>Menu</title><body>New editorial cards and paragraph</body></html>'};
+  const operations=['duplicate-card','move-card','remove-card','add-paragraph','replace-copy','remove-section'].map(kind=>({kind,path:'menu.html'}));
+  const f=await fixture({proposalFiles:edited,operations});await f.workspace.open('project');
+  f.container.querySelector('.studio-intelligence textarea').value='Duplicate card "First" as "New"; move card "New" after card "Second"';
+  f.button('Propose changes').click();await tick();
+  const review=f.container.querySelector('.studio-proposal-review pre').textContent;
+  for(const label of ['Duplicate content card','Reorder content card','Remove content card','Add paragraph','Replace paragraph text','Remove section'])expect(review).toContain(label+': menu.html');
+  expect(f.container.querySelector('.studio-proposal-review select').value).toBe('menu.html');expect(f.counts().writes).toBe(0);
+  expect(f.workspace.snapshot().source.files).toEqual(old);f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose()
+ });
+});
