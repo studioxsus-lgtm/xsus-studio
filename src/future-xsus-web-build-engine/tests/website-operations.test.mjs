@@ -85,3 +85,18 @@ test('catalog metadata survives legacy writes; media is owner-scoped and unlinki
  await f.runtime.mutateMedia('owner',f.id,{action:'remove',expectedRevision:1,id:image.id,approved:true});
  assert.equal((await f.runtime.getMedia('owner',f.id)).items.length,0);
 });
+test('business booking schedule is durable; local requests become UTC, and active reservations cannot be silently shifted',async t=>{
+ const f=await fixture(t),zone='Asia/Kathmandu',date=new Date(Date.now()+3*86400000).toISOString().slice(0,10),day=new Date(date+'T00:00Z').getUTCDay(),schedule={days:[day],startHour:10,endHour:20};
+ const configs={capacity:4,timeZone:zone,schedule};
+ let response=await f.post('booking.configure',configs,0);assert.equal(response.status,200);let a=await response.json();assert.equal(a.bookingTimeZone,zone);assert.deepEqual(a.bookingSchedule,schedule);
+ const req={...reservation,slot:date+'T19:00',timeZone:zone,quantity:3};
+ assert.equal((await f.post('booking.request',{...req,slot:date+'T20:00'},1)).status,409);
+ assert.equal((await f.post('booking.request',{...req,timeZone:'UTC'},1)).status,409);
+ response=await f.post('booking.request',req,1);assert.equal(response.status,200);a=await response.json();const one=a.reservations[0];assert.equal(one.slot,date+'T13:15');
+ assert.equal((await f.post('booking.configure',{...configs,timeZone:'Europe/Tirane'},2)).status,409);
+ assert.equal((await f.post('booking.configure',{...configs,schedule:{...schedule,endHour:19}},2)).status,409);
+ a=await(await f.post('booking.request',{...req,quantity:2},2)).json();const two=a.reservations[1];
+ assert.equal((await f.post('booking.status',{id:one.id,status:'confirmed'},3)).status,200);
+ assert.equal((await f.post('booking.status',{id:two.id,status:'confirmed'},4)).status,409);
+ const restarted=await createPersistentRuntime(f.config);const saved=await restarted.getOperations('owner',f.id);assert.equal(saved.reservations[0].slot,one.slot);assert.equal(saved.bookingTimeZone,zone);assert.deepEqual(saved.bookingSchedule,schedule);
+});

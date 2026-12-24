@@ -3,6 +3,7 @@ import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {checkout,changeOrderStatus,reservedFor,ownerOrder,orderReceipt} from './order-contract.mjs';
 import {pageRole} from './content-grounding.mjs';
+import {bookingZone,bookingSchedule,defaultBookingSchedule,localBookingToUtc,utcToBookingLocal,withinSchedule,futureBookingUtc} from './business-time.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -10,18 +11,13 @@ const string=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max||/
 const email=v=>{const s=string(v,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))throw TypeError('Invalid email');return s};
 const keys=(p,allowed)=>{if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))throw TypeError('Invalid operational payload')};
 const find=(records,id)=>{if(!uuid(id))throw TypeError('Invalid record ID');const r=records.find(r=>r.id===id);if(!r)throw Error('Not found');return r};
-const empty=()=>({version:1,revision:0,capacity:null,contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
+const empty=()=>({version:1,revision:0,capacity:null,bookingTimeZone:'UTC',bookingSchedule:defaultBookingSchedule(),contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
 const MAX_BYTES=262144,MAX_RECORDS=100;
 export function websiteFeatures(files){
  const roles=new Set(Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>pageRole({path,title:''})));
  return {contact:roles.has('contact'),booking:roles.has('reservations')||roles.has('appointments'),catalog:roles.has('menu')||roles.has('products')||roles.has('tickets')};
 }
-function slot(v,now){
- if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(v))throw TypeError('Invalid UTC hour slot');
- const time=Date.parse(v+'Z');if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,16)!==v||time<=now||time>now+366*86400000)throw TypeError('Invalid UTC hour slot');
- return v;
-}
-const publicView=s=>({revision:s.revision,capacity:s.capacity,contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
 function apply(state,action,p,features,now,mediaItems){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -35,19 +31,25 @@ function apply(state,action,p,features,now,mediaItems){
  }else if(action==='contact.remove'){
   keys(p,['id']);remove(state.contacts,p.id);
  }else if(action==='booking.configure'){
-  enable('booking');keys(p,['capacity']);if(!integer(p.capacity,1,10000))throw TypeError('Invalid capacity');
-  const usage=new Map();for(const r of state.reservations.filter(r=>r.status==='confirmed'&&Date.parse(r.slot+'Z')>now))usage.set(r.slot,(usage.get(r.slot)??0)+r.quantity);
+  enable('booking');const modern=Object.hasOwn(p??{},'timeZone')||Object.hasOwn(p??{},'schedule');keys(p,modern?['capacity','timeZone','schedule']:['capacity']);if(!integer(p.capacity,1,10000))throw TypeError('Invalid capacity');
+  const zone=modern?bookingZone(p.timeZone):state.bookingTimeZone,schedule=modern?bookingSchedule(p.schedule):state.bookingSchedule;
+  const future=state.reservations.filter(r=>['confirmed','pending'].includes(r.status)&&Date.parse(r.slot+'Z')>now);
+  if(zone!==state.bookingTimeZone&&future.length||future.some(r=>!withinSchedule(utcToBookingLocal(r.slot,zone),schedule)))throw Error('Booking configuration has active reservations');
+  const usage=new Map();for(const r of future.filter(r=>r.status==='confirmed'))usage.set(r.slot,(usage.get(r.slot)??0)+r.quantity);
   if([...usage.values()].some(n=>n>p.capacity))throw Error('Insufficient capacity');
-  state.capacity=p.capacity;
+  state.capacity=p.capacity;state.bookingTimeZone=zone;state.bookingSchedule=schedule;
  }else if(action==='booking.request'){
-  enable('booking');keys(p,['name','email','slot','quantity']);if(!integer(p.quantity,1,100))throw TypeError('Invalid quantity');
-  add(state.reservations,{name:string(p.name,100),email:email(p.email),slot:slot(p.slot,now),quantity:p.quantity,status:'pending'});
+  enable('booking');const modern=Object.hasOwn(p??{},'timeZone');keys(p,modern?['name','email','slot','quantity','timeZone']:['name','email','slot','quantity']);if(!integer(p.quantity,1,100))throw TypeError('Invalid quantity');
+  if(modern&&bookingZone(p.timeZone)!==state.bookingTimeZone||!modern&&state.bookingTimeZone!=='UTC')throw Error('Booking settings changed');
+  const local=p.slot,utc=futureBookingUtc(localBookingToUtc(local,state.bookingTimeZone),now);
+  if(!withinSchedule(local,state.bookingSchedule))throw Error('Outside booking hours');
+  add(state.reservations,{name:string(p.name,100),email:email(p.email),slot:utc,timeZone:state.bookingTimeZone,quantity:p.quantity,status:'pending'});
  }else if(action==='booking.status'){
   keys(p,['id','status']);const r=find(state.reservations,p.id);
   if(p.status==='confirmed'){
    enable('booking');if(r.status!=='pending')throw Error('Invalid booking transition');
    if(state.capacity===null)throw Error('Booking capacity not configured');
-   slot(r.slot,now);const used=state.reservations.filter(x=>x.slot===r.slot&&x.status==='confirmed').reduce((n,x)=>n+x.quantity,0);
+   futureBookingUtc(r.slot,now);if(!withinSchedule(utcToBookingLocal(r.slot,state.bookingTimeZone),state.bookingSchedule))throw Error('Outside booking hours');const used=state.reservations.filter(x=>x.slot===r.slot&&x.status==='confirmed').reduce((n,x)=>n+x.quantity,0);
    if(used+r.quantity>state.capacity)throw Error('Insufficient capacity');
   }else if(p.status==='declined'){if(r.status!=='pending')throw Error('Invalid booking transition')}
   else if(p.status==='cancelled'){if(!['pending','confirmed'].includes(r.status))throw Error('Invalid booking transition')}
@@ -85,6 +87,8 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(!s||s.version!==1||!integer(s.revision,0,Number.MAX_SAFE_INTEGER)||s.capacity!==null&&!integer(s.capacity,1,10000)||!['contacts','reservations','catalog','receipts'].every(k=>Array.isArray(s[k])&&s[k].length<=MAX_RECORDS)||hash(JSON.stringify(s))!==envelope.sha256)throw Error('Invalid operational storage');
   // Older on-disk envelopes are checked before adding the new field.
   if(s.orders===undefined)s.orders=[];
+  if(s.bookingTimeZone===undefined)s.bookingTimeZone='UTC';else bookingZone(s.bookingTimeZone);
+  if(s.bookingSchedule===undefined)s.bookingSchedule=defaultBookingSchedule();else s.bookingSchedule=bookingSchedule(s.bookingSchedule);
   if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
   return s;
  }
@@ -112,4 +116,3 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   }
  });
 }
-

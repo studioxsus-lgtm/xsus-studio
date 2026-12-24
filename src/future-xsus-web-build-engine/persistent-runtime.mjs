@@ -7,7 +7,8 @@ import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
-import {createPublications,publicPage,receiptPage,orderFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
+import {defaultBookingSchedule} from './business-time.mjs';
+import {createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
@@ -121,13 +122,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async publicPage(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})},
  async publicSitemap(id){await publicActive(id);const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
+ async publicBookingFailure(id,reason,cleanLinks=false){await publicActive(id);const html=bookingFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  publicSubmit(id,input,cleanLinks=false){return serialProject(id,async()=>{await publicActive(id);
   let order;const release=await publications.submit(id,input,async d=>{
    if(input.kind==='order'){order=await operations.placeOrder(d.owner,id,{requestId:input.requestId,release:d.release,payload:input.payload,offers:d.catalog});return}
    for(let attempt=0;attempt<5;attempt++){
     const ops=await operations.get(d.owner,id);
     if(input.kind==='booking'&&ops.capacity===null)throw Error('Booking capacity not configured');
-    try{await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload:input.payload,expectedRevision:ops.revision,requestId:input.requestId},d.features);return}
+    if(input.kind==='booking'&&((d.bookingTimeZone??'UTC')!==ops.bookingTimeZone||JSON.stringify(d.bookingSchedule??defaultBookingSchedule())!==JSON.stringify(ops.bookingSchedule)))throw Error('Booking settings changed');
+    const payload=input.kind==='booking'&&d.bookingTimeZone!==undefined?{...input.payload,timeZone:d.bookingTimeZone}:input.payload;
+    try{await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload,expectedRevision:ops.revision,requestId:input.requestId},d.features);return}
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
   });const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt

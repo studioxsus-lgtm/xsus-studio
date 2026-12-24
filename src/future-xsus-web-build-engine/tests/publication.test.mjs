@@ -192,3 +192,21 @@ test('private publication preview is authenticated, uses real visitor rendering 
  assert.equal((await f.runtime.getPublication('owner',f.id)).published,false);assert.equal((await fetch(f.site+'menu.html')).status,404);
  assert.deepEqual(await f.runtime.getOperations('owner',f.id),state);assert.equal((await f.runtime.getAnalytics('owner',f.id)).firstDay,null);
 });
+test('visitor reservation form and private preview share approved local hours; stale settings and closed hours cannot create a record',async t=>{
+ const f=await fixture(t),date=new Date(Date.now()+3*86400000).toISOString().slice(0,10),day=new Date(date+'T00:00Z').getUTCDay();
+ const schedule={days:[day],startHour:10,endHour:20},zone='Asia/Kathmandu';
+ await f.op('booking.configure',{capacity:4,timeZone:zone,schedule},0);
+ const preview=await f.runtime.previewPublication('owner',f.id,{path:'reservations.html',sourceRevision:0,operationsRevision:1,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});
+ assert.match(preview.html,/Asia\/Kathmandu/);assert.match(preview.html,/10:00–20:00/);assert.match(preview.html,/button type="submit" disabled/);
+ assert.equal((await fetch(f.site+'reservations.html')).status,404);
+ const release=await(await f.publish({operationsRevision:1})).json();const publicPage=await(await fetch(f.site+'reservations.html')).text();
+ assert.match(publicPage,/Data dhe ora \(Asia\/Kathmandu\)/);assert.match(publicPage,/10:00–20:00/);
+ const data={release:release.release,requestId:randomUUID(),name:'Booking QA',email:'qa@example.invalid',slot:date+'T20:00',quantity:'2'};
+ let r=await f.submit('booking',data);assert.equal(r.status,409);assert.match(await r.text(),/nuk u dërgua/);
+ assert.equal((await f.runtime.getOperations('owner',f.id)).reservations.length,0);
+ await f.op('booking.configure',{capacity:4,timeZone:'Europe/Tirane',schedule},1);
+ r=await f.submit('booking',{...data,slot:date+'T19:00'});assert.equal(r.status,409);assert.match(await r.text(),/Cilësimet e rezervimit kanë ndryshuar/);
+ const next=await(await f.publish({operationsRevision:2,expectedRelease:release.release})).json();assert.equal(next.bookingTimeZone,'Europe/Tirane');
+ r=await f.submit('booking',{...data,release:next.release,requestId:randomUUID(),slot:date+'T19:00'});assert.equal(r.status,200);
+ const saved=await f.runtime.getOperations('owner',f.id);assert.equal(saved.reservations.length,1);assert.match(saved.reservations[0].slot,/T(?:17|18):00$/);assert.equal(saved.reservations[0].status,'pending');
+});

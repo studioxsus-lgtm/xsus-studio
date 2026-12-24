@@ -6,6 +6,7 @@ import {coverImageDimensions} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {orderForm,orderScript,orderReceiptPage,orderErrorPage} from './order-form.mjs';
 import {websiteFeatures} from './website-operations.mjs';
+import {defaultBookingSchedule,scheduleLabel} from './business-time.mjs';
 import {catalogCss,catalogScript,readOnlyCatalog} from './catalog-presentation.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
@@ -76,16 +77,18 @@ const words={
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
 export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
-function form(release,kind,w){
+function form(release,kind,w,lang){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
- const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
+ const zone=release.bookingTimeZone??'UTC',hours=release.bookingSchedule??defaultBookingSchedule();
+ const openWords={en:'Booking hours',sq:'Oraret e rezervimeve',fr:'Horaires de réservation'};
+ const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><p>'+openWords[lang]+' ('+esc(zone)+'): '+esc(scheduleLabel(hours,lang))+'</p><label>'+w[6].replace('UTC',esc(zone))+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit">'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
 export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[]}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='';
- if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
- if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
+ if(role==='contact'&&release.features.contact)extra=form(release,'contact',w,page.lang);
+ if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w,page.lang);
  if(['menu','products','tickets'].includes(role)&&release.features.orders===true)extra=orderForm(release,page.lang,liveCatalog);
  else if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra=readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12]);
  const hasCatalog=['menu','products','tickets'].includes(role)&&release.features.catalog;
@@ -116,6 +119,11 @@ export function publicSitemap(release,publicOrigin=defaultPublicOrigin,clean=fal
  return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Object.keys(release.pages).sort().map(path=>'<url><loc>'+esc(origin+(clean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path))+'</loc>'+lastmod+'</url>').join('')+'</urlset>'
 }
 export function orderFailurePage(release,reason){const path=Object.keys(release.pages).find(p=>['menu','products','tickets'].includes(pageRole({path:p,title:''})))??'index.html';return orderErrorPage(release,path,reason)}
+export function bookingFailurePage(release,reason){
+ const path=Object.keys(release.pages).find(p=>['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html',lang=release.pages[path].lang;
+ const copies={en:['Reservation request not sent','Choose a future, unambiguous full hour within the indicated business hours.','Booking settings have changed. Please contact the owner or try again after the website is updated.'],sq:['Kërkesa për rezervim nuk u dërgua','Zgjidh një orë të plotë të ardhshme, pa paqartësi dhe brenda orarit të treguar të biznesit.','Cilësimet e rezervimit kanë ndryshuar. Kontakto pronarin ose riprovo pasi website-i të përditësohet.'],fr:['La demande de réservation n’a pas été envoyée','Choisissez une heure entière future, non ambiguë et comprise dans les horaires indiqués.','Les paramètres de réservation ont changé. Contactez le propriétaire ou réessayez après la mise à jour du site.']};
+ const w=copies[lang];return '<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[0]+'</title><h1>'+w[0]+'</h1><p>'+w[reason==='settings'?2:1]+'</p><a href="/sites/'+release.id+'/'+path+'">'+words[lang][14]+'</a></html>';
+}
 export function receiptPage(release,kind,order){
  if(kind==='order'){const path=Object.keys(release.pages).find(p=>['menu','products','tickets'].includes(pageRole({path:p,title:''})))??'index.html';return orderReceiptPage(release,order,path)}
  const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';
@@ -154,7 +162,7 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  if(report.issues.length)return {data:null,report};
  report.catalogItems=approvedCatalog.length;report.catalogPhotos=approvedCatalog.filter(p=>p.photo).length;
  if(features.catalog&&!approvedCatalog.length)report.warnings.push('catalog_empty');
- const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features,catalog:approvedCatalog};
+ const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,bookingTimeZone:operations.bookingTimeZone??'UTC',bookingSchedule:operations.bookingSchedule??defaultBookingSchedule(),pages,features,catalog:approvedCatalog};
  if(Buffer.byteLength(JSON.stringify({data,sha256:hash(JSON.stringify(data))}))>12000000)issue('publication_size_limit',Error('Publication quota exceeded'));
  if(report.issues.length)return {data:null,report};
  let total=0;for(const path of Object.keys(pages)){try{total+=Buffer.byteLength(publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog}))}catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed';}}
@@ -168,7 +176,7 @@ export function createPublications({directory}){
  async function read(id){let raw;try{raw=await readFile(location(id),'utf8')}catch(e){if(e.code==='ENOENT')return null;throw e}if(Buffer.byteLength(raw)>12000000)throw Error('Invalid publication');const {data,sha256}=JSON.parse(raw);if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');return data}
  function serial(id,fn){location(id);const work=(chains.get(id)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(id,tail);void tail.finally(()=>{if(chains.get(id)===tail)chains.delete(id)});return work}
  async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{await h?.close();await rm(temp,{force:true})}}
- const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
+ const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,bookingTimeZone:data.bookingTimeZone??'UTC',bookingSchedule:data.bookingSchedule??defaultBookingSchedule(),indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
   check(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
