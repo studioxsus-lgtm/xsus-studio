@@ -2,7 +2,7 @@ const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\u0000-\u001f]/u.test(s);
 const int=(n,max=1000000)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const keys=new Set(['contact','booking','catalog','orders','payments','gallery','announcements','ticketSales','pasta','pizza','desserts']);
-const kinds=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section']);
+const kinds=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility']);
 const validList=a=>Array.isArray(a)&&a.length<=keys.size&&a.every(k=>keys.has(k));
 const bools=(o,fields)=>o&&fields.every(k=>typeof o[k]==='boolean');
 export function checkedProjectMemory(raw,{id,revision,files}){

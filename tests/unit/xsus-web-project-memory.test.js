@@ -58,3 +58,7 @@ it('recognizes saved advanced changes but rejects unknown operation kinds',()=>{
  expect(checkedProjectMemory(memory,{id,revision:2,files}).lastChange.operations).toEqual(memory.lastChange.operations);
  memory.lastChange.operations.push({kind:'delete-account'});expect(()=>checkedProjectMemory(memory,{id,revision:2,files})).toThrow('Invalid project memory');
 });
+it('recognizes saved repair operations bound to existing files',()=>{
+ const m=makeMemory(2);m.lastChange.operations=[{kind:'repair-metadata',path:'visits.html'},{kind:'repair-link',path:'visits.html'},{kind:'repair-resource'},{kind:'repair-accessibility',path:'visits.html'}];
+ expect(checkedProjectMemory(m,{id,revision:2,files}).lastChange.operations).toEqual(m.lastChange.operations);
+});

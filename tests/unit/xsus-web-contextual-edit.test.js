@@ -5,12 +5,12 @@ import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/work
 const old={'index.html':'<html lang="sq"><title>Home</title><body>Original home</body></html>','menu.html':'<html><title>Menu</title><body>Pizza 12 €</body></html>','design.css':'body{color:black}'};
 const candidate={...old,'design.css':'body{color:blue}','gallery.html':'<html><title>Gallery</title><body>New gallery</body></html>'};
 const tick=()=>new Promise(r=>setTimeout(r,0));
-async function fixture({conflict=false,proposalFiles=candidate,operations,errorCode}={}){
+async function fixture({conflict=false,proposalFiles=candidate,operations,errorCode,repairReport}={}){
  document.body.innerHTML='<section id="xsus-ai-workspace"></section>';document.documentElement.lang='en';
  const container=document.querySelector('#xsus-ai-workspace');
  const history=[structuredClone(old)];let writes=0,proposes=0;
  const versions={list:async()=>({revision:history.length,versions:history.map((_,i)=>({revision:i+1}))}),get:async(_,rev)=>({revision:rev,files:structuredClone(history[rev-1])}),save:async(_,files,expected)=>{if(conflict||expected!==history.length)throw Object.assign(Error('Revision conflict'),{status:409});writes++;history.push(structuredClone(files));return {revision:history.length}},restore:async(_,target,expected)=>{if(expected!==history.length)throw Error('Conflict');history.push(structuredClone(history[target-1]));return {revision:history.length}}};
- const workspace=createWorkspaceController({versions,propose:async()=>{proposes++;if(errorCode)throw Object.assign(Error(errorCode),{status:422,code:errorCode});return {files:proposalFiles,...(operations===undefined?{}:{operations}),contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}});
+ const workspace=createWorkspaceController({versions,propose:async()=>{proposes++;if(errorCode)throw Object.assign(Error(errorCode),{status:422,code:errorCode});return {files:proposalFiles,...(operations===undefined?{}:{operations}),...(repairReport?{repairReport}:{}),contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}});
  const app={workspace,list:async()=>[]};
  const view=mountUnifiedView({document,container,app});
  const button=label=>[...container.querySelectorAll('button')].find(x=>x.textContent===label);
@@ -121,4 +121,29 @@ it('mounts the changed page as the initial document instead of navigating from a
  await f.workspace.prepare('Replace "Pizza" with "Menu" on page Menu');
  const frame=f.container.querySelector('.studio-proposal-preview iframe');expect(frame.srcdoc).toContain('Changed menu');expect(frame.srcdoc).not.toContain('Original home');
  expect(f.container.querySelector('.studio-proposal-review select').value).toBe('menu.html');f.view.dispose()
+});
+describe('Automatic repair review',()=>{
+ const repaired={...old,'menu.html':'<html><title>Menu</title><body>Repaired menu</body></html>'};
+ const operations=[{kind:'repair-link',path:'menu.html'}];
+ const report={method:'static',beforeCount:2,afterCount:0,truncated:false,fixes:[{path:'menu.html',code:'repair-link'}]};
+ it('button makes a reviewed proposal with exact findings and requires approval',async()=>{
+  const f=await fixture({proposalFiles:repaired,operations,repairReport:report});await f.workspace.open('project');
+  const button=f.button('Check and propose repairs');expect(button.hidden).toBe(false);button.click();await tick();
+  expect(f.counts()).toEqual({writes:0,proposes:1});
+  const summary=f.container.querySelector('.studio-proposal-review pre').textContent;expect(summary).toContain('Static findings before repair: 2');expect(summary).toContain('Static findings after repair: 0');expect(summary).toContain('Repair internal link: menu.html');
+  expect(f.workspace.snapshot().source.files).toEqual(old);expect(f.container.querySelector('.studio-proposal-preview iframe').srcdoc).toContain('Repaired menu');
+  f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(repaired);f.view.dispose()
+ });
+ it('rejects invented or unresolved repair reports',async()=>{
+  for(const repairReport of [{...report,afterCount:1},{...report,fixes:[{path:'missing.html',code:'repair-link'}]},{...report,fixes:[{path:'menu.html',code:'invent-payment'}]}]){
+   const f=await fixture({proposalFiles:repaired,operations,repairReport});await f.workspace.open('project');
+   await expect(f.workspace.prepare('Check and repair website errors')).rejects.toThrow('Invalid repair report');
+   expect(f.history.length).toBe(1);f.view.dispose();
+  }
+ });
+ it('reports a clean static check without inventing a change',async()=>{
+  const f=await fixture({errorCode:'No repair needed'});await f.workspace.open('project');f.button('Check and propose repairs').click();await tick();
+  expect(f.container.querySelector('.xsus-web-unified > [role=status]').textContent).toContain('No blocking static issues detected.');
+  expect(f.counts().writes).toBe(0);expect(f.workspace.snapshot().proposal).toBeNull();f.view.dispose()
+ });
 });
