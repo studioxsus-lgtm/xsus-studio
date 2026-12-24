@@ -13,7 +13,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const decode=v=>String(v??'').replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 export const defaultPublicOrigin='https://future-xsus-web-build-engine.onrender.com';
 export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw TypeError('Invalid publication origin');return u.origin}
-const fail=()=>{throw TypeError('Unsupported public source')};
+const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input output span em b i small hr br img'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
 const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count open hidden type maxlength min max value alt loading'.split(' '));
@@ -38,21 +38,21 @@ function safePage(source,path,files,id){
   if(tag==='link'){
    if(attrs.rel!=='stylesheet'||typeof attrs.href!=='string')fail();
    const target=posix.normalize(posix.join(posix.dirname(path),attrs.href));
-   if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css$/.test(target)||!Object.hasOwn(files,target))fail();
-   const css=files[target]?.replace(/\/\*[\s\S]*?\*\//g,'');if(typeof css!=='string'||css.length>250000||/[<\\]/.test(css)||/url\s*\(|@import|\/\*/i.test(css))fail();style+=css;continue
+   if(!/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.css$/.test(target)||!Object.hasOwn(files,target))fail('missing_stylesheet');
+   const css=files[target]?.replace(/\/\*[\s\S]*?\*\//g,'');if(typeof css!=='string'||css.length>250000||/[<\\]/.test(css)||/url\s*\(|@import|\/\*/i.test(css))fail('unsafe_stylesheet');style+=css;continue
   }
   if(!tagSet.has(tag))fail();
   if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
   if(tag==='input'&&attrs.type!=='search')fail();
   const dimensions=tag==='img'?coverImageDimensions(attrs.src):null;
-  if(tag==='img'&&(!dimensions||typeof attrs.alt!=='string'||!decode(attrs.alt).trim()||attrs.alt.length>250))fail();
+  if(tag==='img'&&(!dimensions||typeof attrs.alt!=='string'||!decode(attrs.alt).trim()||attrs.alt.length>250))fail('invalid_image');
   let rendered='';
   for(const [key,val] of Object.entries(attrs)){
    if(key==='src'&&tag==='img'){rendered+=' src="'+val+'"';continue}
    if(tag==='img'&&['width','height','loading','decoding','fetchpriority'].includes(key))continue;
    if(key==='href'&&tag==='a'){
-    if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail();
-    const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail();rendered+=' href="/sites/'+id+'/'+target+'"';continue
+    if(typeof val!=='string'||! /^(?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(val))fail('unsupported_link');
+    const target=posix.normalize(posix.join(posix.dirname(path),val));if(!Object.hasOwn(files,target))fail('missing_link');rendered+=' href="/sites/'+id+'/'+target+'"';continue
    }
    if(!attributes.has(key))fail();
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count'].includes(key))fail();rendered+=' '+key;continue}
@@ -110,6 +110,47 @@ export function receiptPage(release,kind,order){
  const path=Object.keys(release.pages).find(p=>kind==='contact'?pageRole({path:p,title:''})==='contact':['reservations','appointments'].includes(pageRole({path:p,title:''})))??'index.html';
  const w=words[release.pages[path].lang];return '<!doctype html><html lang="'+release.pages[path].lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[13]+'</title><h1>'+w[13]+'</h1>'+(kind==='booking'?'<p>'+w[9]+'</p>':'')+'<a href="/sites/'+release.id+'/'+path+'">'+w[14]+'</a></html>';
 }
+// One preparation path for both read-only preflight and the final atomic publication.
+// It does not expose source, catalog contents, private records, tokens or a real release.
+function preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]},diagnostic=false){
+ const pages=Object.create(null),paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),f=websiteFeatures(files);
+ const features={contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders};
+ const report={projectId:id,publicAccess:false,sourceRevision,operationsRevision:operations.revision,expectedRelease,options:{includeCatalog,includeOrders,indexable},ready:false,pages:[],issues:[],warnings:[],features,catalogItems:0,catalogPhotos:0,publicHtmlBytes:null};
+ const issue=(code,error)=>{if(!diagnostic)throw error;report.issues.push(code)};
+ if(!paths.includes('index.html'))issue('missing_home',TypeError('Unsupported public source'));
+ if(paths.length>100)issue('too_many_pages',TypeError('Unsupported public source'));
+ for(const path of paths.slice(0,100)){
+  try{
+   const page=safePage(files[path],path,files,id);pages[path]=page;const meta=readSeo(page.html),saved=readSeo(files[path]);
+   report.pages.push({path,ok:true,reason:null,metadata:!!meta.title&&!!meta.description,viewport:meta.viewport===true,metadataAdjusted:meta.title!==saved.title||meta.description!==saved.description||meta.viewport!==saved.viewport});
+  }catch(e){if(!diagnostic)throw e;report.pages.push({path,ok:false,reason:e?.reason??'unsupported_source',metadata:false,viewport:false,metadataAdjusted:false})}
+ }
+ if(report.pages.some(p=>!p.ok))report.issues.push('page_validation_failed');
+ if(report.pages.some(p=>p.ok&&(!p.metadata||!p.viewport)))report.warnings.push('metadata_or_viewport_missing');
+ if(f.booking&&operations.capacity===null)report.warnings.push('booking_capacity_missing');
+ if(includeCatalog&&!f.catalog)report.warnings.push('catalog_page_missing');
+ if(includeOrders&&!f.catalog)issue('catalog_page_missing',TypeError('Invalid order publication'));
+ if(includeOrders&&!includeCatalog)issue('orders_need_catalog',TypeError('Invalid indexing permission'));
+ if(report.issues.length)return {data:null,report};
+ let approvedCatalog=[];
+ try{
+  let imageBytes=0;approvedCatalog=features.catalog?operations.catalog.map(({id,name,description,priceMinor,currency,stock,category,photoId})=>{
+   const item={...(includeOrders?{id}:{}),name,description,priceMinor,currency,stock};if(category)item.category=category;
+   if(photoId){const photo=mediaItems.find(i=>i.id===photoId);if(!photo)throw Error('Catalog image not found');imageBytes+=photo.data.length;item.photoId=photoId;item.photo={data:photo.data,alt:photo.alt,width:photo.width,height:photo.height}}
+   return item;
+  }):[];if(imageBytes>780000)throw Error('Catalog image quota exceeded');
+ }catch(e){issue(e?.message==='Catalog image not found'?'catalog_image_missing':'catalog_image_limit',e)}
+ if(report.issues.length)return {data:null,report};
+ report.catalogItems=approvedCatalog.length;report.catalogPhotos=approvedCatalog.filter(p=>p.photo).length;
+ if(features.catalog&&!approvedCatalog.length)report.warnings.push('catalog_empty');
+ const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features,catalog:approvedCatalog};
+ if(Buffer.byteLength(JSON.stringify({data,sha256:hash(JSON.stringify(data))}))>12000000)issue('publication_size_limit',Error('Publication quota exceeded'));
+ if(report.issues.length)return {data:null,report};
+ let total=0;for(const path of Object.keys(pages)){try{total+=Buffer.byteLength(publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog}))}catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed';}}
+ if(report.pages.some(p=>!p.ok))report.issues.push('page_validation_failed');
+ if(report.issues.length)return {data:null,report};
+ report.publicHtmlBytes=total;report.ready=true;return {data,report};
+}
 export function createPublications({directory}){
  const root=resolve(directory),chains=new Map();
  function location(id){if(!uuid(id))throw TypeError('Invalid project ID');return join(root,id+'.json')}
@@ -119,18 +160,15 @@ export function createPublications({directory}){
  const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
+  check(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
+   if(typeof includeCatalog!=='boolean'||typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
+   const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
+   return preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders,indexable,mediaItems},true).report
+  })},
   publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
    if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
-   const pages=Object.create(null);for(const [path,html] of Object.entries(files))if(path.endsWith('.html'))pages[path]=safePage(html,path,files,id);
-   if(!pages['index.html']||Object.keys(pages).length>100)fail();
-   const f=websiteFeatures(files);if(includeOrders&&!f.catalog)throw TypeError('Invalid order publication');
-   let imageBytes=0;const approvedCatalog=f.catalog&&includeCatalog?operations.catalog.map(({id,name,description,priceMinor,currency,stock,category,photoId})=>{
-    const item={...(includeOrders?{id}:{}),name,description,priceMinor,currency,stock};if(category)item.category=category;
-    if(photoId){const photo=mediaItems.find(i=>i.id===photoId);if(!photo)throw Error('Catalog image not found');imageBytes+=photo.data.length;item.photoId=photoId;item.photo={data:photo.data,alt:photo.alt,width:photo.width,height:photo.height}}
-    return item;
-   }):[];if(imageBytes>780000)throw Error('Catalog image quota exceeded');
-   const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders},catalog:approvedCatalog};
+   const {data}=preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders,indexable,mediaItems});
    await write(id,data);return status(data)
   })},
   unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},

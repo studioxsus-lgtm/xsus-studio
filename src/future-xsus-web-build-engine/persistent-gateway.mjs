@@ -95,7 +95,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const mediaMatch=/^\/projects\/([a-f0-9-]{36})\/media$/.exec(req.url);
  const projectManagementMatch=/^\/projects\/([a-f0-9-]{36})\/manage$/.exec(req.url);
  const domainMatch=/^\/projects\/([a-f0-9-]{36})\/domain$/.exec(req.url);
- const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication$/.exec(req.url);
+ const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication(?:\/(check))?$/.exec(req.url);
  const match=/^\/projects(?:\/([a-f0-9-]{36})(\/download)?)?$/.exec(req.url);
  const versionMatch=/^\/projects\/([a-f0-9-]{36})\/versions(?:\/([1-9][0-9]{0,14})(\/restore)?)?$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate$/.exec(req.url);
@@ -141,12 +141,12 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  }
  if(publicationMatch){
  if(typeof runtime.getPublication!=='function'||typeof runtime.mutatePublication!=='function')return send(503,{error:'Publication unavailable'});
- const id=publicationMatch[1];if(req.method==='GET')return send(200,await runtime.getPublication(token,id));
+ const id=publicationMatch[1],check=publicationMatch[2]==='check';if(req.method==='GET'&&!check)return send(200,await runtime.getPublication(token,id));if(check&&typeof runtime.checkPublication!=='function')return send(503,{error:'Publication check unavailable'});
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
- return send(200,await runtime.mutatePublication(token,id,input));
+ return send(200,await (check?runtime.checkPublication(token,id,input):runtime.mutatePublication(token,id,input)));
  }
  if(operationsMatch){
  if(typeof runtime.getOperations!=='function'||typeof runtime.mutateOperations!=='function')return send(503,{error:'Operation service unavailable'});

@@ -83,6 +83,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,context.features,mediaItems);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
+ checkPublication(token,id,input){return serialProject(id,async()=>{
+  const job=await owned(token,id);
+  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable'];
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||!(input.expectedRelease===null||typeof input.expectedRelease==='string')||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision)||!['includeCatalog','includeOrders','indexable'].every(k=>typeof input[k]==='boolean'))throw TypeError('Invalid publication check');
+  const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
+  if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
+  const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
+  const report=await publications.check(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  const domain=await domains.get(job.owner,id);
+  return {...report,domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
+ })},
  mutatePublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
   if(!input||!['publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');

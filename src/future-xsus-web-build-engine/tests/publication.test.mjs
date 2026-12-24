@@ -144,3 +144,27 @@ test('professional catalog links only owner media, protects private photos and s
  assert.equal((await f.submit('order',{release:republished.release,requestId:randomUUID(),name:'QA',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'2'})).status,200);
  const durable=await createPersistentRuntime(f.config);const saved=await durable.getOperations('owner',f.id);assert.equal(saved.catalog[0].stock,2);assert.equal(saved.catalog[0].category,'Pizza Updated');assert.equal(saved.catalog[0].photoId,null);
 });
+test('read-only publication check uses the exact saved revision, options and sanitizer without exposing source or publishing',async t=>{
+ const f=await fixture(t);const check=(data={},token='owner')=>fetch(f.url+'/check',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({expectedRelease:null,sourceRevision:0,operationsRevision:0,includeCatalog:false,includeOrders:false,indexable:false,...data})});
+ assert.equal((await fetch(f.url+'/check',{method:'POST'})).status,401);assert.equal((await check({},'other')).status,404);assert.equal((await fetch(f.url+'/check',{headers:{Authorization:'Bearer owner'}})).status,405);
+ const valid=await(await check()).json();assert.equal(valid.ready,true);assert.equal(valid.publicAccess,false);assert.equal(valid.pages.length,4);assert(valid.pages.every(p=>p.ok&&p.metadata&&p.viewport));assert.equal(valid.features.booking,false);assert(valid.warnings.includes('booking_capacity_missing'));assert.equal(valid.domain.stage,'unbound');assert.equal(valid.domain.activeUrl,null);assert(Number.isSafeInteger(valid.publicHtmlBytes)&&valid.publicHtmlBytes>0);
+ assert.doesNotMatch(JSON.stringify(valid),/<html|requestId|token|private@example|owner"/);
+ assert.equal((await f.runtime.getPublication('owner',f.id)).published,false);assert.equal((await fetch(f.site+'index.html')).status,404);
+ await f.op('catalog.create',{name:'Private QA product',description:'Private item',priceMinor:500,currency:'EUR',stock:4},0);
+ assert.equal((await check()).status,409);
+ const catalog=await(await check({operationsRevision:1,includeCatalog:true,includeOrders:true})).json();assert.equal(catalog.ready,true);assert.equal(catalog.catalogItems,1);assert.equal(catalog.features.orders,true);assert.doesNotMatch(JSON.stringify(catalog),/Private QA product|Private item/);
+ assert.equal((await f.runtime.getPublication('owner',f.id)).release,null);
+ const publish=await f.publish({operationsRevision:1,includeOrders:true});assert.equal(publish.status,200);const release=await publish.json();assert.equal((await check({operationsRevision:1})).status,409);
+ const post=await(await check({expectedRelease:release.release,operationsRevision:1,includeCatalog:true,includeOrders:true})).json();assert.equal(post.ready,true);assert.equal((await f.runtime.getPublication('owner',f.id)).release,release.release);
+});
+test('preflight identifies the exact failing page and blocks unsafe or broken source without changing the last publication',async t=>{
+ const f=await fixture(t);const first=await(await f.publish()).json();
+ const files=importArchive((await f.runtime.download('owner',f.id)).archive).files;
+ const malformed={...files,'index.html':files['index.html'].replace('<h1>','<h1 onclick="alert(1)">')};
+ await f.runtime.saveVersion('owner',f.id,malformed,0);
+ const check=(rev)=>f.runtime.checkPublication('owner',f.id,{expectedRelease:first.release,sourceRevision:rev,operationsRevision:0,includeCatalog:true,includeOrders:false,indexable:false});
+ let r=await check(1);assert.equal(r.ready,false);assert(r.issues.includes('page_validation_failed'));assert.equal(r.pages.find(p=>p.path==='index.html').reason,'unsupported_source');assert.equal(r.pages.filter(p=>p.ok).length,3);
+ assert.equal((await f.publish({expectedRelease:first.release,sourceRevision:1})).status,400);
+ const broken={...files,'index.html':files['index.html'].replace('</main>','<a href="missing-route.html">Missing</a></main>')};await f.runtime.saveVersion('owner',f.id,broken,1);r=await check(2);assert.equal(r.ready,false);assert.equal(r.pages.find(p=>p.path==='index.html').reason,'missing_link');
+ assert.equal((await f.runtime.getPublication('owner',f.id)).release,first.release);assert.doesNotMatch(await(await fetch(f.site+'index.html')).text(),/missing-route|onclick/);
+});
