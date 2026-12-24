@@ -57,7 +57,7 @@ function safePage(source,path,files,id){
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count'].includes(key))fail();rendered+=' '+key;continue}
    rendered+=' '+key+'="'+esc(decode(val))+'"';
   }
-  if(tag==='img'){const hero=imageCount++===0&&path==='index.html';rendered+=' width="'+dimensions.width+'" height="'+dimensions.height+'" decoding="async" loading="'+(hero?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')}
+  if(tag==='img'){const logo=(attrs.class??'').split(/\s+/).includes('xs-site-logo');const hero=!logo&&imageCount++===0&&path==='index.html';rendered+=' width="'+dimensions.width+'" height="'+dimensions.height+'" decoding="async" loading="'+(hero||logo?'eager':'lazy')+'"'+(hero?' fetchpriority="high"':'')}
   output+='<'+tag+rendered+'>';if(!voids.has(tag))stack.push(tag);
  }
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
@@ -130,4 +130,5 @@ export function createPublications({directory}){
   submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });
 }
+
 

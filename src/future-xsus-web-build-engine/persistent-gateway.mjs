@@ -1,3 +1,4 @@
+import {MEDIA_MAX_BODY} from './media-library.mjs';
 import {createServer} from 'node:http';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
@@ -85,6 +86,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
   }throw e}
  }
  if(custom)return send(404,{error:'Not found'});
+ const mediaMatch=/^\/projects\/([a-f0-9-]{36})\/media$/.exec(req.url);
  const projectManagementMatch=/^\/projects\/([a-f0-9-]{36})\/manage$/.exec(req.url);
  const domainMatch=/^\/projects\/([a-f0-9-]{36})\/domain$/.exec(req.url);
  const publicationMatch=/^\/projects\/([a-f0-9-]{36})\/publication$/.exec(req.url);
@@ -92,7 +94,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const versionMatch=/^\/projects\/([a-f0-9-]{36})\/versions(?:\/([1-9][0-9]{0,14})(\/restore)?)?$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate$/.exec(req.url);
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
- if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!projectManagementMatch)return send(404,{error:'Not found'});
+ if(!match&&!versionMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!projectManagementMatch&&!mediaMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -103,6 +105,15 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const auth=/^Bearer ([^\s]{1,8192})$/.exec(req.headers.authorization||'');if(!auth)return send(401,{error:'Unauthorized'});
  release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
+ if(mediaMatch){
+ if(typeof runtime.getMedia!=='function'||typeof runtime.mutateMedia!=='function')return send(503,{error:'Media library unavailable'});
+ const id=mediaMatch[1];if(req.method==='GET')return send(200,await runtime.getMedia(token,id));
+ if(req.method!=='POST')return send(405,{error:'Method not allowed'});
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>MEDIA_MAX_BODY)return send(413,{error:'Body too large'});chunks.push(chunk)}
+ let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ return send(200,await runtime.mutateMedia(token,id,input));
+ }
  if(projectManagementMatch){
  if(typeof runtime.manageProject!=='function')return send(503,{error:'Project management unavailable'});
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
@@ -172,8 +183,9 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){const semantic=e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Page already exists','Color contrast too low','No changes','Invalid source for contextual edit','Invalid contextual result'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&e.message!=='Unsupported public source'?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
 }
+

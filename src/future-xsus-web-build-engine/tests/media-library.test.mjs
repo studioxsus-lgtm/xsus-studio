@@ -1,0 +1,77 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {createMediaLibrary,MEDIA_MAX_ITEMS} from '../media-library.mjs';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {generateUnifiedProject} from '../pipeline.mjs';
+import {importArchive} from '../archive-import.mjs';
+const first='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEoop0ssk8zzTSNJLIxZ3c5ZieSST1NeufFn//2Q==';
+const second='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDvqKKV3aR2d2LMxySTkk18Ie+f/9k=';
+const upload=(data,alt='QA photo',expectedRevision=0)=>({action:'upload',expectedRevision,data,alt});
+const remove=(id,expectedRevision)=>({action:'remove',expectedRevision,id,approved:true});
+async function directory(t){const d=await mkdtemp(join(tmpdir(),'xsus-media-'));t.after(()=>rm(d,{recursive:true,force:true}));return d}
+test('durable owner media library: upload, duplicate rejection, revision, removal and restart',async t=>{
+ const d=await directory(t),project=randomUUID(),other=randomUUID(),a=createMediaLibrary({directory:d});
+ assert.deepEqual(await a.get('owner',project),{projectId:project,revision:0,items:[],publicAccess:false});
+ const sent=await a.mutate('owner',project,upload(first,'QA image & description'));assert.equal(sent.revision,1);assert.equal(sent.items[0].width,16);assert.equal(sent.items[0].height,16);assert.equal(sent.items[0].data,first);assert.equal(sent.publicAccess,false);
+ await assert.rejects(a.get('other',project),/Not found/);assert.equal((await a.get('owner',other)).items.length,0);
+ await assert.rejects(a.mutate('owner',project,upload(second,'Second',0)),/Revision conflict/);
+ await assert.rejects(a.mutate('owner',project,upload(first,'Different alt',1)),/already exists/);
+ const two=await a.mutate('owner',project,upload(second,'Second',1));assert.equal(two.items.length,2);
+ const restarted=createMediaLibrary({directory:d});assert.deepEqual(await restarted.get('owner',project),two);
+ await assert.rejects(restarted.mutate('owner',project,{...remove(two.items[0].id,2),approved:false}),/Invalid media request/);
+ const one=await restarted.mutate('owner',project,remove(two.items[0].id,2));assert.equal(one.revision,3);assert.equal(one.items[0].data,second);assert.equal(one.items.length,1);
+});
+test('malformed, hostile, oversized, unexpected fields and quota fail without mutation',async t=>{
+ const a=createMediaLibrary({directory:await directory(t),maxBytes:2000}),project=randomUUID();
+ for(const input of [upload('https://example.test/a.jpg'),upload('data:image/svg+xml;base64,PHN2Zz4='),upload('data:image/jpeg;base64,'+'A'.repeat(65000)),upload(first,''),{...upload(first),unexpected:true}])await assert.rejects(a.mutate('owner',project,input),/Invalid media/);
+ assert.equal((await a.get('owner',project)).revision,0);
+ const one=await a.mutate('owner',project,upload(first));assert.equal(one.revision,1);
+ await assert.rejects(a.mutate('owner',project,upload(second,'Another photo',1)),/quota exceeded/);
+ assert.deepEqual(await a.get('owner',project),one);
+ await a.mutate('owner',project,remove(one.items[0].id,1));
+ const other=randomUUID();assert.equal((await a.mutate('owner',other,upload(second))).revision,1);
+});
+test('two concurrent media writers cannot overwrite each other',async t=>{
+ const a=createMediaLibrary({directory:await directory(t)}),id=randomUUID();
+ const results=await Promise.allSettled([a.mutate('owner',id,upload(first)),a.mutate('owner',id,upload(second))]);
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal(results.filter(x=>x.status==='rejected').length,1);
+ assert.equal((await a.get('owner',id)).items.length,1);
+});
+test('authenticated HTTP media scope including CORS, trash/restore, and no leakage into public or exported website',async t=>{
+ const d=await directory(t),config={directory:d,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:async input=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:input.name,language:'sq',pages:[{path:'index.html',title:'Kreu',sections:[{kind:'hero',title:'QA',body:'Test'}]}]})}})};
+ const runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.close(r);server.closeAllConnections()}));
+ const job=(await runtime.generate('owner',{name:'Media QA',prompt:'Test',language:'sq'})).job,id=job.id,base='http://127.0.0.1:'+server.address().port,path='/projects/'+id+'/media';
+ const call=(body,token='owner',origin='https://xsusstudio.com')=>fetch(base+path,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),Origin:origin},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ assert.equal((await call(undefined,null)).status,401);assert.equal((await call(undefined,'other')).status,404);assert.equal((await call(undefined,'owner','https://evil.example')).status,403);
+ assert.equal((await fetch(base+path,{method:'OPTIONS',headers:{Origin:'https://xsusstudio.com','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}})).status,204);
+ const created=await call(upload(first,'Private QA attachment'));assert.equal(created.status,200);const row=await created.json();
+ assert.equal(row.items[0].data,first);assert.equal(row.projectId,id);assert.equal((await call(upload(second))).status,409);
+ assert.equal((await call(upload('x'.repeat(71000),'Too big',1))).status,413);
+ assert.equal((await call(upload(second,'Other owner',1),'other')).status,404);
+ const savedFiles=importArchive((await runtime.download('owner',id)).archive).files;assert.ok(!JSON.stringify(savedFiles).includes(first));await runtime.saveVersion('owner',id,savedFiles,0);
+ const publicRelease=await runtime.mutatePublication('owner',id,{action:'publish',approved:true,includeCatalog:false,expectedRelease:null,sourceRevision:1,operationsRevision:0});
+ assert.ok(publicRelease.release);assert.ok(!(await runtime.publicPage(id,'index.html')).includes(first));assert.equal((await fetch(base+'/sites/'+id+'/media')).status,404);
+ await runtime.mutatePublication('owner',id,{action:'unpublish',expectedRelease:publicRelease.release});
+ const trashed=await runtime.manageProject('owner',id,{action:'trash',expectedRevision:job.revision,approved:true});assert.equal((await call()).status,404);
+ const restarted=await createPersistentRuntime(config);await restarted.manageProject('owner',id,{action:'restore',expectedRevision:trashed.revision,approved:true});assert.deepEqual(await restarted.getMedia('owner',id),row);
+});
+test('placed logo, cover and gallery images render from saved public source without exposing unused library entries',async t=>{
+ const d=await directory(t),config={directory:d,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:async input=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:input.name,language:'sq',pages:[{path:'index.html',title:'Kreu',sections:[{kind:'hero',title:'QA',body:'Test'}]}]})}})};
+ const r=await createPersistentRuntime(config),job=(await r.generate('owner',{name:'QA',prompt:'Test',language:'sq'})).job,id=job.id;
+ await r.mutateMedia('owner',id,upload(second,'Unused private image'));
+ const files=importArchive((await r.download('owner',id)).archive).files;
+ files['index.html']=files['index.html'].replace('</strong>', '</strong><img class="xs-site-logo" src="'+first+'" alt="QA logo" loading="eager">').replace('</main>','<section class="xs-library-gallery" aria-labelledby="xs-library-gallery-title" data-section-kind="features"><h2 id="xs-library-gallery-title">Galeria</h2><div class="xs-library-grid"><figure class="xs-library-photo" id="xs-media-'+randomUUID()+'"><img src="'+first+'" alt="QA gallery" loading="lazy"><figcaption>QA gallery</figcaption></figure></div></section></main>');
+ await r.saveVersion('owner',id,files,0);
+ const release=await r.mutatePublication('owner',id,{action:'publish',approved:true,includeCatalog:false,expectedRelease:null,sourceRevision:1,operationsRevision:0});
+ assert.ok(release.release);
+ const html=await r.publicPage(id,'index.html');
+ assert.match(html,/class="xs-site-logo"[^>]+alt="QA logo"[^>]+width="16"[^>]+loading="eager"/);
+ assert.match(html,/alt="QA gallery"[^>]+fetchpriority="high"/);
+ assert.ok(!html.includes(second));assert.ok(!html.includes('Unused private image'));
+});

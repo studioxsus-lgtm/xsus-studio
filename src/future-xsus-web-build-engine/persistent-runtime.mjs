@@ -1,6 +1,7 @@
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
+import {createMediaLibrary} from './media-library.mjs';
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
@@ -14,6 +15,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
+ const media=createMediaLibrary({directory:join(directory,'media')});
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
@@ -72,6 +74,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getVersion(token,id,revision){await owned(token,id);return versions.get(token,id,revision)},
  saveVersion(token,id,files,expected){return serialProject(id,async()=>{await owned(token,id);return versions.save(token,id,files,expected)})},
  restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{await owned(token,id);return versions.restore(token,id,revision,expected)})},
+ getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
+ mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return media.mutate(job.owner,id,input)})},
  async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const result=await operations.mutate(context.owner,id,input,context.features);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
@@ -125,3 +129,4 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  diagnostics:()=>({active,maxConcurrent,pending})
  });
 }
+
