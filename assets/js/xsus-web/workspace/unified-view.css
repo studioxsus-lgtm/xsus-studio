@@ -190,3 +190,15 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-preset-list>.studio-preset:hover:not(:disabled),#xsus-ai-workspace .studio-preset-list>.studio-preset[aria-pressed=true]{border-color:#58e5d7;background:#1a3945}
 #xsus-ai-workspace .studio-preset-list>.studio-preset:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:480px){#xsus-ai-workspace .studio-preset-list{gap:6px}#xsus-ai-workspace .studio-preset-list>.studio-preset{padding:8px 11px;font-size:.8rem}}
+
+
+/* Project management stays inside the existing collapsed Projects section. */
+#xsus-ai-workspace .studio-project-options[open]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px}
+#xsus-ai-workspace .studio-project-options>summary,#xsus-ai-workspace .studio-project-options>select,#xsus-ai-workspace .studio-project-trash{grid-column:1/-1}
+#xsus-ai-workspace .studio-project-options>summary{font-weight:680;color:#b5e3ef}
+#xsus-ai-workspace .studio-project-options>.studio-project-save{background:#1b3d46;border-color:#50969e;color:#bfeef0}
+#xsus-ai-workspace .studio-project-options>.studio-project-delete{background:#2b202d;border-color:#795062;color:#ffc9d3}
+#xsus-ai-workspace .studio-project-trash{border-top:1px solid #35445a;padding-top:8px}
+#xsus-ai-workspace .studio-project-trash summary{padding:8px;cursor:pointer;color:#a8b7cc}
+#xsus-ai-workspace .studio-project-trash[open]{display:grid;gap:8px}
+#xsus-ai-workspace .studio-project-options [hidden]{display:none!important}

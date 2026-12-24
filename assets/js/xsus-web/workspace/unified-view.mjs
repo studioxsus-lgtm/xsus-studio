@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=8';
+import {studioText,localizeStudio} from './studio-language.mjs?v=22';
 import {mountWebsiteOperations} from './operations-view.mjs?v=17';
 import {mountPublication} from './publication-view.mjs?v=17';
 import {mountSeoView} from './seo-view.mjs?v=14';
@@ -17,7 +17,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  name.dataset.hint='Project name (required)';name.maxLength=120;prompt.dataset.hint='Describe your website';prompt.maxLength=12000;root.className='xsus-web-unified';status.setAttribute('role','status');
  for(const [e,label] of [[name,'Project name'],[prompt,'Website instructions'],[language,'Language'],[projects,'Existing project']])e.dataset.labelKey=label;
  for(const l of ['en','sq','fr']){const o=make('option',l);o.value=l;language.append(o)}
- const buttons={};for(const label of ['Generate','Refresh projects','Open project','Propose changes','Accept proposal','Reject proposal','Download current ZIP']){const b=make('button',label);b.type='button';b.dataset.copy=label;buttons[label]=b}
+ const buttons={};for(const label of ['Generate','Refresh projects','Open project','Save current project','Move project to trash','Restore project','Propose changes','Accept proposal','Reject proposal','Download current ZIP']){const b=make('button',label);b.type='button';b.dataset.copy=label;buttons[label]=b}
  const nav=make('nav'),projectPanel=make('section'),intelligence=make('section');
  const panes=[['Projects',projectPanel],['Intelligence',intelligence],['Workspace',editor]];
  root.classList.add('studio-v2');nav.className='studio-tabs';nav.dataset.labelKey='Studio panels';
@@ -31,7 +31,12 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    const tab=make('button',label);tab.type='button';tab.dataset.copy=label;tab.dataset.tab=label;
    tab.addEventListener('click',()=>selectPanel(label));nav.append(tab);
  }
- const projectOptions=make('details');projectOptions.className='studio-project-options';projectOptions.append(make('summary','Projects'),projects,buttons['Open project'],buttons['Refresh projects']);projectPanel.append(projectOptions);
+ const projectOptions=make('details'),projectTitle=make('summary','My projects'),trashPanel=make('details'),trashTitle=make('summary','Trash'),trashProjects=make('select'),emptyTrash=make('p','No projects in trash.');
+ projectOptions.className='studio-project-options';projectTitle.dataset.copy='My projects';trashPanel.className='studio-project-trash';trashTitle.dataset.copy='Trash';trashProjects.dataset.labelKey='Deleted project';emptyTrash.dataset.copy='No projects in trash.';
+ buttons['Save current project'].className='studio-project-save';buttons['Move project to trash'].className='studio-project-delete';
+ trashPanel.append(trashTitle,trashProjects,buttons['Restore project'],emptyTrash);
+ projectOptions.append(projectTitle,projects,buttons['Open project'],buttons['Save current project'],buttons['Move project to trash'],buttons['Refresh projects'],trashPanel);projectPanel.append(projectOptions);
+ if(!app.manageProject){buttons['Save current project'].hidden=buttons['Move project to trash'].hidden=trashPanel.hidden=true}
  const advanced=make('details');advanced.className='studio-advanced';
  const advancedTitle=make('summary','More options');
  const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';review.append(reviewHeading,reviewNotice,changes,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
@@ -74,6 +79,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
+ let catalog=new Map(),trashedCatalog=new Map();
  let draft=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  const operations=mountWebsiteOperations({document,container:editor,app});
@@ -108,21 +114,28 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].disabled||=!s.proposal;
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].hidden=!s.proposal;
  buttons['Open project'].disabled||=!projects.value;
+ const managementBlocked=!app.manageProject||s.dirty||!!s.proposal;
+ buttons['Save current project'].disabled||=managementBlocked||!s.id||!s.revision||!Number.isSafeInteger(catalog.get(s.id)?.revision);
+ buttons['Move project to trash'].disabled||=managementBlocked||!Number.isSafeInteger(catalog.get(projects.value)?.revision);
+ buttons['Restore project'].disabled||=managementBlocked||!Number.isSafeInteger(trashedCatalog.get(trashProjects.value)?.revision);
+ emptyTrash.hidden=trashedCatalog.size>0;trashProjects.hidden=buttons['Restore project'].hidden=trashedCatalog.size===0;
+ 
  changes.textContent=s.proposal?s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path).join('\n'):'';
  visual?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
  }
- async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{await fn();if(!disposed)status.textContent=t('Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Try a color, title, text, or adding a page.','Invalid contextual target':'Unsupported change. Try a color, title, text, or adding a page.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.' })[error?.code]||{422:'Unsupported change. Try a color, title, text, or adding a page.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
+ async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Try a color, title, text, or adding a page.','Invalid contextual target':'Unsupported change. Try a color, title, text, or adding a page.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Try a color, title, text, or adding a page.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
  let languageExplicit=false,nameExplicit=false;name.addEventListener('input',()=>{nameExplicit=true});language.addEventListener('change',()=>{languageExplicit=true});
  const details=()=>({name:name.value,language:languageExplicit?language.value:inferWebsiteLanguage(prompt.value,language.value||'en')});
- let catalog=new Map();
  async function refresh(){
    const list=await app.list();if(disposed)return;
    const stored=preferences?.read()??{};
    const previous=projects.value;
-   catalog=new Map(list.filter(p=>p.status==='completed').map((p,index)=>{
-     const known=stored.projects?.[p.id];
-     return [p.id,{name:p.name||known?.name||('Website '+(index+1)),language:p.language||known?.language||'en'}];
-   }));
+   const named=(p,index)=>{const known=stored.projects?.[p.id];return [p.id,{name:p.name||known?.name||('Website '+(index+1)),language:p.language||known?.language||'en',revision:p.revision}]};
+   catalog=new Map(list.filter(p=>p.status==='completed').map(named));
+   const previousTrash=trashProjects.value;
+   trashedCatalog=new Map(list.filter(p=>p.status==='trashed').map(named));
+   trashProjects.replaceChildren(...Array.from(trashedCatalog,([id,item])=>{const o=make('option',item.name);o.value=id;return o}));
+   if(trashedCatalog.has(previousTrash))trashProjects.value=previousTrash;
    projects.replaceChildren(...Array.from(catalog,([id,item])=>{const o=make('option',item.name);o.value=id;return o}));
    for(const id of [app.workspace.snapshot().id,previous,stored.active]){
      if(catalog.has(id)){projects.value=id;break}
@@ -131,6 +144,24 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const on=(k,fn)=>buttons[k].addEventListener('click',()=>run(fn));
  on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!nameExplicit||!name.value.trim())name.value=suggestWebsiteName(prompt.value,details().language);const info=details();language.value=info.language;const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);nameExplicit=false;selectPanel('Workspace');await refresh();if(history.open)await refreshHistory()});
  on('Refresh projects',refresh);
+ projects.addEventListener('change',render);trashProjects.addEventListener('change',render);
+ on('Save current project',async()=>{
+  const s=app.workspace.snapshot(),item=catalog.get(s.id);if(!item||!app.manageProject||s.dirty||s.proposal||!s.revision)return;
+  const title=name.value.trim()||item.name;
+  const result=await app.manageProject(s.id,{action:'save',expectedRevision:item.revision,name:title,language:item.language,sourceRevision:s.revision});
+  if(disposed)return;name.value=result.name;nameExplicit=false;preferences?.remember(s.id,{name:result.name,language:result.language});await refresh();return 'Project saved.';
+ });
+ buttons['Move project to trash'].addEventListener('click',()=>{
+  const id=projects.value,item=catalog.get(id);if(busy||!item||buttons['Move project to trash'].disabled)return;
+  if(!document.defaultView.confirm(item.name+'\n\n'+t('Move this project to trash? You can restore its source, versions and records later.')))return;
+  void run(async()=>{await app.manageProject(id,{action:'trash',expectedRevision:item.revision,approved:true});if(disposed)return;
+   if(!app.workspace.snapshot().id){prompt.value='';name.value='';nameExplicit=false;languageExplicit=false;selectPanel('Intelligence')}
+   await refresh();return 'Project moved to trash.';
+  });
+ });
+ on('Restore project',async()=>{const id=trashProjects.value,item=trashedCatalog.get(id);if(!item||!app.manageProject)return;
+  await app.manageProject(id,{action:'restore',expectedRevision:item.revision,approved:true});if(disposed)return;await refresh();projects.value=id;return 'Project restored.';
+ });
  on('Open project',async()=>{const id=projects.value,info=catalog.get(id);await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;nameExplicit=false;language.value=info.language;languageExplicit=true;selectPanel('Workspace');if(history.open)await refreshHistory()});
  on('Propose changes',()=>app.workspace.prepare(prompt.value));
  on('Accept proposal',async()=>{await app.workspace.acceptAndSave(app.workspace.snapshot().proposal.baseRevision);if(history.open)await refreshHistory()});

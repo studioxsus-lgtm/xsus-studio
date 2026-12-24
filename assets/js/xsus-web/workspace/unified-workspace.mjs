@@ -1,4 +1,4 @@
-import {createWebClient} from './browser-client.mjs?v=15';
+import {createWebClient} from './browser-client.mjs?v=22';
 import {createWorkspaceController} from './workspace-controller.mjs?v=11';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
@@ -30,6 +30,17 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  publication:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getPublication(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||input.action==='publish'&&(s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision))throw Error('Revision conflict');return client.mutatePublication(id,input)},url:client.publicationUrl}),
  operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
+ manageProject(id,input){return run(async check=>{
+  const before=workspace.snapshot();if(before.proposal||input.action==='save'&&(before.id!==id||before.revision!==input.sourceRevision))throw Error('Revision conflict');
+  const result=await client.manageProject(id,input);check();
+  if(result?.id!==id||!Number.isSafeInteger(result.revision)||result.revision!==input.expectedRevision+1||result.status!==(input.action==='trash'?'trashed':'completed'))throw Error('Invalid project response');
+  if(input.action==='save'){
+   if(result.name!==input.name.trim()||result.language!==input.language)throw Error('Invalid project response');
+   metadata={name:result.name,language:result.language};
+  }
+  if(input.action==='trash'&&before.id===id){metadata=null;workspace.reset()}
+  return result
+ })},
  generate(input){return run(async check=>{const result=await client.generate(input);check();if(result?.job?.status!=='completed')throw Error('Draft unavailable');return load(result.job.id,input,check)})},
  open(id,details){return run(check=>load(id,details,check))},
  downloadOriginal(){const id=workspace.snapshot().id;if(!id)throw Error('Workspace unavailable');return client.download(id)},
@@ -37,5 +48,3 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  snapshot:()=>({busy:busy||workspace.snapshot().busy,metadata:metadata?{...metadata}:null,workspace:workspace.snapshot()})
  });
 }
-
-
