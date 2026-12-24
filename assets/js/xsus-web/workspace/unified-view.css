@@ -282,3 +282,7 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-edit-context[hidden]{display:none!important}
 #xsus-ai-workspace .studio-edit-context small{font-size:.82rem;line-height:1.4;overflow-wrap:anywhere;min-width:0}
 #xsus-ai-workspace .studio-edit-context button{width:auto;min-height:44px;font-size:.78rem;padding:.45rem .65rem;background:#17283b;border:1px solid #396273;color:#e3f6fa;border-radius:.5rem}
+
+#xsus-ai-workspace .studio-clarification{border:1px solid #4898b5;padding:.85rem 1rem;border-radius:.65rem;background:#111f2d;color:#d9edf4;overflow-wrap:anywhere;line-height:1.55}
+#xsus-ai-workspace .studio-clarification[hidden]{display:none!important}
+#xsus-ai-workspace .studio-clarification ul{padding-inline-start:1.3rem;margin:.35rem 0 0}

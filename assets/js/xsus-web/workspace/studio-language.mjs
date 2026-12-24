@@ -1,4 +1,5 @@
 const labels = {
+  'Clarification needed':['Nevojitet sqarim','Précision nécessaire'],
   'Reorder page navigation':['Riorganizo menunë e faqeve','Réorganiser la navigation'],
   'Change button destination':['Ndrysho destinacionin e butonit','Modifier la destination du bouton'],
   'Change button label':['Ndrysho tekstin e butonit','Modifier le libellé du bouton'],
