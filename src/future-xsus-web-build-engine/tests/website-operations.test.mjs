@@ -72,3 +72,16 @@ test('data survives saved website revisions, capability removal prevents new sub
  assert.equal((await f.post('contact.create',contact,1,{sourceRevision:2})).status,422);
  const other=await f.runtime.generate('owner',{name:'Other project',prompt:'Create site'});assert.equal((await f.runtime.getOperations('owner',other.job.id)).contacts.length,0);
 });
+const first='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEoop0ssk8zzTSNJLIxZ3c5ZieSST1NeufFn//2Q==';
+
+test('catalog metadata survives legacy writes; media is owner-scoped and unlinking is explicit',async t=>{
+ const f=await fixture(t);const image=(await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:0,data:first,alt:'QA photo'})).items[0];
+ const p={name:'QA',description:'Product',priceMinor:100,currency:'EUR',stock:10};let r=await f.post('catalog.create',{...p,category:'Pije',photoId:image.id},0);assert.equal(r.status,200);let a=await r.json();const id=a.catalog[0].id;
+ r=await f.post('catalog.update',{...p,id,stock:8},1);assert.equal(r.status,200);a=await r.json();assert.equal(a.catalog[0].photoId,image.id);assert.equal(a.catalog[0].category,'Pije');
+ assert.equal((await f.post('catalog.update',{...p,id,photoId:randomUUID()},2)).status,409);
+ assert.equal((await f.post('catalog.update',{...p,id,photo:'https://bad.invalid'},2)).status,400);
+ assert.equal((await f.post('catalog.update',{...p,id,photoId:null,category:''},2,{token:'other'})).status,404);
+ r=await f.post('catalog.update',{...p,id,photoId:null,category:''},2);assert.equal(r.status,200);a=await r.json();assert.equal(a.catalog[0].photoId,null);assert.equal(a.catalog[0].category,'');
+ await f.runtime.mutateMedia('owner',f.id,{action:'remove',expectedRevision:1,id:image.id,approved:true});
+ assert.equal((await f.runtime.getMedia('owner',f.id)).items.length,0);
+});

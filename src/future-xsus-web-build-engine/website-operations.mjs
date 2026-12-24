@@ -22,7 +22,7 @@ function slot(v,now){
  return v;
 }
 const publicView=s=>({revision:s.revision,capacity:s.capacity,contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
-function apply(state,action,p,features,now){
+function apply(state,action,p,features,now,mediaItems){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
  const enable=kind=>{if(!features[kind])throw Error('Feature not available for this website')};
@@ -56,10 +56,16 @@ function apply(state,action,p,features,now){
  }else if(action==='booking.remove'){
   keys(p,['id']);const r=find(state.reservations,p.id);if(!['declined','cancelled'].includes(r.status))throw Error('Invalid booking transition');remove(state.reservations,p.id);
  }else if(action==='catalog.create'||action==='catalog.update'){
-  enable('catalog');keys(p,action==='catalog.create'?['name','description','priceMinor','currency','stock']:['id','name','description','priceMinor','currency','stock']);
+  enable('catalog');const required=action==='catalog.create'?['name','description','priceMinor','currency','stock']:['id','name','description','priceMinor','currency','stock'];
+  if(!p||typeof p!=='object'||Array.isArray(p)||required.some(k=>!Object.hasOwn(p,k))||Object.keys(p).some(k=>!required.includes(k)&&!['category','photoId'].includes(k)))throw TypeError('Invalid operational payload');
   if(!integer(p.priceMinor,0,100000000)||!integer(p.stock,0,1000000)||!['EUR','USD','GBP'].includes(p.currency))throw TypeError('Invalid catalog value');
   const values={name:string(p.name,120),description:string(p.description,1000),priceMinor:p.priceMinor,currency:p.currency,stock:p.stock};
+  if(Object.hasOwn(p,'category')){if(typeof p.category!=='string'||p.category.length>80||/[\u0000-\u001f]/u.test(p.category))throw TypeError('Invalid category');values.category=p.category.trim()}
+  if(Object.hasOwn(p,'photoId')){if(p.photoId!==null&&!uuid(p.photoId))throw TypeError('Invalid catalog image');values.photoId=p.photoId}
+
   if(action==='catalog.create')add(state.catalog,values);else {const current=find(state.catalog,p.id);if(p.stock+reservedFor(state.orders,p.id)>1000000)throw Error('Stock reconciliation required');Object.assign(current,values);}
+  let bytes=0;for(const item of state.catalog){if(item.photoId){const image=mediaItems.find(i=>i.id===item.photoId);if(!image)throw Error('Catalog image not found');bytes+=image.data.length;}}
+  if(bytes>780000)throw Error('Catalog image quota exceeded');
  }else if(action==='catalog.remove'){
   keys(p,['id']);if(reservedFor(state.orders,p.id))throw Error('Active orders exist');remove(state.catalog,p.id);
  }else if(action==='order.status'){
@@ -92,14 +98,14 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
   placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path);const result=checkout(s,input,clock());if(!result.replayed){s.revision++;await write(path,s)}return orderReceipt(result.order)})},
-  mutate(owner,id,input,features){
+  mutate(owner,id,input,features,mediaItems=[]){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
    const {requestId,expectedRevision,action,payload}=input,digest=hash(JSON.stringify([action,payload]));
    return serialize(path,async()=>{
     const s=await read(path),prior=s.receipts.find(x=>x.id===requestId);
     if(prior){if(prior.digest!==digest)throw Error('Request ID conflict');return {...publicView(s),replayed:true}}
-    if(s.revision!==expectedRevision)throw Error('Revision conflict');apply(s,action,payload,features,clock());s.revision++;
+    if(s.revision!==expectedRevision)throw Error('Revision conflict');apply(s,action,payload,features,clock(),mediaItems);s.revision++;
     s.receipts=[...s.receipts,{id:requestId,digest}].slice(-MAX_RECORDS);
     await write(path,s);return {...publicView(s),replayed:false};
    });

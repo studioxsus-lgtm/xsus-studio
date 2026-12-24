@@ -4,7 +4,7 @@ const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}
 const int=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const text=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max||/[\u0000-\u001f]/u.test(v))throw TypeError('Invalid order field');return v.trim()};
 export const reservedFor=(orders,id)=>orders.filter(o=>['pending','confirmed'].includes(o.status)).flatMap(o=>o.items).filter(i=>i.id===id).reduce((n,i)=>n+i.quantity,0);
-export const matchesOffer=(current,offer)=>!!current&&!!offer&&current.id===offer.id&&current.name===offer.name&&current.description===offer.description&&current.priceMinor===offer.priceMinor&&current.currency===offer.currency;
+export const matchesOffer=(current,offer)=>!!current&&!!offer&&current.id===offer.id&&current.name===offer.name&&current.description===offer.description&&current.priceMinor===offer.priceMinor&&current.currency===offer.currency&&(current.photoId??null)===(offer.photoId??null)&&(current.category??'')===(offer.category??'');
 export function checkout(state,{requestId,release,payload,offers},now){
  if(!uuid(requestId)||!uuid(release)||!payload||Object.keys(payload).length!==3||!Array.isArray(payload.items)||payload.items.length<1||payload.items.length>20)throw TypeError('Invalid order');
  const name=text(payload.name,100),email=text(payload.email,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw TypeError('Invalid email');

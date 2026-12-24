@@ -6,6 +6,7 @@ import {coverImageDimensions} from './embedded-image.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {orderForm,orderScript,orderReceiptPage,orderErrorPage} from './order-form.mjs';
 import {websiteFeatures} from './website-operations.mjs';
+import {catalogCss,catalogScript,readOnlyCatalog} from './catalog-presentation.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,8 +74,8 @@ const words={
  sq:['Na kontakto','Emri','Email','Mesazhi','Dërgo mesazhin','Kërko rezervim','Data dhe ora (UTC)','Persona','Dërgo kërkesën','Vetëm kërkesë; duhet konfirmuar nga pronari.','Katalogu','Stoku','Nuk ka artikuj të publikuar.','Kërkesa u pranua.','Kthehu te website-i','Emri, emaili dhe kërkesa i dërgohen pronarit të website-it.'],
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
-const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><label>'+w[6]+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
@@ -86,14 +87,15 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  if(role==='contact'&&release.features.contact)extra=form(release,'contact',w);
  if(['reservations','appointments'].includes(role)&&release.features.booking)extra=form(release,'booking',w);
  if(['menu','products','tickets'].includes(role)&&release.features.orders===true)extra=orderForm(release,page.lang,liveCatalog);
- else if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra='<section><h2>'+w[10]+'</h2>'+(release.catalog.length?'<div class="items">'+release.catalog.map(p=>'<article class="item"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><strong>'+esc(new Intl.NumberFormat(page.lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100))+'</strong><p>'+w[11]+': '+p.stock+'</p></article>').join('')+'</div>':'<p>'+w[12]+'</p>')+'</section>';
+ else if(['menu','products','tickets'].includes(role)&&release.features.catalog)extra=readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12]);
+ const hasCatalog=['menu','products','tickets'].includes(role)&&release.features.catalog;
  let html=page.html;
  const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
  const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
- html=html.replace('</head>',()=>meta+'</head>');
+ html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+'</style>':'')+'</head>');
  if(['reservations','appointments'].includes(role)&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+'</body>');
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>','<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
 export function cleanPublicLinks(html,id){const prefix='/sites/'+id+'/';return html.replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="'+(value===prefix+'index.html'?'/':'/'+value.slice(prefix.length))+'"':m)}
@@ -117,12 +119,18 @@ export function createPublications({directory}){
  const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
-  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false}){return serial(id,async()=>{
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
    if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    const pages=Object.create(null);for(const [path,html] of Object.entries(files))if(path.endsWith('.html'))pages[path]=safePage(html,path,files,id);
    if(!pages['index.html']||Object.keys(pages).length>100)fail();
-   const f=websiteFeatures(files);if(includeOrders&&!f.catalog)throw TypeError('Invalid order publication');const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders},catalog:f.catalog&&includeCatalog?operations.catalog.map(({id,name,description,priceMinor,currency,stock})=>({...includeOrders?{id}:{},name,description,priceMinor,currency,stock})):[]};
+   const f=websiteFeatures(files);if(includeOrders&&!f.catalog)throw TypeError('Invalid order publication');
+   let imageBytes=0;const approvedCatalog=f.catalog&&includeCatalog?operations.catalog.map(({id,name,description,priceMinor,currency,stock,category,photoId})=>{
+    const item={...(includeOrders?{id}:{}),name,description,priceMinor,currency,stock};if(category)item.category=category;
+    if(photoId){const photo=mediaItems.find(i=>i.id===photoId);if(!photo)throw Error('Catalog image not found');imageBytes+=photo.data.length;item.photoId=photoId;item.photo={data:photo.data,alt:photo.alt,width:photo.width,height:photo.height}}
+    return item;
+   }):[];if(imageBytes>780000)throw Error('Catalog image quota exceeded');
+   const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,pages,features:{contact:f.contact,booking:f.booking&&operations.capacity!==null,catalog:f.catalog&&includeCatalog,orders:f.catalog&&includeCatalog&&includeOrders},catalog:approvedCatalog};
    await write(id,data);return status(data)
   })},
   unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},

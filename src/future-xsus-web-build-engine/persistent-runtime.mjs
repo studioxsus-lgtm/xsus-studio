@@ -75,9 +75,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  saveVersion(token,id,files,expected){return serialProject(id,async()=>{await owned(token,id);return versions.save(token,id,files,expected)})},
  restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{await owned(token,id);return versions.restore(token,id,revision,expected)})},
  getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
- mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return media.mutate(job.owner,id,input)})},
+ mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);if(input?.action==='remove'&&(await operations.get(job.owner,id)).catalog.some(item=>item.photoId===input.id))throw Error('Catalog image in use');return media.mutate(job.owner,id,input)})},
  async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
- mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const result=await operations.mutate(context.owner,id,input,context.features);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
+ mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,context.features,mediaItems);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
  mutatePublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
@@ -87,7 +87,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true});
+  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
  })},
  async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
  mutateDomain(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return domains.mutate(job.owner,id,input)})},

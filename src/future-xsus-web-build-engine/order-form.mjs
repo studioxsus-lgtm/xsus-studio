@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {matchesOffer} from './order-contract.mjs';
+import {catalogControls,catalogCard} from './catalog-presentation.mjs';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const words={
  en:['Order basket','Quantity','Your name','Email','Total','Send order request','Orders reserve available stock until the owner fulfills or cancels. No online payment; agree payment and collection directly with the owner. One currency per order, up to 100 units and 20 items.','I agree to share my name, email and order with the website owner.','Currently unavailable','Order request saved','Order reference','Return to the website','No payment has been taken.'],
@@ -14,10 +15,10 @@ export function orderForm(release,lang,liveCatalog=[]){
  const cards=release.catalog.map(item=>{
   const current=liveCatalog.find(c=>c.id===item.id),available=matchesOffer(current,item)?current.stock:0;
   if(available>0)purchasable++;
-  return '<article class="item"><h3>'+esc(item.name)+'</h3><p>'+esc(item.description)+'</p><strong>'+esc(money(lang,item.priceMinor,item.currency))+'</strong>'+(available>0?'<p>'+w[1]+' (max '+Math.min(100,available)+')</p><label>'+w[1]+' · '+esc(item.name)+'<input type="number" inputmode="numeric" name="qty-'+item.id+'" min="0" max="'+Math.min(100,available)+'" step="1" value="0" required data-price="'+item.priceMinor+'" data-currency="'+item.currency+'"></label>':'<p>'+w[8]+'</p>')+'</article>'
+  return catalogCard(item,lang,available>0?'<p>'+w[1]+' (max '+Math.min(100,available)+')</p><label>'+w[1]+' · '+esc(item.name)+'<input type="number" inputmode="numeric" name="qty-'+item.id+'" min="0" max="'+Math.min(100,available)+'" step="1" value="0" required data-price="'+item.priceMinor+'" data-currency="'+item.currency+'"></label>':'<p>'+w[8]+'</p>')
  }).join('');
  const contact=purchasable?'<label>'+w[2]+'<input name="name" required maxlength="100" autocomplete="name"></label><label>'+w[3]+'<input name="email" type="email" required maxlength="254" autocomplete="email"></label><p>'+w[4]+': <output aria-live="polite">0</output></p><label><input type="checkbox" name="consent" required> '+w[7]+'</label><button type="submit">'+w[5]+'</button>':'<p>'+w[8]+'</p>';
- return '<section class="xsus-public-form"><h2>'+w[0]+'</h2><p>'+w[6]+'</p><form data-order method="post" action="/sites/'+release.id+'/order"><input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><div class="items">'+cards+'</div>'+contact+'</form></section>';
+ return '<section class="xsus-public-form xsus-catalog" data-catalog-root><h2>'+w[0]+'</h2><p>'+w[6]+'</p><form data-order method="post" action="/sites/'+release.id+'/order"><input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'">'+catalogControls(release.catalog,lang,{orders:true})+'<div class="xsus-catalog-grid">'+cards+'</div>'+contact+'</form></section>';
 }
 export function orderReceiptPage(release,order,path){
  const lang=release.pages[path].lang,w=words[lang];

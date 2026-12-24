@@ -110,3 +110,37 @@ test('checkout rejects forged amounts, mixed currencies, duplicate quantities, s
  const next=await(await f.publish({expectedRelease:release.release,includeOrders:true,operationsRevision:s.revision})).json();assert.notEqual(next.release,release.release);assert.equal((await send({['qty-'+a]:'1'})).status,409);
  assert.equal((await f.submit('order',{...common,release:next.release,requestId:randomUUID(),['qty-'+a]:'1'})).status,200);
 });
+const first='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDEoop0ssk8zzTSNJLIxZ3c5ZieSST1NeufFn//2Q==';
+const second='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkWGRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCAAQABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDvqKKV3aR2d2LMxySTkk18Ie+f/9k=';
+
+test('professional catalog links only owner media, protects private photos and snapshots after explicit approval',async t=>{
+ const f=await fixture(t);let library=await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:0,data:first,alt:'QA pizza photo & detail'});
+ library=await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:1,data:second,alt:'PRIVATE unlinked QA photo'});
+ const photoId=library.items[0].id,base={name:'QA pizza',description:'Made for test',priceMinor:550,currency:'EUR',stock:4,category:'Pizza <special>'};
+ const other=await f.runtime.generate('owner',{name:'Other project',prompt:'Create restaurant'});
+ const foreign=(await f.runtime.mutateMedia('owner',other.job.id,{action:'upload',expectedRevision:0,data:first,alt:'Other project photo'})).items[0].id;
+ await assert.rejects(f.op('catalog.create',{...base,photoId:foreign},0),/Catalog image not found/);
+ await assert.rejects(f.op('catalog.create',{...base,photoId:'https://example.invalid/photo'},0),/Invalid catalog image/);
+ await assert.rejects(f.op('catalog.create',{...base,category:'a'.repeat(81)},0),/Invalid category/);
+ let state=await f.op('catalog.create',{...base,photoId},0);const sku=state.catalog[0].id;
+ assert.equal(state.catalog[0].photoId,photoId);assert.equal(state.catalog[0].category,base.category);
+ assert.equal(state.catalog[0].photo,undefined);
+ await assert.rejects(f.runtime.mutateMedia('owner',f.id,{action:'remove',expectedRevision:2,id:photoId,approved:true}),/Catalog image in use/);
+ state=await f.op('catalog.create',{...base,name:'QA drink',category:'Drinks',priceMinor:200,stock:0},1);
+ const publishedWithoutCatalog=await(await f.publish({includeCatalog:false,operationsRevision:2})).json();
+ const hiddenPage=await(await fetch(f.site+'menu.html')).text();assert.doesNotMatch(hiddenPage,/QA pizza photo|PRIVATE unlinked QA photo|Pizza &lt;special&gt;/);
+ const release=await(await f.publish({operationsRevision:2,expectedRelease:publishedWithoutCatalog.release})).json();
+ const publicResponse=await fetch(f.site+'menu.html'),page=await publicResponse.text();
+ assert.match(page,/QA pizza photo &amp; detail/);assert.match(page,/Pizza &lt;special&gt;/);assert.match(page,/data-catalog-filter/);assert.match(page,/data-catalog-search/);assert.match(page,/src="data:image\/jpeg;base64,/);assert.doesNotMatch(page,/PRIVATE unlinked QA photo|Other project photo/);
+ assert.equal(page.includes(first),true);assert.equal(page.includes(second),false);
+ const current=await f.runtime.getOperations('owner',f.id);
+ assert.equal(current.catalog[0].photoId,photoId);
+ const next=await f.op('catalog.update',{...base,id:sku,photoId:null,category:'Pizza Updated'},current.revision);
+ await f.runtime.mutateMedia('owner',f.id,{action:'remove',expectedRevision:2,id:photoId,approved:true});
+ assert.match(await(await fetch(f.site+'menu.html')).text(),/QA pizza photo &amp; detail/);
+ assert.doesNotMatch(await(await fetch(f.site+'menu.html')).text(),/Pizza Updated/);
+ const republished=await(await f.publish({expectedRelease:release.release,operationsRevision:next.revision,includeOrders:true})).json();
+ const orderPage=await(await fetch(f.site+'menu.html')).text();assert.match(orderPage,/Pizza Updated/);assert.doesNotMatch(orderPage,/QA pizza photo|PRIVATE unlinked QA photo/);assert.match(orderPage,/data-order/);assert.match(orderPage,/data-catalog-filter/);assert.match(orderPage,/max="4"/);
+ assert.equal((await f.submit('order',{release:republished.release,requestId:randomUUID(),name:'QA',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'2'})).status,200);
+ const durable=await createPersistentRuntime(f.config);const saved=await durable.getOperations('owner',f.id);assert.equal(saved.catalog[0].stock,2);assert.equal(saved.catalog[0].category,'Pizza Updated');assert.equal(saved.catalog[0].photoId,null);
+});
