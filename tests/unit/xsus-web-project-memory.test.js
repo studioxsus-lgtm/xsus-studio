@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/workspace-controller.mjs';
+import {createUnifiedWorkspace} from '../../assets/js/xsus-web/workspace/unified-workspace.mjs';
+import {checkedProjectMemory} from '../../assets/js/xsus-web/workspace/project-memory.mjs';
+import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
+const id='11111111-1111-4111-8111-111111111111',receipt='22222222-2222-4222-8222-222222222222';
+const files={'index.html':'<html lang="en"><title>Home</title><body><main><h1>Home</h1></main></body></html>','visits.html':'<html lang="en"><title>Visits</title><body><main><h1>Visits</h1><section><h2>Info</h2><p>Details.</p></section></main></body></html>','design.css':'body{color:black}'};
+const focus={kind:'page',path:'visits.html',name:'Visits'};
+const makeMemory=(revision,context=focus)=>({version:1,projectId:id,revision,focusManaged:true,focus:context,lastChange:{kind:'targeted-edit',operations:[{kind:'add-page',path:'visits.html'}],changedPaths:['visits.html'],restoredFrom:null},origin:{language:'en',required:['booking'],excluded:['contact'],informationalOnly:[],conditions:['booking'],declaredPages:['Home','Visits'],declaredCount:2},analysis:{pageCount:2,sectionCount:1,cardCount:0,linkCount:2,issueCount:0,pages:[{path:'index.html',title:'Home',sectionCount:0,cardCount:0,linkCount:1,sections:[],cards:[],valid:true},{path:'visits.html',title:'Visits',sectionCount:1,cardCount:0,linkCount:1,sections:['Info'],cards:[],valid:true}],features:{contact:false,booking:true,catalog:false},community:{events:false,support:false},ordersAllowed:true,excluded:['contact'],valid:true,truncated:false},publicAccess:false});
+const edited={...files,'visits.html':files['visits.html'].replace('Details.','New details.')};
+const draft={files:edited,operations:[{kind:'text',path:'visits.html'}],focus,proposalId:receipt,contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false,baseRevision:1,mode:'targeted-edit'};
+describe('server project memory',()=>{
+ it('fresh workspace restores server focus, refuses stale local preferences and clears on server',async()=>{
+  let rev=1,ctx=makeMemory(1),calls=[];
+  const versions={list:async()=>({revision:rev}),get:async()=>({revision:rev,files,memory:ctx}),save:async()=>{},clearFocus:async(project,expected)=>{calls.push([project,expected]);ctx=makeMemory(rev,null);return {revision:rev,memory:ctx}}};
+  const first=createWorkspaceController({versions,propose:async()=>draft});await first.open(id);
+  expect(first.snapshot().focus).toEqual(focus);expect(first.snapshot().memory.analysis.pageCount).toBe(2);
+  first.restoreFocus({kind:'page',path:'index.html',name:'Home'},1);expect(first.snapshot().focus).toEqual(focus);
+  await first.clearFocus();expect(calls).toEqual([[id,1]]);expect(first.snapshot().focus).toBeNull();
+  const second=createWorkspaceController({versions,propose:async()=>draft});await second.open(id);expect(second.snapshot().focus).toBeNull();
+  second.restoreFocus(focus,1);expect(second.snapshot().focus).toBeNull();
+ });
+ it('uses server-issued receipt on accept and explicit version-bound focus, does not update saved memory before approval',async()=>{
+  let rev=1,stored=files,ctx=makeMemory(1),calls=[];
+  const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+  const app=createUnifiedWorkspace({baseUrl:'https://example.test',getToken:async()=> 'test',fetchImpl:async(url,init)=>{
+   const path=url.pathname,body=init.body?JSON.parse(init.body):null;calls.push({path,body});
+   if(path.endsWith('/versions')&&init.method==='GET')return reply({revision:rev});
+   if(path.endsWith('/versions/'+rev))return reply({revision:rev,files:stored,memory:ctx});
+   if(path.endsWith('/regenerate'))return reply({...draft,baseRevision:rev});
+   if(path.endsWith('/versions')&&init.method==='POST'){expect(body.proposalId).toBe(receipt);stored=body.files;rev++;ctx=makeMemory(rev);return reply({revision:rev,memory:ctx},201)}
+   throw Error(path);
+  }});
+  await app.open(id,{name:'QA',language:'en'});await app.workspace.prepare('Change its text to New details.');
+  expect(calls.at(-1).body.focus).toEqual(focus);expect(app.workspace.snapshot().revision).toBe(1);expect(app.workspace.snapshot().source.files).toEqual(files);
+  expect(app.workspace.snapshot().proposal.proposalId).toBe(receipt);
+  await app.workspace.acceptAndSave(app.workspace.snapshot().proposal.baseRevision);expect(app.workspace.snapshot().revision).toBe(2);expect(app.workspace.snapshot().memory.revision).toBe(2);expect(app.workspace.snapshot().source.files).toEqual(edited);
+ });
+ it('memory is checked against project ID, revision and existing paths',()=>{
+  expect(checkedProjectMemory(makeMemory(1),{id,revision:1,files}).focus).toEqual(focus);
+  expect(()=>checkedProjectMemory(makeMemory(2),{id,revision:1,files})).toThrow('Invalid project memory');
+  expect(()=>checkedProjectMemory({...makeMemory(1),projectId:receipt},{id,revision:1,files})).toThrow('Invalid project memory');
+  expect(()=>checkedProjectMemory(makeMemory(1,{...focus,path:'missing.html'}),{id,revision:1,files})).toThrow('Invalid project memory');
+ });
+ it('shows derived saved structure and accepted server context without another control on the main surface',async()=>{
+  document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='en';
+  const workspace=createWorkspaceController({versions:{list:async()=>({revision:1}),get:async()=>({files,memory:makeMemory(1)}),save:async()=>{}},propose:async()=>draft});
+  const container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace,list:async()=>[]}});
+  await workspace.open(id);const panel=container.querySelector('.studio-project-memory');expect(panel.hidden).toBe(false);expect(panel.open).toBe(false);
+  expect(panel.textContent).toContain('2 Pages');expect(panel.textContent).toContain('Original requested pages');expect(panel.textContent).toContain('Home · Visits');expect(panel.textContent).toContain('Excluded functions: Contact forms');
+  expect(container.querySelector('.studio-edit-context').textContent).toContain('Saved context on server');expect(container.querySelector('.studio-preview-toolbar select').value).toBe('visits.html');
+  v.dispose();
+ });
+});

@@ -286,3 +286,8 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-clarification{border:1px solid #4898b5;padding:.85rem 1rem;border-radius:.65rem;background:#111f2d;color:#d9edf4;overflow-wrap:anywhere;line-height:1.55}
 #xsus-ai-workspace .studio-clarification[hidden]{display:none!important}
 #xsus-ai-workspace .studio-clarification ul{padding-inline-start:1.3rem;margin:.35rem 0 0}
+
+#xsus-ai-workspace .studio-project-memory{border:1px solid #335466;padding:.65rem .85rem;border-radius:.65rem;background:#111b2a;color:#cce2ec;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-project-memory[hidden]{display:none!important}
+#xsus-ai-workspace .studio-project-memory p,#xsus-ai-workspace .studio-project-memory li{font-size:.85rem;line-height:1.55}
+#xsus-ai-workspace .studio-project-memory ul{padding-inline-start:1.25rem;max-height:24rem;overflow:auto}
