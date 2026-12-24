@@ -1,6 +1,7 @@
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {validateCommunity,mutateCommunity} from './community-content.mjs';
 import {checkout,changeOrderStatus,reservedFor,ownerOrder,orderReceipt} from './order-contract.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {bookingZone,bookingSchedule,defaultBookingSchedule,localBookingToUtc,utcToBookingLocal,withinSchedule,futureBookingUtc} from './business-time.mjs';
@@ -28,7 +29,7 @@ export function websiteFeatures(files){
  const pages=Object.entries(files).filter(([p,v])=>p.endsWith('.html')&&typeof v==='string');
  return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
-const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder)});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
 function apply(state,action,p,features,now,mediaItems){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -81,6 +82,8 @@ function apply(state,action,p,features,now,mediaItems){
   if(bytes>780000)throw Error('Catalog image quota exceeded');
  }else if(action==='catalog.remove'){
   keys(p,['id']);if(reservedFor(state.orders,p.id))throw Error('Active orders exist');remove(state.catalog,p.id);
+ }else if(action.startsWith('event.')||action.startsWith('support.')){
+  mutateCommunity(state,action,p,features,stamp,randomUUID);
  }else if(action==='order.status'){
   keys(p,['id','status']);if(!uuid(p.id))throw TypeError('Invalid order ID');changeOrderStatus(state,p.id,p.status);
  }else throw TypeError('Invalid operational action');
@@ -101,6 +104,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(s.bookingTimeZone===undefined)s.bookingTimeZone='UTC';else bookingZone(s.bookingTimeZone);
   if(s.bookingSchedule===undefined)s.bookingSchedule=defaultBookingSchedule();else s.bookingSchedule=bookingSchedule(s.bookingSchedule);
   if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
+  if(s.community!==undefined)validateCommunity(s.community);
   return s;
  }
  function serialize(path,fn){const previous=chains.get(path)??Promise.resolve();const task=previous.then(fn);const tail=task.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return task}

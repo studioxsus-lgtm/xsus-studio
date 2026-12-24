@@ -12,7 +12,7 @@ import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
- const useFlex=!!flex&&!flex.standardNatural&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length);
+ const useFlex=!!flex&&(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length);
  const brief=useFlex?null:legacy;
  const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
  const intent=await interpret(structuredClone(request));

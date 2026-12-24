@@ -1,3 +1,4 @@
+import {snapshotCommunity,renderCommunity} from './community-content.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve,posix} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
@@ -90,7 +91,7 @@ function form(release,kind,w,lang){
 }
 export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[]}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
- const w=words[page.lang],role=pageRole({path,title:''});let extra='',html=page.html;
+ const w=words[page.lang],role=pageRole({path,title:''});let extra='',html=renderCommunity(page.html,release,path,page.lang);
  const catalogPage=pageWebsiteFeature(path,html,'catalog'),bookingPage=pageWebsiteFeature(path,html,'booking'),contactPage=pageWebsiteFeature(path,html,'contact');
  const hasCatalog=catalogPage&&release.features.catalog;
  function attach(feature,content,legacyRole){
@@ -177,7 +178,8 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  if(report.issues.length)return {data:null,report};
  report.catalogItems=approvedCatalog.length;report.catalogPhotos=approvedCatalog.filter(p=>p.photo).length;
  if(features.catalog&&!approvedCatalog.length)report.warnings.push('catalog_empty');
- const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,bookingTimeZone:operations.bookingTimeZone??'UTC',bookingSchedule:operations.bookingSchedule??defaultBookingSchedule(),pages,features,catalog:approvedCatalog};
+ const community=snapshotCommunity(files,operations);
+ const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,bookingTimeZone:operations.bookingTimeZone??'UTC',bookingSchedule:operations.bookingSchedule??defaultBookingSchedule(),pages,features,catalog:approvedCatalog,...(community.events!==null||community.support!==null?{community}:{})};
  if(Buffer.byteLength(JSON.stringify({data,sha256:hash(JSON.stringify(data))}))>12000000)issue('publication_size_limit',Error('Publication quota exceeded'));
  if(report.issues.length)return {data:null,report};
  let total=0;for(const path of Object.keys(pages)){try{total+=Buffer.byteLength(publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog}))}catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed';}}
@@ -213,7 +215,7 @@ export function createPublications({directory}){
    const {data}=preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders,indexable,mediaItems});
    await write(id,data);return status(data)
   })},
-  unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[]};await write(id,next);return status(next)})},
+  unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[],...(d.community?{community:{events:null,support:null}}:{})};await write(id,next);return status(next)})},
   async get(id){const d=await read(id);if(!d?.published)throw Error('Not found');return d},
   submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });

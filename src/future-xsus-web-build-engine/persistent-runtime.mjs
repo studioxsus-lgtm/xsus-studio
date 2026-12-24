@@ -1,3 +1,4 @@
+import {communityCapabilities,emptyCommunity} from './community-content.mjs';
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
@@ -32,7 +33,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   projectChains.set(id,tail);void tail.finally(()=>{if(projectChains.get(id)===tail)projectChains.delete(id)});return task
  }
  async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
- async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files)}}
+ async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
@@ -85,8 +86,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getAnalytics(token,id){const job=await owned(token,id);const [data,records,publication]=await Promise.all([traffic.get(id),operations.get(job.owner,id),publications.status(job.owner,id)]);return {projectId:id,publicAccess:false,published:publication.published,metric:'successful-public-html-get',firstDay:data.firstDay,complete:data.complete,periods:{7:summarizeWebsiteTraffic(data,records,7),30:summarizeWebsiteTraffic(data,records,30)}}},
  recordPageView(id,path){return traffic.record(id,path)},
  flushTraffic(){return traffic.flush()},
- async getOperations(token,id){const context=await operationalContext(token,id);return {...await operations.get(context.owner,id),features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}},
- mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,context.features,mediaItems);return {...result,features:context.features,sourceRevision:context.sourceRevision,publicAccess:false}})},
+ async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
+ mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,{...context.features,...context.communityFeatures},mediaItems);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
  checkPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
