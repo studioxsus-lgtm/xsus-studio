@@ -2,6 +2,7 @@ import {normalizeProjectIdentity} from './project-identity.mjs';
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
 import {createBrandTokens} from './brand.mjs';
 import {resolveAdaptiveDesign} from './adaptive-design.mjs';
+import {resolveAdvancedDesign} from './advanced-composition.mjs';
 import {groundPageContent} from './content-grounding.mjs';
 import {composePage,createDesignSystem} from './design.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
@@ -23,9 +24,10 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  for(const page of reviewed.pages)composePage({title:page.title,language,sections:page.sections,design:reviewed.design});
  const grounded=groundWebsiteSpecification(strategy.specification,request);
  const spec=groundPageContent(grounded.spec,{...request,name:grounded.name});
- const result=generateCustomWebsite({name:grounded.name,language,pages:spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:resolveAdaptiveDesign(request.prompt,spec.design,{sectorDefaults:true})});
+ const result=generateCustomWebsite({name:grounded.name,language,pages:spec.pages,resources:spec.resources,capabilities:spec.capabilities,design:resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,spec.design,{sectorDefaults:true}))});
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
+
 
 

@@ -1,5 +1,6 @@
 import {posix} from 'node:path';
 import {readSeo} from './seo.mjs';
+import {compositionForName,withComposition,withMotion,ensureSectionLayouts} from './advanced-composition.mjs';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=v=>String(v).replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
@@ -29,7 +30,14 @@ export function parseAssistantEdit(command){
  // Natural page names, not only file paths. Explicitly identify the field.
  m=match(command,'^(?:ndrysho|modifiko|change|set|modifie(?:r|z)?|changez)\\s+(?:(?:the|le|la)\\s+)?(titullin kryesor|titullin|tekstin|heading|title|text|titre principal|titre|texte)\\s+(?:e faqes|te faqes|të faqes|on (?:the )?page|of (?:the )?page|de la page|sur la page)\\s+('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
  if(m){const key=fold(m[1]);return {kind:/tekst|text/.test(key)?'text':/kryesor|heading|principal/.test(key)?'headline':'title',target:page(m[2]),value:value(m[3],/tekst|text/.test(key)?2000:200)}}
+ // Style changes preserve the current files, palette and functional content.
+ m=match(command,'^(?:ndrysho|vendos|change|set|modifie(?:r|z)?|changez)\\s+(?:(?:the|le|la)\\s+)?(?:stilin|stil|dizajnin|design style|style|design)\\s+(?:ne|në|to|en|à)\\s+(.+)$');
+ if(m){const style=compositionForName(m[1].replace(/[.!]$/u,''));if(!style)unsupported();return {kind:'style',style:'composition-'+style}}
+ m=match(command,'^(?:vendos|beje|bëje|set|make|mettez|mettre)\\s+(?:(?:the|la)\\s+)?(?:seksionin|section)\\s+('+q+')\\s+(?:ne faqen|në faqen|on (?:the )?page|dans la page|sur la page)\\s+('+ref+')\\s+(?:ne|në|to|en|à)\\s+(nje|një|dy|tri|tre|one|two|three|une|deux|trois|1|2|3)\\s+(?:kolona?|columns?|colonnes?)\\.?$');
+ if(m){const key=fold(m[3]);const columns=['nje','one','une','1'].includes(key)?'one':['dy','two','deux','2'].includes(key)?'two':'three';return {kind:'section-layout',target:page(m[2]),section:label(m[1]),columns}}
  const normalized=fold(command.replace(/[.!]$/u,''));
+ if(/^(?:aktivizo animacionet?(?: te lehta)?|enable (?:subtle |light )?animations?|active(?:z|r)? les animations?(?: legeres?)?)$/u.test(normalized))return {kind:'style',style:'motion-on'};
+ if(/^(?:caktivizo animacionet?|hiq animacionet?|disable animations?|turn off animations?|desactive(?:z|r)? les animations?)$/u.test(normalized))return {kind:'style',style:'motion-off'};
  const styles=[
   ['large-text',/^(?:beje tekstin me te madh|rrit madhesine e tekstit|make (?:the )?text larger|increase (?:the )?text size|agrandis(?:sez)? le texte|augmente(?:r|z)? la taille du texte)$/u],
   ['regular-text',/^(?:rikthe madhesine normale te tekstit|restore (?:the )?normal text size|retablis(?:sez)? la taille normale du texte)$/u],
@@ -111,16 +119,34 @@ const styles={
  'round-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:2rem}'},
  'square-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body .xs-hero-link,main button,.xsus-public-form button{border-radius:.2rem}'}
 };
+function editSectionCardLayout(files,op){
+ const html=files[op.path],{main,block}=matchingBlock(html,'section-text',op.section);
+ const candidates=[...block.matchAll(/<div\b([^<>]*\bclass="([^"]*)"[^<>]*)>/gi)].filter(m=>m[2].split(/\s+/).includes('items'));
+ if(candidates.length!==1||!['one','two','three'].includes(op.columns))invalid();
+ const count=[...block.matchAll(/<article\b[^<>]*\bclass="([^"]*)"[^<>]*>/gi)].filter(m=>m[1].split(/\s+/).includes('item')).length;
+ if(count<({one:1,two:2,three:3}[op.columns]))invalid();
+ const open=candidates[0][0],classes=candidates[0][2].split(/\s+/).filter(Boolean).filter(c=>!/^xs-ve-layout-(?:one|two|three)$/.test(c));
+ classes.push('xs-ve-layout-'+op.columns);
+ const updated=block.replace(open,()=>open.replace(/\bclass="[^"]*"/,()=> 'class="'+classes.join(' ')+'"'));
+ files[op.path]=html.replace(main,()=>main.replace(block,()=>updated));
+ if(!Object.hasOwn(files,'design.css'))invalid();
+ files['design.css']=ensureSectionLayouts(files['design.css']);
+}
 export function applyAssistantEdit(files,op){
  if(op.kind==='style'){
-  if(!Object.hasOwn(files,'design.css')||!Object.hasOwn(styles,op.style))invalid();
+  if(!Object.hasOwn(files,'design.css'))invalid();
+  if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));return}
+  if(op.style==='motion-on'||op.style==='motion-off'){files['design.css']=withMotion(files['design.css'],op.style==='motion-on');return}
+  if(!Object.hasOwn(styles,op.style))invalid();
   const {key,css}=styles[op.style],marker=new RegExp('\\n?/\\* XSUS assistant '+key+' start \\*/[\\s\\S]*?/\\* XSUS assistant '+key+' end \\*/\\n?','g');
   const source=files['design.css'];const before=source.replace(marker,'');
   if(!css){files['design.css']=before;return}
   files['design.css']=before+'\n/* XSUS assistant '+key+' start */'+css+'/* XSUS assistant '+key+' end */\n';return;
  }
+ if(op.kind==='section-layout'){editSectionCardLayout(files,op);return}
  if(op.kind==='rename-page'){renamePage(files,op);return}
  if(op.kind==='add-section'){files[op.path]=appendSection(files[op.path],op);return}
  if(op.kind==='card-text'||op.kind==='section-text'){files[op.path]=replaceNamedText(files[op.path],op);return}
  invalid();
 }
+

@@ -1,4 +1,6 @@
 import {optimizeWebsiteSeo} from './seo.mjs';
+import {pageRole} from './content-grounding.mjs';
+import {markPageRole,roleDesignCss,selectComposition,withComposition,withMotion,ensureSectionLayouts} from './advanced-composition.mjs';
 import {professionalHome,professionalCss,professionalLayout} from './professional-design.mjs';
 import {createVisualEditor} from './editor.mjs';
 import {renderComponent,componentCss} from './components.mjs';
@@ -33,11 +35,16 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  }
  if(searchable){files['xs-search.js']="document.querySelectorAll('[data-xs-search]').forEach(input=>{const main=input.closest('main');const cards=[...main.querySelectorAll('.item')];const status=main.querySelector('[data-xs-count]');function filter(){const q=input.value.trim().toLocaleLowerCase(document.documentElement.lang);let count=0;for(const card of cards){card.hidden=!card.textContent.toLocaleLowerCase(document.documentElement.lang).includes(q);if(!card.hidden)count++}status.textContent=String(count)+' / '+cards.length}input.addEventListener('input',filter);filter()});";files['design.css']+=' .xs-search{padding:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.xs-search input{max-width:100%;padding:.75rem;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--accent);border-radius:.5rem}.item[hidden]{display:none!important}';}
  if(design.visualProfile){files['index.html']=professionalHome(files['index.html'],pages,design.visualProfile);files['design.css']+=professionalCss+professionalLayout(design.visualProfile);}
+ if(design.visualProfile||design.advancedStyle){
+  for(const page of pages)files[page.path]=markPageRole(files[page.path],pageRole(page));
+  files['design.css']=ensureSectionLayouts(withMotion(withComposition(files['design.css']+roleDesignCss,selectComposition(design)),design.motion===true));
+ }else if(design.motion===true)files['design.css']=withMotion(files['design.css'],true);
  files=optimizeWebsiteSeo(files,{name});
  const validation=validateProject(files);
  if(!validation.valid)return {status:'validation_failed',validation,reviewRequired:true,publicationAuthorized:false};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
  return {status:'draft',files,manifest,revision,validation,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
+
 
 

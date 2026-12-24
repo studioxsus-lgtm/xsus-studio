@@ -62,7 +62,7 @@ export function resolveAdaptiveDesign(prompt,design={},{sectorDefaults=false}={}
  if(typeof prompt!=='string'||!design||typeof design!=='object'||Array.isArray(design))throw TypeError('Invalid design request');
  const visualProfile=inferPresentationProfile(prompt);
  if(!visualProfile)return design;
- const preference=preferredPalette(fold(prompt));
+ const preference=preferredPalette(fold(prompt).replace(/\b(?:light|subtle) animations?\b/gu,''));
  // The upstream plan routinely supplies studio (dark purple) even when the
  // visitor never chose a colour. Only the generation boundary opts into the
  // sector default. Explicit or ambiguous preferences are not silently replaced.
@@ -92,5 +92,6 @@ export function adaptivePresentation(profile){
  if(!Object.hasOwn(profileCss,profile))throw TypeError('Invalid visual profile');
  return '\n/* XSUS adaptive profile: '+profile+' */\n'+baseCss+profileCss[profile]+'\n';
 }
+
 
 
