@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=22';
+import {studioText,localizeStudio} from './studio-language.mjs?v=23';
 import {mountWebsiteOperations} from './operations-view.mjs?v=17';
 import {mountPublication} from './publication-view.mjs?v=17';
 import {mountSeoView} from './seo-view.mjs?v=14';
@@ -42,6 +42,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';review.append(reviewHeading,reviewNotice,changes,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
  const history=make('details'),historyTitle=make('summary','Version history'),savedVersions=make('select'),restore=make('button','Restore selected version');history.className='studio-version-history';historyTitle.dataset.copy='Version history';savedVersions.dataset.labelKey='Saved version';restore.type='button';restore.dataset.copy='Restore selected version';history.append(historyTitle,savedVersions,restore);advanced.append(advancedTitle,history);
  buttons['Propose changes'].className='studio-edit-button';buttons['Propose changes'].hidden=true;
+ const assistantHelp=make('details'),assistantTitle=make('summary','Examples of changes'),assistantIntro=make('p','Use the exact page, section or card name and write the text you want. Review before accepting.');
+ assistantHelp.className='studio-assistant-help';assistantHelp.hidden=true;assistantTitle.dataset.copy='Examples of changes';assistantIntro.dataset.copy='Use the exact page, section or card name and write the text you want. Review before accepting.';
+ const exampleList=make('ul');for(const key of ['Change the heading on page Home to "Welcome"','Add a section "Information" on page Home: "Your text"','Rename page "Contact" to "Contact us"','Change the text of the card "Card name" on page Home to "Your text"','Make text larger; round the buttons']){const item=make('li',key);item.dataset.copy=key;exampleList.append(item)}
+ assistantHelp.append(assistantTitle,assistantIntro,exampleList);
+ const operationLabels={palette:'Change palette',accent:'Change accent',gallery:'Add gallery', 'add-page':'Add page',headline:'Change heading',text:'Change text',title:'Change title','legacy-title':'Change title','card-text':'Edit card text','section-text':'Edit section text','add-section':'Add section','rename-page':'Rename page',style:'Change design'};
  const promptSettings=make('details');promptSettings.className='studio-prompt-settings';promptSettings.append(make('summary','Project settings'),name,language);
 
  const presetGroup=make('div'),presetTitle=make('p'),presetList=make('div');
@@ -76,7 +81,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  function disposeGallery(){if(gallery)gallery.hidden=false;for(const {link,fallback,use} of galleryBindings){link.removeEventListener('click',use);link.removeAttribute('aria-disabled');if(fallback===null)link.removeAttribute('href');else link.setAttribute('href',fallback)}}
  function translatePresets(){const lang=uiLocale();presetTitle.textContent=presetCopy[lang].heading;presetGroup.setAttribute('aria-label',presetCopy[lang].heading);for(const {preset,label} of presetButtons)label.textContent=preset.label[lang]}
  prompt.addEventListener('input',()=>{for(const {preset,button} of presetButtons)button.setAttribute('aria-pressed',String(lastPreset===preset.id&&prompt.value===lastPresetText))});
- intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,review,advanced);
+ intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,assistantHelp,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,editor,projectPanel,status);container.append(root);selectPanel('Intelligence');
  let catalog=new Map(),trashedCatalog=new Map();
@@ -96,7 +101,8 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const key=JSON.stringify([s.id,s.revision,s.proposal.files]);if(key===proposalKey)return;
   proposalView?.dispose();proposalView=null;proposalKey=key;proposalPages.replaceChildren();proposalSurface.replaceChildren();
   try{proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files});const pages=proposalView.initial.pages;proposalPages.replaceChildren(...pages.map(p=>{const o=make('option',p);o.value=p;return o}));
-   const first=s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??'index.html';proposalPages.value=first;proposalView.select(first);proposalView.resize(document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop');proposalSurface.querySelector('iframe').title=t('Proposal preview');
+   const changedPaths=new Set(s.proposal.changes.filter(c=>c.operation!=='remove').map(c=>c.path));
+   const first=s.proposal.operations?.find(o=>pages.includes(o.path)&&changedPaths.has(o.path))?.path??s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??s.proposal.changes.find(c=>c.operation==='update'&&c.path.endsWith('.html'))?.path??'index.html';proposalPages.value=first;proposalView.select(first);proposalView.resize(document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop');proposalSurface.querySelector('iframe').title=t('Proposal preview');
   }catch{proposalSurface.textContent=t('Preview unavailable')}
  }
  proposalPages.addEventListener('change',()=>proposalView?.select(proposalPages.value));
@@ -105,7 +111,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
  presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;renderGallery(s);
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
- buttons['Propose changes'].hidden=!s.id;
+ buttons['Propose changes'].hidden=!s.id;assistantHelp.hidden=!s.id;if(!s.id)assistantHelp.open=false;
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
  buttons['Download current ZIP'].disabled||=!s.id;
  prompt.dataset.hint=s.id?'Describe a change, e.g. change colors to blue and add a gallery.':'Describe your website';prompt.placeholder=t(prompt.dataset.hint);
@@ -120,10 +126,10 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  buttons['Restore project'].disabled||=managementBlocked||!Number.isSafeInteger(trashedCatalog.get(trashProjects.value)?.revision);
  emptyTrash.hidden=trashedCatalog.size>0;trashProjects.hidden=buttons['Restore project'].hidden=trashedCatalog.size===0;
  
- changes.textContent=s.proposal?s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path).join('\n'):'';
+ changes.textContent=s.proposal?[...(s.proposal.operations??[]).map(o=>t(operationLabels[o.kind]??'Proposed change')+(o.path?': '+o.path:'')),...(s.proposal.operations?.length?['']:[]),...s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path)].join('\n'):'';
  visual?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
  }
- async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Try a color, title, text, or adding a page.','Invalid contextual target':'Unsupported change. Try a color, title, text, or adding a page.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Try a color, title, text, or adding a page.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
+ async function run(fn){if(busy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed)status.textContent=t(({ 'Unsupported contextual edit':'Unsupported change. Open Examples of changes for supported commands.','Invalid contextual target':'Page, section or card not found, or its name is ambiguous. Use the exact name.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Open Examples of changes for supported commands.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
  let languageExplicit=false,nameExplicit=false;name.addEventListener('input',()=>{nameExplicit=true});language.addEventListener('change',()=>{languageExplicit=true});
  const details=()=>({name:name.value,language:languageExplicit?language.value:inferWebsiteLanguage(prompt.value,language.value||'en')});
  async function refresh(){
@@ -176,3 +182,4 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const off=app.workspace.subscribe(render);render();
  return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
+

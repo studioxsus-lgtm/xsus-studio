@@ -1,5 +1,5 @@
 import {createWebClient} from './browser-client.mjs?v=22';
-import {createWorkspaceController} from './workspace-controller.mjs?v=11';
+import {createWorkspaceController} from './workspace-controller.mjs?v=23';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
@@ -48,3 +48,4 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  snapshot:()=>({busy:busy||workspace.snapshot().busy,metadata:metadata?{...metadata}:null,workspace:workspace.snapshot()})
  });
 }
+

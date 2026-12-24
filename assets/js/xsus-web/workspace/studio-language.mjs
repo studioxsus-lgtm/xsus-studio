@@ -1,4 +1,26 @@
 const labels = {
+  'Examples of changes':['Shembuj komandash','Exemples de modifications'],
+  'Use the exact page, section or card name and write the text you want. Review before accepting.':['Përdor emrin e saktë të faqes, seksionit ose kartës dhe shkruaj tekstin që dëshiron. Shqyrto propozimin para miratimit.','Utilisez le nom exact de la page, section ou carte et indiquez le texte souhaité. Vérifiez la proposition avant de l’accepter.'],
+  'Change the heading on page Home to "Welcome"':['Ndrysho titullin kryesor të faqes Ballina në "Mirë se vini"','Modifiez le titre principal de la page Accueil à "Bienvenue"'],
+  'Add a section "Information" on page Home: "Your text"':['Shto seksionin "Informacion" në faqen Ballina: "Teksti yt"','Ajoutez une section "Informations" sur la page Accueil : "Votre texte"'],
+  'Rename page "Contact" to "Contact us"':['Riemërto faqen "Kontakt" në "Na kontakto"','Renommez la page "Contact" en "Contactez-nous"'],
+  'Change the text of the card "Card name" on page Home to "Your text"':['Ndrysho tekstin e kartës "Emri i kartës" në faqen Ballina në "Teksti yt"','Modifiez le texte de la carte "Nom de la carte" sur la page Accueil à "Votre texte"'],
+  'Make text larger; round the buttons':['Bëje tekstin më të madh; rrumbullakos butonat','Agrandissez le texte ; arrondissez les boutons'],
+  'Page, section or card not found, or its name is ambiguous. Use the exact name.':['Faqja, seksioni ose karta nuk u gjet, ose emri nuk është unik. Përdor emrin e saktë.','Page, section ou carte introuvable, ou nom ambigu. Utilisez le nom exact.'],
+  'Unsupported change. Open Examples of changes for supported commands.':['Ndryshimi nuk mbështetet. Hap Shembuj komandash për kërkesat që funksionojnë.','Modification non prise en charge. Ouvrez les exemples pour connaître les commandes disponibles.'],
+  'Change palette':['Ndrysho paletën','Modifier la palette'],
+  'Change accent':['Ndrysho ngjyrën e theksit','Modifier la couleur d’accent'],
+  'Add gallery':['Shto galeri','Ajouter une galerie'],
+  'Add page':['Shto faqe','Ajouter une page'],
+  'Change heading':['Ndrysho titullin kryesor','Modifier le titre principal'],
+  'Change text':['Ndrysho tekstin','Modifier le texte'],
+  'Change title':['Ndrysho titullin','Modifier le titre'],
+  'Edit card text':['Modifiko tekstin e kartës','Modifier le texte de la carte'],
+  'Edit section text':['Modifiko tekstin e seksionit','Modifier le texte de la section'],
+  'Add section':['Shto seksion','Ajouter une section'],
+  'Rename page':['Riemërto faqen','Renommer la page'],
+  'Change design':['Ndrysho dizajnin','Modifier le design'],
+  'Proposed change':['Ndryshim i propozuar','Modification proposée'],
   'My projects':['Projektet e mia','Mes projets'],
   'Save current project':['Ruaj projektin aktual','Enregistrer le projet actuel'],
   'Move project to trash':['Fshi projektin (në kosh)','Mettre le projet à la corbeille'],
@@ -73,3 +95,4 @@ export function localizeStudio(document,root){
   for(const el of root.querySelectorAll('[data-hint]'))el.placeholder=studioText(document,el.dataset.hint);
   for(const el of root.querySelectorAll('[data-label-key]'))el.setAttribute('aria-label',studioText(document,el.dataset.labelKey));
 }
+

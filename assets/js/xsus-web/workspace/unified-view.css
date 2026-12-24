@@ -202,3 +202,6 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-project-trash summary{padding:8px;cursor:pointer;color:#a8b7cc}
 #xsus-ai-workspace .studio-project-trash[open]{display:grid;gap:8px}
 #xsus-ai-workspace .studio-project-options [hidden]{display:none!important}
+
+
+#xsus-ai-workspace .studio-assistant-help{border:1px solid #334155;border-radius:.65rem;padding:.65rem .8rem;color:#c5d5e5;font-size:.88rem;min-width:0}#xsus-ai-workspace .studio-assistant-help[hidden]{display:none!important}#xsus-ai-workspace .studio-assistant-help summary{cursor:pointer;color:#a6e4ee;font-weight:650}#xsus-ai-workspace .studio-assistant-help p{margin:.65rem 0;font-size:.88rem}#xsus-ai-workspace .studio-assistant-help ul{padding-inline-start:1.2rem;margin:.5rem 0}#xsus-ai-workspace .studio-assistant-help li{margin:.45rem 0;overflow-wrap:anywhere}

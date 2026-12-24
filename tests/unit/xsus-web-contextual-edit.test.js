@@ -5,12 +5,12 @@ import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/work
 const old={'index.html':'<html lang="sq"><title>Home</title><body>Original home</body></html>','menu.html':'<html><title>Menu</title><body>Pizza 12 €</body></html>','design.css':'body{color:black}'};
 const candidate={...old,'design.css':'body{color:blue}','gallery.html':'<html><title>Gallery</title><body>New gallery</body></html>'};
 const tick=()=>new Promise(r=>setTimeout(r,0));
-async function fixture({conflict=false}={}){
+async function fixture({conflict=false,proposalFiles=candidate,operations,errorCode}={}){
  document.body.innerHTML='<section id="xsus-ai-workspace"></section>';document.documentElement.lang='en';
  const container=document.querySelector('#xsus-ai-workspace');
  const history=[structuredClone(old)];let writes=0,proposes=0;
  const versions={list:async()=>({revision:history.length,versions:history.map((_,i)=>({revision:i+1}))}),get:async(_,rev)=>({revision:rev,files:structuredClone(history[rev-1])}),save:async(_,files,expected)=>{if(conflict||expected!==history.length)throw Object.assign(Error('Revision conflict'),{status:409});writes++;history.push(structuredClone(files));return {revision:history.length}},restore:async(_,target,expected)=>{if(expected!==history.length)throw Error('Conflict');history.push(structuredClone(history[target-1]));return {revision:history.length}}};
- const workspace=createWorkspaceController({versions,propose:async()=>{proposes++;return {files:candidate,contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}});
+ const workspace=createWorkspaceController({versions,propose:async()=>{proposes++;if(errorCode)throw Object.assign(Error(errorCode),{status:422,code:errorCode});return {files:proposalFiles,...(operations===undefined?{}:{operations}),contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}});
  const app={workspace,list:async()=>[]};
  const view=mountUnifiedView({document,container,app});
  const button=label=>[...container.querySelectorAll('button')].find(x=>x.textContent===label);
@@ -51,4 +51,31 @@ describe('Contextual editing workspace',()=>{
   const f=await fixture();await f.workspace.open('project');f.workspace.edit('update','index.html','unsaved',0);
   expect(()=>f.workspace.prepare('Change colors to blue')).toThrow('Unsaved changes');f.view.dispose();
  });
+ it('shows localized assistant commands only in an open project and previews the named changed page first',async()=>{
+  const edited={...old,'menu.html':'<html><title>Menu</title><body>New menu description</body></html>'};
+  const f=await fixture({proposalFiles:edited,operations:[{kind:'section-text',path:'menu.html'}]});
+  const help=f.container.querySelector('.studio-assistant-help');
+  expect(help.hidden).toBe(true);
+  await f.workspace.open('project');expect(help.hidden).toBe(false);expect(help.querySelector('summary').textContent).toBe('Examples of changes');
+  f.container.querySelector('.studio-intelligence textarea').value='Change the text of the section "Menu" on page "Menu" to "New menu description"';
+  f.button('Propose changes').click();await tick();
+  expect(f.counts()).toEqual({writes:0,proposes:1});
+  expect(f.container.querySelector('.studio-proposal-review pre').textContent).toContain('Edit section text: menu.html');
+  expect(f.container.querySelector('.studio-proposal-review select').value).toBe('menu.html');
+  expect(f.container.querySelector('.studio-proposal-preview iframe').srcdoc).toContain('New menu description');
+  expect(f.workspace.snapshot().source.files).toEqual(old);
+  f.button('Accept proposal').click();await tick();expect(f.history[1]).toEqual(edited);f.view.dispose();
+ });
+ it('unknown or ambiguous names explain how to recover without writing a version',async()=>{
+  const f=await fixture({errorCode:'Invalid contextual target'});await f.workspace.open('project');
+  f.container.querySelector('.studio-intelligence textarea').value='Change text on page "Missing" to X';f.button('Propose changes').click();await tick();
+  expect(f.container.querySelector('.xsus-web-unified > [role=status]').textContent).toContain('Use the exact name.');
+  expect(f.counts().writes).toBe(0);expect(f.workspace.snapshot().proposal).toBeNull();expect(f.workspace.snapshot().source.files).toEqual(old);f.view.dispose();
+ });
+ it('rejects invalid operation metadata instead of displaying invented paths',async()=>{
+  const f=await fixture({operations:[{kind:'rename-page',path:'missing.html'}]});await f.workspace.open('project');
+  await expect(f.workspace.prepare('Rename page "Menu" to "Products"')).rejects.toThrow('Invalid proposal operations');
+  expect(f.workspace.snapshot().proposal).toBeNull();expect(f.history.length).toBe(1);f.view.dispose();
+ });
 });
+

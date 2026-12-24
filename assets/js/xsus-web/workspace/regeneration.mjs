@@ -18,7 +18,11 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- pending={baseRevision:base.revision,files:candidate,changes,contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ const known=new Set(['palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','section-text','add-section','rename-page','style']);
+ const operations=result.operations===undefined?undefined:result.operations;
+ if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
+ const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
+ pending={baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },
@@ -30,3 +34,4 @@ export function createRegeneration({editor,propose}={}){
  snapshot:()=>pending?structuredClone(pending):null
  });
 }
+
