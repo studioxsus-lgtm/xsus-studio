@@ -78,7 +78,11 @@ export function browserComponentProbe(records){
    // Collapsed table borders round clientWidth/scrollWidth differently on
    // fractional device widths. Check actual cell/table bounds and content
    // instead of comparing two differently rounded integer dimensions.
-   check(()=>{const bounds=table.getBoundingClientRect(),outer=box.getBoundingClientRect();return bounds.width>0&&bounds.left>=outer.left-1&&bounds.right<=outer.right+1&&[...table.querySelectorAll('th,td')].every(cell=>{const r=cell.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&cell.scrollWidth<=Math.ceil(r.width)+1})});
+   // The quality iframe is scaled to fit the tablet dialog. Compare
+   // layout-space quantities to each other (offset/client/scroll widths),
+   // never a potentially transformed bounding rectangle to scrollWidth.
+   // The independent document geometry check still detects page overflow.
+   check(()=>table.offsetWidth>0&&table.offsetWidth<=box.clientWidth+2&&[...table.querySelectorAll('th,td')].every(cell=>cell.clientWidth>0&&cell.scrollWidth<=cell.clientWidth+2));
    if(r.sortable){const body=table?.querySelector('tbody'),original=body?[...body.rows]:[],buttons=table?[...table.querySelectorAll('thead button[data-xs-sort-column]')]:[];
     for(const c of r.sortCases??[]){measured++;let ok=false;try{const button=buttons[c.column];button.click();ok=body.rows.length===c.indices.length&&[...body.rows].every((row,i)=>row===original[c.indices[i]])&&button.closest('th').getAttribute('aria-sort')===(c.asc?'ascending':'descending')&&buttons.every((b,i)=>i===c.column||b.closest('th').getAttribute('aria-sort')==='none')}catch{}if(ok)passed++;else{failed++;failures.push('table-sort')}}
     try{body.replaceChildren(...original);buttons.forEach(b=>b.closest('th').setAttribute('aria-sort','none'))}catch{}

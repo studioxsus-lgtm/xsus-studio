@@ -54,3 +54,17 @@ test('authenticated proposal exact replay blocks unauthorized source and require
  const preview=await runtime.previewPublication('owner',id,{sourceRevision:2,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false,paths:['index.html']});
  assert.equal(preview.pages[0].behavior.caseCount,12);assert(preview.pages[0].html.includes(tableSortScript));assert.match(preview.pages[0].html,/<details name="xs-component-1">/);assert.equal((await runtime.getPublication('owner',id)).published,false);
 });
+test('private table probe compares layout widths, not transformed rects, and rejects real clipped cells',async()=>{
+ const {browserComponentProbe}=await import('../filter-behavior.mjs');
+ const cell=(text)=>({textContent:text,clientWidth:100,scrollWidth:100,getBoundingClientRect:()=>({width:50})});
+ const headers=[cell('Type'),cell('Price')],data=[cell('Adult'),cell('10 EUR')],row={querySelectorAll:()=>data};
+ const table={offsetWidth:202,querySelector:s=>s==='caption'?{textContent:'Tickets'}:null,querySelectorAll:s=>s==='thead th[scope="col"]'?headers:s==='tbody tr'?[row]:[...headers,...data]};
+ const box={clientWidth:220,querySelector:()=>table};
+ const prior=global.document;global.document={getElementById:()=>({closest:()=>box})};
+ try{
+  const records=[{kind:'table',id:'xs-component-1',title:'Tickets',columns:['Type','Price'],rows:[['Adult','10 EUR']]}];
+  assert.deepEqual(browserComponentProbe(records),{passed:4,failed:0,measured:4,failures:[]});
+  data[0].scrollWidth=140;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);
+  data[0].scrollWidth=100;table.offsetWidth=290;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);
+ }finally{if(prior===undefined)delete global.document;else global.document=prior}
+});
