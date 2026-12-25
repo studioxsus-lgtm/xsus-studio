@@ -1,0 +1,174 @@
+// Natural cost-estimate intent is lowered to the existing audited numeric graph.
+// All prices and business conditions must come from the request. This is a
+// bounded language recognizer, not a learned model or a payment/booking system.
+import {parseBusinessNumber} from './business-number.mjs';
+import {programOrder,parseProgramRequests} from './program-source.mjs';
+import {parseCollectionRequests} from './collection-source.mjs';
+const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ').replace(/[’]/gu,"'");
+const unitGroups={
+ en:{ticket:['ticket','tickets'],person:['person','people','guest','guests','participant','participants'],hour:['hour','hours'],day:['day','days'],night:['night','nights'],item:['item','items','product','products','unit','units'],copy:['copy','copies'],km:['km','kilometer','kilometers','kilometre','kilometres'],area:['m2','m²','square meter','square meters','square metre','square metres'],kg:['kg','kilogram','kilograms']},
+ sq:{ticket:['biletë','bileta','biletave','biletës'],person:['person','persona','personave','mysafir','mysafirë','mysafirëve','pjesëmarrës','pjesëmarrësve'],hour:['orë','orët','orëve','orës'],day:['ditë','ditët','ditëve','ditës'],night:['natë','net','netë','netëve','natës'],item:['artikull','artikuj','artikujve','produkt','produkte','produkteve','njësi','njësive'],copy:['kopje','kopjet','kopjeve'],km:['km','kilometër','kilometra','kilometrave'],area:['m2','m²','metër katror','metra katrorë','metrave katrorë'],kg:['kg','kilogram','kilogramë','kilogramëve']},
+ fr:{ticket:['billet','billets','ticket','tickets'],person:['personne','personnes','participant','participants','invité','invités'],hour:['heure','heures'],day:['jour','jours'],night:['nuit','nuits'],item:['article','articles','produit','produits','unité','unités'],copy:['copie','copies','exemplaire','exemplaires'],km:['km','kilomètre','kilomètres'],area:['m2','m²','mètre carré','mètres carrés'],kg:['kg','kilogramme','kilogrammes']}
+};
+const unit=(lang,s)=>Object.keys(unitGroups[lang]).find(k=>unitGroups[lang][k].some(u=>fold(u)===fold(s)))??null;
+const unitLabels={
+ en:{ticket:'Number of tickets',person:'Number of people',hour:'Hours',day:'Days',night:'Nights',item:'Quantity',copy:'Copies',km:'Kilometres',area:'Square metres',kg:'Kilograms'},
+ sq:{ticket:'Numri i biletave',person:'Numri i personave',hour:'Orët',day:'Ditët',night:'Netët',item:'Sasia',copy:'Kopjet',km:'Kilometrat',area:'Metra katrorë',kg:'Kilogramët'},
+ fr:{ticket:'Nombre de billets',person:'Nombre de personnes',hour:'Heures',day:'Jours',night:'Nuits',item:'Quantité',copy:'Copies',km:'Kilomètres',area:'Mètres carrés',kg:'Kilogrammes'}
+};
+const words={
+ en:{title:'Price estimate',base:'Subtotal',fee:'Subtotal with fixed fee',discount:'Discount',total:'Estimated total',rate:'Price per unit',question:'For the price estimate, specify what visitors enter, the price per unit, currency, and any fixed fee or discount. State which amount the discount applies to, and its exact threshold. No price or condition will be guessed.',page:'Which existing page should show the price estimate?',conflict:'The request contains incompatible or unsupported price conditions. Please clarify the costs and discount scope before generating.'},
+ sq:{title:'Përllogaritja e çmimit',base:'Nëntotali',fee:'Nëntotali me tarifë fikse',discount:'Zbritja',total:'Totali i përllogaritur',rate:'Çmimi për njësi',question:'Për përllogaritjen e çmimit, trego çfarë vendos vizitori, çmimin për njësi, monedhën dhe tarifën ose zbritjen nëse ka. Trego mbi cilën shumë zbatohet zbritja dhe pragun e saktë. Nuk shpiket asnjë çmim.',page:'Në cilën faqe ekzistuese duhet përllogaritja?',conflict:'Ka kushte çmimi të papajtueshme ose të pambështetura. Sqaro kostot dhe bazën e zbritjes para gjenerimit.'},
+ fr:{title:'Estimation du prix',base:'Sous-total',fee:'Sous-total avec frais fixes',discount:'Remise',total:'Total estimé',rate:'Prix par unité',question:'Pour l’estimation, précisez la quantité saisie, le prix unitaire, la devise et les éventuels frais fixes ou remises. Indiquez la base de la remise et son seuil exact. Aucun prix ne sera inventé.',page:'Sur quelle page existante afficher l’estimation ?',conflict:'Les conditions tarifaires sont incompatibles ou non prises en charge. Précisez les coûts et la base de la remise avant la génération.'}
+};
+const actor={
+ en:/^(?:(?:i want|i would like) (?:the )?)?(?:the )?(?:visitors|customers|users) (?:can |should |will |to )?(?:enter|select|choose|specify|type) (?:the number of |the quantity of |how many |number of |quantity of )(.+?)(?: they (?:want|need|require))?$/u,
+ sq:/^(?:dua qe )?(?:vizitoret|klientet|perdoruesit) (?:te |mund te |duhet te )?(?:vendosin|shkruajne|zgjedhin|fusin|percaktojne) (?:numrin e |sasine e |sa )(.+?)(?: (?:duan|deshirojne|u duhen))?$/u,
+ fr:/^(?:(?:je veux que|je souhaite que) )?(?:les )?(?:visiteurs|clients|utilisateurs) (?:peuvent |doivent )?(?:saisissent|saisir|indiquent|indiquer|choisissent|choisir|entrent|entrer) (?:le nombre d[' ]|le nombre de |la quantite d[' ]|la quantite de |combien d[' ]|combien de )(.+?)(?: (?:qu'ils souhaitent|souhaites?))?$/u
+};
+// Split ordinary sentences, but don't treat quoted website copy as commands.
+// Existing structured declarations are parsed by their own modules first.
+function sentences(prompt){
+ const parts=[];
+ for(const raw of prompt.split(/\r?\n/u)){
+  if(/^\s*(?:title|titulli?|titre|hero|headline|slogan|subtitle|nentitull|sous-titre|text|tekst|texte|description|pershkrim(?:i)?|content|permbajtja|contenu|question|pyetje|row|rreshti|ligne|columns|kolonat|colonnes|fields|fushat|champs|formula|formule|result|rezultati?|resultat|faq|section|seksioni?|sections?|faqet|pages?|calculator|kalkulatori?|calculateur|table|tableau|tabela|filter list|liste filtruese|liste filtrable)\s*:/u.test(fold(raw))){parts.push({raw,s:fold(raw),protected:true});continue}
+  const masked=raw.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,m=>' '.repeat(m.length));
+  let start=0;for(const m of masked.matchAll(/[.!?;](?:\s+|$)|,\s+(?=(?:add|charge|give|offer|apply|shto|jep|zbato|ofro|ajoutez|accordez|appliquez|offrez)\b)/giu)){const end=m.index+1;const piece=raw.slice(start,end).trim();if(piece)parts.push({raw:piece,s:fold(piece.replace(/[.!?;,]$/u,'')),protected:false});start=m.index+m[0].length}
+  const piece=raw.slice(start).trim();if(piece)parts.push({raw:piece,s:fold(piece.replace(/[.!?;,]$/u,'')),protected:false});
+ }return parts;
+}
+const money='(?:euros?|eur|€|dollars? americains?|us dollars?|usd|livres sterling|pounds? sterling|gbp|£)';
+const amount='(.{1,55}?)\\s*('+money+')';
+const num='(.{1,55}?)';
+const rx=s=>new RegExp('^'+s+'$','u');
+const ratePatterns={
+ en:[[rx('each (.+?) costs '+amount),[1,2,3]],[rx('(?:charge|the price is|it costs) '+amount+' (?:per|for each) (.+?)'),[3,1,2]],[rx('(?:the price per|the rate per) (.+?) is '+amount),[1,2,3]]],
+ sq:[[rx('cdo (.+?) kushton '+amount),[1,2,3]],[rx('(?:cmimi eshte|kushton) '+amount+' per (?:cdo |nje )?(.+?)'),[3,1,2]],[rx('cmimi per (.+?) eshte '+amount),[1,2,3]]],
+ fr:[[rx('chaque (.+?) coute '+amount),[1,2,3]],[rx('(?:facturez|le prix est de|cela coute) '+amount+' (?:par|pour chaque) (.+?)'),[3,1,2]],[rx('le (?:prix|tarif) par (.+?) est (?:de )?'+amount),[1,2,3]]]
+};
+const implicitRate={
+ en:[rx('(?:each costs|the unit price is|the price per unit is) '+amount),rx('they cost '+amount+' each')],
+ sq:[rx('(?:secila kushton|secili kushton|cmimi per njesi eshte) '+amount)],
+ fr:[rx('(?:chacun coute|chacune coute|le prix unitaire est de) '+amount)]
+};
+const feePatterns={
+ en:[rx('(?:add|charge) '+amount+' (?:as a |as an |for a )?(?:fixed|flat) fee'),rx('(?:the )?(?:fixed|flat) fee is '+amount)],
+ sq:[rx('shto '+amount+' (?:si )?tarife fikse'),rx('tarifa fikse eshte '+amount)],
+ fr:[rx('ajoutez '+amount+' (?:de |comme )?frais fixes'),rx('les frais fixes sont de '+amount)]
+};
+const percent='(?:%|percent|per cent|per qind|pour cent)';
+const discountPatterns={
+ en:[[rx('(?:give|apply|offer) (?:a )?'+num+'\\s*'+percent+' (?:discount|off)(?: (on the subtotal|on the total|on the unit costs?))? (?:when (?:there are |they (?:buy|order|book) )?|for )?(at least|more than|at most|less than) '+num+' (.+?)'),[1,2,3,4,5]]],
+ sq:[[rx('(?:jep|zbato|ofro) '+num+'\\s*'+percent+' zbritje(?: (mbi nentotalin|mbi totalin|mbi cmimin baze))? (?:kur (?:kane |blejne |rezervojne )?|per )?(te pakten|me shume se|maksimumi|me pak se) '+num+' (.+?)'),[1,2,3,4,5]]],
+ fr:[[rx('(?:accordez|appliquez|offrez) (?:une remise de )?'+num+'\\s*'+percent+'(?: de remise)?(?: (sur le sous-total|sur le total|sur le prix de base))? (?:pour |a partir de |quand (?:ils (?:achetent|reservent) )?)?(au moins|plus de|au maximum|moins de) '+num+' (.+?)'),[1,2,3,4,5]]]
+};
+const scopes={en:{'on the subtotal':'base','on the unit cost':'base','on the unit costs':'base','on the total':'with_fee'},sq:{'mbi nentotalin':'base','mbi cmimin baze':'base','mbi totalin':'with_fee'},fr:{'sur le sous-total':'base','sur le prix de base':'base','sur le total':'with_fee'}};
+const comparators={'at least':'>=','more than':'>','at most':'<=','less than':'<','te pakten':'>=','me shume se':'>','maksimumi':'<=','me pak se':'<','au moins':'>=','plus de':'>','au maximum':'<=','moins de':'<'};
+const currency=s=>/^(?:euros?|eur|€)$/u.test(s)?'EUR':/^(?:dollars? americains?|us dollars?|usd)$/u.test(s)?'USD':/^(?:livres sterling|pounds? sterling|gbp|£)$/u.test(s)?'GBP':null;
+const priceCue=/(?:\b(?:costs?|pricing|price|quote|fee|discount|calculate|surcharge|vat|tax|charge|total|kushton|cmim\w*|tarif\w*|zbritj\w*|llogarit\w*|tvsh|total\w*|kosto|coute|prix|tarif|frais|remise|calcul\w*|tva|taxe|total)\b|[€$£%])/u;
+const disallowed=/(?:\b(?:without|no|do not|pa|mos|sans|pas de)\s+(?:a |an |any |nje |de )?(?:calculators?|price estimates?|interactive tools?|kalkulator\w*|perllogaritje\w*|mjet\w* interaktiv\w*|calculateurs?|estimations? du prix|outils? interactifs?)\b)/u;
+const paymentExclusion=/^(?:no online payments?|without online payments?|pa pagesa online|sans paiement en ligne|pas de paiement en ligne)(?: for now| at the moment| per momentin| tani per tani| pour le moment)?$/u;
+const display={
+ en:/^(?:show|display|calculate) (?:the )?(?:estimated |final |total )?(?:price|total|cost|estimate)(?: automatically| live| in real time)?$/u,
+ sq:/^(?:shfaq|trego|llogarit) (?:ne fund )?(?:cmimin total|totalin|koston totale|cmimin)(?: automatikisht| ne kohe reale)?$/u,
+ fr:/^(?:affichez|calculez|montrez) (?:le |la )?(?:prix total|cout total|total|estimation)(?: automatiquement| en temps reel)?$/u
+};
+const pagePattern={en:/^(?:place|put|show|display) (?:it|the estimate) on (?:the )?page (.+)$/u,sq:/^(?:vendose|shfaqe) ne faqen (.+)$/u,fr:/^(?:placez|affichez) (?:le|la|l'estimation) sur la page (.+)$/u};
+const variableRate={
+ en:/^(?:they|visitors|customers|users) (?:also )?(?:enter|specify) (?:the )?(?:unit price|price per unit|rate per unit) in (.+)$/u,
+ sq:/^(?:ata|vizitoret|klientet|perdoruesit) (?:vendosin|shkruajne) (?:edhe )?cmimin per njesi ne (.+)$/u,
+ fr:/^(?:ils|les visiteurs|les clients|les utilisateurs) (?:saisissent|indiquent) (?:aussi )?le prix unitaire en (.+)$/u
+};
+function graphFor(lang,kind,rate,fee,discount){
+ const w=words[lang],cur=rate.currency,inputs=[{key:'quantity',label:unitLabels[lang][kind]}],outputs=[],out=(key,label,program)=>outputs.push({key,label:label+' ('+cur+')',program});
+ if(rate.variable)inputs.push({key:'unit_price',label:w.rate+' ('+cur+')'});
+ // Negative quantities or unit prices are not meaningful estimates; produce
+ // undefined results without coercion. No fees or actual charges are made.
+ const baseExpr=['$quantity',rate.variable?'$unit_price':rate.value,'*'];
+ const bad=['$quantity',0,'/'];
+ out('base',w.base,rate.variable?{version:2,mode:'all',conditions:[{field:'quantity',compare:'>=',threshold:0},{field:'unit_price',compare:'>=',threshold:0}],yes:baseExpr,no:bad}:{version:1,field:'quantity',compare:'>=',threshold:0,yes:baseExpr,no:bad});
+ let beforeDiscount='base';
+ if(fee!==null){out('with_fee',w.fee,['$base',fee.value,'+']);beforeDiscount='with_fee'}
+ if(discount){const amountKey=discount.scope==='with_fee'?beforeDiscount:'base';out('discount',w.discount,{version:1,field:'quantity',compare:discount.compare,threshold:discount.threshold,yes:['$'+amountKey,discount.percent,100,'/','*'],no:['$base',0,'*']});out('total',w.total,['$'+beforeDiscount,'$discount','-'])}
+ else out('total',w.total,['$'+beforeDiscount]);
+ const graph={title:w.title,inputs,outputs};programOrder(graph);return graph;
+}
+export function parseNaturalProgramIntent(prompt,lang){
+ const w=words[lang];if(!w||typeof prompt!=='string')throw TypeError('Invalid natural program request');
+ const none={basePrompt:prompt,plans:[]},fail=(key='question')=>({questions:[w[key]],plans:[]});
+ const parts=sentences(prompt),anchors=[];
+ const intro={en:/^(?:i want|i would like|create|add|build) (?:a |an )?(?:price estimate|price calculator|calculator) (?:where|in which) (.+)$/u,sq:/^(?:dua|krijo|shto) (?:nje )?(?:kalkulator|perllogaritje te cmimit|llogarites cmimi) ku (.+)$/u,fr:/^(?:je veux|je souhaite|creez|ajoutez) (?:un |une )?(?:calculateur|estimation du prix|estimation) (?:ou|dans lequel|dans laquelle) (.+)$/u};
+ const inline={en:/^((?:create|build|make|design) (?:a |an )?(?:website|web site|site) .+?) where (.+)$/iu,sq:/^((?:krijo|nderto|beje) (?:nje |një )?(?:website|web|faqe interneti|faqe) .+?) ku (.+)$/iu,fr:/^((?:créez|creez|créer|construisez) (?:un |une )?site .+?) où (.+)$/iu};
+ for(const [i,p] of parts.entries()){
+  if(p.protected||/["«“]/u.test(p.raw))continue;
+  const direct=actor[lang].exec(p.s),wrapped=intro[lang].exec(p.s);
+  if(direct){anchors.push({i,match:direct});continue}
+  if(wrapped){const m=actor[lang].exec(wrapped[1]);if(m){anchors.push({i,match:m});continue}}
+  const combined=inline[lang].exec(p.raw.replace(/[.!?;]$/u,''));
+  if(combined){const m=actor[lang].exec(fold(combined[2]));if(m){anchors.push({i,match:m,website:combined[1].trim().replace(/[,:]$/u,'')+'.'});continue}}
+ }
+ if(!anchors.length){
+  // If the user explicitly asks for a visitor-facing price calculator but
+  // the input wording cannot be resolved, never return a generic mockup.
+  const unquoted=parts.filter(p=>!p.protected&&!/["«“]/u.test(p.raw)).map(p=>p.s).join(' ');
+  const explicit=/\b(?:price calculator|cost calculator|price estimate|calculate the total price|kalkulator (?:cmimi|kostoje)|perllogaritje te cmimit|llogarit cmimin total|calculateur (?:de prix|de cout)|estimation du prix|calculez le prix total)\b/u;
+  const visitorInput=/\b(?:visitors|customers|users|vizitoret|klientet|perdoruesit|visiteurs|clients|utilisateurs)\b.{0,80}\b(?:enter|select|choose|type|specify|vendosin|shkruajne|zgjedhin|fusin|saisissent|indiquent|choisissent|entrent)\b/u;
+  return explicit.test(unquoted)&&visitorInput.test(unquoted)?fail():none;
+ }
+ // A visitor activity unconnected to estimation belongs to other existing
+ // features; never reinterpret an ordinary reservation or gallery request.
+ const websiteIntro=/^(?:create|build|make|design|krijo|nderto|beje|creez|creer|construisez)\b/u;
+ const explicitEstimate=/\b(?:price calculator|cost calculator|price estimate|kalkulator(?:i)? (?:cmimi|kostoje)|perllogaritje te cmimit|calculateur (?:de prix|de cout)|estimation du prix)\b/u;
+ if(!parts.some(p=>!p.protected&&!paymentExclusion.test(p.s)&&priceCue.test(p.s)&&(!websiteIntro.test(p.s)||explicitEstimate.test(p.s))))return none;
+ if(anchors.length!==1)return fail('conflict');
+ const {i,match,website}=anchors[0],kind=unit(lang,match[1]);if(!kind)return fail();
+ const removed=new Set([i]);let rate=null,fee=null,discount=null,page='index.html',pageSeen=false,displayed=false;
+ for(let j=0;j<parts.length;j++){
+  if(j===i||parts[j].protected)continue;
+  const {s,raw}=parts[j];
+  if(s.length>450&&j>i)return fail('conflict');
+  let handled=false;
+  for(const [re,[u,n,c]] of ratePatterns[lang]){
+   const m=re.exec(s);if(!m)continue;
+   const val=parseBusinessNumber(m[n]),curr=currency(m[c]);
+   if(rate||unit(lang,m[u])!==kind||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');
+   rate={value:val,currency:curr,variable:false};handled=true;break;
+  }
+  if(!handled)for(const re of implicitRate[lang]){const m=re.exec(s);if(!m)continue;const val=parseBusinessNumber(m[1]),curr=currency(m[2]);if(rate||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');rate={value:val,currency:curr,variable:false};handled=true;break}
+  if(!handled){const m=variableRate[lang].exec(s);if(m){const curr=currency(m[1]);if(rate||!curr)return fail('conflict');rate={currency:curr,variable:true};handled=true}}
+  if(!handled)for(const re of feePatterns[lang]){const m=re.exec(s);if(!m)continue;const val=parseBusinessNumber(m[1]),curr=currency(m[2]);if(fee!==null||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');fee={value:val,currency:curr};handled=true;break}
+  if(!handled)for(const [re,[p,sc,cmp,n,u]] of discountPatterns[lang]){
+   const m=re.exec(s);if(!m)continue;
+   const val=parseBusinessNumber(m[p]),threshold=parseBusinessNumber(m[n]),compare=comparators[m[cmp]],scope=m[sc]?scopes[lang][m[sc]]:null;
+   if(discount||!Number.isFinite(val)||val<0||val>100||!Number.isFinite(threshold)||threshold<0||threshold>1e9||!compare||unit(lang,m[u])!==kind||m[sc]&&!scope)return fail('conflict');
+   discount={percent:val,threshold,compare,scope};handled=true;break;
+  }
+  if(!handled&&display[lang].test(s)){if(displayed)return fail('conflict');displayed=true;handled=true}
+  if(!handled){const m=pagePattern[lang].exec(s);if(m){if(pageSeen)return fail('page');pageSeen=true;page=m[1].replace(/^["«“]|["»”]$/gu,'');if(!page||page.length>100||/[<>\u0000-\u001f]/u.test(page))return fail('page');handled=true}}
+  if(handled){removed.add(j);continue}
+  // Do not swallow unsupported business clauses. Site-level negative payment
+  // instruction stays in the website prompt and is never part of arithmetic.
+  if(j<i&&priceCue.test(s)&&!paymentExclusion.test(s)&&! /^(?:create|build|make|design|krijo|nderto|beje|creez|creer|construisez)\b/u.test(s))return fail('conflict');
+  if(j>i&&!paymentExclusion.test(s)){
+   const siteInstruction=/^(?:use (?:a |an )?(?:modern|elegant|clean|responsive|dark|light|minimal|professional) design|make the website responsive|add (?:a |the )?(?:contact page|gallery|about page)|perdor (?:nje )?dizajn (?:modern|elegant|te thjeshte|profesional)|pershtate per telefon dhe kompjuter|shto (?:nje )?(?:faqe kontakti|galeri)|utilisez un design (?:moderne|elegant|professionnel|minimaliste)|adaptez le site aux mobiles|ajoutez (?:une )?(?:page de contact|galerie))$/u;
+   if(!siteInstruction.test(s))return fail('conflict');
+  }
+ }
+ if(!rate||fee&&fee.currency!==rate.currency||discount&&fee&&!discount.scope)return fail('conflict');
+ if(disallowed.test(parts.filter(p=>!p.protected).map(p=>p.s).join(' ')))return fail('conflict');
+ const basePrompt=parts.flatMap((p,j)=>j===i&&website?[website]:removed.has(j)?[]:[p.raw]).join('\n').trim();if(!basePrompt)return fail();
+ try{return {basePrompt,plans:[{graph:graphFor(lang,kind,rate,fee,discount),page}]}}catch{return fail('conflict')}
+}
+
+// Use the SAME extraction at HTTP admission and actual generation, so inline
+// page lists never conflict with a subsequently parsed visitor clause.
+export function parseGenerationDeclarations(prompt,language){
+ const collections=parseCollectionRequests(prompt,language);
+ if(collections.questions)return {questions:collections.questions};
+ const programs=parseProgramRequests(collections.basePrompt,language);
+ if(programs.questions)return {questions:programs.questions};
+ const natural=parseNaturalProgramIntent(programs.basePrompt,language);
+ if(natural.questions)return {questions:natural.questions};
+ if(programs.plans.length+natural.plans.length>4)return {questions:[{en:'Please limit the project to four interactive programs.',sq:'Kufizo projektin në katër mjete interaktive.',fr:'Limitez le projet à quatre outils interactifs.'}[language]]};
+ return {collections,programs:{...programs,plans:[...programs.plans,...natural.plans]},basePrompt:natural.basePrompt,hasNatural:natural.plans.length>0};
+}

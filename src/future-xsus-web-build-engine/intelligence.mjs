@@ -1,5 +1,6 @@
-import {parseCollectionRequests,synthesizeCollections} from './collection-source.mjs';
-import {parseProgramRequests,synthesizeProgramSource} from './program-source.mjs';
+import {synthesizeCollections} from './collection-source.mjs';
+import {synthesizeProgramSource} from './program-source.mjs';
+import {parseGenerationDeclarations} from './natural-program-intent.mjs';
 import {parseBusinessIntent,compileBusinessIntent,validateBusinessIntentRequirements} from './business-intent.mjs';
 import {parseComponents,synthesizeComponents} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource} from './filter-synthesis.mjs';
@@ -23,12 +24,9 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
- const collections=parseCollectionRequests(prompt,language);
- if(collections.questions)return {status:'clarification_required',questions:collections.questions,executable:false,publicationAuthorized:false};
- prompt=collections.basePrompt;
- const programs=parseProgramRequests(prompt,language);
- if(programs.questions)return {status:'clarification_required',questions:programs.questions,executable:false,publicationAuthorized:false};
- prompt=programs.basePrompt;
+ const declarations=parseGenerationDeclarations(prompt,language);
+ if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
+ const {collections,programs}=declarations;prompt=declarations.basePrompt;
  const businessIntent=parseBusinessIntent(prompt,language);
  if(businessIntent.questions)return {status:'clarification_required',questions:businessIntent.questions,executable:false,publicationAuthorized:false};
  prompt=businessIntent.basePrompt;

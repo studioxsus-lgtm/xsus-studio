@@ -6,6 +6,7 @@ import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-rede
 import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
 import {creationKind} from './natural-creation.mjs';
+import {parseGenerationDeclarations} from './natural-program-intent.mjs';
 import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved} from './automatic-repair.mjs';
 import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {isCombinedComponentEdit,prepareComponentEdit,isFunctionalComponentEditRequest} from './combined-component-edits.mjs';
@@ -69,10 +70,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const requirements=analyzeWebsiteIntent(input.prompt,input.language??'en');if(requirements.questions.length)throw clarificationError(requirements.questions);
+ const declarations=parseGenerationDeclarations(input.prompt,input.language??'en');if(declarations.questions)throw clarificationError(declarations.questions);
+ const requirementPrompt=declarations.hasNatural?declarations.basePrompt:input.prompt;
+ const requirements=analyzeWebsiteIntent(requirementPrompt,input.language??'en');if(requirements.questions.length)throw clarificationError(requirements.questions);
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
- const projectName=(parseStructuredBrief(input.prompt,input.language??'en')||parseFlexibleBrief(input.prompt,input.language??'en'))&&declaredProjectName(input.prompt)||input.name;
+ const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
  try{
  // Protect the persistent disk; no pruning of owners' artifacts or histories.
  const available=await diskFreeBytes(directory);
