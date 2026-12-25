@@ -1,6 +1,6 @@
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript} from './calculation-preview-runtime.mjs?v=51';
+import {calculationScript,calculationRuleScript} from './calculation-preview-runtime.mjs?v=67';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
@@ -24,7 +24,7 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(attr.name.toLowerCase()==='src'&&node.tagName==='IMG'&&validCoverImage(attr.value))continue;else if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc','nonce'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
- const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&files['xs-calculation.js']===calculationScript&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
+ const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&[calculationScript,calculationRuleScript].includes(files['xs-calculation.js'])&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
  const trustedFilter=filterPreview===true&&typeof onSelect!=='function'&&files['xs-filter.js']===filterScript&&parsed.querySelector('[data-xs-filter="1"]')!==null;
  const trustedTable=componentPreview===true&&typeof onSelect!=='function'&&files['xs-table-sort.js']===tableSortScript&&parsed.querySelector('table[data-xs-sortable="1"]')!==null;
  frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable?'allow-scripts':'');
@@ -36,7 +36,7 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
   const selectionStyle=parsed.createElement('style');selectionStyle.textContent='[data-xs-visual-index]{cursor:pointer!important}[data-xs-visual-index]:hover{outline:2px dashed #23b6e4!important;outline-offset:2px}[data-xs-visual-selected="true"]{outline:3px solid #23b6e4!important;outline-offset:3px}';parsed.head.append(selectionStyle);
   const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent="document.addEventListener('click',e=>{const n=e.target.closest('[data-xs-visual-index]');if(!n)return;e.preventDefault();e.stopPropagation();parent.postMessage({type:'xsus-visual-select',channel:"+JSON.stringify(channel)+",id:Number(n.dataset.xsVisualIndex)},'*')},true);";parsed.body.append(script);
  }
- if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=calculationScript;parsed.body.append(script)}
+ if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=files['xs-calculation.js'];parsed.body.append(script)}
  if(trustedFilter){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=filterScript;parsed.body.append(script)}
  if(trustedTable){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=tableSortScript;parsed.body.append(script)}
  frame.style.width=widths[device]+'px';frame.srcdoc='<!doctype html>'+parsed.documentElement.outerHTML;

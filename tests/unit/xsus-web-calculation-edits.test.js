@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {describe,it,expect} from 'vitest';
 import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
-import {calculationScript} from '../../assets/js/xsus-web/workspace/calculation-preview-runtime.mjs';
+import {calculationScript,calculationRuleScript} from '../../assets/js/xsus-web/workspace/calculation-preview-runtime.mjs';
 import {checkedProjectMemory} from '../../assets/js/xsus-web/workspace/project-memory.mjs';
 import {createWorkspaceController} from '../../assets/js/xsus-web/workspace/workspace-controller.mjs';
 import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
@@ -13,4 +13,29 @@ describe('trusted calculator proposal preview',()=>{
  it('never runs a modified source script or enables scripts by default',()=>{document.body.innerHTML='<div id="p"></div>';const parent=document.getElementById('p');for(const opts of [{files:{...files,'xs-calculation.js':'window.UNTRUSTED_TEST=1'},calculatorPreview:true},{files}]){const view=createBrowserPreview({document,container:parent,...opts});const frame=parent.querySelector('iframe');expect(view.initial.interactive).toBe(false);expect(frame.getAttribute('sandbox')).toBe('');expect(frame.srcdoc).not.toContain(calculationScript);expect(frame.srcdoc).not.toContain('UNTRUSTED_TEST');view.dispose()}});
  it('calculator memory is version-scoped and rejects invalid formulas or paths',()=>{expect(checkedProjectMemory(memory,{id,revision:1,files}).analysis.calculations.total).toBe(1);const bad=structuredClone(memory);bad.analysis.calculations.calculators[0].formula='fetch(1);';expect(()=>checkedProjectMemory(bad,{id,revision:1,files})).toThrow('Invalid project memory');const wrong=structuredClone(memory);wrong.analysis.calculations.calculators[0].path='missing.html';expect(()=>checkedProjectMemory(wrong,{id,revision:1,files})).toThrow('Invalid project memory')});
  it('shows calculator fields, accepts calculator operation, keeps saved source until approval and exposes trusted preview',async()=>{document.body.innerHTML='<section id="ws"></section>';document.documentElement.lang='en';const workspace=createWorkspaceController({versions:{list:async()=>({revision:1}),get:async()=>({files,memory}),save:async()=>{throw Error('must not save')}},propose:async()=>({files:updated,reviewRequired:true,executable:false,contextualEditing:true,focus:{kind:'section',path:'index.html',name:'Estimate'},operations:[{kind:'calculation-formula',path:'index.html'}]})});const container=document.getElementById('ws'),view=mountUnifiedView({document,container,app:{workspace,list:async()=>[]}});await workspace.open(id);expect(container.querySelector('.studio-project-memory').textContent).toContain('hours = Hours');expect(container.querySelector('.studio-project-memory').textContent).toContain('Formula: (hours * 2)');await workspace.prepare('Change the formula of calculator "Estimate" to "hours*3"');expect(workspace.snapshot().revision).toBe(1);expect(workspace.snapshot().source.files).toEqual(files);expect(container.textContent).toContain('Change calculator formula');expect(container.textContent).toContain('Try calculator changes in the proposal preview before saving.');const frame=[...container.querySelectorAll('iframe')].find(x=>x.title==='Proposal preview');expect(frame.getAttribute('sandbox')).toBe('allow-scripts');expect(frame.srcdoc).toContain(calculationScript);workspace.reject();view.dispose()});
+});
+
+it('validates a conditional rule and exact runtime upgrade; preview and memory keep linked component',async()=>{
+ const rule={version:1,field:'hours',compare:'>=',threshold:3,yes:['$hours',2,'*'],no:['$hours'],show:{kind:'faq',id:'xs-component-1'}};
+ const enc=JSON.stringify(rule).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/>/g,'&gt;');
+ const html=files['index.html'].replace(/data-xs-calculation="[^"]*"/,'data-xs-calculation="'+enc+'"').replace('</main>','<section data-xs-component="faq" aria-labelledby="xs-component-1"><h2 id="xs-component-1">Visitor questions</h2></section></main>');
+ const draft={...files,'index.html':html,'xs-calculation.js':calculationRuleScript};
+ const ops=[{kind:'calculation-rule',path:'index.html'}];
+ const {createSourceEditor}=await import('../../assets/js/xsus-web/workspace/source-editor.mjs');
+ const {createRegeneration}=await import('../../assets/js/xsus-web/workspace/regeneration.mjs');
+ const editor=createSourceEditor(files),create=files=>createRegeneration({editor,propose:async()=>({files,operations:ops,reviewRequired:true,executable:false,contextualEditing:true})});
+ const ok=create(draft);expect((await ok.prepare('Rule')).operations).toEqual(ops);expect(editor.snapshot().files).toEqual(files);expect(ok.accept(0).snapshot().files).toEqual(draft);
+ for(const bad of [{...draft,'xs-calculation.js':'evil()'},{...draft,'design.css':'body{color:red}'},{...draft,'contact.html':html}])await expect(create(bad).prepare('Rule')).rejects.toThrow('Invalid calculation rule proposal');
+ const container=document.createElement('div'),view=createBrowserPreview({document,container,files:draft,calculatorPreview:true});
+ expect(view.initial.interactive).toBe(true);expect(container.querySelector('iframe').srcdoc).toContain(calculationRuleScript);view.dispose();
+ const m=structuredClone(memory);m.analysis.calculations.calculators[0].formula='if(hours >= 3, (hours * 2), hours)';m.analysis.calculations.calculators[0].visibilityTarget={kind:'faq',title:'Visitor questions'};
+ m.analysis.components={version:1,total:1,complete:true,components:[{path:'index.html',kind:'faq',title:'Visitor questions',exclusive:false,questions:2}]};
+ expect(checkedProjectMemory(m,{id,revision:1,files:draft}).analysis.calculations.calculators[0].visibilityTarget.title).toBe('Visitor questions');
+ m.analysis.calculations.calculators[0].visibilityTarget.title='Unknown';expect(()=>checkedProjectMemory(m,{id,revision:1,files:draft})).toThrow('Invalid project memory');
+});
+it('executes both conditions against real DOM events, updates linked component visibility and resets incomplete inputs',()=>{
+ document.body.innerHTML='<section data-xs-calculator="1"><label>Hours<input type="number" data-xs-number="hours"></label><output data-xs-empty="empty" data-xs-undefined="invalid"></output></section><section data-xs-component="faq" aria-labelledby="xs-component-1"><h2 id="xs-component-1">Visitor questions</h2></section>';
+ const output=document.querySelector('output');output.setAttribute('data-xs-calculation',JSON.stringify({version:1,field:'hours',compare:'>=',threshold:3,yes:['$hours',2,'*'],no:['$hours'],show:{kind:'faq',id:'xs-component-1'}}));
+ new Function(calculationRuleScript)();const input=document.querySelector('input'),faq=document.querySelector('[data-xs-component="faq"]');
+ for(const [value,expected,hidden] of [['2','2',true],['3','6',false],['4','8',false],['','empty',false]]){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));expect(output.textContent).toBe(expected);expect(faq.hidden).toBe(hidden);expect(faq.style.display).toBe(hidden?'none':'')}
 });
