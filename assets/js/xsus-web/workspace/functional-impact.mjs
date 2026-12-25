@@ -29,7 +29,7 @@ export function checkedFunctionalImpact(raw,before,after){
  for(const c of raw.changes){
   if(!refEither(c)||!['added','removed','updated'].includes(c.change)||!Array.isArray(c.aspects)||!c.aspects.length||c.aspects.length>aspects.size||!unique(c.aspects,x=>x)||c.aspects.some(a=>!aspects.has(a)))invalid();
   if(c.change==='added'&&(!refIn(c,after)||c.aspects.length!==1||c.aspects[0]!=='added')||c.change==='removed'&&(!refIn(c,before)||c.aspects.length!==1||c.aspects[0]!=='removed')||c.change==='updated'&&(!refIn(c,before)||!refIn(c,after)||c.aspects.some(a=>a==='added'||a==='removed')))invalid();
-  if(before[c.path]===after[c.path]&&!(c.aspects.includes('runtime-connection')&&runtime[c.kind]&&before[runtime[c.kind]]!==after[runtime[c.kind]]))invalid();
+  if(before[c.path]===after[c.path]&&!(c.aspects.includes('runtime-connection')&&runtime[c.kind]&&(before[runtime[c.kind]]!==after[runtime[c.kind]]||c.kind==='program'&&Object.keys(after).some(p=>before[p]!==after[p]))))invalid();
   const cc=c.conditionChange;
   const ac=c.adjustmentChange;if(ac!==undefined&&(c.kind!=='calculator'||!c.aspects.includes('formula')||!ac||Object.keys(ac).length!==2||ac.before!==null&&!adjustment(ac.before)||ac.after!==null&&!adjustment(ac.after)||JSON.stringify(ac.before)===JSON.stringify(ac.after)))invalid();
   if((cc!==undefined)!==(c.kind==='calculator'&&c.aspects.includes('condition'))||cc!==undefined&&(!cc||Object.keys(cc).length!==2||cc.before!==null&&!cond(cc.before)||cc.after!==null&&!cond(cc.after)||JSON.stringify(cc.before)===JSON.stringify(cc.after)))invalid();
