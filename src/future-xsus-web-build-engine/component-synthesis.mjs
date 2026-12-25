@@ -9,6 +9,8 @@ import {disabledWebsiteFeature} from './requirement-policy.mjs';
 import {hasWebsiteFeature} from './website-operations.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
+import {parseNaturalCreation,splitCreationLines} from './natural-creation.mjs';
+import {extractPreservationRequest} from './natural-edit-request.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -36,9 +38,9 @@ export function parseComponents(prompt,language='en'){
  if(typeof prompt!=='string'||prompt.length>12000||!words[language])throw TypeError('Invalid component request');
  const natural=/^(?:(?:please|t[eë] lutem|s'il vous pla[iî]t)[, ]+)?(?:add|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|un)\s+)?(?:contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?:"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»|([\p{L}\p{N}_./ -]{1,120}?))[.!]?$/iu.exec(prompt.trim());
  if(natural){const page=(natural[1]??natural[2]??natural[3]??natural[4]).trim();return {status:'ready',plans:[{kind:'contact',title:{en:'Contact us',sq:'Na kontakto',fr:'Contactez-nous'}[language],page}],basePrompt:''}}
- const lines=prompt.split(/\r?\n/),plans=[],remaining=[];
+ const lines=splitCreationLines(prompt),plans=[],remaining=[];
  for(let i=0;i<lines.length;i++){
-  const h=head.exec(lines[i]);if(!h){remaining.push(lines[i]);continue}
+  const h=head.exec(lines[i]);if(!h){const natural=parseNaturalCreation(lines[i],language);if(natural&&natural.kind!=='calculator'){if(natural.invalid||!valid(natural.plan)||plans.length>=6)return clarify(language);plans.push(natural.plan);continue}remaining.push(lines[i]);continue}
   const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};let j=i+1;
   if(p.kind==='faq'){p.items=[];for(;j<lines.length&&question.test(lines[j]);j++)p.items.push(split(question.exec(lines[j])[1]))}
   if(p.kind==='table'){const c=columns.exec(lines[j]??'');if(!c)return clarify(language);p.columns=split(c[1]);p.rows=[];for(j++;j<lines.length&&row.test(lines[j]);j++)p.rows.push(split(row.exec(lines[j])[1]))}
@@ -50,7 +52,7 @@ export function parseComponents(prompt,language='en'){
  }
  if(plans.length&&remaining.some(l=>[columns,row,page,question].some(r=>r.test(l))))return clarify(language);
  const basePrompt=remaining.join('\n').trim();
- const excluded={faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:comparison table|tabel[eë] krahasimi|tableau comparatif)\b/iu};
+ const excluded={faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:comparison tables?|tables?|tabel[eë] krahasimi|tabel[eë]n?|tabela|tableau(?:x)? comparatif(?:s)?|tableau(?:x)?)\b/iu};
  if(plans.some(p=>excluded[p.kind]?.test(basePrompt)))return clarify(language);
  // Never ignore an explicit component request without its required data.
  const requirement=/\b(?:add|create|include|shto|krijo|p[eë]rfshi|ajoutez|cr[eé]ez|incluez)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:faq component|komponent faq|composant faq|comparison table|tabel[eë] krahasimi|tableau comparatif|contact component|komponent kontakti|composant contact)\b/iu;
@@ -112,7 +114,7 @@ export function synthesizeComponents(project,plans,language='en'){
  return {...project,files,manifest,validation,componentOperations:operations};
 }
 export function prepareComponentAddition(files,prompt,language){
- const request=parseComponents(prompt,language);
+ const request=parseComponents(extractPreservationRequest(prompt).command,language);
  if(request.status==='clarification_required')throw clarificationError(request.questions);
  if(!request.plans.length)return null;
  if(request.basePrompt&&!/^(?:add (?:the following )?components|shto komponent[eë]t(?: e m[eë]posht[eë]m)?|ajoutez les composants(?: suivants)?)[.!:]?$/iu.test(request.basePrompt))throw clarificationError([words[language].question]);

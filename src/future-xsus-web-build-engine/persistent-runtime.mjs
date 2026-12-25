@@ -1,3 +1,5 @@
+import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
+import {creationKind} from './natural-creation.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
 import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {isCombinedComponentEdit,prepareComponentEdit} from './combined-component-edits.mjs';
@@ -219,9 +221,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
    assertFiltersPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-filter-runtime')});
    assertCalculatorsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-calculation-runtime')});
-  }else if((isCombinedComponentEdit(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en'))&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
+  }else if(isCalculatorCreationRequest(input.prompt)||result.operations?.some(o=>o.kind==='add-calculator')){
+   const expected=prepareCalculatorAddition(authoritative,input.prompt,input.language??'en');
+   if(!expected||result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid calculator addition proposal');
+  }else if((['faq','table','contact'].includes(creationKind(input.prompt))||isCombinedComponentEdit(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en'))&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
   }else if(result.mode==='targeted-edit'){
-   if(isCombinedComponentEdit(input.prompt,input.language??'en')||result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
+   if(['faq','table','contact'].includes(creationKind(input.prompt))||isCombinedComponentEdit(input.prompt,input.language??'en')||result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
     const expected=prepareComponentEdit(authoritative,input.prompt,input.language??'en',{focus});
     if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid component edit proposal');
     if(!expected.operations.some(o=>filterEditKinds.includes(o.kind)))assertFiltersPreserved(authoritative,candidate,input.language??'en');if(!expected.operations.some(o=>calculationEditKinds.includes(o.kind)))assertCalculatorsPreserved(authoritative,candidate,input.language??'en');

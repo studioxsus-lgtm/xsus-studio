@@ -4,6 +4,8 @@ import {posix} from 'node:path';
 import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
+import {parseNaturalCreation,naturalCreationQuestion,splitCreationLines} from './natural-creation.mjs';
+import {resolveAssistantPage} from './assistant-edits.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fieldName=/^[a-z][a-z0-9_]{0,23}$/;
 const labelOk=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=100&&!/[<>\u0000-\u001f]/u.test(s);
@@ -52,9 +54,9 @@ export function compileCalculationProgram(source,fields){
 const headers={title:/^\s*(?:calculator|kalkulatori?|calculateur)\s*:\s*(.*)$/iu,fields:/^\s*(?:fields|fushat|champs)\s*:\s*(.*)$/iu,formula:/^\s*(?:formula|formule)\s*:\s*(.*)$/iu,result:/^\s*(?:result|rezultati?|résultat|resultat)\s*:\s*(.*)$/iu,page:/^\s*(?:calculator page|faqja e kalkulatorit|page du calculateur)\s*:\s*(.*)$/iu};
 const local={en:{question:'Specify Calculator, Fields (field=label; field=label), Formula using those field names, and Result on separate lines. Optional Calculator page: index.html.',invalidPage:'Which existing page should contain the calculator? Specify its HTML path.',empty:'Enter valid numbers in every required field.',undefined:'The calculation is undefined for these values.',note:'Calculated locally. No information is submitted.'},sq:{question:'Përcakto Kalkulatori, Fushat (fushe=etiketë; fushe=etiketë), Formula me emrat e fushave dhe Rezultati në rreshta të veçantë. Opsionale: Faqja e kalkulatorit: index.html.',invalidPage:'Në cilën faqe ekzistuese duhet kalkulatori? Përcakto skedarin HTML.',empty:'Vendos numra të vlefshëm në çdo fushë.',undefined:'Llogaritja nuk përcaktohet me këto vlera.',note:'Llogaritet lokalisht. Nuk dërgohet asnjë e dhënë.'},fr:{question:'Précisez Calculateur, Champs (champ=libellé; champ=libellé), Formule avec les noms des champs et Résultat, sur des lignes séparées. Facultatif : Page du calculateur: index.html.',invalidPage:'Sur quelle page existante faut-il placer le calculateur ? Indiquez son fichier HTML.',empty:'Saisissez des nombres valides dans chaque champ.',undefined:'Le calcul est indéfini pour ces valeurs.',note:'Calcul local. Aucune donnée n’est envoyée.'}};
 export function parseCalculations(prompt,language='en'){
- const words=local[language];if(!words||typeof prompt!=='string')throw TypeError('Invalid synthesis request');const lines=prompt.split(/\r?\n/);const plans=[];
+ const words=local[language];if(!words||typeof prompt!=='string')throw TypeError('Invalid synthesis request');const lines=splitCreationLines(prompt);const plans=[],naturalLines=new Set();
  for(let i=0;i<lines.length;i++){
-  const start=headers.title.exec(lines[i]);if(!start)continue;
+  const start=headers.title.exec(lines[i]);if(!start){const natural=parseNaturalCreation(lines[i],language);if(natural?.kind==='calculator'){if(natural.invalid||plans.length>=6)return {status:'clarification_required',questions:[naturalCreationQuestion[language]]};plans.push(natural.plan);naturalLines.add(i)}continue;}
   try{if(plans.length>=6||!labelOk(start[1].trim()))throw Error();const fields=headers.fields.exec(lines[++i]??''),formula=headers.formula.exec(lines[++i]??''),result=headers.result.exec(lines[++i]??'');if(!fields||!formula||!result||!labelOk(result[1].trim()))throw Error();
   const inputs=fields[1].split(';').map(s=>{const m=/^\s*([a-z][a-z0-9_]{0,23})\s*=\s*(.*?)\s*$/.exec(s);if(!m||!labelOk(m[2]))throw Error();return {key:m[1],label:m[2]}});const keys=inputs.map(x=>x.key);const expression=compileCalculationProgram(formula[1].trim(),keys);const target=headers.page.exec(lines[i+1]??'');if(target)i++;const path=target?target[1].trim():'index.html';if(!/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.html$/i.test(path))throw Error();plans.push({title:start[1].trim(),inputs,formula:expression,result:result[1].trim(),path});
   }catch{return {status:'clarification_required',questions:[words.question]}}
@@ -62,7 +64,7 @@ export function parseCalculations(prompt,language='en'){
  const excluded=/\b(?:no|without|do not (?:add|include)|don't (?:add|include)|mos (?:shto|krijo|përfshi)|pa|sans|pas de|ne pas ajouter)\s+(?:(?:a|an|the|një|un|une)\s+)?(?:calculator|kalkulator\w*|calculateur)\b/iu.test(prompt);
  if(plans.length&&excluded)return {status:'clarification_required',questions:[words.question]};
  if(!plans.length&&!excluded&&/\b(?:add|create|include|build|with|including|shto|krijo|përfshi|me|ajoutez|créez|incluez|avec)\s+(?:(?:a|an|the|një|un|une)\s+)?(?:calculator|kalkulator\w*|calculateur)\b/iu.test(prompt))return {status:'clarification_required',questions:[words.question]};
- return {status:'ready',plans};
+ return {status:'ready',plans,...(naturalLines.size?{basePrompt:lines.filter((_,i)=>!naturalLines.has(i)).join('\n').trim()}: {})};
 }
 // Static, DOM-only runtime. It reads only local numeric inputs; no eval, network,
 // storage, arbitrary JS, event handlers from prompts or backend side effects.
@@ -73,13 +75,18 @@ export const calculationCss='\n.xs-synth-calculator{max-width:100%;overflow-wrap
 export function synthesizeCalculationSource(project,plans,language='en'){
  if(!plans.length||project.status!=='draft')return project;
  const words=local[language],files={...project.files};
- if(plans.some(p=>!Object.hasOwn(files,p.path)))return {status:'clarification_required',questions:[words.invalidPage]};
- for(const [index,p] of plans.entries()){
-  const prefix='xs-calculation-'+(index+1),fields=p.inputs.map(f=>'<label>'+esc(f.label)+'<input type="number" data-xs-number="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('');
-  const markup='<section class="xs-synth-calculator" data-xs-calculator="1" aria-labelledby="'+prefix+'"><h2 id="'+prefix+'">'+esc(p.title)+'</h2><div class="xs-synth-fields">'+fields+'</div><div class="xs-synth-result"><strong>'+esc(p.result)+'</strong><output aria-live="polite" data-xs-calculation="'+esc(JSON.stringify(p.formula))+'" data-xs-empty="'+esc(words.empty)+'" data-xs-undefined="'+esc(words.undefined)+'">'+esc(words.empty)+'</output></div><p>'+esc(words.note)+'</p></section>';
+ const invalid=()=>({status:'clarification_required',questions:[words.invalidPage]});
+ let paths;try{paths=plans.map(p=>resolveAssistantPage(files,p.path))}catch{return invalid()}
+ if(typeof files['design.css']!=='string'||Object.hasOwn(files,'xs-calculation.js')&&![calculationScript,calculationRuleScript].includes(files['xs-calculation.js']))return invalid();
+ for(const [index,raw] of plans.entries()){
+  const p={...raw,path:paths[index]},html=files[p.path],siteWords=local[/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1]]??words;
+  if(!labelOk(p.title)||!labelOk(p.result)||!Array.isArray(p.inputs)||p.inputs.some(f=>!fieldName.test(f.key)||!labelOk(f.label))||new Set(p.inputs.map(f=>f.key)).size!==p.inputs.length||!programUsesFields(p.formula,p.inputs.map(f=>f.key))||html.split('</main>').length!==2||html.split('</body>').length!==2||[...html.matchAll(/data-xs-calculator="1"/g)].length>=6)return invalid();
+  let n=index+1;while(Object.entries(files).some(([path,source])=>path.endsWith('.html')&&source.includes('id="xs-calculation-'+n+'"')))n++;
+  const prefix='xs-calculation-'+n,fields=p.inputs.map(f=>'<label>'+esc(f.label)+'<input type="number" data-xs-number="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('');
+  const markup='<section class="xs-synth-calculator" data-xs-calculator="1" aria-labelledby="'+prefix+'"><h2 id="'+prefix+'">'+esc(p.title)+'</h2><div class="xs-synth-fields">'+fields+'</div><div class="xs-synth-result"><strong>'+esc(p.result)+'</strong><output aria-live="polite" data-xs-calculation="'+esc(JSON.stringify(p.formula))+'" data-xs-empty="'+esc(siteWords.empty)+'" data-xs-undefined="'+esc(siteWords.undefined)+'">'+esc(siteWords.empty)+'</output></div><p>'+esc(siteWords.note)+'</p></section>';
   files[p.path]=files[p.path].replace('</main>',()=>markup+'</main>');const src=posix.relative(posix.dirname(p.path),'xs-calculation.js');if(!files[p.path].includes('src="'+src+'"'))files[p.path]=files[p.path].replace('</body>','<script src="'+src+'" defer></script></body>');
  }
- files['xs-calculation.js']=plans.some(p=>isConditionalProgram(p.formula))?calculationRuleScript:calculationScript;files['design.css']+=calculationCss;
+ files['xs-calculation.js']=files['xs-calculation.js']===calculationRuleScript||plans.some(p=>isConditionalProgram(p.formula))?calculationRuleScript:calculationScript;if(!files['design.css'].includes(calculationCss))files['design.css']+=calculationCss;
  const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
  if(!validation.valid)return {...project,status:'validation_failed',validation};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));

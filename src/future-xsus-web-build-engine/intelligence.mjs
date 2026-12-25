@@ -24,6 +24,10 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  if(filters.plans.length){if(!filters.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the filter list.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas listës me filtra.',fr:'Décrivez aussi le site et ses pages, en plus de la liste filtrable.'}[language]],executable:false,publicationAuthorized:false};prompt=filters.basePrompt}
  const synthesis=parseCalculations(prompt,language);
  if(synthesis.status==='clarification_required')return {...synthesis,executable:false,publicationAuthorized:false};
+ if(synthesis.basePrompt!==undefined){
+  if(!synthesis.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the calculator.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas kalkulatorit.',fr:'Décrivez aussi le site et ses pages, en plus du calculateur.'}[language]],executable:false,publicationAuthorized:false};
+  prompt=synthesis.basePrompt;
+ }
  const requirements=analyzeWebsiteIntent(prompt,language);
  const inlineTheme=requirements.pageList?parseInlineTheme(prompt):null;
  if(inlineTheme&&!validInlineTheme(inlineTheme)){
