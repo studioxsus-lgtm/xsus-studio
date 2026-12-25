@@ -2,7 +2,7 @@ import {componentState,repairTableSortRuntime} from './component-synthesis.mjs';
 import {tableSortScript} from './table-sort-runtime.mjs';
 import {filterScript,filterSourceState,repairFilterRuntime} from './filter-synthesis.mjs';
 import {calculationEvidence,repairCalculationRuntime} from './calculation-edits.mjs';
-import {calculationScript} from './source-synthesis.mjs';
+import {calculationScript,calculationRuleScript,trustedCalculationRuntime} from './source-synthesis.mjs';
 // Deterministic automatic repair, based only on the saved source and existing
 // files. No user code is executed; no missing assets or business behavior are
 // invented. A candidate is returned only after all blocking checks pass.
@@ -60,7 +60,7 @@ export function diagnoseWebsite(files){
   if(!meta.language)add(path,'invalid_language');
   if(hasActive(source))add(path,'ACTIVE_CONTENT_REVIEW');
   if(!balancedHtml(source))add(path,'invalid_html_structure');
-  const calculation=calculationEvidence(files,path);if(calculation.total){if(!calculation.complete)add(path,'calculator_definition_invalid');if(!Object.hasOwn(files,'xs-calculation.js'))add(path,'calculator_runtime_missing');else if(files['xs-calculation.js']!==calculationScript)add(path,'calculator_runtime_modified');else if(calculation.records.some(r=>!r.runtimeLinked))add(path,'calculator_reference_missing')}
+  const calculation=calculationEvidence(files,path);if(calculation.total){if(!calculation.complete)add(path,'calculator_definition_invalid');if(!Object.hasOwn(files,'xs-calculation.js'))add(path,'calculator_runtime_missing');else if(calculation.records.some(r=>!trustedCalculationRuntime(files['xs-calculation.js'],r.formula)))add(path,'calculator_runtime_modified');else if(calculation.records.some(r=>!r.runtimeLinked))add(path,'calculator_reference_missing')}
   const filter=filterSourceState(files,path,{definitionOnly:true});if(filter.present){if(!filter.ok)add(path,'filter_definition_invalid');else if(!Object.hasOwn(files,'xs-filter.js'))add(path,'filter_runtime_missing');else if(files['xs-filter.js']!==filterScript)add(path,'filter_runtime_modified');else if(!filter.runtimeLinked)add(path,'filter_reference_missing')}
   const component=componentState(files,path,{definitionOnly:true});if(component.present){
    if(!component.ok)add(path,'component_definition_invalid');

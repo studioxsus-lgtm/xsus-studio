@@ -3,7 +3,7 @@ import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {isCombinedComponentEdit,prepareComponentEdit} from './combined-component-edits.mjs';
 import {componentKinds,assertComponentsPreserved} from './component-synthesis.mjs';
 import {calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
-import {editWebsiteContextually} from './contextual-edit.mjs';
+import {editWebsiteContextually,isCalculationRuleRequest} from './contextual-edit.mjs';
 import {filterEditKinds} from './filter-edits.mjs';
 import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
@@ -207,7 +207,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
    assertFiltersPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-filter-runtime')});
    assertCalculatorsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-calculation-runtime')});
-  }else if(isCombinedComponentEdit(input.prompt,input.language??'en')&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
+  }else if((isCombinedComponentEdit(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en'))&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
   }else if(result.mode==='targeted-edit'){
    if(isCombinedComponentEdit(input.prompt,input.language??'en')||result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
     const expected=prepareComponentEdit(authoritative,input.prompt,input.language??'en',{focus});
@@ -215,7 +215,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     if(!expected.operations.some(o=>filterEditKinds.includes(o.kind)))assertFiltersPreserved(authoritative,candidate,input.language??'en');if(!expected.operations.some(o=>calculationEditKinds.includes(o.kind)))assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
    }else{
     assertComponentsPreserved(authoritative,candidate,input.language??'en');
-   if(result.operations?.some(o=>filterEditKinds.includes(o.kind)||calculationEditKinds.includes(o.kind))){
+   if(isCalculationRuleRequest(input.prompt,input.language??'en')||result.operations?.some(o=>filterEditKinds.includes(o.kind)||calculationEditKinds.includes(o.kind))){
     // Recompute the exact authorized compound candidate against saved bytes
     // and saved focus. A claimed operation cannot authorize unrelated changes.
     const expected=editWebsiteContextually(input.prompt,authoritative,input.language??'en',{focus});

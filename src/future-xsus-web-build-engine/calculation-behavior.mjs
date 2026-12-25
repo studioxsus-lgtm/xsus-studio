@@ -5,7 +5,19 @@ import {calculationEvidence} from './calculation-edits.mjs';
 const limit=1e12;
 // Build a small expression tree from the saved verified postfix program, then
 // evaluate it recursively, independently from the DOM interpreter's stack loop.
+function ruleMatches(program,values){
+ const n=values[program.field],threshold=program.threshold;
+ switch(program.compare){case '>=':return n>=threshold;case '>':return n>threshold;case '<=':return n<=threshold;case '<':return n<threshold;case '==':return n===threshold;case '!=':return n!==threshold;default:return null}
+}
 export function evaluateCalculationOracle(program,values){
+ if(!Array.isArray(program)){
+  if(!program||program.version!==1||!Number.isFinite(values[program.field])||!Number.isFinite(program.threshold))return null;
+  const n=values[program.field],threshold=program.threshold;
+  // Independently select the branch, then evaluate its expression tree.
+  const tests={'>=':()=>n>=threshold,'>':()=>n>threshold,'<=':()=>n<=threshold,'<':()=>n<threshold,'==':()=>n===threshold,'!=':()=>n!==threshold};
+  if(!Object.hasOwn(tests,program.compare))return null;
+  return evaluateCalculationOracle(tests[program.compare]()?program.yes:program.no,values);
+ }
  const stack=[];for(const token of program){if(typeof token==='number')stack.push({literal:token});else if(token.startsWith('$'))stack.push({field:token.slice(1)});else{if(stack.length<2||!['+','-','*','/'].includes(token))return null;const right=stack.pop(),left=stack.pop();stack.push({operator:token,left,right})}}
  if(stack.length!==1)return null;
  const evaluate=node=>{let v;if(Object.hasOwn(node,'literal'))v=node.literal;else if(Object.hasOwn(node,'field'))v=values[node.field];else{const a=evaluate(node.left),b=evaluate(node.right);if(a===null||b===null||node.operator==='/'&&b===0)return null;switch(node.operator){case '+':v=a+b;break;case '-':v=a-b;break;case '*':v=a*b;break;case '/':v=a/b;break;default:return null}}return Number.isFinite(v)&&Math.abs(v)<=limit?v:null};
@@ -16,9 +28,21 @@ export function createCalculationBehaviorPlan(files,path){
  for(const r of evidence.records){if(!r.runtimeLinked)sourceProblems++;
   const vectors=[i=>i+2,i=>2*i+7,i=>i+.5,i=>-(i+3),i=>i===0?0:i+1,i=>i===1?0:i+5,i=>0,i=>i*3+13];
   const all=vectors.map(fn=>{const values=Object.fromEntries(r.fields.map((k,i)=>[k,fn(i)]));return {values,expected:evaluateCalculationOracle(r.formula,values)}});
-  const valid=all.filter(x=>x.expected!==null);if(valid.length<2)inconclusive++;
-  const picked=[...valid.slice(0,2),all[6]];const cases=[{kind:'empty'},...picked.map(x=>({kind:x.expected===null?'undefined':'number',values:x.values,...(x.expected!==null?{expected:x.expected}:{})}))];
-  records.push({id:r.id,fields:r.fields,cases});
+  const valid=all.filter(x=>x.expected!==null);if(Array.isArray(r.formula)&&valid.length<2)inconclusive++;
+  let picked=[...valid.slice(0,2),all[6]];
+  if(!Array.isArray(r.formula)){
+   // Boundary vectors exercise both branches, even for equality/inequality.
+   const {field,threshold}=r.formula,delta=Math.max(.000001,Math.abs(threshold)*Number.EPSILON*4);
+   picked=[threshold-delta,threshold,threshold+delta].map(n=>{
+    const values=Object.fromEntries(r.fields.map((k,i)=>[k,k===field?n:i+2]));
+    return {values,expected:evaluateCalculationOracle(r.formula,values),...(r.formula.show?{visible:ruleMatches(r.formula,values)}:{})};
+   });
+   // The general vectors above might miss an equality rule; the boundary
+   // measurements are required and no undefined-only rule passes.
+   if(picked.filter(x=>x.expected!==null).length<2)inconclusive++;
+  }
+  const cases=[{kind:'empty',...(r.formula.show?{visible:true}:{})},...picked.map(x=>({kind:x.expected===null?'undefined':'number',values:x.values,...(x.expected!==null?{expected:x.expected}:{}),...(x.visible!==undefined?{visible:x.visible}:{})}))];
+  records.push({id:r.id,fields:r.fields,cases,...(r.formula.show?{show:r.formula.show}:{})});
  }
  return {summary:{version:1,calculators:evidence.total,caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
 }
@@ -28,7 +52,7 @@ export function createCalculationBehaviorPlan(files,path){
 export function browserCalculationProbe(records){
  let passed=0,failed=0,measured=0;
   for(const record of records){const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
-   for(const c of record.cases){measured++;if(!usable){failed++;continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;if(expected!==null&&output.textContent===expected)passed++;else failed++}catch{failed++}}
+   for(const c of record.cases){measured++;if(!usable){failed++;continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;let visibility=true;if(record.show){const section=document.getElementById(record.show.id)?.closest('[data-xs-component]');visibility=!!section&&section.getAttribute('data-xs-component')===record.show.kind&&section.hidden===!c.visible&&((getComputedStyle(section).display!=='none')===c.visible)}if(expected!==null&&output.textContent===expected&&visibility)passed++;else failed++}catch{failed++}}
    // Restore the original saved input defaults even though this frame is disposable.
    try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
   }

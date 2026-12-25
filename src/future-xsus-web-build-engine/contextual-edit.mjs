@@ -97,11 +97,14 @@ function parseWithPageContext(command,focus,language){
  }
  return parse(command,language);
 }
+export function isCalculationRuleRequest(prompt,language){
+ try{return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.some(c=>parseCalculationEdit(normalizeNaturalCommand(c.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'')))?.kind==='calculation-rule')}catch{return false}
+}
 export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
  const request=extractPreservationRequest(prompt);
  const {commands,structured}=splitEditInstructions(request.command,language);
- if(request.ambiguousCopy&&/:/u.test(commands.at(-1)))assertPreservationRequest(original,original,[],language);
+ if(request.ambiguousCopy&&/:/u.test(commands.at(-1))&&parseCalculationEdit(normalizeNaturalCommand(commands.at(-1)))?.kind!=='calculation-rule')assertPreservationRequest(original,original,[],language);
  const files=structuredClone(original);
  const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
  const parsed=commands.map((c,i)=>{try{return parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)}catch(e){if(structured&&e instanceof TypeError&&e.message==='Unsupported contextual edit')clarifyCompoundStep(language,i);throw e}});
@@ -109,7 +112,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  const hasFilter=parsed.some(c=>filterEditKinds.includes(c.kind));
  const hasComponent=parsed.some(c=>functionalComponentKinds.includes(c.kind));
  const mixedAllowed=new Set([...filterEditKinds,...calculationEditKinds,...functionalComponentKinds,'headline','text','title','legacy-title','card-text','section-text','page-style']);
- if(hasFilter||hasComponent)for(const [i,op] of parsed.entries())if(!mixedAllowed.has(op.kind))clarifyCompoundStep(language,i);
+ if(hasFilter||hasComponent||parsed.some(c=>c.kind==='calculation-rule'))for(const [i,op] of parsed.entries())if(!mixedAllowed.has(op.kind))clarifyCompoundStep(language,i);
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  let focus=initialFocus===undefined||initialFocus===null?null:validateAssistantFocus(files,initialFocus);
  const applied=[];
