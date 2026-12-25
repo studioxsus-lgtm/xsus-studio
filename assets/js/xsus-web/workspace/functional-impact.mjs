@@ -1,0 +1,66 @@
+// Treat the server report as structured data, not executable markup. Verify
+// bounded names, actual source references, change counts and runtime paths.
+const limit=80;
+const kinds=['calculator','faq','table','filter','contact'];
+const aspects=new Set(['title','fields','formula','condition','visibility-link','result-label','definition','faq-content','faq-mode','table-columns','table-rows','table-sorting','filter-entries','form-definition','runtime-connection','added','removed']);
+const runtime={calculator:'xs-calculation.js',table:'xs-table-sort.js',filter:'xs-filter.js'};
+const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
+const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p);
+const idOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(s);
+const nameOk=s=>typeof s==='string'&&s.trim().length>0&&s.length<=200&&!/[<>\u0000-\u001f]/u.test(s);
+const cond=c=>!!c&&Object.keys(c).length===3&&typeof c.field==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(c.field)&&['>=','>','<=','<','==','!='].includes(c.compare)&&typeof c.threshold==='number'&&Number.isFinite(c.threshold)&&Math.abs(c.threshold)<=1e9;
+const copyCondition=c=>({field:c.field,compare:c.compare,threshold:c.threshold});
+const unique=(a,f)=>new Set(a.map(f)).size===a.length;
+const key=r=>JSON.stringify([r.path,r.kind,r.id]);
+export function checkedFunctionalImpact(raw,before,after){
+ if(raw===undefined)return null;const invalid=()=>{throw Error('Invalid functional impact report')};
+ const countKeys=['beforeCount','afterCount','unchangedDefinitionCount','changedCount','relationshipCount','runtimeEffectCount','capabilityChangeCount','reviewPageCount','beforeIssueCount','afterIssueCount','newIssueCount'];
+ if(!raw||raw.version!==1||raw.method!=='static-functional'||countKeys.some(k=>!integer(raw[k]))||raw.newIssueCount!==0||raw.afterIssueCount>raw.beforeIssueCount||typeof raw.complete!=='boolean'||typeof raw.truncated!=='boolean')invalid();
+ const counts=[['changes','changedCount'],['relationships','relationshipCount'],['runtimeEffects','runtimeEffectCount'],['capabilityChanges','capabilityChangeCount'],['reviewPages','reviewPageCount']];
+ if(counts.some(([k,n])=>!Array.isArray(raw[k])||raw[k].length!==Math.min(limit,raw[n]))||raw.truncated!==counts.some(([,n])=>raw[n]>limit)||raw.complete!==(raw.beforeIssueCount===0&&raw.afterIssueCount===0&&!raw.truncated))invalid();
+ const pageIn=(files,p)=>pathOk(p)&&Object.hasOwn(files,p);
+ const refIn=(r,files)=>r&&pageIn(files,r.path)&&kinds.includes(r.kind)&&idOk(r.id)&&nameOk(r.title)&&typeof files[r.path]==='string'&&files[r.path].includes('id="'+r.id+'"');
+ const refEither=r=>refIn(r,before)||refIn(r,after);
+ const copied=r=>({path:r.path,kind:r.kind,id:r.id,title:r.title});
+ for(const c of raw.changes){
+  if(!refEither(c)||!['added','removed','updated'].includes(c.change)||!Array.isArray(c.aspects)||!c.aspects.length||c.aspects.length>aspects.size||!unique(c.aspects,x=>x)||c.aspects.some(a=>!aspects.has(a)))invalid();
+  if(c.change==='added'&&(!refIn(c,after)||c.aspects.length!==1||c.aspects[0]!=='added')||c.change==='removed'&&(!refIn(c,before)||c.aspects.length!==1||c.aspects[0]!=='removed')||c.change==='updated'&&(!refIn(c,before)||!refIn(c,after)||c.aspects.some(a=>a==='added'||a==='removed')))invalid();
+  if(before[c.path]===after[c.path]&&!(c.aspects.includes('runtime-connection')&&runtime[c.kind]&&before[runtime[c.kind]]!==after[runtime[c.kind]]))invalid();
+  const cc=c.conditionChange;
+  if((cc!==undefined)!==(c.kind==='calculator'&&c.aspects.includes('condition'))||cc!==undefined&&(!cc||Object.keys(cc).length!==2||cc.before!==null&&!cond(cc.before)||cc.after!==null&&!cond(cc.after)||JSON.stringify(cc.before)===JSON.stringify(cc.after)))invalid();
+ }
+ if(!unique(raw.changes,key))invalid();
+ for(const r of raw.relationships){
+  if(!r||!refEither(r.controller)||!refEither(r.target)||r.controller.kind!=='calculator'||!['faq','table'].includes(r.target.kind)||r.controller.path!==r.target.path||!['attached','detached','condition-changed','target-definition-changed'].includes(r.effect)||!cond(r.condition))invalid();
+  const files=r.effect==='detached'?before:after;
+  if(!refIn(r.controller,files)||!refIn(r.target,files)||(r.effect==='condition-changed')!==Object.hasOwn(r,'previousCondition')||r.previousCondition!==undefined&&(!cond(r.previousCondition)||JSON.stringify(r.previousCondition)===JSON.stringify(r.condition)))invalid();
+ }
+ if(!unique(raw.relationships,r=>JSON.stringify([key(r.controller),key(r.target),r.effect])))invalid();
+ for(const r of raw.runtimeEffects)if(!refIn(r,before)||!refIn(r,after)||runtime[r.kind]!==r.runtime||before[r.runtime]===after[r.runtime])invalid();
+ if(!unique(raw.runtimeEffects,key))invalid();
+ for(const r of raw.capabilityChanges)if(!r||!['contact','booking','catalog'].includes(r.feature)||!['added','removed'].includes(r.change)||!pageIn(r.change==='added'?after:before,r.path)||before[r.path]===after[r.path])invalid();
+ if(!unique(raw.capabilityChanges,r=>JSON.stringify([r.path,r.feature])))invalid();
+ const review=new Set([...raw.changes.map(r=>r.path),...raw.relationships.flatMap(r=>[r.controller.path,r.target.path]),...raw.runtimeEffects.map(r=>r.path),...raw.capabilityChanges.map(r=>r.path)]);
+ if(!unique(raw.reviewPages,x=>x)||raw.reviewPages.some(p=>!pageIn(before,p)&&!pageIn(after,p))||!raw.truncated&&(review.size!==raw.reviewPages.length||raw.reviewPages.some(p=>!review.has(p))))invalid();
+ if(!raw.truncated){const count=kind=>raw.changes.filter(r=>r.change===kind).length;if(raw.beforeCount!==raw.unchangedDefinitionCount+count('removed')+count('updated')||raw.afterCount!==raw.unchangedDefinitionCount+count('added')+count('updated'))invalid()}
+ return {version:1,method:'static-functional',complete:raw.complete,truncated:raw.truncated,...Object.fromEntries(countKeys.map(k=>[k,raw[k]])),changes:raw.changes.map(c=>({...copied(c),change:c.change,aspects:[...c.aspects],...(c.conditionChange?{conditionChange:{before:c.conditionChange.before?copyCondition(c.conditionChange.before):null,after:c.conditionChange.after?copyCondition(c.conditionChange.after):null}}:{})})),relationships:raw.relationships.map(r=>({controller:copied(r.controller),target:copied(r.target),effect:r.effect,condition:copyCondition(r.condition),...(r.previousCondition?{previousCondition:copyCondition(r.previousCondition)}:{})})),runtimeEffects:raw.runtimeEffects.map(r=>({...copied(r),runtime:r.runtime})),capabilityChanges:raw.capabilityChanges.map(({path,feature,change})=>({path,feature,change})),reviewPages:[...raw.reviewPages]};
+}
+const names={calculator:'Calculator',faq:'FAQ',table:'Table',filter:'Filter list',contact:'Contact form',booking:'Reservations',catalog:'Catalog'};
+const changes={title:'Title',fields:'Inputs',formula:'Formula',condition:'Condition','visibility-link':'Visibility link','result-label':'Result label',definition:'Definition','faq-content':'FAQ content','faq-mode':'FAQ behavior','table-columns':'Table columns','table-rows':'Table rows','table-sorting':'Table sorting','filter-entries':'Filter entries','form-definition':'Form definition','runtime-connection':'Runtime connection',added:'Added',removed:'Removed'};
+const relation={attached:'Visibility link added',detached:'Visibility link removed','condition-changed':'Linked condition changed','target-definition-changed':'Controlled component changed'};
+const conditionText=c=>c?c.field+' '+c.compare+' '+c.threshold:null;
+export function functionalImpactLines(report,t){
+ if(!report)return [];
+ const render=r=>t(names[r.kind])+': '+r.title+' ('+r.path+')',condition=c=>conditionText(c)??t('No condition');
+ return [
+  t('Functional impact before approval')+': '+report.changedCount+' '+t('Changed definitions')+' · '+report.relationshipCount+' '+t('Linked effects')+' · '+report.runtimeEffectCount+' '+t('Shared runtime effects'),
+  ...report.changes.flatMap(c=>[render(c)+' — '+c.aspects.map(a=>t(changes[a])).join(', '),...(c.conditionChange?[t('Condition')+': '+condition(c.conditionChange.before)+' → '+condition(c.conditionChange.after)]:[])]),
+  ...report.relationships.map(r=>t(relation[r.effect])+': '+r.controller.title+' → '+r.target.title+' ('+r.target.path+') · '+(r.previousCondition?condition(r.previousCondition)+' → ':'')+condition(r.condition)),
+  ...report.runtimeEffects.map(r=>t('Uses changed runtime')+': '+render(r)+' · '+r.runtime),
+  ...report.capabilityChanges.map(r=>t('Source capability')+': '+t(names[r.feature])+' · '+t(changes[r.change])+' ('+r.path+')'),
+  t('Known definitions unchanged')+': '+report.unchangedDefinitionCount,
+  t('Affected functional pages')+': '+(report.reviewPages.join(', ')||t('None')),
+  ...(report.complete?[]:[t('Functional analysis is incomplete; review remaining source.')]),
+  t('Static analysis of known generated functions only. Runtime testing is separate.')
+ ];
+}
