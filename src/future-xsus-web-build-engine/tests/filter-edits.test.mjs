@@ -22,7 +22,7 @@ for(const [lang,cmd,follow] of [
  assert.equal(get(r.files).rows,4);assert.deepEqual(get(r.files,'Workshops'),get(original,'Workshops'));
  assert.equal(r.files['contact.html'],original['contact.html']);assert.equal(r.files['design.css'],original['design.css']);
  assert.equal(r.files['xs-calculation.js'],original['xs-calculation.js']);assert.equal(r.files['xs-filter.js'],original['xs-filter.js']);
- assert.deepEqual(r.focus,{kind:'section',path:'index.html',name:'Exhibitions'});
+ assert.deepEqual(r.focus,{kind:'filter',path:'index.html',name:'Exhibitions'});
  const next=edit(r.files,follow,lang,r.focus);assert.equal(get(next.files).entries.at(-1).body,'Maps & plans');
  assert(next.files['index.html'].includes('Maps &amp; plans'));assert.equal(get(original).rows,3);
  assert.deepEqual(createInteractiveBehaviorPlan(next.files,'index.html').summary,{version:2,filters:2,calculators:1,caseCount:18,sourceProblems:0,inconclusive:0});
@@ -63,4 +63,14 @@ test('same list name on two pages requires an exact page; quoted punctuation rem
  assert.throws(()=>edit(f,'Change the description of entry "Coins" in list "Exhibitions" to "New"'),/Clarification required/);
  const e=edit(f,'Change the description of entry "Coins" in list "Exhibitions" on page "index.html" to "New. More; details & notes"');
  assert.equal(get(e.files).entries.find(x=>x.title==='Coins').body,'New. More; details & notes');assert.equal(e.files['contact.html'],f['contact.html']);
+});
+
+test('filter focus is distinct from an identical ordinary section heading',async()=>{
+ const original=await generate();
+ const f={...original,'index.html':original['index.html'].replace(/<h2([^>]*)>[^<]+<\/h2>/,'<h2$1>Exhibitions</h2>')};
+ assert.equal((f['index.html'].match(/>Exhibitions<\/h2>/g)||[]).length,2);
+ const r=edit(f,'Add entry "Maps" with category "History" and description "Old maps" to list "Exhibitions"');
+ assert.deepEqual(r.focus,{kind:'filter',path:'index.html',name:'Exhibitions'});
+ const next=edit(r.files,'Change the description of entry "Maps" in this list to "Maps and plans"','en',r.focus);
+ assert.equal(get(next.files).entries.at(-1).body,'Maps and plans');assert.equal(next.files['index.html'].replace(get(next.files).html,get(f).html),f['index.html']);
 });

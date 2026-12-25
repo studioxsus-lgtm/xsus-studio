@@ -46,7 +46,7 @@ export function parseFilterEdit(command){
 }
 function target(files,op,language,focus){
  let path=null,list=op.name;
- if(op.followup){if(!focus||focus.kind!=='section'||op.page)reject(language,'target');path=focus.path;list=focus.name}
+ if(op.followup){if(!focus||focus.kind!=='filter'||op.page)reject(language,'target');path=focus.path;list=focus.name}
  else if(op.page){try{path=resolveAssistantPage(files,op.page)}catch{reject(language,'target')}}
  const states=Object.keys(files).filter(p=>p.endsWith('.html')).map(p=>({path:p,...filterSourceState(files,p)}));
  if(states.some(s=>s.present&&!s.ok))reject(language,'invalid');
@@ -71,7 +71,7 @@ function apply(files,op,language,focus){
  const revised=replaceFilterEntries(files,list.path,list.id,rows);
  if(!revised)reject(language,'data');
  files[list.path]=revised;
- return {path:list.path,focus:validateAssistantFocus(files,{kind:'section',path:list.path,name:list.title})};
+ return {path:list.path,focus:validateAssistantFocus(files,{kind:'filter',path:list.path,name:list.title})};
 }
 // Return null for ordinary edits. If a valid list command begins a batch,
 // every command must be understood before any candidate is returned.

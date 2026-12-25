@@ -109,6 +109,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
   const previous={...files};
   if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,...(edit.path?{path:edit.path}:{})};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
   if(op.requiresFocus)op=bindFollowup(op,focus);
+  if(op.preferFocus&&focus?.kind==='filter')throw TypeError('Contextual reference needs a target');
   if(op.preferFocus)op=focus?{...op,kind:focus.kind==='page'?'page-style':focus.kind==='card'?'card-style':'section-style',target:focus.path,...(focus.kind==='page'?{}:{section:focus.name})}:{kind:'style',style:'composition-'+op.style};
   if(op.target){op.path=resolveAssistantPage(files,op.target)}
   else if(op.section){op.path=resolveAssistantSectionPage(files,op)}
