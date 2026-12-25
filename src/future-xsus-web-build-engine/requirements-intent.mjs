@@ -3,7 +3,7 @@
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/gu,"'");
 const blank=s=>s.replace(/[^\n]/g,' ');
 const quoted=/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu;
-const copyLine=/^\s*[-*]?\s*(?:heading|headline|title|text|body|description|subtitle|item|card|question|event|button|cta|project name|titulli|titull|teksti|tekst|pershkrim(?:i)?|nentitulli|artikull|karte|pyetje|aktivitet|buton|emri i projektit|titre|texte|description|sous-titre|element|carte|evenement|bouton|nom du projet)\s*:/iu;
+const copyLine=/^\s*[-*]?\s*(?:heading|headline|title|text|body|description|subtitle|entry|entr[eé]e|item|card|question|event|button|cta|project name|titulli|titull|teksti|tekst|pershkrim(?:i)?|nentitulli|artikull|karte|pyetje|aktivitet|buton|emri i projektit|titre|texte|description|sous-titre|element|carte|evenement|bouton|nom du projet)\s*:/iu;
 const fields={
  contact:'(?:contact\\s+forms?|forms?\\s+for\\s+contact|formular(?:e|in|in e)?\\s+(?:te\\s+)?kontakt\\w*|formulaires?\\s+de\\s+contact)',
  booking:'(?:online\\s+)?(?:booking\\s+forms?|reservation\\s+requests?|reservation\\s+forms?|bookings?|reservations?|appointments?|kerkes\\w*\\s+(?:per\\s+)?rezervim\\w*|rezervim\\w*|formular\\w*\\s+(?:te\\s+)?rezervim\\w*|takim\\w*|rendez-vous|prise\\s+de\\s+rendez-vous|reservations?\\s+en\\s+ligne)',

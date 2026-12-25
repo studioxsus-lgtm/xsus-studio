@@ -1,0 +1,103 @@
+import {posix} from 'node:path';
+import {createHash} from 'node:crypto';
+import {validateProject} from './quality.mjs';
+import {auditGeneratedWebsite} from './quality-audit.mjs';
+import {clarificationError} from './requirements-intent.mjs';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
+const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+const text=(s,n)=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=n&&!/[<>\u0000-\u001f]/u.test(s);
+const validPath=s=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(s);
+const head=/^\s*(?:Filter list|Lista me filtra|Liste filtrable)\s*:\s*(.*?)\s*$/iu;
+const entry=/^\s*(?:Entry|Artikull|Entrée|Entree)\s*:\s*(.*?)\s*$/iu;
+const page=/^\s*(?:Filter list page|Faqja e list[eë]s|Page de la liste)\s*:\s*(.*?)\s*$/iu;
+const words={
+ en:{question:'Specify Filter list: name, at least two Entry: title | category | description lines in at least two categories, and optionally Filter list page: index.html.',invalidPage:'Choose an existing HTML page for the filter list and a unique title.',query:'Search entries',category:'Category',all:'All categories',note:'Filters only the listed information on this device. No data is sent.'},
+ sq:{question:'Përcakto Lista me filtra: emri, të paktën dy rreshta Artikull: titulli | kategoria | përshkrimi, në dy kategori. Opsionale: Faqja e listës: index.html.',invalidPage:'Zgjidh një faqe HTML ekzistuese dhe një titull unik për listën me filtra.',query:'Kërko artikuj',category:'Kategoria',all:'Të gjitha kategoritë',note:'Filtron vetëm informacionin e listuar në këtë pajisje. Nuk dërgohen të dhëna.'},
+ fr:{question:'Indiquez Liste filtrable : nom, au moins deux lignes Entrée : titre | catégorie | description dans deux catégories. Facultatif : Page de la liste : index.html.',invalidPage:'Choisissez une page HTML existante et un titre unique pour la liste filtrable.',query:'Rechercher des entrées',category:'Catégorie',all:'Toutes les catégories',note:'Filtre uniquement les informations affichées sur cet appareil. Aucune donnée envoyée.'}
+};
+const clarify=(language,key='question')=>({status:'clarification_required',questions:[words[language][key]]});
+const categories=rows=>[...new Set(rows.map(r=>r.category))];
+function validPlan(p){
+ if(!p||!text(p.title,100)||!validPath(p.path)||!Array.isArray(p.rows)||p.rows.length<2||p.rows.length>40||p.rows.some(r=>!text(r.title,120)||!text(r.category,80)||!text(r.body,500)))return false;
+ const cats=categories(p.rows);return cats.length>=2&&cats.length<=12&&new Set(cats.map(fold)).size===cats.length&&new Set(p.rows.map(r=>fold(r.title))).size===p.rows.length;
+}
+export function parseFilterLists(prompt,language='en'){
+ if(typeof prompt!=='string'||prompt.length>12000||!Object.hasOwn(words,language))throw TypeError('Invalid filter request');
+ const lines=prompt.split(/\r?\n/),plans=[],remaining=[];
+ for(let i=0;i<lines.length;i++){
+  const m=head.exec(lines[i]);if(!m){remaining.push(lines[i]);continue}
+  const p={title:m[1],path:'index.html',rows:[]};let next=i+1;
+  for(;next<lines.length;next++){
+   const r=entry.exec(lines[next]);if(!r)break;
+   const cols=r[1].split('|').map(v=>v.trim());if(cols.length!==3)return clarify(language);
+   p.rows.push({title:cols[0],category:cols[1],body:cols[2]});
+  }
+  const route=page.exec(lines[next]??'');if(route){p.path=route[1];next++}
+  if(!validPlan(p)||plans.length>=4)return clarify(language);
+  // No silently discarded malformed rows or unsupported specifications.
+  if(next<lines.length&&lines[next].trim()&&!head.test(lines[next])&&!/^(?:Calculator|Kalkulatori?|Calculateur)\s*:/iu.test(lines[next]))return clarify(language);
+  plans.push(p);i=next-1;
+ }
+ if(plans.length&&remaining.some(line=>entry.test(line)||page.test(line)))return clarify(language);
+ const basePrompt=remaining.join('\n').trim();
+ const request=/\b(?:add|create|include|shto|krijo|përfshi|ajoutez|créez|incluez)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:filter(?:able)? list|list[eë]n? me filtra|liste filtrable)\b/iu;
+ const excluded=/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:(?:a|nj[eë]|une)\s+)?(?:filter(?:able)? list|list[eë]n? me filtra|liste filtrable)\b/iu;
+ if(plans.length&&excluded.test(basePrompt)||!plans.length&&request.test(basePrompt)&&!excluded.test(basePrompt))return clarify(language);
+ return {status:'ready',plans,basePrompt};
+}
+// The compiler emits a fixed DOM-only function. No dynamic JS, HTML injection,
+// requests, storage, hidden data, live inventory or payment handling.
+export const filterScript=`(()=>{const norm=s=>String(s).normalize('NFD').replace(/\\p{M}/gu,'').toLowerCase().trim();for(const box of document.querySelectorAll('[data-xs-filter="1"]')){const q=box.querySelector('[data-xs-filter-query]'),category=box.querySelector('[data-xs-filter-category]'),out=box.querySelector('[data-xs-filter-count]'),rows=[...box.querySelectorAll('[data-xs-filter-key]')];if(!q||!category||!out)continue;function update(){const term=norm(q.value),key=category.value;let count=0;for(const row of rows){const visible=(key==='all'||row.getAttribute('data-xs-filter-key')===key)&&norm(row.textContent).includes(term);row.hidden=!visible;if(visible)count++}out.textContent=count+' / '+rows.length}q.addEventListener('input',update);category.addEventListener('change',update);update()}})();`;
+export const filterCss='\n/* XSUS filter list */ .xs-synth-filter{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-filter-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-filter-controls label{display:grid;gap:.45rem;min-width:0}.xs-filter-controls :is(input,select){width:100%;max-width:100%;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin-block:1rem}.xs-filter-card{border:1px solid var(--accent);border-radius:.5rem;padding:1rem;min-width:0}.xs-filter-card[hidden]{display:none!important}.xs-filter-tag{color:var(--accent);font-weight:bold}.xs-filter-count{font-weight:bold}@media(max-width:640px){.xs-filter-controls,.xs-filter-grid{grid-template-columns:1fr}}';
+function render(p,language,id){
+ const w=words[language],cats=categories(p.rows);
+ const options='<option value="all">'+esc(w.all)+'</option>'+cats.map((c,i)=>'<option value="c'+(i+1)+'">'+esc(c)+'</option>').join('');
+ const rows=p.rows.map(r=>'<article class="xs-filter-card" data-xs-filter-key="c'+(cats.indexOf(r.category)+1)+'"><h3>'+esc(r.title)+'</h3><span class="xs-filter-tag">'+esc(r.category)+'</span><p>'+esc(r.body)+'</p></article>').join('');
+ return '<section class="xs-synth-filter" data-xs-filter="1" aria-labelledby="'+id+'"><h2 id="'+id+'">'+esc(p.title)+'</h2><div class="xs-filter-controls"><label>'+esc(w.query)+'<input type="search" data-xs-filter-query="1" maxlength="160"></label><label>'+esc(w.category)+'<select data-xs-filter-category="1">'+options+'</select></label></div><output class="xs-filter-count" data-xs-filter-count="1" aria-live="polite">'+p.rows.length+' / '+p.rows.length+'</output><div class="xs-filter-grid">'+rows+'</div><p>'+esc(w.note)+'</p></section>';
+}
+const blockRE=/<section class="xs-synth-filter" data-xs-filter="1" aria-labelledby="(xs-filter-[1-9][0-9]?)"><h2 id="\1">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
+const reserved=/\bdata-xs-filter(?:-query|-category|-count|-key)?=/g;
+export function filterSourceState(files,path){
+ const html=files[path];if(typeof html!=='string')return {ok:false,blocks:[],present:false};
+ const markerCount=[...html.matchAll(reserved)].length,blocks=[...html.matchAll(blockRE)];
+ const src=posix.relative(posix.dirname(path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
+ const present=markerCount>0||html.includes('xs-filter.js');
+ if(!present)return {ok:true,blocks:[],present:false};
+ if(!blocks.length||blocks.length>4||files['xs-filter.js']!==filterScript||html.split(script).length!==2||[...blocks.map(b=>b[0]).join('').matchAll(reserved)].length!==markerCount)return {ok:false,blocks:[],present:true};
+ const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];if(!lang)return {ok:false,blocks:[],present:true};
+ const result=[],ids=new Set(),titles=new Set();
+ for(const b of blocks){
+  const [whole,id,title]=b,rows=[...whole.matchAll(/<article class="xs-filter-card" data-xs-filter-key="c[1-9][0-9]?"><h3>([^<>]+)<\/h3><span class="xs-filter-tag">([^<>]+)<\/span><p>([^<>]+)<\/p><\/article>/g)].map(m=>({title:decode(m[1]),category:decode(m[2]),body:decode(m[3])}));
+  const p={title:decode(title),path,rows};if(ids.has(id)||titles.has(fold(p.title))||!validPlan(p)||render(p,lang,id)!==whole)return {ok:false,blocks:[],present:true};
+  if((html.match(new RegExp('\\bid="'+id+'"','g'))??[]).length!==1)return {ok:false,blocks:[],present:true};
+  ids.add(id);titles.add(fold(p.title));result.push({id,title:p.title,html:whole,rows:p.rows.length});
+ }
+ return {ok:true,blocks:result,present:true};
+}
+export function filterAnalysis(files){return Object.keys(files).filter(p=>p.endsWith('.html')).flatMap(path=>{const state=filterSourceState(files,path);return state.ok?state.blocks.map(({id,title,rows})=>({path,id,title,rows,connected:true})):state.present?[{path,connected:false}]:[]})}
+export function assertFiltersPreserved(before,after,language,{allowAdd=false}={}){
+ const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(before,path)})).filter(s=>s.present);
+ for(const old of previous){const next=filterSourceState(after,old.path);if(!old.ok||!next.ok||old.blocks.some(b=>!next.blocks.some(n=>n.html===b.html))||!allowAdd&&next.blocks.length!==old.blocks.length)throw clarificationError([words[language].invalidPage])}
+ for(const path of Object.keys(after).filter(p=>p.endsWith('.html'))){const next=filterSourceState(after,path);if(!next.ok||!allowAdd&&next.present&&!previous.some(p=>p.path===path))throw clarificationError([words[language].invalidPage])}
+}
+export function synthesizeFilterSource(project,plans,language='en'){
+ if(!plans.length||project.status!=='draft')return project;
+ const files={...project.files};
+ if(plans.some(p=>!validPlan(p)||!Object.hasOwn(files,p.path)))return clarify(language,'invalidPage');
+ for(const p of plans){
+  const before=filterSourceState(files,p.path);if(!before.ok||before.blocks.length>=4||before.blocks.some(b=>fold(b.title)===fold(p.title))||typeof files['design.css']!=='string')return clarify(language,'invalidPage');
+  const html=files[p.path];let n=1;while(html.includes('id="xs-filter-'+n+'"')&&n<100)n++;
+  if(n>=100||!html.includes('</main>')||!html.includes('</body>'))return clarify(language,'invalidPage');
+  const snippet=render(p,language,'xs-filter-'+n),src=posix.relative(posix.dirname(p.path),'xs-filter.js');
+  files[p.path]=html.replace('</main>',()=>snippet+'</main>');if(!before.present)files[p.path]=files[p.path].replace('</body>',()=>'<script src="'+src+'" defer></script></body>');
+  if(Object.hasOwn(files,'xs-filter.js')&&files['xs-filter.js']!==filterScript)return clarify(language,'invalidPage');
+  files['xs-filter.js']=filterScript;
+  if(!files['design.css'].includes('/* XSUS filter list */'))files['design.css']+=filterCss;
+  if(!filterSourceState(files,p.path).ok)return clarify(language,'invalidPage');
+ }
+ const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
+ if(!validation.valid)return {...project,status:'validation_failed',validation};
+ const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
+ return {...project,files,manifest,validation};
+}

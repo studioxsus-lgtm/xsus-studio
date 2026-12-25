@@ -1,3 +1,4 @@
+import {parseFilterLists,synthesizeFilterSource} from './filter-synthesis.mjs';
 import {parseCalculations,synthesizeCalculationSource} from './source-synthesis.mjs';
 import {analyzeWebsiteIntent,clarificationQuestions} from './requirements-intent.mjs';
 import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-policy.mjs';
@@ -16,6 +17,8 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const filters=parseFilterLists(prompt,language);if(filters.status==='clarification_required')return {...filters,executable:false,publicationAuthorized:false};
+ if(filters.plans.length){if(!filters.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the filter list.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas listës me filtra.',fr:'Décrivez aussi le site et ses pages, en plus de la liste filtrable.'}[language]],executable:false,publicationAuthorized:false};prompt=filters.basePrompt}
  const synthesis=parseCalculations(prompt,language);
  if(synthesis.status==='clarification_required')return {...synthesis,executable:false,publicationAuthorized:false};
  const requirements=analyzeWebsiteIntent(prompt,language);
@@ -55,6 +58,7 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,design,flexible);
  const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
+ if(filters.plans.length){const generated=synthesizeFilterSource(result.project,filters.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
