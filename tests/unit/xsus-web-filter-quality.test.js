@@ -33,3 +33,8 @@ describe('filter functional audit',()=>{
   await expect(createRegeneration({editor,propose:async()=>({...draft,files:{...files,'xs-filter.js':'evil()'}})}).prepare('Check and repair website errors')).rejects.toThrow('Invalid repair report');
  });
 });
+it('recognizes actual components rather than selector literals in the injected probe on plain pages',()=>{
+ const plain=html.replace(' data-xs-filter="1"','').replace('</body>','<script>document.querySelector(\'[data-xs-calculator="1"]\'); document.querySelector(\'[data-xs-filter="1"]\');</script></body>');
+ const page={path:'index.html',html:plain,behavior:{version:1,calculators:0,caseCount:0,sourceProblems:0,inconclusive:0}},r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[page]};
+ expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior.caseCount).toBe(0);
+});
