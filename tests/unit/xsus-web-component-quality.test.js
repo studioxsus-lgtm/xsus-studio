@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {checkedBehaviorPlan,checkedBehaviorMeasurement,qualityOutcome,checkQualityBatch,measurePrivatePage} from '../../assets/js/xsus-web/workspace/quality-audit-view.mjs';
+import {createRegeneration} from '../../assets/js/xsus-web/workspace/regeneration.mjs';
+import {createSourceEditor} from '../../assets/js/xsus-web/workspace/source-editor.mjs';
+const plan={version:3,calculators:1,filters:1,components:3,caseCount:23,sourceProblems:0,inconclusive:0};
+const measure={type:'xsus-behavior-v3',behaviorVersion:3,caseCount:23,passed:23,failed:0,ready:true};
+const layout={type:'xsus-layout-v1',qualityVersion:1,ready:true,width:390,scrollWidth:390,errors:0,images:0,brokenImages:0,pendingImages:0,fields:3,unlabelledFields:0,controls:2,smallControls:0,mainCount:1,headingCount:1};
+const html='<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="form-action \'none\'"></head><body><main><section data-xs-component="faq"></section></main></body></html>';
+const id='11111111-1111-4111-8111-111111111111',input={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
+describe('component functional quality',()=>{
+ it('requires v3 evidence and full counts',()=>{
+  expect(checkedBehaviorPlan(plan)).toEqual(plan);expect(checkedBehaviorPlan({...plan,caseCount:22})).toBeNull();expect(checkedBehaviorPlan({...plan,components:7})).toBeNull();
+  expect(checkedBehaviorMeasurement({...measure,behaviorVersion:2},plan)).toBeNull();expect(qualityOutcome(layout,plan,checkedBehaviorMeasurement(measure,plan)).status).toBe('passed');
+  expect(qualityOutcome(layout,plan,{caseCount:23,passed:22,failed:1}).issues).toContain('interactive_behavior_failed');
+ });
+ it('requires components contract for actual component markup',()=>{
+  const page={path:'index.html',html,behavior:plan},r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[page]};
+  expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior).toEqual(plan);
+  page.behavior={version:1,calculators:0,caseCount:0,sourceProblems:0,inconclusive:0};expect(()=>checkQualityBatch(r,id,input,['index.html'])).toThrow('Missing functional quality contract');
+ });
+ it('requires exact opaque preview message',async()=>{
+  document.body.innerHTML='<div id="surface"><div id="stage"></div></div>';const stage=document.getElementById('stage'),surface=document.getElementById('surface'),controller=new AbortController();
+  const p=measurePrivatePage({document,stage,surface,html,device:{name:'mobile',width:390},signal:controller.signal,behavior:plan,timeoutMs:1000,settleMs:1});
+  const frame=stage.querySelector('iframe'),send=(data,source=frame.contentWindow,origin='null')=>window.dispatchEvent(new MessageEvent('message',{source,origin,data}));
+  send(layout);send(measure,window);await new Promise(r=>setTimeout(r,5));expect(stage.querySelector('iframe')).toBe(frame);send(measure);expect((await p).behavior.passed).toBe(23);
+ });
+ it('accepts precise component proposal only on declared pages and CSS append',async()=>{
+  const base={'index.html':html,'contact.html':html,'design.css':'body{color:black}','xs-brief.js':'// fixed'};
+  const proposed={...base,'index.html':html.replace('faq','table'),'design.css':base['design.css']+'\n.component{color:red}'};
+  const editor=createSourceEditor(base),build=files=>createRegeneration({editor,propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'add-table-component',path:'index.html'}]})});
+  const r=build(proposed);expect((await r.prepare('Comparison table')).operations[0].kind).toBe('add-table-component');expect(editor.snapshot().files).toEqual(base);expect(r.accept(0).snapshot().files).toEqual(proposed);
+  for(const candidate of [{...proposed,'xs-brief.js':'evil()'},{...proposed,'contact.html':html.replace('faq','table')},{...proposed,'design.css':'body{color:red}'}])await expect(build(candidate).prepare('Comparison table')).rejects.toThrow('Invalid component edit proposal');
+ });
+});

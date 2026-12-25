@@ -1,4 +1,10 @@
 const labels = {
+  'Add FAQ component':['Shto komponent FAQ','Ajouter un composant FAQ'],
+  'Add comparison table':['Shto tabelë krahasimi','Ajouter un tableau comparatif'],
+  'Add contact component':['Shto komponent kontakti','Ajouter un composant contact'],
+  'FAQ component: Visitor questions\nQuestion: Are reservations required? | Contact the owner.\nComponent page: Home':['Komponent FAQ: Pyetjet e vizitorëve\nPyetje: A duhen rezervime? | Kontakto pronarin.\nFaqja e komponentit: Kreu','Composant FAQ : Questions des visiteurs\nQuestion : Faut-il réserver ? | Contactez le propriétaire.\nPage du composant : Accueil'],
+  'Comparison table: Tickets\nColumns: Type | Price\nRow: Adult | 10 EUR\nRow: Child | 5 EUR\nComponent page: Home':['Tabelë krahasimi: Biletat\nKolonat: Lloji | Çmimi\nRreshti: I rritur | 10 EUR\nRreshti: Fëmijë | 5 EUR\nFaqja e komponentit: Kreu','Tableau comparatif : Billets\nColonnes : Type | Prix\nLigne : Adulte | 10 EUR\nLigne : Enfant | 5 EUR\nPage du composant : Accueil'],
+  'Contact component: Ask us\nComponent page: Home':['Komponent kontakti: Na pyet\nFaqja e komponentit: Kreu','Composant contact : Contactez-nous\nPage du composant : Accueil'],
   'Increase the total of calculator Estimate by 10%':['Rrit rezultatin e kalkulatorit Vlerësimi me 10%','Augmentez le résultat du calculateur Devis de 10%'],
   'Reduce its total by 5%':['Ul rezultatin e tij me 5%','Réduisez son résultat de 5%'],
   'Add entry Maps with category History and description Old maps to list Exhibitions':['Shto artikullin Hartat me kategori Historia dhe përshkrim Harta të vjetra në listën Ekspozitat','Ajoutez entrée Cartes avec catégorie Histoire et description Cartes anciennes dans la liste Expositions'],
