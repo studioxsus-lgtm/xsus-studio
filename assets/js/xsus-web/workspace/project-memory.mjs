@@ -10,7 +10,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  if(raw===undefined||raw===null)return null;
  const invalid=()=>{throw Error('Invalid project memory')};
  if(!raw||raw.version!==1||raw.projectId!==id||raw.revision!==revision||raw.publicAccess!==false||typeof raw.focusManaged!=='boolean')invalid();
- const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
+ const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter','faq','table','contact'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
  const c=raw.lastChange;
  if(c!==null&&(!c||!raw.focusManaged||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(c.kind)||!Array.isArray(c.operations)||c.operations.length>8||c.operations.some(x=>!x||!kinds.has(x.kind)||x.path!==undefined&&(!pathOk(x.path)||!Object.hasOwn(files,x.path)))||!Array.isArray(c.changedPaths)||c.changedPaths.length>100||c.changedPaths.some(p=>!pathOk(p))||!(c.restoredFrom===null||int(c.restoredFrom)&&c.restoredFrom>0&&c.restoredFrom<revision)))invalid();
  const a=raw.analysis;
@@ -19,6 +19,21 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  const dependencies=checkedDependencies(a.dependencies,files);
  const analysis={...a};if(dependencies)analysis.dependencies=dependencies;else delete analysis.dependencies;
  const calc=a.calculations;if(calc!==undefined){const safeLabel=s=>smallText(s)&&s.length<=100&&!/[<>]/u.test(s);if(!calc||calc.version!==1||!int(calc.total)||typeof calc.complete!=='boolean'||!Array.isArray(calc.calculators)||calc.calculators.length>Math.min(calc.total,30)||calc.complete&&calc.calculators.length!==calc.total||calc.calculators.some(c=>!c||!pathOk(c.path)||!c.path.endsWith('.html')||!Object.hasOwn(files,c.path)||!safeLabel(c.title)||!safeLabel(c.result)||typeof c.runtimeLinked!=='boolean'||typeof c.formula!=='string'||!c.formula.length||c.formula.length>3000||! /^[a-z0-9_+*/(). -]+$/.test(c.formula)||!Array.isArray(c.fields)||!c.fields.length||c.fields.length>12||new Set(c.fields.map(f=>f.key)).size!==c.fields.length||c.fields.some(f=>!f||typeof f.key!=='string'||! /^[a-z][a-z0-9_]{0,23}$/.test(f.key)||!safeLabel(f.label))))invalid();analysis.calculations={version:1,total:calc.total,complete:calc.complete,calculators:calc.calculators.map(({path,title,result,formula,runtimeLinked,fields})=>({path,title,result,formula,runtimeLinked,fields:fields.map(({key,label})=>({key,label}))}))}}
+ const components=a.components;
+ if(components!==undefined){
+  if(!components||components.version!==1||!int(components.total)||typeof components.complete!=='boolean'||!Array.isArray(components.components)||components.components.length>Math.min(components.total,30)||components.complete&&components.components.length!==components.total)invalid();
+  const rows=[];const seen=new Set();
+  for(const row of components.components){
+   if(!row||!['faq','table','contact'].includes(row.kind)||!smallText(row.title)||!pathOk(row.path)||!row.path.endsWith('.html')||!Object.hasOwn(files,row.path))invalid();
+   const key=JSON.stringify([row.path,row.kind,row.title]);if(seen.has(key))invalid();seen.add(key);
+   const item={path:row.path,kind:row.kind,title:row.title};
+   if(row.kind==='table'){if(typeof row.sortable!=='boolean'||!int(row.rows,100)||!int(row.columns,100)||!row.rows||!row.columns)invalid();Object.assign(item,{sortable:row.sortable,rows:row.rows,columns:row.columns})}
+   if(row.kind==='faq'){if(typeof row.exclusive!=='boolean'||!int(row.questions,100)||!row.questions)invalid();Object.assign(item,{exclusive:row.exclusive,questions:row.questions})}
+   rows.push(item);
+  }
+  if(f&&['faq','table','contact'].includes(f.kind)&&components.complete&&!rows.some(row=>row.kind===f.kind&&row.path===f.path&&row.title===f.name))invalid();
+  analysis.components={version:1,total:components.total,complete:components.complete,components:rows};
+ }
  // Only the known contract is kept. No arbitrary server HTML is rendered.
  return structuredClone({version:1,projectId:id,revision,focusManaged:raw.focusManaged,focus:f,lastChange:c,origin:o,analysis,publicAccess:false});
 }

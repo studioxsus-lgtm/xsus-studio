@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=62';
+import {studioText,localizeStudio} from './studio-language.mjs?v=64';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
 import {mountPublication} from './publication-view.mjs?v=62';
 import {mountSeoView} from './seo-view.mjs?v=44';
@@ -128,6 +128,16 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const last=make('p',t('Last saved change')+': '+(changeLabel?t(changeLabel)+(change?.restoredFrom?' '+change.restoredFrom:'')+(change?.operations.length?' · '+change.operations.map(o=>t(operationLabels[o.kind]??'Proposed change')).join(', '):''):t('No recorded change')));
   const nodes=[summary,check,features,excluded,last,list];
   const calc=a.calculations;if(calc?.total){const panel=make('details');panel.append(make('summary',t('Editable calculators')),make('p',t('Use the exact calculator name and field identifiers in your request.')));for(const row of calc.calculators){const list=make('ul');for(const f of row.fields)list.append(make('li',f.key+' = '+f.label));panel.append(make('h4',row.title+' ('+row.path+')'),list,make('p',t('Formula')+': '+row.formula),make('p',t('Result label')+': '+row.result),make('p',t(row.runtimeLinked?'Trusted calculator script connected':'Calculator script needs review')))}if(!calc.complete)panel.append(make('p',t('Some calculator definitions need review.')));nodes.push(panel)}
+  const components=a.components;
+  if(components&&(components.total||!components.complete)){
+   const panel=make('details'),rows=make('ul');panel.append(make('summary',t('Editable components')+' · '+components.total),make('p',t('Use the exact component name first, then refer to this table or this FAQ.')));
+   for(const row of components.components){
+    const type=t({table:'Comparison table',faq:'FAQ',contact:'Contact component'}[row.kind]);
+    const info=row.kind==='table'?row.rows+' '+t('Rows')+' · '+row.columns+' '+t('Columns')+' · '+t(row.sortable?'Sorting enabled':'Sorting disabled'):row.kind==='faq'?row.questions+' '+t('Questions')+' · '+t(row.exclusive?'One question at a time':'Multiple questions open'):'';
+    rows.append(make('li',type+' · '+row.title+' ('+row.path+')'+(info?' · '+info:'')));
+   }
+   panel.append(rows);if(!components.complete)panel.append(make('p',t('Some component definitions need review.')));nodes.push(panel)
+  }
   const deps=a.dependencies;if(deps){const panel=make('details'),head=make('summary',t('Source dependencies'));panel.append(head,make('p',deps.fileCount+' '+t('Source files')+' · '+deps.edgeCount+' '+t('Literal references')+' · '+deps.missingCount+' '+t('Broken dependencies')),make('p',t('Static literal analysis only; dynamic references are not proven.')+' · '+deps.dynamicCount+' '+t('Unresolved or dynamic references')));const rows=make('ul');for(const row of deps.files){const bits=[row.path+' · '+t('References')+': '+row.referenceCount];if(row.references.length)bits.push(row.references.join(', '));if(row.usedByPages.length)bits.push(t('Used by pages')+': '+row.usedByPages.join(', '));if(row.linkedBy.length)bits.push(t('Linked from pages')+': '+row.linkedBy.join(', '));rows.append(make('li',bits.join(' — ')))}panel.append(rows);for(const issue of deps.issues)panel.append(make('p',t(issue.code==='missing-file'?'Missing file':'Missing anchor')+': '+issue.from+' → '+issue.to+(issue.fragment?'#'+issue.fragment:'')));if(deps.truncated)panel.append(make('p',t('Some dependency details are abbreviated.')));if(!deps.scanComplete)panel.append(make('p',t('Dependency scan limit reached.')));nodes.push(panel)}
   if(m.origin){const row=make('p',t('Original requested pages')+': '+(m.origin.declaredPages.join(' · ')||t('Not explicitly listed')));const req=make('p',t('Original requirements')+': '+(m.origin.required.map(k=>t(memoryFeatureNames[k]??k)).join(' · ')||t('None')));const ex=make('p',t('Original exclusions')+': '+(m.origin.excluded.map(k=>t(memoryFeatureNames[k]??k)).join(' · ')||t('None')));nodes.push(row,req,ex)}
   if(s.dirty)nodes.unshift(make('p',t('Analysis refers to the saved version, not unsaved changes.')));
@@ -138,7 +148,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;renderGallery(s);
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
  buttons['Propose changes'].hidden=!s.id;assistantHelp.hidden=!s.id;
- contextRow.hidden=!s.focus;contextLabel.textContent=s.focus?(s.memory?.focusManaged?t('Saved context on server')+' · ':'')+t('Continue editing')+': '+t(s.focus.kind==='page'?'Page':s.focus.kind==='card'?'Card':s.focus.kind==='filter'?'Filter list':'Section')+' · '+s.focus.name+' ('+s.focus.path+')':'';clearContext.disabled=busy||s.busy||!!s.proposal||s.dirty;if(!s.id){assistantHelp.open=false;memoryPanel.open=false}renderMemory(s);
+ contextRow.hidden=!s.focus;contextLabel.textContent=s.focus?(s.memory?.focusManaged?t('Saved context on server')+' · ':'')+t('Continue editing')+': '+t(s.focus.kind==='page'?'Page':s.focus.kind==='card'?'Card':s.focus.kind==='filter'?'Filter list':s.focus.kind==='table'?'Comparison table':s.focus.kind==='faq'?'FAQ':s.focus.kind==='contact'?'Contact component':'Section')+' · '+s.focus.name+' ('+s.focus.path+')':'';clearContext.disabled=busy||s.busy||!!s.proposal||s.dirty;if(!s.id){assistantHelp.open=false;memoryPanel.open=false}renderMemory(s);
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
  repairButton.hidden=!s.id;repairButton.disabled=buttons['Propose changes'].disabled||!!s.proposal;
  buttons['Download current ZIP'].disabled||=!s.id;

@@ -68,3 +68,19 @@ it('recognizes saved list edits and rejects unknown list operation kinds',()=>{
  expect(checkedProjectMemory(m,{id,revision:2,files}).lastChange.operations).toEqual(m.lastChange.operations);
  m.lastChange.operations.push({kind:'filter-execute-script',path:'visits.html'});expect(()=>checkedProjectMemory(m,{id,revision:2,files})).toThrow('Invalid project memory');
 });
+it('displays typed component inventory and adopts server context without exposing extra data',async()=>{
+ const typed={kind:'table',path:'visits.html',name:'Tickets'},m=makeMemory(1,typed);
+ m.analysis.components={version:1,total:2,complete:true,components:[{path:'visits.html',kind:'table',title:'Tickets',sortable:true,rows:3,columns:2,privateRecords:['secret']},{path:'index.html',kind:'faq',title:'Visitor questions',exclusive:true,questions:2}]};
+ const checked=checkedProjectMemory(m,{id,revision:1,files});expect(checked.focus).toEqual(typed);expect(checked.analysis.components.components[0]).not.toHaveProperty('privateRecords');
+ expect(()=>checkedProjectMemory({...m,focus:{...typed,name:'Unknown'}},{id,revision:1,files})).toThrow('Invalid project memory');
+ const invalid=structuredClone(m);invalid.analysis.components.components[0].path='missing.html';expect(()=>checkedProjectMemory(invalid,{id,revision:1,files})).toThrow('Invalid project memory');
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='en';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:1}),get:async()=>({files,memory:m}),save:async()=>{}},propose:async()=>draft});
+ const container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace,list:async()=>[]}});
+ await workspace.open(id);expect(container.querySelector('.studio-project-memory').textContent).toContain('Editable components · 2');
+ expect(container.querySelector('.studio-project-memory').textContent).toContain('Tickets (visits.html) · 3 Rows · 2 Columns · Sorting enabled');
+ expect(container.querySelector('.studio-project-memory').textContent).toContain('Visitor questions (index.html) · 2 Questions · One question at a time');
+ expect(container.querySelector('.studio-edit-context').textContent).toContain('Comparison table · Tickets');
+ expect(container.querySelector('.studio-project-memory').textContent).not.toContain('secret');
+ v.dispose();
+});
