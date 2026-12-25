@@ -1,4 +1,8 @@
 const labels = {
+ 'Visual repair':['Korrigjim vizual','Correction visuelle'],
+ 'The targeted visual issues must be resolved on every device before saving.':['Problemet vizuale të synuara duhet të zgjidhen në çdo pajisje para ruajtjes.','Les problèmes visuels ciblés doivent être résolus sur chaque appareil avant l’enregistrement.'],
+ 'Repair visual issues on page "Home": overflow, clipping, targets, navigation.':['Korrigjo problemet vizuale në faqen "Kreu": tejkalim horizontal, tekst i prerë, kontrolle të vogla, navigim.','Corrigez les problèmes visuels sur la page "Accueil" : débordement horizontal, texte tronqué, cibles tactiles, navigation.'],
+
  'Creative redesign':['Ridizajnim krijues','Refonte créative'],
  'Redesign only page "Home" with cinematic style, panoramic layout, serif typography and centered navigation.':['Redizajno vetëm faqen "Kreu" me stil kinematografik, kompozim panoramik, tipografi serif dhe navigim në qendër.','Redessinez uniquement la page "Accueil" avec style cinématographique, composition panoramique, typographie serif et navigation centrée.'],
  'Redesign the whole website with minimalist style, dark theme and no animations.':['Redizajno të gjithë website-in me stil minimalist, temë e errët dhe pa animacione.','Redessinez tout le site avec style minimaliste, thème sombre et sans animations.'],

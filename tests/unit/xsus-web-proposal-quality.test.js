@@ -46,3 +46,20 @@ it('production workspace requests verification and fails closed if an older engi
  }});
  await app.open(id,{name:'QA',language:'en'});await expect(app.workspace.prepare('Edit')).rejects.toThrow('Proposal verification unavailable');expect(request.verifyProposal).toBe(true);expect(app.workspace.snapshot().proposal).toBeNull();
 });
+it('visual repair cannot save if the measured target issue remains, the evidence is absent or navigation was untested',()=>{
+ const v={version:1,contrastChecked:10,contrastIssues:0,contrastUncertain:2,clippedText:0,targetsChecked:3,smallTargets:0,navigationChecks:1,navigationFailures:0,truncated:false};
+ const p={...proposal,visualRepair:{version:1,targets:[{path:'index.html',kinds:['overflow','clipping','targets','navigation']}]}};
+ const withVisual={...proof,rows:proof.rows.map(r=>({...r,evidence:{...r.evidence,visual:{...v,navigationChecks:r.device==='mobile'?1:0}}}))};
+ expect(proposalQualityPassed(p,id,1,withVisual)).toBe(true);
+ expect(proposalQualityPassed(p,id,1,proof)).toBe(false);
+ for(const edit of [{clippedText:1},{smallTargets:1},{navigationFailures:1},{navigationChecks:0},{truncated:true}]){
+  const failed={...withVisual,rows:withVisual.rows.map(r=>r.path==='index.html'&&r.device==='mobile'?{...r,evidence:{...r.evidence,visual:{...r.evidence.visual,...edit}}}:r)};
+  expect(proposalQualityPassed(p,id,1,failed)).toBe(false);
+ }
+});
+it('visual browser reports validate numeric evidence and distinguish diagnostic warnings from actual failures',()=>{
+ const raw={type:'xsus-layout-v1',qualityVersion:1,...evidence(390),visual:{version:1,contrastChecked:5,contrastIssues:1,contrastUncertain:3,clippedText:1,targetsChecked:3,smallTargets:2,navigationChecks:1,navigationFailures:1,truncated:false}};
+ const checked=checkedQualityMeasurement(raw,390);expect(checked.visual.contrastIssues).toBe(1);const result=qualityOutcome(checked);
+ expect(result.issues).toEqual(['clipped_text','navigation_failure']);expect(result.warnings).toEqual(['small_controls','low_contrast']);
+ expect(checkedQualityMeasurement({...raw,visual:{...raw.visual,smallTargets:4}},390)).toBeNull();
+});

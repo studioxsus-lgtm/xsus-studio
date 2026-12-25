@@ -1,4 +1,4 @@
-import {calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=79';
+import {calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=80';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 // Verify the backend's grouped operations against exact candidate paths.
 // The full operation replay happens independently on the server.

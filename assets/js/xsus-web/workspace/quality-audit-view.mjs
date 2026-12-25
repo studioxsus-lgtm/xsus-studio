@@ -1,10 +1,13 @@
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=79';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=80';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
+const visualCounts=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];
+export function checkedVisualMeasurement(raw){if(!raw||raw.version!==1||typeof raw.truncated!=='boolean'||visualCounts.some(k=>!integer(raw[k]))||raw.contrastChecked+raw.contrastUncertain>2000||raw.contrastIssues>raw.contrastChecked||raw.clippedText>2000||raw.smallTargets>raw.targetsChecked||raw.navigationFailures>raw.navigationChecks)return null;return {version:1,...Object.fromEntries(visualCounts.map(k=>[k,raw[k]])),truncated:raw.truncated}}
 const counts=['width','scrollWidth','errors','images','brokenImages','pendingImages','fields','unlabelledFields','controls','smallControls','mainCount','headingCount'];
 export function checkedQualityMeasurement(data,width){
  if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
- return Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]]));
+ const visual=data.visual===undefined?null:checkedVisualMeasurement(data.visual);if(data.visual!==undefined&&!visual)return null;
+ return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{})};
 }
 export function checkedBehaviorPlan(raw){
  if(!raw||![1,2,3].includes(raw.version)||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.inconclusive>raw.calculators)return null;
@@ -32,7 +35,13 @@ export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasuremen
  if(evidence.brokenImages)issues.push('broken_images');
  if(evidence.unlabelledFields)issues.push('unlabelled_fields');
  if(evidence.mainCount!==1||evidence.headingCount!==1)issues.push('semantic_structure');
- if(evidence.smallControls)warnings.push('small_controls');
+ if(evidence.visual){
+  if(evidence.visual.clippedText)issues.push('clipped_text');
+  if(evidence.visual.navigationFailures)issues.push('navigation_failure');
+  if(evidence.visual.smallTargets)warnings.push('small_controls');
+  if(evidence.visual.contrastIssues)warnings.push('low_contrast');
+  if(evidence.visual.truncated)warnings.push('visual_scan_limited');
+ }else if(evidence.smallControls)warnings.push('small_controls');
  return {status:issues.length?'failed':'passed',issues,warnings,evidence,...(behavior?{behavior}:{})};
 }
 const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'AbortError'});

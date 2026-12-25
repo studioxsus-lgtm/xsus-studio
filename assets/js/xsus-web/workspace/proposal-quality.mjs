@@ -1,4 +1,4 @@
-import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=79';
+import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=80';
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s);
 const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
@@ -22,6 +22,10 @@ export function proposalQualityPassed(proposal,id,serverRevision,verification){
   if(!device||r.width!==device.width||!plan.pages.includes(r.path)||r.status!=='passed'||r.issues?.length!==0||!r.evidence)return false;
   const key=r.path+'|'+r.device;if(seen.has(key))return false;seen.add(key);
   const evidence=checkedQualityMeasurement({...r.evidence,type:'xsus-layout-v1',qualityVersion:1},device.width);
+  const visualTarget=proposal.visualRepair?.targets?.find(t=>t.path===r.path);
+  if(visualTarget){
+   const v=evidence?.visual;if(!v||v.truncated||visualTarget.kinds.some(k=>k==='overflow'?evidence.scrollWidth>evidence.width+1:k==='clipping'?v.clippedText!==0:k==='targets'?v.smallTargets!==0:k==='navigation'?v.navigationFailures!==0||r.device==='mobile'&&v.navigationChecks<1:true))return false;
+  }
   if(!evidence||qualityOutcome(evidence,r.behavior??null,r.behavior??null).status!=='passed'||r.behavior&&(!int(r.behavior.caseCount)||r.behavior.passed!==r.behavior.caseCount||r.behavior.failed!==0||r.behavior.sourceProblems!==0||r.behavior.inconclusive!==0))return false;
  }
  return seen.size===verification.total;

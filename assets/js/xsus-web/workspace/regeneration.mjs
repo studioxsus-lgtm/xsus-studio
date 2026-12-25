@@ -1,9 +1,9 @@
-import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=79';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=79';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=79';
+import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=80';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=80';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=80';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=79';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=80';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
@@ -25,10 +25,17 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
+ const known=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','visual-repair','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
+ const visualRepair=result.visualRepair,repairVisual=checkedOperations?.some(o=>o.kind==='visual-repair')===true;
+ if(repairVisual!==!!visualRepair)throw Error('Invalid visual repair proposal');
+ if(repairVisual){
+  const op=checkedOperations[0],strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
+  const targets=visualRepair.targets;
+  if(checkedOperations.length!==1||result.contextualEditing!==true||visualRepair.version!==1||!Array.isArray(targets)||!targets.length||targets.length>100||new Set(targets.map(t=>t?.path)).size!==targets.length||targets.some(t=>!t||typeof t.path!=='string'||!t.path.endsWith('.html')||!Object.hasOwn(base.files,t.path)||!Array.isArray(t.kinds)||!t.kinds.length||t.kinds.length>4||new Set(t.kinds).size!==t.kinds.length||t.kinds.some(k=>!['overflow','clipping','targets','navigation'].includes(k)))||op.path!==(targets.length===1?targets[0].path:'design.css')||targets.length===1&&(result.focus?.kind!=='page'||result.focus?.path!==op.path)||targets.length>1&&result.focus!==undefined||changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||targets.some(t=>t.path===c.path)&&strip(candidate[c.path])===strip(base.files[c.path])))||targets.some(t=>!changes.some(c=>c.path===t.path)))throw Error('Invalid visual repair proposal');
+ }
  const redesign=checkedOperations?.some(o=>o.kind==='creative-redesign')===true;
  if(redesign){
   const op=checkedOperations[0],strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
@@ -74,11 +81,12 @@ export function createRegeneration({editor,propose}={}){
  if(nextFocus!==undefined&&(!result.contextualEditing||!nextFocus||typeof nextFocus!=='object'||Array.isArray(nextFocus)||Object.keys(nextFocus).length!==3||!['section','card','page','filter','faq','table','contact','choice'].includes(nextFocus.kind)||typeof nextFocus.path!=='string'||!nextFocus.path.endsWith('.html')||!Object.hasOwn(candidate,nextFocus.path)||typeof nextFocus.name!=='string'||!nextFocus.name.trim()||nextFocus.name.length>200||/[\u0000-\u001f]/u.test(nextFocus.name)))throw Error('Invalid proposal context');
  if(result.proposalId!==undefined&&(typeof result.proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(result.proposalId)))throw Error('Invalid proposal receipt');
  const qualityVerification=checkedProposalPlan(result.qualityVerification,candidate,result.proposalId);
+ if(repairVisual&&!qualityVerification?.required)throw Error('Visual repair verification required');
  if(redesign&&!qualityVerification?.required)throw Error('Creative redesign verification required');
  if(checkedReport&&(checkedReport.historyRevision||checkedReport.runtimeUpgraded)&&(!qualityVerification?.required||checkedReport.historyRevision&&qualityVerification.sourceRevision!==checkedReport.historyRevision+1))throw Error('Invalid repair history verification');
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);
- pending={...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ pending={...(repairVisual?{visualRepair:{version:1,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

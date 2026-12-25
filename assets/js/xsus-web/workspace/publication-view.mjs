@@ -1,7 +1,20 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=79';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=79';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=80';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=80';
 const labels={
+ 'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],
+ 'Clipped text: text is cut off.':['Tekst i prerë: përmbajtja nuk duket e plotë.','Texte tronqué : le contenu est coupé.'],
+ 'Navigation toggle failed on mobile.':['Menuja e navigimit nuk funksionoi në telefon.','Échec du menu de navigation mobile.'],
+ 'Low contrast on known solid backgrounds.':['Kontrast i ulët në sfonde me ngjyra të matshme.','Contraste faible sur les fonds unis mesurables.'],
+ 'Visual scan reached its limit.':['Kontrolli vizual arriti kufirin e matjeve.','La vérification visuelle a atteint sa limite.'],
+ 'Contrast checks':['Kontrolle kontrasti','Contrôles du contraste'],
+ 'Uncertain contrast':['Kontrast i pamatur','Contraste indéterminé'],
+ 'Clipped text':['Tekst i prerë','Texte tronqué'],
+ 'Small touch targets':['Zona të vogla prekjeje','Petites cibles tactiles'],
+ 'Navigation checks':['Kontrolle navigimi','Contrôles de navigation'],
+ 'Propose visual repairs':['Propozo korrigjime vizuale','Proposer des corrections visuelles'],
+ 'Only known layout corrections are proposed; review contrast and unsupported issues separately.':['Propozohen vetëm korrigjime të njohura të paraqitjes; kontrasti dhe problemet e tjera kontrollohen veçmas.','Seules les corrections de mise en page connues sont proposées ; vérifiez séparément le contraste et les autres problèmes.'],
+
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
  'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
  'Run the browser quality check for this saved version before publishing.':['Kryej kontrollin në shfletues për këtë version para publikimit.','Lancez le contrôle qualité dans le navigateur avant publication.'],
@@ -155,7 +168,7 @@ function checkResult(result,id,input){
  const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
  return result;
 }
-export function mountPublication({document,container,app,hasDraft=()=>false,isBlocked=()=>false}){
+export function mountPublication({document,container,app,hasDraft=()=>false,isBlocked=()=>false,onVisualRepair}){
  if(!app?.publication)return {translate(){},dispose(){}};
  const t=k=>(document.documentElement.lang==='sq'?labels[k]?.[0]:document.documentElement.lang==='fr'?labels[k]?.[1]:k)??k;
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.publishCopy=copy;e.textContent=t(copy)}return e};
@@ -174,7 +187,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const qualityRequired=typeof app.publication.qualityPreview==='function';
  const qualityBox=make('section');qualityBox.className='studio-pub-stage studio-pub-quality';qualityBox.hidden=!qualityRequired;
  const qualityButton=make('button','Check all pages on 3 devices');qualityButton.type='button';
- const qualityStatus=make('p'),qualityDetails=make('details'),qualityRows=make('ul');qualityStatus.setAttribute('role','status');qualityDetails.append(make('summary','Browser results by page'),qualityRows);qualityBox.append(make('h3','Full website quality check'),make('p','Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.'),qualityStatus,qualityButton,qualityDetails);checkBox.append(qualityBox);
+ const qualityStatus=make('p'),qualityDetails=make('details'),qualityRows=make('ul'),qualityRepairActions=make('div');qualityStatus.setAttribute('role','status');qualityDetails.append(make('summary','Browser results by page'),qualityRows);qualityBox.append(make('h3','Full website quality check'),make('p','Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.'),qualityStatus,qualityButton,qualityRepairActions,qualityDetails);checkBox.append(qualityBox);
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
  liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
@@ -206,16 +219,32 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
   domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
  }
- const qualityIssues={interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.'};
+ const qualityIssues={interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){
   if(!qualityRequired)return;
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0);
-  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t(rows.some(x=>x.behavior?.filters||x.behavior?.components)?'Functional tests passed':'Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
+  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t(rows.some(x=>x.behavior?.filters||x.behavior?.components)?'Functional tests passed':'Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Visual findings need review.'):''):t('Run the browser quality check for this saved version before publishing.');
   qualityStatus.className=r?.status==='complete'?(r.passed?'studio-pub-ready':'studio-pub-error'):r&&r.status!=='running'?'studio-pub-warning':'';
-  qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();
+  qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();qualityRepairActions.replaceChildren();const repairTargets=[];
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
-   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
+   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail);
+    const v=row.evidence?.visual;if(v){const line=make('p');line.textContent=t('Contrast checks')+': '+(v.contrastChecked-v.contrastIssues)+'/'+v.contrastChecked+' · '+t('Uncertain contrast')+': '+v.contrastUncertain+' · '+t('Clipped text')+': '+v.clippedText+' · '+t('Small touch targets')+': '+v.smallTargets+'/'+v.targetsChecked+' · '+t('Navigation checks')+': '+(v.navigationChecks-v.navigationFailures)+'/'+v.navigationChecks;li.append(line)}
+   }
+   const kinds=[];
+   if(pageRows.some(x=>x.issues?.includes('horizontal_overflow')))kinds.push('overflow');
+   if(pageRows.some(x=>x.evidence?.visual?.clippedText))kinds.push('clipping');
+   if(pageRows.some(x=>x.evidence?.visual?.smallTargets))kinds.push('targets');
+   if(pageRows.some(x=>x.evidence?.visual?.navigationFailures))kinds.push('navigation');
+   if(kinds.length)repairTargets.push({path,kinds});
+   qualityRows.append(li);
+  }
+  const current=app.workspace.snapshot();
+  if(repairTargets.length&&typeof onVisualRepair==='function'&&r?.status==='complete'&&r.id===current.id&&r.signature===signature(input())&&!current.dirty&&!current.proposal&&!current.busy&&!hasDraft()&&!isBlocked()){
+   const fix=make('button','Propose visual repairs');fix.type='button';
+   fix.addEventListener('click',()=>{const now=app.workspace.snapshot();if(disposed||isBlocked()||now.busy||now.dirty||now.proposal||hasDraft()||qualityResult!==r||r.id!==now.id||r.signature!==signature(input()))return;
+    const command=repairTargets.length===1?'Repair visual issues on page "'+repairTargets[0].path+'": '+repairTargets[0].kinds.join(', ')+'.':'Repair visual issues: '+repairTargets.map(t=>'"'+t.path+'": '+t.kinds.join(', ')).join('; ')+'.';onVisualRepair(command)});
+   qualityRepairActions.append(fix,make('p','Only known layout corrections are proposed; review contrast and unsupported issues separately.'));
   }
  }
  async function preflight(){
