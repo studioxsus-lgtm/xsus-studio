@@ -31,6 +31,7 @@ const labels = {
   "Rename category \"History\" in list \"Exhibitions\" to \"Heritage\"":["Riemërto kategorinë \"Historia\" në listën \"Ekspozitat\" në \"Trashëgimia\"", "Renommez catégorie « Histoire » dans la liste « Expositions » en « Patrimoine »"],
   "Remove entry \"Maps\" from list \"Exhibitions\"":["Hiq artikullin \"Hartat\" nga lista \"Ekspozitat\"", "Supprimez entrée « Cartes » de la liste « Expositions »"],
 
+  'Restore known table sorting runtime':['Rikthe skriptin e njohur të renditjes','Restaurer le script de tri connu'],
   'Restore known filter runtime':['Rikthe skriptin e njohur të filtrave','Restaurer le script de filtrage connu'],
   'Restore known calculator runtime':['Rikthe skriptin e njohur të kalkulatorit','Restaurer le script de calculateur connu'],
   "Editable components":["Komponentët e modifikueshëm","Composants modifiables"],

@@ -45,3 +45,15 @@ it('the unified workspace permits only the explicitly authorized exact sorter re
  const good=await appFor(proposal);await good.workspace.prepare('Disable sorting');expect(good.workspace.snapshot().proposal.changes).toContainEqual({path:'xs-table-sort.js',operation:'remove'});expect(good.workspace.snapshot().source.files).toEqual(saved);
  for(const draft of [{...proposal,removedPaths:[]},{...proposal,operations:[{kind:'headline',path:'index.html'}]},{...proposal,files:{'index.html':base['index.html'],'design.css':base['design.css']},removedPaths:['xs-table-sort.js','contact.html']}]){const bad=await appFor(draft);await expect(bad.workspace.prepare('Disable sorting')).rejects.toThrow('Invalid contextual proposal')}
 });
+it('repair proposal may restore only exact missing trusted sorter and declared link changes',async()=>{
+ const damaged={...base,'index.html':html},repaired={...damaged,'xs-table-sort.js':tableSortScript,'index.html':html.replace('</body>','<script src="xs-table-sort.js" defer></script></body>')};
+ const repairReport={method:'static',beforeCount:3,afterCount:0,truncated:false,fixes:[{path:'xs-table-sort.js',code:'repair-table-sort-runtime'},{path:'index.html',code:'repair-table-sort-runtime'}]};
+ const draft={files:repaired,operations:[{kind:'repair-table-sort-runtime'}],repairReport,reviewRequired:true,executable:false,contextualEditing:true};
+ const editor=createSourceEditor(damaged),good=createRegeneration({editor,propose:async()=>draft});
+ expect((await good.prepare('Check and repair website errors')).repairReport).toEqual(repairReport);expect(good.accept(0).snapshot().files).toEqual(repaired);
+ for(const files of [{...repaired,'xs-table-sort.js':'untrusted()'},{...repaired,'contact.html':html}]){
+  const bad=createRegeneration({editor,propose:async()=>({...draft,files})});
+  // Every changed path must be named by a fix; the server additionally replays exact bytes.
+  await expect(bad.prepare('Check and repair website errors')).rejects.toThrow('Invalid repair report');
+ }
+});
