@@ -1,5 +1,6 @@
 import {filterScript,filterSourceState} from './filter-synthesis.mjs';
-import {createCalculationBehaviorPlan,privateCalculationScript} from './calculation-behavior.mjs';
+import {createCalculationBehaviorPlan} from './calculation-behavior.mjs';
+import {createInteractiveBehaviorPlan,privateInteractiveScript} from './filter-behavior.mjs';
 import {calculationScript,validFormula} from './source-synthesis.mjs';
 import {publicationQualityCss,privateLayoutScript} from './publication-quality.mjs';
 export {privateLayoutScript} from './publication-quality.mjs';
@@ -147,7 +148,7 @@ export const privateNavigationScript="document.addEventListener('click',e=>{cons
 // never visitor data or source. The host verifies the exact iframe sender.
 
 export function privatePublicationPage(release,path,publicOrigin,liveCatalog,behaviorPlan=null){
- const behaviorScript=behaviorPlan?privateCalculationScript(behaviorPlan):null;
+ const behaviorScript=behaviorPlan?privateInteractiveScript(behaviorPlan):null;
  const prefix='/sites/'+release.id+'/';
  const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'"+(behaviorScript?" 'sha256-"+createHash('sha256').update(behaviorScript).digest('base64')+"'":''):s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog})
@@ -251,7 +252,7 @@ export function createPublications({directory}){
    const batch=Array.isArray(paths),requested=batch?paths:[path];
    if((batch&&path!==undefined)||!requested.length||requested.length>4||new Set(requested).size!==requested.length||requested.some(p=>typeof p!=='string'||!Object.hasOwn(input.files,p)||!p.endsWith('.html')))throw TypeError('Invalid publication preview');
    const {data}=preparePublication(owner,id,input);
-   const pages=requested.map(path=>{const behavior=batch?createCalculationBehaviorPlan(input.files,path):null;const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog,behavior);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,...(behavior?{behavior:behavior.summary}:{})}});
+   const pages=requested.map(path=>{const behavior=batch?createInteractiveBehaviorPlan(input.files,path):null;const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog,behavior);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,...(behavior?{behavior:behavior.summary}:{})}});
    if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
    const common={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable}};
    return batch?{...common,pages}:{...common,...pages[0]};

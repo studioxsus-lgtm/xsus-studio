@@ -25,16 +25,17 @@ export function createCalculationBehaviorPlan(files,path){
 // Runs only when the owner launches the batch quality audit, never in the
 // normal interactive preview or public website. Use the actual known script's
 // event listeners and output; do not call its internal implementation.
-function browserCalculationProbe(plan){
- let sent=false;
- function run(){if(sent)return;sent=true;let passed=0,failed=0,measured=0;
-  for(const record of plan.records){const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
+export function browserCalculationProbe(records){
+ let passed=0,failed=0,measured=0;
+  for(const record of records){const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
    for(const c of record.cases){measured++;if(!usable){failed++;continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;if(expected!==null&&output.textContent===expected)passed++;else failed++}catch{failed++}}
    // Restore the original saved input defaults even though this frame is disposable.
    try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
   }
-  parent.postMessage({type:'xsus-behavior-v1',behaviorVersion:1,caseCount:measured,passed,failed,ready:true},'*');
- }
+ return {passed,failed,measured};
+}
+function browserCalculationWrapper(plan,probe){
+ let sent=false;function run(){if(sent)return;sent=true;const {passed,failed,measured}=probe(plan.records);parent.postMessage({type:'xsus-behavior-v1',behaviorVersion:1,caseCount:measured,passed,failed,ready:true},'*')}
  if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
 }
-export const privateCalculationScript=plan=>'('+browserCalculationProbe.toString()+')('+JSON.stringify({records:plan.records}).replace(/</g,'\\u003c')+');';
+export const privateCalculationScript=plan=>'('+browserCalculationWrapper.toString()+')('+JSON.stringify({records:plan.records}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+');';

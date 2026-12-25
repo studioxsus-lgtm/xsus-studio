@@ -58,26 +58,27 @@ function render(p,language,id){
 }
 const blockRE=/<section class="xs-synth-filter" data-xs-filter="1" aria-labelledby="(xs-filter-[1-9][0-9]?)"><h2 id="\1">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
 const reserved=/\bdata-xs-filter(?:-query|-category|-count|-key)?=/g;
-export function filterSourceState(files,path){
+export function filterSourceState(files,path,{definitionOnly=false}={}){
  const html=files[path];if(typeof html!=='string')return {ok:false,blocks:[],present:false};
  const markerCount=[...html.matchAll(reserved)].length,blocks=[...html.matchAll(blockRE)];
  const src=posix.relative(posix.dirname(path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
  const present=markerCount>0||html.includes('xs-filter.js');
  if(!present)return {ok:true,blocks:[],present:false};
- if(!blocks.length||blocks.length>4||files['xs-filter.js']!==filterScript||html.split(script).length!==2||[...blocks.map(b=>b[0]).join('').matchAll(reserved)].length!==markerCount)return {ok:false,blocks:[],present:true};
+ const runtimeLinked=files['xs-filter.js']===filterScript&&html.split(script).length===2;
+ if(!blocks.length||blocks.length>4||!definitionOnly&&!runtimeLinked||[...blocks.map(b=>b[0]).join('').matchAll(reserved)].length!==markerCount)return {ok:false,blocks:[],present:true};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];if(!lang)return {ok:false,blocks:[],present:true};
  const result=[],ids=new Set(),titles=new Set();
  for(const b of blocks){
   const [whole,id,title]=b,rows=[...whole.matchAll(/<article class="xs-filter-card" data-xs-filter-key="c[1-9][0-9]?"><h3>([^<>]+)<\/h3><span class="xs-filter-tag">([^<>]+)<\/span><p>([^<>]+)<\/p><\/article>/g)].map(m=>({title:decode(m[1]),category:decode(m[2]),body:decode(m[3])}));
   const p={title:decode(title),path,rows};if(ids.has(id)||titles.has(fold(p.title))||!validPlan(p)||render(p,lang,id)!==whole)return {ok:false,blocks:[],present:true};
   if((html.match(new RegExp('\\bid="'+id+'"','g'))??[]).length!==1)return {ok:false,blocks:[],present:true};
-  ids.add(id);titles.add(fold(p.title));result.push({id,title:p.title,html:whole,rows:p.rows.length});
+  ids.add(id);titles.add(fold(p.title));result.push({id,title:p.title,html:whole,rows:p.rows.length,entries:p.rows.map(r=>({...r,key:'c'+(categories(p.rows).indexOf(r.category)+1)}))});
  }
- return {ok:true,blocks:result,present:true};
+ return {ok:true,blocks:result,present:true,runtimeLinked};
 }
 export function filterAnalysis(files){return Object.keys(files).filter(p=>p.endsWith('.html')).flatMap(path=>{const state=filterSourceState(files,path);return state.ok?state.blocks.map(({id,title,rows})=>({path,id,title,rows,connected:true})):state.present?[{path,connected:false}]:[]})}
-export function assertFiltersPreserved(before,after,language,{allowAdd=false}={}){
- const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(before,path)})).filter(s=>s.present);
+export function assertFiltersPreserved(before,after,language,{allowAdd=false,repairRuntime=false}={}){
+ const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(before,path,{definitionOnly:repairRuntime})})).filter(s=>s.present);
  for(const old of previous){const next=filterSourceState(after,old.path);if(!old.ok||!next.ok||old.blocks.some(b=>!next.blocks.some(n=>n.html===b.html))||!allowAdd&&next.blocks.length!==old.blocks.length)throw clarificationError([words[language].invalidPage])}
  for(const path of Object.keys(after).filter(p=>p.endsWith('.html'))){const next=filterSourceState(after,path);if(!next.ok||!allowAdd&&next.present&&!previous.some(p=>p.path===path))throw clarificationError([words[language].invalidPage])}
 }
@@ -100,4 +101,22 @@ export function synthesizeFilterSource(project,plans,language='en'){
  if(!validation.valid)return {...project,status:'validation_failed',validation};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
  return {...project,files,manifest,validation};
+}
+
+// Restore only the known reserved runtime or a missing canonical script link.
+// A changed list definition, unexpected script reference or modified JS is
+// never interpreted as an authorization to overwrite source.
+export function repairFilterRuntime(files){
+ const states=Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(files,path,{definitionOnly:true})})).filter(s=>s.present);
+ if(!states.length||states.some(s=>!s.ok))return [];
+ if(Object.hasOwn(files,'xs-filter.js')&&files['xs-filter.js']!==filterScript)return [];
+ const changes=[];
+ if(!Object.hasOwn(files,'xs-filter.js')){files['xs-filter.js']=filterScript;changes.push({path:'xs-filter.js',code:'repair-filter-runtime'})}
+ for(const s of states){
+  const html=files[s.path],src=posix.relative(posix.dirname(s.path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
+  if(html.split(script).length===2)continue;
+  if(html.includes('xs-filter.js')||html.split('</body>').length!==2)continue;
+  files[s.path]=html.replace('</body>',()=>script+'</body>');changes.push({path:s.path,code:'repair-filter-runtime'});
+ }
+ return changes;
 }
