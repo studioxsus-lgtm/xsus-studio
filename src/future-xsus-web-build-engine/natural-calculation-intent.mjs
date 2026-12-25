@@ -1,19 +1,20 @@
 // Natural arithmetic requests lower to a bounded calculation edit, using the
 // authoritative saved expression, not fabricated field names or arbitrary code.
 import {clarificationError} from './requirements-intent.mjs';
+import {businessNumberPattern,parseBusinessNumber} from './business-number.mjs';
 import {calculationAnalysis} from './calculation-edits.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 const q='(?:"[^"\\n]+"|“[^”\\n]+”|«[^»\\n]+»)';
 const ref='(?:'+q+'|[\\p{L}\\p{N}_./ -]{1,100}?)';
 const unquote=s=>s?.trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/u,(_,a,b,c)=>a??b??c);
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
-const number='(\\d{1,9}(?:[.,]\\d{1,6})?)\\s*(%|percent|p[eë]r qind|pour cent)?';
+const number='('+businessNumberPattern+')\\s*(%|percent|per cent|p[eë]r ?qind|pour cent)?';
 const re=s=>new RegExp('^'+s+'[.!?]?$','iu');
 const page='(?:\\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\\s+('+ref+'))?';
 const nameRef='(?!(?:on (?:the )?page|n[eë] faqen|sur la page)\\s)'+ref;
 const calculator='(?:calculator|kalkulator(?:it|in|i)?|calculateur)';
 const result='(?:total|result|rezultati(?:n|t)?|totalin|résultat|total)';
-const magnitude=n=>Number(n.replace(',','.'));
+const magnitude=parseBusinessNumber;
 const names={
  en:{target:'Which calculator should I change? Specify its name or page. I will not change another one.',amount:'Specify a positive number or percentage (at most 100% for a reduction). No formula has been changed.',formula:'The requested calculation cannot be safely represented. Use a simpler formula.'},
  sq:{target:'Cilin kalkulator dëshiron të ndryshosh? Jep emrin ose faqen. Nuk do të ndryshoj një tjetër.',amount:'Jep një numër ose përqindje pozitive (maksimumi 100% për ulje). Formula nuk është ndryshuar.',formula:'Llogaritja nuk mund të shprehet në mënyrë të sigurt. Përdor një formulë më të thjeshtë.'},
