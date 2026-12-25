@@ -4,6 +4,7 @@ import {parseCalculations,synthesizeCalculationSource} from './source-synthesis.
 import {analyzeWebsiteIntent,clarificationQuestions} from './requirements-intent.mjs';
 import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-policy.mjs';
 import {planOriginalComposition} from './original-composition.mjs';
+import {planSiteArchitecture} from './site-architecture.mjs';
 import {resolveCreativeDirection} from './creative-direction.mjs';
 import {normalizeProjectIdentity} from './project-identity.mjs';
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
@@ -58,14 +59,18 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
- const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,inlineTheme:ignoredInlineTheme,...reviewedDesign}=spec.design??{};
+ const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?composeCreativeFlexible(compileFlexibleBrief(flex,grounded.name,legacy),{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null});
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,design,flexible);
- const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
+ // Use the reviewed route set and compiled content; no model-provided plan is trusted.
+ const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
+ if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
+
+ const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(siteArchitecture&&Object.keys(siteArchitecture.pages).length?{siteArchitecture}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(filters.plans.length){const generated=synthesizeFilterSource(result.project,filters.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(components.plans.length){const generated=synthesizeComponents(result.project,components.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}

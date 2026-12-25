@@ -1,5 +1,6 @@
 import {repairWebsite} from './automatic-repair.mjs';
 import {applyOriginalComposition,originalCompositionCss} from './original-composition.mjs';
+import {applySiteArchitecture,siteArchitectureCss} from './site-architecture.mjs';
 import {markRequirementPolicy} from './requirement-policy.mjs';
 import {markCreativePage,creativeCss,creativeActionRoles} from './creative-direction.mjs';
 import {flexiblePresentationCss,resolveFlexiblePresentation} from './flexible-presentation.mjs';
@@ -51,6 +52,7 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  else if(design.structuredBrief){files['index.html']=structuredHome({name,language,brief:design.structuredBrief,pages});files['design.css']+=structuredCss(design.structuredBrief);files['xs-brief.js']=structuredBriefScript}
  if(design.creativeDirection){for(const page of pages)files[page.path]=markCreativePage(files[page.path],page.path,pages,design.creativeDirection);files['design.css']+=creativeCss(design.creativeDirection)}
  if(design.originalComposition){for(const page of pages)files[page.path]=applyOriginalComposition(files[page.path],page.path,design.originalComposition);files['design.css']+=originalCompositionCss;}
+ if(design.siteArchitecture){const paths=pages.map(p=>p.path);for(const page of pages)files[page.path]=applySiteArchitecture(files[page.path],page.path,design.siteArchitecture,paths);files['design.css']+=siteArchitectureCss;}
  if(Array.isArray(design.requirementPolicy))files=markRequirementPolicy(files,design.requirementPolicy);
  files=optimizeWebsiteSeo(files,{name});
  let baseValidation=validateProject(files);
