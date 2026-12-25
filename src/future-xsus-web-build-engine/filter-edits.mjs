@@ -3,10 +3,7 @@
 import {filterSourceState,replaceFilterEntries} from './filter-synthesis.mjs';
 import {resolveAssistantPage,validateAssistantFocus} from './assistant-edits.mjs';
 import {clarificationError} from './requirements-intent.mjs';
-import {splitEditInstructions} from './compound-edit-intent.mjs';
-import {extractPreservationRequest,normalizeNaturalCommand} from './natural-edit-request.mjs';
-import {validateProject} from './quality.mjs';
-import {auditGeneratedWebsite} from './quality-audit.mjs';
+import {normalizeNaturalCommand} from './natural-edit-request.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const quoted='(?:"[^"\\n]+"|“[^”\\n]+”|«[^»\\n]+»)';
 const val=s=>s?.slice(1,-1).trim();
@@ -34,9 +31,9 @@ const patterns=[
 ];
 export const filterEditKinds=Object.freeze(patterns.map(x=>x[1]));
 const words={
- en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description in quotes. Keep 2–40 entries and 2–12 distinct categories.',mixed:'Use the list editing commands separately from other website changes.',invalid:'The existing list is not valid. Repair the source before editing.'},
- sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim në thonjëza. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',mixed:'Bëji ndryshimet e listës veçmas nga ndryshimet e tjera të website-it.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
- fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description entre guillemets. Gardez 2–40 entrées et 2–12 catégories distinctes.',mixed:'Effectuez les modifications de liste séparément des autres modifications du site.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
+ en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description in quotes. Keep 2–40 entries and 2–12 distinct categories.',invalid:'The existing list is not valid. Repair the source before editing.'},
+ sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim në thonjëza. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
+ fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description entre guillemets. Gardez 2–40 entrées et 2–12 catégories distinctes.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
 };
 const reject=(lang,key)=>{throw clarificationError([words[lang][key]])};
 export function parseFilterEdit(command){
@@ -53,7 +50,7 @@ function target(files,op,language,focus){
  const found=states.filter(s=>!path||s.path===path).flatMap(s=>s.blocks.filter(b=>fold(b.title)===fold(list)).map(b=>({...b,path:s.path})));
  if(found.length!==1)reject(language,'target');return found[0];
 }
-function apply(files,op,language,focus){
+export function applyFilterEdit(files,op,language,focus){
  const list=target(files,op,language,focus),rows=list.entries.map(({title,category,body})=>({title,category,body}));
  const idx=rows.findIndex(r=>fold(r.title)===fold(op.title));
  if(op.kind==='filter-add-entry'){if(idx>=0)reject(language,'data');rows.push({title:op.title,category:op.category,body:op.body})}
@@ -72,20 +69,4 @@ function apply(files,op,language,focus){
  if(!revised)reject(language,'data');
  files[list.path]=revised;
  return {path:list.path,focus:validateAssistantFocus(files,{kind:'filter',path:list.path,name:list.title})};
-}
-// Return null for ordinary edits. If a valid list command begins a batch,
-// every command must be understood before any candidate is returned.
-export function prepareFilterEdits(original,prompt,language,initialFocus=null){
- const request=extractPreservationRequest(prompt);
- // Avoid splitting ordinary generation/declaration prompts.
- if(!/(?:list|list[eë]|liste)\b/iu.test(request.command))return null;
- let commands;try{commands=splitEditInstructions(request.command,language).commands}catch(e){if(/(?:entry|artikull|entr[eé]e|category|kategori|cat[eé]gorie)/iu.test(request.command))throw e;return null}
- const ops=commands.map(parseFilterEdit);
- if(!ops.some(Boolean))return null;
- if(ops.some(o=>!o))reject(language,'mixed');
- const files={...original},operations=[];let focus=initialFocus;
- for(const op of ops){const r=apply(files,op,language,focus);focus=r.focus;operations.push({kind:op.kind,path:r.path})}
- if(!validateProject(files).valid||!auditGeneratedWebsite(files).valid)reject(language,'invalid');
- if(Object.keys(original).every(p=>original[p]===files[p]))reject(language,'data');
- return {files,operations,focus};
 }

@@ -1,3 +1,5 @@
+import {parseFilterEdit,applyFilterEdit,filterEditKinds} from './filter-edits.mjs';
+import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {splitEditInstructions,clarifyCompoundStep} from './compound-edit-intent.mjs';
 import {extractPreservationRequest,normalizeNaturalCommand,parseNaturalPageRequest,assertPreservationRequest} from './natural-edit-request.mjs';
 import {parseCalculationEdit,applyCalculationEdit,calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
@@ -36,6 +38,7 @@ const paletteNames=new Map([
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
 function parse(command,language){
  command=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+ const filter=parseFilterEdit(command);if(filter)return filter;
  const naturalPage=parseNaturalPageRequest(command,language);if(naturalPage)return naturalPage;
  const calculation=parseCalculationEdit(command);if(calculation)return calculation;
  const advanced=parseAdvancedConversation(command)??parseContextualFollowup(command)??parseStructuralEdit(command)??parseAssistantEdit(command);if(advanced)return advanced;
@@ -97,7 +100,11 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  if(request.ambiguousCopy&&/:/u.test(commands.at(-1)))assertPreservationRequest(original,original,[],language);
  const files=structuredClone(original);
  const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
- const legacy=commands.map((c,i)=>{try{return parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)}catch(e){if(structured&&e instanceof TypeError&&e.message==='Unsupported contextual edit')clarifyCompoundStep(language,i);throw e}}).every(c=>c.kind==='legacy-title');
+ const parsed=commands.map((c,i)=>{try{return parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)}catch(e){if(structured&&e instanceof TypeError&&e.message==='Unsupported contextual edit')clarifyCompoundStep(language,i);throw e}});
+ const legacy=parsed.every(c=>c.kind==='legacy-title');
+ const hasFilter=parsed.some(c=>filterEditKinds.includes(c.kind));
+ const mixedAllowed=new Set([...filterEditKinds,...calculationEditKinds,'headline','text','title','legacy-title','card-text','section-text','page-style']);
+ if(hasFilter)for(const [i,op] of parsed.entries())if(!mixedAllowed.has(op.kind))clarifyCompoundStep(language,i);
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  let focus=initialFocus===undefined||initialFocus===null?null:validateAssistantFocus(files,initialFocus);
  const applied=[];
@@ -105,9 +112,10 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  try{
  const stepBefore=request.preserve?{...files}:null;
  let op=parseWithPageContext(command,focus,language);
-  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,op,siteLanguage,focus);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=validateAssistantFocus(files,edit.focus);continue}
   const previous={...files};
-  if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,...(edit.path?{path:edit.path}:{})};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
+  if(filterEditKinds.includes(op.kind)){const edit=applyFilterEdit(files,op,language,focus);assertCalculatorsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus;continue}
+  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,op,siteLanguage,focus);assertFiltersPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=validateAssistantFocus(files,edit.focus);continue}
+  if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);assertFiltersPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,...(edit.path?{path:edit.path}:{})};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
   if(op.requiresFocus)op=bindFollowup(op,focus);
   if(op.preferFocus&&focus?.kind==='filter')throw TypeError('Contextual reference needs a target');
   if(op.preferFocus)op=focus?{...op,kind:focus.kind==='page'?'page-style':focus.kind==='card'?'card-style':'section-style',target:focus.path,...(focus.kind==='page'?{}:{section:focus.name})}:{kind:'style',style:'composition-'+op.style};
@@ -122,6 +130,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
   else if(op.kind==='page-style')stylePage(files,op);
   else textEdit(files,op);
   assertCalculatorsPreserved(previous,files,siteLanguage);
+  assertFiltersPreserved(previous,files,siteLanguage);
   if(stepBefore)assertPreservationRequest(stepBefore,files,[op],siteLanguage);
   applied.push(op);
   // Only an exact, uniquely resolved target becomes the next turn's context.
@@ -138,7 +147,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
  }
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
- if(applied.some(c=>[...advancedConversationKinds,...calculationEditKinds,'move-section','rename-section','add-card','card-title','section-style','card-style','add-page','gallery','move-page','link-button','button-label','page-style','rename-page','add-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
+ if(applied.some(c=>[...filterEditKinds,...advancedConversationKinds,...calculationEditKinds,'move-section','rename-section','add-card','card-title','section-style','card-style','add-page','gallery','move-page','link-button','button-label','page-style','rename-page','add-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
  if(Object.keys(candidate).every(p=>candidate[p]===original[p]))throw TypeError('No changes');
  return {files:candidate,operations:applied.map(({kind,path})=>({kind,...(path?{path}:{})})),...(focus?{focus}:{})};
 }
