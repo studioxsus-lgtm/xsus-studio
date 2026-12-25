@@ -1,5 +1,5 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=85';
-import {createBrowserPreview} from './browser-preview.mjs?v=82';
+import {studioText,localizeStudio} from './studio-language.mjs?v=86';
+import {createBrowserPreview} from './browser-preview.mjs?v=86';
 
 const widths=Object.freeze({desktop:1280,tablet:768,mobile:390});
 // Preserve the simulated CSS viewport on narrow screens by scaling its outer frame, not its logical width.

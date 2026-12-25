@@ -1,0 +1,71 @@
+// Exact mirror of the trusted XSUS program runtime and numeric source emitter.
+function runPrograms(compiled){
+ const limit=1e12,checked=n=>{if(!Number.isFinite(n)||Math.abs(n)>limit)throw Error();return n};
+ function evaluate(tokens,values){
+  if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)throw Error();
+  const stack=[];for(const t of tokens){if(typeof t==='number'){stack.push(checked(t));continue}if(typeof t==='string'&&t.startsWith('$')&&values.has(t.slice(1))){stack.push(checked(values.get(t.slice(1))));continue}if(stack.length<2||!['+','-','*','/'].includes(t))throw Error();const b=stack.pop(),a=stack.pop();stack.push(checked(t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:a/b))}if(stack.length!==1)throw Error();return stack[0];
+ }
+ function predicate(c,values){
+  const a=checked(values.get(c.field)),b=checked(c.threshold);
+  switch(c.compare){case '>=':return a>=b;case '<=':return a<=b;case '>':return a>b;case '<':return a<b;case '==':return a===b;case '!=':return a!==b;default:throw Error()}
+ }
+ for(const box of document.querySelectorAll('section[data-xs-program]')){
+  let graph;try{graph=JSON.parse(box.getAttribute('data-xs-program'));if(!Array.isArray(graph.inputs)||!Array.isArray(graph.outputs)||graph.inputs.length>8||graph.outputs.length>6)continue}catch{continue}
+  const fields=[...box.querySelectorAll('input[data-xs-program-input]')],outputs=[...box.querySelectorAll('output[data-xs-program-output]')];
+  const byInput=new Map(fields.map(e=>[e.getAttribute('data-xs-program-input'),e])),byOutput=new Map(outputs.map(e=>[e.getAttribute('data-xs-program-output'),e]));
+  if(fields.length!==graph.inputs.length||outputs.length!==graph.outputs.length||byInput.size!==fields.length||byOutput.size!==outputs.length)continue;
+  function update(){
+   const values=new Map();
+   for(const f of graph.inputs){const el=byInput.get(f.key);if(!el||el.value.trim()===''||!Number.isFinite(el.valueAsNumber)||Math.abs(el.valueAsNumber)>limit){for(const out of outputs)out.textContent=box.getAttribute('data-xs-program-empty');return}values.set(f.key,el.valueAsNumber)}
+   const pending=[...graph.outputs];
+   // Each iteration can expose newly available derived values. Undefined
+   // outputs do not invalidate independent branches of the graph.
+   for(let pass=0;pass<graph.outputs.length&&pending.length;pass++){
+    for(let i=pending.length-1;i>=0;i--){
+     const n=pending[i],p=n.program;if(!byOutput.has(n.key))continue;
+     const tokens=Array.isArray(p)?p:[...(p.yes??[]),...(p.no??[]),...(p.version===2?p.conditions??[]:[p]).map(c=>'$'+c.field)];
+     if(tokens.some(t=>typeof t==='string'&&t.startsWith('$')&&!values.has(t.slice(1))))continue;
+     let value;try{const matches=Array.isArray(p)?null:p.version===2?p.conditions.map(c=>predicate(c,values)):[predicate(p,values)];const selected=Array.isArray(p)?p:((p.mode==='any'?matches.some(Boolean):matches.every(Boolean))?p.yes:p.no);value=compiled?compiled[box.getAttribute('aria-labelledby')][n.key](values,checked):evaluate(selected,values)}catch{value=NaN}
+     values.set(n.key,value);byOutput.get(n.key).textContent=Number.isFinite(value)?String(Number(value.toPrecision(12))):box.getAttribute('data-xs-program-bad');pending.splice(i,1);
+    }
+   }
+   for(const n of pending)if(byOutput.has(n.key))byOutput.get(n.key).textContent=box.getAttribute('data-xs-program-bad');
+  }
+  for(const field of fields)field.addEventListener('input',update);update();
+ }
+}
+export const programScript='('+runPrograms.toString()+')();';
+function emitExpression(tokens){
+ const stack=[];for(const t of tokens){
+  if(typeof t==='number')stack.push(String(t));
+  else if(t.startsWith('$'))stack.push('check(values.get('+JSON.stringify(t.slice(1))+'))');
+  else {const b=stack.pop(),a=stack.pop();stack.push('check(('+a+')'+t+'('+b+'))')}
+ }
+ return stack[0];
+}
+function emitPredicate(c){return '(check(values.get('+JSON.stringify(c.field)+'))'+({'==':'===','!=':'!=='}[c.compare]??c.compare)+String(c.threshold)+')'}
+function emitNode(p){if(Array.isArray(p))return emitExpression(p);
+ const condition=p.version===2?p.conditions.map(emitPredicate).join(p.mode==='all'?'&&':'||'):emitPredicate(p);
+ return '(('+condition+')?('+emitExpression(p.yes)+'):('+emitExpression(p.no)+'))';
+}
+// Original JS source for offline export. Only validated numeric AST nodes
+// participate; labels, descriptions and raw prompt text are never executable.
+export function compileProgramArtifact(records){
+ const bodies=records.map(({id,graph})=>{
+  return JSON.stringify(id)+':{'+graph.outputs.map(n=>JSON.stringify(n.key)+':(values,check)=>check('+emitNode(n.program)+')').join(',\n')+'}';
+ });
+ return '('+runPrograms.toString()+')({\n'+bodies.join(',\n')+'\n});';
+}
+
+// Only the checked interpreter is executed in the sandbox; never project JS.
+export function validProgramArtifact(document,files){
+ try{
+  const parser=new document.defaultView.DOMParser(),records=[];
+  for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
+   const page=parser.parseFromString(files[path],'text/html');
+   const boxes=[...page.querySelectorAll('section[data-xs-program]')];if(boxes.length>4)return false;if(boxes.length){const src='../'.repeat(path.split('/').length-1)+'xs-program.js';if(![...page.querySelectorAll('script[src]')].some(s=>s.getAttribute('src')===src&&s.hasAttribute('defer')))return false;}
+   for(const box of boxes){const id=box.getAttribute('aria-labelledby'),graph=JSON.parse(box.getAttribute('data-xs-program'));if(!/^xs-program-[1-9][0-9]*$/.test(id)||!Array.isArray(graph.inputs)||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length>6||graph.outputs.some(n=>typeof n.key!=='string'||!Array.isArray(n.program)&&typeof n.program!=='object'))return false;records.push({id,graph})}
+  }
+  return records.length>0&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length&&files['xs-program.js']===compileProgramArtifact(records);
+ }catch{return false}
+}

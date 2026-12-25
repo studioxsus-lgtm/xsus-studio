@@ -213,6 +213,8 @@ const labels = {
   'Pages linking to changed pages':['Faqe me lidhje drejt faqeve të ndryshuara','Pages liées aux pages modifiées'],
   'New broken dependencies':['Varësi të reja të prishura','Nouvelles dépendances cassées'],
   'The change introduces broken dependencies. No changes were saved.':['Ndryshimi krijon varësi të prishura. Nuk u ruajt asnjë ndryshim.','La modification crée des dépendances cassées. Aucun changement enregistré.'],
+  'Generated interactive programs':['Programe interaktive të gjeneruara','Programmes interactifs générés'],
+  'Computed results follow the declared dependency graph. No data is sent.':['Rezultatet ndjekin lidhjet e deklaruara të llogaritjeve. Nuk dërgohen të dhëna.','Les résultats suivent les dépendances déclarées. Aucune donnée n’est envoyée.'],
   'Project analysis and memory':['Analiza dhe kujtesa e projektit','Analyse et mémoire du projet'],
   'Saved context on server':['Konteksti ruhet në server','Contexte enregistré sur le serveur'],
   'Pages':['Faqe','Pages'],
