@@ -32,3 +32,23 @@ describe('filter proposal preview',()=>{
   await expect(r.prepare('Add entry')).rejects.toThrow('Invalid filter edit proposal');expect(editor.snapshot().files).toEqual(candidate);
  });
 });
+
+describe('mixed filter and calculation proposals',()=>{
+ const base={...candidate,'contact.html':html,'xs-calculation.js':'known calculation runtime'};
+ const edited={...base,'index.html':changed.replace('Filter','Exhibitions').replace('Home</h1>','Updated</h1>')};
+ const ops=[{kind:'filter-edit-description',path:'index.html'},{kind:'calculation-formula',path:'index.html'},{kind:'headline',path:'index.html'}];
+ const setup=(next,operations=ops)=>{const editor=createSourceEditor(base),r=createRegeneration({editor,propose:async()=>({files:next,operations,reviewRequired:true,executable:false,contextualEditing:true})});return {editor,r}};
+ it('checks one mixed proposal prior to approval',async()=>{
+  const {editor,r}=setup(edited);const p=await r.prepare('Mixed request');expect(p.operations).toEqual(ops);expect(editor.snapshot().files).toEqual(base);expect(r.accept(0).snapshot().files).toEqual(edited);
+ });
+ it('rejects unknown changed pages and runtime files even in a mixed proposal',async()=>{
+  for(const next of [{...edited,'contact.html':html.replace('Home','Hijacked')},{...edited,'xs-filter.js':'evil'},{...edited,'xs-calculation.js':'evil'},{...edited,'design.css':'evil'}]){
+   const {editor,r}=setup(next);await expect(r.prepare('Mixed request')).rejects.toThrow('Invalid filter edit proposal');expect(editor.snapshot().files).toEqual(base);
+  }
+ });
+ it('permits a scoped page style append, but never a stylesheet replacement',async()=>{
+  const operations=[...ops,{kind:'page-style',path:'index.html'}];
+  const {r}=setup({...edited,'design.css':base['design.css']+'\n.scoped{color:red}'},operations);await expect(r.prepare('Mixed request')).resolves.toBeTruthy();
+  await expect(setup({...edited,'design.css':'body{color:red}'},operations).r.prepare('Mixed request')).rejects.toThrow('Invalid filter edit proposal');
+ });
+});

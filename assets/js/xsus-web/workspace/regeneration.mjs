@@ -25,10 +25,12 @@ export function createRegeneration({editor,propose}={}){
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
- // A filter data edit must only modify the declared HTML pages. Runtime and
- // design files cannot be replaced by this proposal kind.
+ // Mixed edits are limited to explicit page-local operations and scoped page
+ // styles. The server independently replays the full request; the client
+ // also rejects unexpected paths, additions, removals and changed runtimes.
  const listEdit=checkedOperations?.some(o=>o.kind.startsWith('filter-'))===true;
- if(listEdit&&(!checkedOperations.every(o=>o.kind.startsWith('filter-')&&o.path?.endsWith('.html'))||changes.some(c=>c.operation!=='update'||!checkedOperations.some(o=>o.path===c.path))))throw Error('Invalid filter edit proposal');
+ const mixedKinds=new Set(['headline','text','title','legacy-title','card-text','section-text','page-style','calculation-formula','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label']);
+ if(listEdit&&(!checkedOperations.every(o=>(o.kind.startsWith('filter-')||mixedKinds.has(o.kind))&&o.path?.endsWith('.html'))||changes.some(c=>c.operation!=='update'||!(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&checkedOperations.some(o=>o.kind==='page-style')&&candidate[c.path].startsWith(base.files[c.path])))))throw Error('Invalid filter edit proposal');
  const report=result.repairReport;
  const repairCodes=new Set(['MISSING_CHARSET','MISSING_VIEWPORT','invalid_viewport','MISSING_TITLE','MISSING_LANGUAGE','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime']);
  const repairKinds=new Set(['repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime']);
