@@ -46,10 +46,12 @@ function combinedProbe(plan,calcProbe,filterProbe){
 // Fixed self-contained native DOM probe, only in the private QA iframe.
 // Four checks per component. No form is submitted and no content is returned.
 export function browserComponentProbe(records){
- let passed=0,failed=0,measured=0;
- const check=fn=>{measured++;try{if(fn())passed++;else failed++}catch{failed++}};
+ let passed=0,failed=0,measured=0,kind='',index=0;const failures=[];
+ const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
+ const check=fn=>{measured++;const code=codes[kind]?.[index++];let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else{failed++;if(code)failures.push(code)}};
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const r of records){
+  kind=r.kind;index=0;
   const box=document.getElementById(r.id)?.closest('[data-xs-component]');
   if(r.kind==='faq'){
    const details=box?[...box.querySelectorAll(':scope > details')]:[];
@@ -62,7 +64,10 @@ export function browserComponentProbe(records){
    check(()=>table?.querySelector('caption')?.textContent===r.title);
    check(()=>equal([...table.querySelectorAll('thead th[scope="col"]')].map(c=>c.textContent),r.columns));
    check(()=>equal([...table.querySelectorAll('tbody tr')].map(row=>[...row.querySelectorAll('td')].map(c=>c.textContent)),r.rows));
-   check(()=>table.getBoundingClientRect().width>0&&table.scrollWidth<=table.clientWidth+1&&table.getBoundingClientRect().width<=box.clientWidth+1);
+   // Collapsed table borders round clientWidth/scrollWidth differently on
+   // fractional device widths. Check actual cell/table bounds and content
+   // instead of comparing two differently rounded integer dimensions.
+   check(()=>{const bounds=table.getBoundingClientRect(),outer=box.getBoundingClientRect();return bounds.width>0&&bounds.left>=outer.left-1&&bounds.right<=outer.right+1&&[...table.querySelectorAll('th,td')].every(cell=>{const r=cell.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&cell.scrollWidth<=Math.ceil(r.width)+1})});
   }else if(r.kind==='contact'){
    const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
    check(()=>equal(fields.map(f=>f.name),['name','email','message']));
@@ -71,11 +76,11 @@ export function browserComponentProbe(records){
    check(()=>form?.querySelector('button[type="submit"]')?.disabled===true);
   }
  }
- return {passed,failed,measured};
+ return {passed,failed,measured,failures};
 }
 function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe){
  let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords);
- parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured,passed:c.passed+f.passed+n.passed,failed:c.failed+f.failed+n.failed,ready:true},'*')}
+ parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured,passed:c.passed+f.passed+n.passed,failed:c.failed+f.failed+n.failed,componentFailures:n.failures,ready:true},'*')}
  if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
 }
 export function privateInteractiveScript(plan){
