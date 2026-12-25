@@ -42,3 +42,29 @@ These tests run actual localized wizard and linking scripts, serialize their
 HTML forms, submit to an isolated persistent HTTP gateway, and verify records,
 stock, pending reservations, privacy and disabled private submission. They
 are not a replacement for viewport tests in Studio.
+
+## Editing linked guides with AI
+Use the existing project editor, not Generate new website. Supported actions:
+add, remove or rename an option; add, remove, rename or reorder a step.
+A named guide may be disambiguated by page, and "this guide" refers only to the
+last accepted guide in saved project memory. Example:
+```
+Ndrysho opsionin "2" në "3" në hapin "Sasia" në udhëzuesin "Planifiko vizitën";
+Riemërto hapin "Numri i personave" në "Persona" në këtë udhëzues;
+Zhvendos hapin "Sasia" para hapit "Artikulli" në këtë udhëzues.
+```
+The three changes are one proposal, not three writes. Existing linked
+business labels cannot be silently removed or changed to unrelated roles;
+guest and basket counts remain actual integers 1–100. The stock and booking
+confirmation rules still run on the server. Candidate bytes are independently
+replayed from the saved version; the exact shared JavaScript remains unchanged.
+
+To apply the same edit to two pages with the same named guide:
+```
+Në faqet "Kreu" dhe "Vizitat", shto opsionin "Miq" në hapin "Grupi" në udhëzuesin "Planifiko vizitën";
+Bëji faqet "Kreu" dhe "Vizitat" më elegante.
+```
+The request is accepted only if every target exists and every operation can
+be applied. Other pages and functions are preserved. The grouped report
+identifies changed pages, untouched page source and shared CSS. An ambiguous
+guide or invalid option aborts the entire proposal. No automatic publication.

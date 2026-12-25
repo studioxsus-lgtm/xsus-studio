@@ -63,3 +63,31 @@ for(const [language,f] of Object.entries(fixtures))test('visitor workflow execut
  state=await runtime.getOperations('owner',id);assert.equal(state.contacts[0].message,message.value);assert.equal(state.reservations[0].quantity,4);assert.equal(state.reservations[0].status,'pending');assert.equal(state.orders[0].totalMinor,1600);assert.equal(state.catalog[0].stock,2);assert.deepEqual(page.errors,[]);
  await runtime.mutatePublication('owner',id,{...input,action:'unpublish',expectedRelease:release.release});assert.equal((await fetch(url)).status,404);
 });
+test('edited guide keeps real order, contact and booking connections after approved revision',async t=>{
+ const {createCoreRegeneration}=await import('../../core-regeneration.mjs'),f=fixtures.sq;
+ const directory=await mkdtemp(join(tmpdir(),'xsus-business-revision-')),config={directory,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate,regenerate:async r=>createCoreRegeneration({transport:a,name:r.name,language:r.language})({...r,revision:r.expectedRevision})},runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const created=await runtime.generate('owner',{prompt:f.prompt,name:'QA Wizard revision',language:'sq'}),id=created.job.id,files=importArchive((await runtime.download('owner',id)).archive).files,added=prepareComponentAddition(files,f.command,'sq');
+ await runtime.saveVersion('owner',id,added.files,0);
+ const mutate=(action,payload,expectedRevision)=>runtime.mutateOperations('owner',id,{action,payload,expectedRevision,sourceRevision:1,requestId:randomUUID()});
+ await mutate('booking.configure',{capacity:4,timeZone:'UTC',schedule:{days:[0,1,2,3,4,5,6],startHour:10,endHour:22}},0);
+ await mutate('catalog.create',{name:'Pica',description:'QA',priceMinor:800,currency:'EUR',stock:4},1);
+ const req={name:'QA Wizard revision',language:'sq',files:added.files,prompt:'Ndrysho opsionin "2" në "3" në hapin "Sasia" në udhëzuesin "Planifiko vizitën"; Riemërto hapin "Numri i personave" në "Persona" në këtë udhëzues; Zhvendos hapin "Sasia" para hapit "Artikulli" në këtë udhëzues',expectedRevision:1,executionAllowed:false,verifyProposal:true};
+ const proposal=await runtime.proposeVersion('owner',id,req),quality=await runtime.previewProposalQuality('owner',id,{proposalId:proposal.proposalId,files:proposal.files,paths:proposal.qualityVerification.pages,sourceRevision:1});
+ assert.equal((await runtime.getVersion('owner',id,1)).files['index.html'],added.files['index.html']);
+ await runtime.saveVersion('owner',id,proposal.files,1,proposal.proposalId,quality.qualityReceipt);
+ const host='http://127.0.0.1:'+server.address().port,url=host+'/sites/'+id+'/index.html',input={sourceRevision:2,operationsRevision:2,expectedRelease:null,includeCatalog:true,includeOrders:true,indexable:false};
+ const pre=await runtime.previewPublication('owner',id,{...input,path:'index.html'});assert.match(pre.html,/Persona/);
+ const release=await runtime.mutatePublication('owner',id,{...input,action:'publish',approved:true}),dom=new JSDOM(await(await fetch(url)).text(),{url,runScripts:'dangerously'});t.after(()=>dom.window.close());
+ const d=dom.window.document,wizard=d.querySelector('[data-xs-component="wizard"]'),step=[...wizard.querySelectorAll('[data-xs-wizard-step]')],next=wizard.querySelector('[data-xs-wizard-nav="next"]');
+ assert.deepEqual(step.map(s=>s.querySelector('h3').textContent),['Persona','Sasia','Artikulli']);
+ for(const [i,n] of [1,1,0].entries()){step[i].querySelectorAll('input')[n].click();next.click()}
+ const click=label=>[...wizard.querySelectorAll('button')].find(b=>b.textContent===label).click();
+ click(f.reserve);click(f.basket);click(f.copy);
+ const order=d.querySelector('form[data-order]'),booking=d.querySelector('form[data-xs-workflow-form="booking"]'),contact=d.querySelector('form[data-xs-workflow-form="contact"]');
+ assert.equal(booking.elements.quantity.value,'4');assert.equal(order.querySelector('input[data-price]').value,'3');assert.match(order.querySelector('output').textContent,/24/);assert.match(contact.elements.message.value,/Sasia: 3/);
+ order.elements.name.value='QA visitor';order.elements.email.value='qa@example.invalid';order.elements.consent.checked=true;
+ assert.equal((await fetch(order.action,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new dom.window.FormData(order))})).status,200);
+ const state=await runtime.getOperations('owner',id);assert.equal(state.orders[0].totalMinor,2400);assert.equal(state.catalog[0].stock,1);
+ await runtime.mutatePublication('owner',id,{...input,action:'unpublish',expectedRelease:release.release});
+});

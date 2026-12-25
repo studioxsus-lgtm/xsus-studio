@@ -1,3 +1,4 @@
+import {parseWizardEdit,wizardEditKinds,wizardEditMention,editWizardDefinition} from './wizard-edits.mjs';
 import {choiceName} from './choice-component.mjs';
 import {componentState,replaceComponent} from './component-synthesis.mjs';
 import {tableSortScript} from './table-sort-runtime.mjs';
@@ -34,17 +35,18 @@ const patterns=[
  [re('(?:change|ndrysho|modifiez)\\s+(?:the answer to question|p[eë]rgjigjen e pyetjes|la réponse à la question)\\s+('+q+')\\s+(?:in|n[eë]|dans)\\s+'+faqTarget+page+'\\s+(?:to|n[eë]|en|à)\\s+('+q+')'),'component-faq-answer','faq',m=>({name:val(m[2]),page:val(m[3]),question:val(m[1]),answer:val(m[4])})],
  [re('(?:remove|hiq|supprimez)\\s+(?:question|pyetjen|question)\\s+('+q+')\\s+(?:from|nga|de)\\s+'+faqTarget+page),'component-faq-remove','faq',m=>({name:val(m[2]),page:val(m[3]),question:val(m[1])})]
 ];
-export const functionalComponentKinds=Object.freeze([...new Set(patterns.map(x=>x[1]))]);
+export const functionalComponentKinds=Object.freeze([...new Set([...patterns.map(x=>x[1]),...wizardEditKinds])]);
 const words={en:'Specify the exact component title, its page if repeated, and an unambiguous functional change. No part of the request was saved.',sq:'Përcakto emrin e saktë të komponentit, faqen nëse përsëritet dhe ndryshimin funksional. Asnjë pjesë nuk u ruajt.',fr:'Précisez le titre exact du composant, sa page si répété et la modification fonctionnelle. Aucune partie n’a été enregistrée.'};
 const reject=(lang,choices=[])=>{throw clarificationError([words[lang]+(choices.length?' '+choices.slice(0,6).map(b=>b.title+' ('+b.page+')').join(' · '):'')])};
 export function parseFunctionalComponentEdit(raw){
  const cmd=normalizeNaturalCommand(raw.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+ const wizard=parseWizardEdit(cmd);if(wizard)return wizard;
  for(const [pattern,kind,type,extract] of patterns){const m=pattern.exec(cmd);if(m){const op=extract(m);return {kind,type,...op,...(!op.name?{relative:true}:{})}}}
  return null;
 }
 export function prepareFunctionalComponentEdits(original,prompt,lang,{focus:initialFocus}={}){
  const request=extractPreservationRequest(prompt);
- if(!/(?<![\p{L}\p{N}_])(?:selector|zgjedh[eë]s|s[eé]lecteur|FAQ|tabel[eë]n|tabel[eë]s|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(request.command))return null;
+ if(!wizardEditMention.test(request.command)&&!/(?<![\p{L}\p{N}_])(?:selector|zgjedh[eë]s|s[eé]lecteur|FAQ|tabel[eë]n|tabel[eë]s|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(request.command))return null;
  let cmds;try{cmds=splitEditInstructions(request.command,lang).commands}catch(e){throw e}
  const parsed=cmds.map(parseFunctionalComponentEdit);if(!parsed.some(Boolean))return null;
  if(parsed.some(p=>!p))reject(lang);
@@ -57,6 +59,10 @@ export function prepareFunctionalComponentEdits(original,prompt,lang,{focus:init
   if(op.relative&&(!focus||focus.kind!==op.type||page&&page!==focus.path))reject(lang,candidates);
   const matches=candidates.filter(b=>op.relative?b.page===focus.path&&fold(b.title)===fold(focus.name):fold(b.title)===fold(op.name));if(matches.length!==1)reject(lang,candidates);
   const old=matches[0];let update=op.update;
+  if(op.type==='wizard'){
+   const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[old.page])?.[1]??lang;
+   update=editWizardDefinition(old,op,files[old.page],siteLanguage);
+  }
   if(op.kind==='component-table-add-row'){if(old.rows.some(r=>fold(r[0])===fold(op.row[0])))reject(lang);update={rows:[...old.rows,op.row]}}
   if(['component-table-remove-row','component-table-cell'].includes(op.kind)){const ids=old.rows.map((r,i)=>fold(r[0])===fold(op.key)?i:-1).filter(i=>i>=0);if(ids.length!==1)reject(lang);const rows=structuredClone(old.rows);if(op.kind==='component-table-remove-row')rows.splice(ids[0],1);else{const col=old.columns.findIndex(c=>fold(c)===fold(op.column));if(col<0||col===0&&rows.some((r,i)=>i!==ids[0]&&fold(r[0])===fold(op.value)))reject(lang);rows[ids[0]][col]=op.value}update={rows}}
   if(op.kind==='component-choice-add')update={items:[...old.items,[op.option,op.detail]]};

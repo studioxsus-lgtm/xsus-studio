@@ -1,3 +1,4 @@
+import {parseFunctionalComponentEdit,functionalComponentKinds} from './functional-component-edits.mjs';
 // Coordinated page edits are a bounded, deterministic transaction. Resolve
 // explicit scope against the saved source, apply each canonical edit, verify
 // its exact footprint, and return a reviewable candidate (never save here).
@@ -45,6 +46,8 @@ const buttonLink=re(String.raw`(?:link|connect|lidhe|reliez|liez)\s+(?:the\s+|le
 const styleFor=s=>compositionForName(s)||compositionForName(s.replace(/s$/iu,''));
 const styleNames={balanced:'balanced',minimal:'minimalist',editorial:'editorial',showcase:'modern',elegant:'elegant'};
 function scopeCommand(action,path,forcedStyle){
+ const component=parseFunctionalComponentEdit(action);
+ if(component&&!component.relative&&!component.page)return action.replace(/[.!?]$/u,'')+' on page '+quote(path);
  const name=quote(path),style=forcedStyle??styleFor(styleAction.exec(action)?.[1]?.trim()??'');
  if(style)return 'Make the page '+name+' more '+styleNames[style];
  let m;if(m=addSection.exec(action))return 'Add a section '+m[1]+' on page '+name+': '+m[2];
@@ -53,7 +56,7 @@ function scopeCommand(action,path,forcedStyle){
  if(m=buttonLink.exec(action))return 'Link button '+m[1]+' on page '+name+' to page '+m[2];
  return null;
 }
-const allowed=new Set(['page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove']);
+const allowed=new Set([...functionalComponentKinds,'page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove']);
 const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]).sort();
 function checkStep(before,after,operation,expected){
  if(!operation||!allowed.has(operation.kind)||!operation.path?.endsWith('.html')||typeof before[operation.path]!=='string'||expected&&expected!==operation.path||!Object.hasOwn(after,operation.path))return false;
