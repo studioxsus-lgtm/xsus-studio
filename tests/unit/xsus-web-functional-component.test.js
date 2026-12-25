@@ -36,3 +36,12 @@ describe('functional component editor',()=>{
   page.behavior={...plan,sortCases:undefined,caseCount:4};expect(()=>checkQualityBatch(r,id,input,['index.html'])).toThrow('Missing sorting quality contract');expect(checkedBehaviorMeasurement({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:8,passed:7,failed:1,ready:true,componentFailures:['table-sort']},plan).componentFailures).toEqual(['table-sort']);
  });
 });
+it('the unified workspace permits only the explicitly authorized exact sorter removal',async()=>{
+ const {createUnifiedWorkspace}=await import('../../assets/js/xsus-web/workspace/unified-workspace.mjs');
+ const id='11111111-1111-4111-8111-111111111111',saved={...base,'index.html':html,'xs-table-sort.js':tableSortScript};
+ const reply=value=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
+ const proposal={files:base,operations:[{kind:'component-table-sort',path:'index.html'}],removedPaths:['xs-table-sort.js'],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false,baseRevision:1};
+ const appFor=async(draft)=>{const a=createUnifiedWorkspace({baseUrl:'https://example.test',getToken:async()=> 'test',fetchImpl:async(url)=>url.pathname.endsWith('/versions')?reply({revision:1}):url.pathname.endsWith('/versions/1')?reply({revision:1,files:saved}):reply(draft)});await a.open(id,{name:'QA',language:'en'});return a};
+ const good=await appFor(proposal);await good.workspace.prepare('Disable sorting');expect(good.workspace.snapshot().proposal.changes).toContainEqual({path:'xs-table-sort.js',operation:'remove'});expect(good.workspace.snapshot().source.files).toEqual(saved);
+ for(const draft of [{...proposal,removedPaths:[]},{...proposal,operations:[{kind:'headline',path:'index.html'}]},{...proposal,files:{'index.html':base['index.html'],'design.css':base['design.css']},removedPaths:['xs-table-sort.js','contact.html']}]){const bad=await appFor(draft);await expect(bad.workspace.prepare('Disable sorting')).rejects.toThrow('Invalid contextual proposal')}
+});

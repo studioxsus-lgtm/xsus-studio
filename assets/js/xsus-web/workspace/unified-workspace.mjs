@@ -1,3 +1,4 @@
+import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {createWebClient} from './browser-client.mjs?v=48';
 import {createWorkspaceController} from './workspace-controller.mjs?v=62';
 import {importArchiveBlob} from './archive-import.mjs';
@@ -11,7 +12,11 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  if(!metadata||!state.id)throw Error('Workspace unavailable');
  const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(state.memory?.focusManaged?{focus:state.focus??null}:input.focus?{focus:input.focus}:{})});
  if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
- if(result.mode==='targeted-edit'&&(!result.contextualEditing||Object.keys(input.files).some(p=>!Object.hasOwn(result.files??{},p))))throw Error('Invalid contextual proposal');
+ if(result.mode==='targeted-edit'){
+  const removed=Object.keys(input.files).filter(p=>!Object.hasOwn(result.files??{},p));
+  const authorizedRuntimeRemoval=removed.length===1&&removed[0]==='xs-table-sort.js'&&input.files[removed[0]]===tableSortScript&&result.operations?.some(o=>o.kind==='component-table-sort')&&JSON.stringify(result.removedPaths)===JSON.stringify(removed)&&!Object.values(result.files??{}).some(v=>typeof v==='string'&&/<script\b[^>]*\bsrc="(?:[^"]*\/)?xs-table-sort\.js"/i.test(v));
+  if(!result.contextualEditing||removed.length&&!authorizedRuntimeRemoval)throw Error('Invalid contextual proposal');
+ }
  return result;
  }
  });
