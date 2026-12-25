@@ -1,3 +1,4 @@
+import {componentState} from './component-synthesis.mjs';
 import {filterSourceState} from './filter-synthesis.mjs';
 import {createCalculationBehaviorPlan,privateCalculationScript,browserCalculationProbe} from './calculation-behavior.mjs';
 const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -9,11 +10,15 @@ function filterCases(entries){
  return raw.map(([key,query])=>({key,query,visible:entries.flatMap((e,i)=>(key==='all'||e.key===key)&&norm(e.title+e.category+e.body).includes(norm(query))?[i]:[])}));
 }
 export function createInteractiveBehaviorPlan(files,path){
- const calc=createCalculationBehaviorPlan(files,path),filter=filterSourceState(files,path,{definitionOnly:true});
- if(!filter.present)return calc;
+ const calc=createCalculationBehaviorPlan(files,path),filter=filterSourceState(files,path,{definitionOnly:true}),components=componentState(files,path);
+ if(!filter.present&&!components.present)return calc;
  const records=filter.ok?filter.blocks.map(b=>({id:b.id,total:b.rows,cases:filterCases(b.entries)})):[];
- const filters=filter.ok?filter.blocks.length:1;
- return {summary:{version:2,calculators:calc.summary.calculators,filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems:calc.summary.sourceProblems+(filter.ok&&filter.runtimeLinked?0:filters),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
+ const filters=filter.present?(filter.ok?filter.blocks.length:1):0;
+ const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
+ if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
+ const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows})=>({kind,id,title,items,columns,rows})):[];
+ const count=components.ok?componentRecords.length:1;
+ return {summary:{version:3,calculators:calc.summary.calculators,filters,components:count,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords};
 }
 // Runs only in the private quality iframe. It independently checks which
 // individual cards remain visible, the live count and reset. No values or
@@ -38,7 +43,43 @@ function combinedProbe(plan,calcProbe,filterProbe){
  parent.postMessage({type:'xsus-behavior-v2',behaviorVersion:2,caseCount:c.measured+f.measured,passed:c.passed+f.passed,failed:c.failed+f.failed,ready:true},'*')}
  if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
 }
+// Fixed self-contained native DOM probe, only in the private QA iframe.
+// Four checks per component. No form is submitted and no content is returned.
+export function browserComponentProbe(records){
+ let passed=0,failed=0,measured=0;
+ const check=fn=>{measured++;try{if(fn())passed++;else failed++}catch{failed++}};
+ const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const r of records){
+  const box=document.getElementById(r.id)?.closest('[data-xs-component]');
+  if(r.kind==='faq'){
+   const details=box?[...box.querySelectorAll(':scope > details')]:[];
+   check(()=>box?.getAttribute('data-xs-component')==='faq'&&equal(details.map(d=>[d.querySelector('summary')?.textContent,d.querySelector('p')?.textContent]),r.items));
+   check(()=>details.length===r.items.length&&details.every(d=>!d.open));
+   check(()=>{const d=details[0];d.querySelector('summary').click();return d.open&&d.querySelector('p').textContent===r.items[0][1]});
+   check(()=>{const d=details.at(-1),summary=d.querySelector('summary');if(!d.open)summary.click();const opened=d.open;summary.click();const closed=!d.open;for(const item of details)item.open=false;return opened&&closed});
+  }else if(r.kind==='table'){
+   const table=box?.querySelector('table');
+   check(()=>table?.querySelector('caption')?.textContent===r.title);
+   check(()=>equal([...table.querySelectorAll('thead th[scope="col"]')].map(c=>c.textContent),r.columns));
+   check(()=>equal([...table.querySelectorAll('tbody tr')].map(row=>[...row.querySelectorAll('td')].map(c=>c.textContent)),r.rows));
+   check(()=>table.getBoundingClientRect().width>0&&table.scrollWidth<=table.clientWidth+1&&table.getBoundingClientRect().width<=box.clientWidth+1);
+  }else if(r.kind==='contact'){
+   const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
+   check(()=>equal(fields.map(f=>f.name),['name','email','message']));
+   check(()=>fields.length===3&&fields.every(f=>f.required&&f.closest('label'))&&fields[1].type==='email');
+   check(()=>form?.getAttribute('method')==='post'&&form.getAttribute('action')==='#');
+   check(()=>form?.querySelector('button[type="submit"]')?.disabled===true);
+  }
+ }
+ return {passed,failed,measured};
+}
+function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe){
+ let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords);
+ parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured,passed:c.passed+f.passed+n.passed,failed:c.failed+f.failed+n.failed,ready:true},'*')}
+ if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
+}
 export function privateInteractiveScript(plan){
  if(plan.summary.version===1)return privateCalculationScript(plan);
+ if(plan.summary.version===3)return '('+componentCombinedProbe.toString()+')('+JSON.stringify({records:plan.records,filterRecords:plan.filterRecords,componentRecords:plan.componentRecords}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+','+browserFilterProbe.toString()+','+browserComponentProbe.toString()+');';
  return '('+combinedProbe.toString()+')('+JSON.stringify({records:plan.records,filterRecords:plan.filterRecords}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+','+browserFilterProbe.toString()+');';
 }

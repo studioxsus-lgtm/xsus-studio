@@ -1,3 +1,4 @@
+import {prepareComponentAddition,assertComponentsPreserved} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource,assertFiltersPreserved} from './filter-synthesis.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
@@ -10,6 +11,10 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return async function propose(input){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
+ if(!isExplicitReplacement(input.prompt)){
+  const component=prepareComponentAddition(original,input.prompt,language);
+  if(component){assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
+ }
  const filterRequest=parseFilterLists(input.prompt,language);
  if(filterRequest.status==='clarification_required')throw clarificationError(filterRequest.questions);
  if(filterRequest.plans.length&&!isExplicitReplacement(input.prompt)){
@@ -18,18 +23,19 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
   if(generated.status==='clarification_required')throw clarificationError(generated.questions);
   if(generated.status!=='draft')throw Error('Draft unavailable');
   assertCalculatorsPreserved(original,generated.files,language);
-  assertFiltersPreserved(original,generated.files,language,{allowAdd:true});
+  assertFiltersPreserved(original,generated.files,language,{allowAdd:true});assertComponentsPreserved(original,generated.files,language);
   return {files:generated.files,operations:filterRequest.plans.map(p=>({kind:'add-filter-list',path:p.path})),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
 
  if(isRepairRequest(input.prompt)){
  const result=prepareRepairProposal(original,language,input.focus);
  assertCalculatorsPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-calculation-runtime')});
- assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});
+ assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});assertComponentsPreserved(original,result.files,language);
  return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  if(!isExplicitReplacement(input.prompt)){
  const {files,operations,focus}=editWebsiteContextually(input.prompt.trim(),original,language,{focus:input.focus});
+ assertComponentsPreserved(original,files,language);
  return {files,operations,...(focus?{focus}:{}),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  const result=await generateFromPrompt({prompt:input.prompt,name,language},transport);

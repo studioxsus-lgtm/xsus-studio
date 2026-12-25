@@ -1,3 +1,4 @@
+import {componentState} from './component-synthesis.mjs';
 import {filterScript,filterSourceState} from './filter-synthesis.mjs';
 import {createCalculationBehaviorPlan} from './calculation-behavior.mjs';
 import {createInteractiveBehaviorPlan,privateInteractiveScript} from './filter-behavior.mjs';
@@ -26,14 +27,15 @@ const decode=v=>String(v??'').replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'
 export const defaultPublicOrigin='https://future-xsus-web-build-engine.onrender.com';
 export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw TypeError('Invalid publication origin');return u.origin}
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
-const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input select option output span em b i small hr br img'.split(' '));
+const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input select option output span em b i small hr br img table caption thead tbody tr th td'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-component data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
  if(typeof source!=='string'||source.length>250000)fail();
  if(!filterSourceState(files,path).ok)fail('invalid_filter_list');
+ if(!componentState(files,path).ok)fail('invalid_component');
  const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
  if(!tokens||tokens.join('')!==source)fail();
  let output='',skip=null,style='',lang='en',imageCount=0,calculation=null,calculationCount=0,filterDepth=null;const stack=[];
@@ -79,6 +81,7 @@ function safePage(source,path,files,id){
     if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2].slice(1)+'"').test(files[target]))fail('missing_link');
     rendered+=' href="/sites/'+id+'/'+target+(local[2]??'')+'"';continue
    }
+   if(key==='scope'&&tag==='th'&&val==='col'){rendered+=' scope="col"';continue}
    if(!attributes.has(key))fail();
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count','data-xs-brief','data-xs-flex','data-xs-amount'].includes(key))fail();rendered+=' '+key;continue}
    rendered+=' '+key+'="'+esc(decode(val))+'"';
