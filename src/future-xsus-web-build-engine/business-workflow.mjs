@@ -45,8 +45,8 @@ function connectBusinessWorkflow(copies){
   if(field.value!==''&&(!zeroIsEmpty||field.value!=='0')&&Number(field.value)!==value){status.textContent=w.existing;field.focus();return}
   field.value=String(value);field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));status.textContent=w.quantity;field.focus();
  };
- function addAction(parent,label,run){
-  const button=document.createElement('button');button.type='button';button.className='xs-business-action';button.textContent=label;
+ function addAction(parent,key,label,run){
+  const button=document.createElement('button');button.type='button';button.className='xs-business-action';button.setAttribute('data-xs-business-action',key);button.textContent=label;
   const status=document.createElement('p');status.className='xs-business-status';status.setAttribute('role','status');
   button.addEventListener('click',()=>run(status));parent.append(button,status);
  }
@@ -57,9 +57,9 @@ function connectBusinessWorkflow(copies){
   const values=()=>{if(summary.hidden)return [];return steps.map(step=>({label:step.querySelector('h3')?.textContent?.trim(),value:step.querySelector('input[type="radio"]:checked')?.closest('label')?.querySelector('.xs-wizard-option-label')?.textContent?.trim()})).filter(x=>x.label&&x.value)};
   const completed=()=>{const v=values();return v.length===steps.length&&v.length>=2?v:null};
   const box=document.createElement('div');box.className='xs-business-actions';
-  if(contact)addAction(box,w.copy,status=>{const v=completed();if(!v)return;addDraft(title.textContent.trim()+':\n'+v.map(x=>x.label+': '+x.value).join('\n'),status)});
-  if(booking&&steps.some(s=>w.guests.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent))))addAction(box,w.applyBooking,status=>{const v=completed();if(v)applyQuantity(booking,number(unique(v,w.guests)),status)});
-  if(order&&steps.some(s=>w.item.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent)))&&steps.some(s=>w.count.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent))))addAction(box,w.applyOrder,status=>{
+  if(contact)addAction(box,'contact-copy',w.copy,status=>{const v=completed();if(!v)return;addDraft(title.textContent.trim()+':\n'+v.map(x=>x.label+': '+x.value).join('\n'),status)});
+  if(booking&&steps.some(s=>w.guests.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent))))addAction(box,'booking-quantity',w.applyBooking,status=>{const v=completed();if(v)applyQuantity(booking,number(unique(v,w.guests)),status)});
+  if(order&&steps.some(s=>w.item.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent)))&&steps.some(s=>w.count.some(l=>fold(l)===fold(s.querySelector('h3')?.textContent))))addAction(box,'order-quantity',w.applyOrder,status=>{
    const v=completed();if(!v)return;const item=unique(v,w.item),qty=number(unique(v,w.count));
    const matches=item?cards.filter(c=>order.contains(c)&&fold(c.querySelector('h3')?.textContent)===fold(item)):[];
    const field=matches.length===1?matches[0].querySelector('input[data-price]'):null;
@@ -67,7 +67,7 @@ function connectBusinessWorkflow(copies){
   });
   if(box.childElementCount)summary.append(box);
  }
- if(contact)for(const card of cards){const title=card.querySelector('h3');if(title)addAction(card,w.product,status=>addDraft(w.inquiry+': '+title.textContent.trim(),status))}
+ if(contact)for(const card of cards){const title=card.querySelector('h3');if(title)addAction(card,'catalog-inquiry',w.product,status=>addDraft(w.inquiry+': '+title.textContent.trim(),status))}
 }
 export const businessWorkflowScript='('+connectBusinessWorkflow.toString()+')('+JSON.stringify(words)+');';
 export const businessWorkflowCss='.xs-business-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin-top:1rem}.xs-business-action,.xs-business-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:.55rem .85rem;box-sizing:border-box;font:inherit;white-space:normal;overflow-wrap:anywhere;border:1px solid currentColor;border-radius:.5rem;color:inherit;background:transparent;cursor:pointer}.xs-business-status{flex-basis:100%;margin:0;overflow-wrap:anywhere}.xs-business-status:empty{display:none}.xs-business-workflow{padding:1rem}.xs-business-action:focus-visible,.xs-business-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}';

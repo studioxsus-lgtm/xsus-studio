@@ -1,3 +1,4 @@
+import {createBusinessBehaviorPlan,browserBusinessProbe} from './business-quality.mjs';
 import {componentState} from './component-synthesis.mjs';
 import {filterSourceState} from './filter-synthesis.mjs';
 import {createCalculationBehaviorPlan,privateCalculationScript,browserCalculationProbe} from './calculation-behavior.mjs';
@@ -18,7 +19,7 @@ function sortingCases(rows,lang){
   return [true,false].map(asc=>({column:col,asc,indices:rows.map((_,i)=>i).sort((a,b)=>(asc?compare(a,b):-compare(a,b))||a-b)}))
  });
 }
-export function createInteractiveBehaviorPlan(files,path){
+export function createInteractiveBehaviorPlan(files,path,release=null,liveCatalog=[]){
  const calc=createCalculationBehaviorPlan(files,path),filter=filterSourceState(files,path,{definitionOnly:true}),components=componentState(files,path);
  if(!filter.present&&!components.present)return calc;
  const records=filter.ok?filter.blocks.map(b=>({id:b.id,total:b.rows,cases:filterCases(b.entries)})):[];
@@ -29,7 +30,8 @@ export function createInteractiveBehaviorPlan(files,path){
  const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
  const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
- return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords};
+ const businessRecords=release?createBusinessBehaviorPlan(files,path,release,liveCatalog):[],businessCases=businessRecords.reduce((n,r)=>n+r.cases.length,0);
+ return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),...(businessCases?{businessCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases+businessCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords,businessRecords};
 }
 // Runs only in the private quality iframe. It independently checks which
 // individual cards remain visible, the live count and reset. No values or
@@ -118,9 +120,9 @@ export function browserComponentProbe(records){
  }
  return {passed,failed,measured,failures};
 }
-function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe){
- let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords);
- parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured,passed:c.passed+f.passed+n.passed,failed:c.failed+f.failed+n.failed,componentFailures:n.failures,ready:true},'*')}
+function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe,businessProbe){
+ let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords),b=businessProbe&&plan.businessRecords?.length?businessProbe(plan.businessRecords):{measured:0,passed:0,failed:0,failures:[]};
+ parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured+b.measured,passed:c.passed+f.passed+n.passed+b.passed,failed:c.failed+f.failed+n.failed+b.failed,componentFailures:[...n.failures,...b.failures],ready:true},'*')}
  // Load alone can precede the final viewport layout and font metrics in
  // a newly scaled QA iframe. Take one measurement after layout settles,
  // with a bounded timer fallback if animation frames are throttled.
@@ -131,6 +133,6 @@ function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe){
 }
 export function privateInteractiveScript(plan){
  if(plan.summary.version===1)return privateCalculationScript(plan);
- if(plan.summary.version===3)return '('+componentCombinedProbe.toString()+')('+JSON.stringify({records:plan.records,filterRecords:plan.filterRecords,componentRecords:plan.componentRecords}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+','+browserFilterProbe.toString()+','+browserComponentProbe.toString()+');';
+ if(plan.summary.version===3)return '('+componentCombinedProbe.toString()+')('+JSON.stringify({records:plan.records,filterRecords:plan.filterRecords,componentRecords:plan.componentRecords,businessRecords:plan.businessRecords}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+','+browserFilterProbe.toString()+','+browserComponentProbe.toString()+','+browserBusinessProbe.toString()+');';
  return '('+combinedProbe.toString()+')('+JSON.stringify({records:plan.records,filterRecords:plan.filterRecords}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+','+browserFilterProbe.toString()+');';
 }

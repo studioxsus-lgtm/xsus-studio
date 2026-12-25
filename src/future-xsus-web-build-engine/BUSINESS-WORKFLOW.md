@@ -68,3 +68,24 @@ The request is accepted only if every target exists and every operation can
 be applied. Other pages and functions are preserved. The grouped report
 identifies changed pages, untouched page source and shared CSS. An ambiguous
 guide or invalid option aborts the entire proposal. No automatic publication.
+
+## Professional verification
+The saved-version publication quality audit now derives business test cases
+from the actual enabled forms, the canonical guide steps and the selected
+public catalogue snapshot, rather than counting only the guide navigation.
+For each linked guide it checks draft copy and duplication/length limits,
+guest selection and preservation, available order quantity and independently
+calculated total, non-overwriting and unavailable options where present, and
+blocked private submission. The private quality iframe restores the initial
+form values and emits only fixed diagnostic codes and aggregate counts.
+The checked device report shows the number of business cases within the
+functional total. It does not publish or submit anything. The proposal audit
+still uses an empty business snapshot and does not claim inventory checks.
+
+The Node and DOM-plus-HTTP regression suite covers Albanian restaurant,
+English bicycle repair workshop, and French hotel workflows. It runs the
+actual private quality probe, deliberately removes the contact action to
+confirm a failed result, and checks actual isolated HTTP submissions,
+server-side stock/capacity, owner isolation, and saved-edit persistence.
+This is a bounded test of supported workflow paths, not certification of
+arbitrary generated websites or a full security audit.

@@ -15,8 +15,8 @@ import {importArchive} from '../../archive-import.mjs';
 const a={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
 const fixtures={
  sq:{prompt:'Krijo website për restorant në shqip.\nSEKSIONET:\n1. Kreu\n2. Menuja\n3. Rezervimet\n4. Kontakt\nIMPORTANT:\nPa pagesa online.',command:'Shto një udhëzues me hapa "Planifiko vizitën" në faqen "Kreu": "Numri i personave" me opsionet "2", "4"; "Artikulli" me opsionet "Pica", "Sallatë"; "Sasia" me opsionet "1", "2".',item:'Pica',other:'Sallatë',title:'Planifiko vizitën',guests:'Numri i personave',product:'Artikulli',quantity:'Sasia',copy:'Shto zgjedhjet te mesazhi i kontaktit',reserve:'Përdor numrin e zgjedhur të personave',basket:'Shto artikullin e zgjedhur në shportë',inquire:'Pyet për këtë artikull',inquiry:'Pyetje për artikullin'},
- en:{prompt:'Create a restaurant website in English.\nWEBSITE SECTIONS:\n1. Home\n2. Menu\n3. Reservations\n4. Contact\nIMPORTANT:\nNo online payments.',command:'Add a step-by-step selector "Plan your visit" on page "Home": "Number of guests" with options "2", "4"; "Product" with options "Pizza", "Salad"; "Quantity" with options "1", "2".',item:'Pizza',other:'Salad',title:'Plan your visit',guests:'Number of guests',product:'Product',quantity:'Quantity',copy:'Add selection to contact message',reserve:'Use selected guest count',basket:'Add selected item to basket',inquire:'Ask about this item',inquiry:'Product enquiry'},
- fr:{prompt:'Créez un site de restaurant en français.\nSECTIONS DU SITE:\n1. Accueil\n2. Menu\n3. Réservations\n4. Contact\nIMPORTANT:\nSans paiement en ligne.',command:'Ajoutez un assistant par étapes "Votre visite" sur la page "Accueil": "Nombre de personnes" avec les options "2", "4"; "Article" avec les options "Pizza", "Salade"; "Quantité" avec les options "1", "2".',item:'Pizza',other:'Salade',title:'Votre visite',guests:'Nombre de personnes',product:'Article',quantity:'Quantité',copy:'Ajouter la sélection au message',reserve:'Utiliser le nombre de personnes choisi',basket:'Ajouter l’article choisi au panier',inquire:'Demander des informations sur cet article',inquiry:'Demande concernant l’article'}
+ en:{prompt:'Create a bicycle repair workshop website in English.\nWEBSITE SECTIONS:\n1. Home\n2. Products\n3. Reservations\n4. Contact\nIMPORTANT:\nNo online payments.',command:'Add a step-by-step selector "Plan your visit" on page "Home": "Number of guests" with options "2", "4"; "Product" with options "Chain", "Helmet"; "Quantity" with options "1", "2".',item:'Chain',other:'Helmet',title:'Plan your visit',guests:'Number of guests',product:'Product',quantity:'Quantity',copy:'Add selection to contact message',reserve:'Use selected guest count',basket:'Add selected item to basket',inquire:'Ask about this item',inquiry:'Product enquiry'},
+ fr:{prompt:'Créez un site d’hôtel en français.\nSECTIONS DU SITE:\n1. Accueil\n2. Produits\n3. Réservations\n4. Contact\nIMPORTANT:\nSans paiement en ligne.',command:'Ajoutez un assistant par étapes "Votre visite" sur la page "Accueil": "Nombre de personnes" avec les options "2", "4"; "Article" avec les options "Petit déjeuner", "Guide"; "Quantité" avec les options "1", "2".',item:'Petit déjeuner',other:'Guide',title:'Votre visite',guests:'Nombre de personnes',product:'Article',quantity:'Quantité',copy:'Ajouter la sélection au message',reserve:'Utiliser le nombre de personnes choisi',basket:'Ajouter l’article choisi au panier',inquire:'Demander des informations sur cet article',inquiry:'Demande concernant l’article'}
 };
 const generate=input=>generateFromPrompt(input,a);
 for(const [language,f] of Object.entries(fixtures))test('visitor workflow executes in '+language,async t=>{
@@ -29,6 +29,26 @@ for(const [language,f] of Object.entries(fixtures))test('visitor workflow execut
  await mutate('catalog.create',{name:f.item,description:'QA',priceMinor:800,currency:'EUR',stock:4},1);
  await mutate('catalog.create',{name:f.other,description:'QA',priceMinor:500,currency:'EUR',stock:0},2);
  const host='http://127.0.0.1:'+server.address().port,url=host+'/sites/'+id+'/index.html',input={sourceRevision:1,operationsRevision:3,expectedRelease:null,includeCatalog:true,includeOrders:true,indexable:false};
+ const batch=await runtime.previewPublication('owner',id,{...input,paths:['index.html']}),qa=batch.pages[0];
+ assert.equal(qa.behavior.businessCases,9);assert.equal(qa.behavior.caseCount,13);assert.match(qa.html,/<meta name="xsus-business-cases" content="9">/);
+ async function measure(html){
+  let resolve;const receipt=new Promise(r=>resolve=r),dom=new JSDOM(html,{url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:new VirtualConsole(),beforeParse(w){w.postMessage=data=>{if(data?.type==='xsus-behavior-v3')resolve(data)}}});
+  t.after(()=>dom.window.close());let timer;try{return await Promise.race([receipt,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Missing business quality receipt')),3000)})])}finally{clearTimeout(timer)}
+ }
+ const good=await measure(qa.html);assert.equal(good.caseCount,13);assert.equal(good.componentFailures.filter(x=>x.startsWith('business-')).length,0,JSON.stringify(good));
+ // Prove the new check actually fails a broken action, not merely the wizard.
+ const broken=await measure(qa.html.replace("addAction(box,'contact-copy',w.copy","addAction(box,'broken-copy',w.copy"));
+ assert(broken.componentFailures.includes('business-contact-copy'));assert(broken.componentFailures.includes('business-contact-limit'));assert(broken.failed>=2);
+ if(language==='sq'){
+  const badBooking=await measure(qa.html.replace("addAction(box,'booking-quantity',w.applyBooking","addAction(box,'broken-booking',w.applyBooking"));
+  assert(badBooking.componentFailures.includes('business-booking-quantity'));assert(badBooking.componentFailures.includes('business-booking-preserve'));
+  const badBasket=await measure(qa.html.replace("addAction(box,'order-quantity',w.applyOrder","addAction(box,'broken-order',w.applyOrder"));
+  for(const key of ['business-order-quantity','business-order-preserve','business-order-unavailable'])assert(badBasket.componentFailures.includes(key));
+  const badPrivacy=await measure(qa.html.replace('button type="submit" disabled','button type="submit"'));
+  assert(badPrivacy.componentFailures.includes('business-private-safety'));
+ }
+
+ assert.equal((await runtime.getOperations('owner',id)).contacts.length,0);
  const pre=await runtime.previewPublication('owner',id,{...input,path:'index.html'});
  function doc(html){const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e));const dom=new JSDOM(html,{url,runScripts:'dangerously',virtualConsole:vc,pretendToBeVisual:true});t.after(()=>dom.window.close());return {dom,d:dom.window.document,errors}}
  function pick(d,choices){
