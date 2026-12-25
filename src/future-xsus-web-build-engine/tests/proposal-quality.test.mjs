@@ -72,3 +72,14 @@ test('static failures block protected candidate saves, and an exact repair is it
  assert(quality.qualityReceipt);await runtime.saveVersion('owner',pid,repaired.files,2,repaired.proposalId,quality.qualityReceipt);
  assert.deepEqual((await runtime.getVersion('owner',pid,3)).files,sorted);
 });
+test('damaged known sorter remains openable when a calculator controls that table; repair restores exact source',async()=>{
+ const original=await generate();
+ const sorted=(await createCoreRegeneration({transport,name:input.name,language:'en'})({files:original,prompt:'Enable sorting in table Tickets',executionAllowed:false,revision:1})).files;
+ const linked=(await createCoreRegeneration({transport,name:input.name,language:'en'})({files:sorted,prompt:rule.replace('FAQ "Visitor questions"','table "Tickets"'),executionAllowed:false,revision:2})).files;
+ const damaged={...linked,'index.html':linked['index.html'].replace('<script src="xs-table-sort.js" defer></script>','')};
+ const {analyzeProject}=await import('../project-memory.mjs');const memory=analyzeProject(damaged);
+ assert.equal(memory.components.complete,false);assert(memory.components.components.some(c=>c.title==='Tickets'&&c.kind==='table'&&c.sortable));
+ assert.deepEqual(memory.calculations.calculators[0].visibilityTarget,{kind:'table',title:'Tickets'});
+ const repaired=await createCoreRegeneration({transport,name:input.name,language:'en'})({files:damaged,prompt:'Check and repair website errors',executionAllowed:false,revision:3});
+ assert.deepEqual(repaired.files,linked);assert.equal(proposalQualityPlan('owner',id,repaired.files,3).staticPassed,true);
+});

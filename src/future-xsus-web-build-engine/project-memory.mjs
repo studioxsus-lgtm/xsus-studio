@@ -46,7 +46,10 @@ const heads=(html,tag)=>[...html.matchAll(new RegExp('<'+tag+'\\b[^>]*>([\\s\\S]
 export function componentAnalysis(files){
  const components=[];let total=0,complete=true;
  for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
-  const state=componentState(files,path);if(!state.ok){complete=false;continue}
+  const state=componentState(files,path,{definitionOnly:true});if(!state.ok){complete=false;continue}
+  // Retain canonical components with a missing known runtime/link so a linked
+  // calculator's saved memory remains readable and the user can repair it.
+  if(state.blocks.some(b=>b.sortable)&&!state.runtimeLinked)complete=false;
   for(const b of state.blocks){total++;if(components.length>=30){complete=false;continue}
    components.push({path,kind:b.kind,title:b.title,...(b.kind==='table'?{sortable:!!b.sortable,rows:b.rows.length,columns:b.columns.length}:b.kind==='faq'?{exclusive:!!b.exclusive,questions:b.items.length}:{})});
   }
