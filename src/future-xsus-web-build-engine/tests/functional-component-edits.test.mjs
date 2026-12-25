@@ -53,6 +53,10 @@ test('authenticated proposal exact replay blocks unauthorized source and require
  await runtime.saveVersion('owner',id,r.files,1,r.proposalId);
  const preview=await runtime.previewPublication('owner',id,{sourceRevision:2,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false,paths:['index.html']});
  assert.equal(preview.pages[0].behavior.caseCount,12);assert(preview.pages[0].html.includes(tableSortScript));assert.match(preview.pages[0].html,/<details name="xs-component-1">/);assert.equal((await runtime.getPublication('owner',id)).published,false);
+ const reverse=await runtime.proposeVersion('owner',id,{...req,files:r.files,expectedRevision:2,prompt:'Disable sorting in table Tickets. Allow multiple questions open in FAQ Visitor questions'});
+ assert.deepEqual(reverse.removedPaths,['xs-table-sort.js']);assert.equal(reverse.files['xs-table-sort.js'],undefined);assert.equal(componentState(reverse.files,'index.html').blocks[0].exclusive,false);
+ await runtime.saveVersion('owner',id,reverse.files,2,reverse.proposalId);assert.equal((await runtime.getVersion('owner',id,3)).files['xs-table-sort.js'],undefined);
+
 });
 test('private table probe compares layout widths, not transformed rects, and rejects real clipped cells',async()=>{
  const {browserComponentProbe}=await import('../filter-behavior.mjs');

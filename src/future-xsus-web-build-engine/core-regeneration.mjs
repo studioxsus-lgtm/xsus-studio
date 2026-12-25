@@ -14,7 +14,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
   const component=prepareComponentAddition(original,input.prompt,language)??prepareFunctionalComponentEdits(original,input.prompt,language);
-  if(component){assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
+  if(component){assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:Object.keys(original).filter(p=>!Object.hasOwn(component.files,p)),mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
  }
  const filterRequest=parseFilterLists(input.prompt,language);
  if(filterRequest.status==='clarification_required')throw clarificationError(filterRequest.questions);
