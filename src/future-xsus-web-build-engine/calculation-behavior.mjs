@@ -1,3 +1,4 @@
+import {programState,programOrder} from './program-source.mjs';
 // Private browser QA: deterministic synthetic input vectors and an independent
 // server-side arithmetic oracle. This is not a test of every possible input,
 // arbitrary JS or a backend workflow. Only aggregate counts leave the iframe.
@@ -11,16 +12,16 @@ function predicateMatches(program,values){
  switch(program.compare){case '>=':return n>=threshold;case '>':return n>threshold;case '<=':return n<=threshold;case '<':return n<threshold;case '==':return n===threshold;case '!=':return n!==threshold;default:return null}
 }
 function ruleMatches(program,values){const answers=predicates(program).map(c=>predicateMatches(c,values));if(answers.includes(null))return null;return program.mode==='any'?answers.some(Boolean):answers.every(Boolean)}
-export function evaluateCalculationOracle(program,values){
+export function evaluateCalculationOracle(program,values,{raw=false}={}){
  if(!Array.isArray(program)){
   if(!validCalculationProgram(program))return null;
   const matched=ruleMatches(program,values);if(matched===null)return null;
-  return evaluateCalculationOracle(matched?program.yes:program.no,values);
+  return evaluateCalculationOracle(matched?program.yes:program.no,values,{raw});
  }
  const stack=[];for(const token of program){if(typeof token==='number')stack.push({literal:token});else if(token.startsWith('$'))stack.push({field:token.slice(1)});else{if(stack.length<2||!['+','-','*','/'].includes(token))return null;const right=stack.pop(),left=stack.pop();stack.push({operator:token,left,right})}}
  if(stack.length!==1)return null;
  const evaluate=node=>{let v;if(Object.hasOwn(node,'literal'))v=node.literal;else if(Object.hasOwn(node,'field'))v=values[node.field];else{const a=evaluate(node.left),b=evaluate(node.right);if(a===null||b===null||node.operator==='/'&&b===0)return null;switch(node.operator){case '+':v=a+b;break;case '-':v=a-b;break;case '*':v=a*b;break;case '/':v=a/b;break;default:return null}}return Number.isFinite(v)&&Math.abs(v)<=limit?v:null};
- const result=evaluate(stack[0]);return result===null?null:String(Number(result.toPrecision(12)));
+ const result=evaluate(stack[0]);return result===null?null:raw?result:String(Number(result.toPrecision(12)));
 }
 export function createCalculationBehaviorPlan(files,path){
  const evidence=calculationEvidence(files,path),records=[];let sourceProblems=evidence.total-evidence.records.length,inconclusive=0,ruleCases=0;
@@ -51,14 +52,45 @@ export function createCalculationBehaviorPlan(files,path){
   const cases=[{kind:'empty',...(r.formula.show?{visible:true}:{})},...picked.map(x=>({kind:x.expected===null?'undefined':'number',values:x.values,...(x.expected!==null?{expected:x.expected}:{}),...(x.visible!==undefined?{visible:x.visible}:{})}))];
   records.push({id:r.id,fields:r.fields,cases,...(r.formula.show?{show:r.formula.show}:{})});
  }
- return {summary:{version:1,calculators:evidence.total,...(ruleCases?{ruleCases}:{}),caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
+ const state=programState(files,path);
+ if(!state.ok)sourceProblems+=Math.max(1,state.total);
+ for(const {id,graph} of state.records){
+  const fields=graph.inputs.map(f=>f.key),outputs=graph.outputs.map(n=>n.key),order=programOrder(graph);
+  const vectors=[i=>i+2,i=>2*i+7,i=>i+.5,i=>-(i+3),i=>i===0?0:i+1,i=>i===1?0:i+5,i=>0];
+  const cases=[{kind:'empty'}];
+  for(const vector of vectors){
+   const values=Object.fromEntries(fields.map((k,i)=>[k,vector(i)])),known=Object.assign(Object.create(null),values);
+   const expected=Object.create(null);
+   for(const node of order){const answer=evaluateCalculationOracle(node.program,known);expected[node.key]=answer;
+    // The oracle returns rounded display strings; use its full-precision
+    // counterpart for downstream values to avoid rounding intermediate results.
+    known[node.key]=evaluateCalculationOracle(node.program,known,{raw:true})??NaN;
+   }
+   cases.push({kind:'program',values,expected});
+  }
+  if(outputs.some(k=>!cases.some(c=>c.kind==='program'&&c.expected[k]!==null)))inconclusive++;
+  records.push({id,fields,outputs,cases});
+ }
+ return {summary:{version:1,calculators:evidence.total,...(state.total?{programs:state.total,programCases:state.records.length*8}:{}),...(ruleCases?{ruleCases}:{}),caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
 }
 // Runs only when the owner launches the batch quality audit, never in the
 // normal interactive preview or public website. Use the actual known script's
 // event listeners and output; do not call its internal implementation.
 export function browserCalculationProbe(records){
  let passed=0,failed=0,measured=0;
-  for(const record of records){const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
+  for(const record of records){
+   if(record.outputs){
+    const box=document.getElementById(record.id)?.closest('[data-xs-program]'),inputs=box?[...box.querySelectorAll('input[data-xs-program-input]')]:[],outputs=box?[...box.querySelectorAll('output[data-xs-program-output]')]:[];
+    const byInput=new Map(inputs.map(el=>[el.getAttribute('data-xs-program-input'),el])),byOutput=new Map(outputs.map(el=>[el.getAttribute('data-xs-program-output'),el])),before=inputs.map(el=>el.value);
+    const usable=inputs.length===record.fields.length&&outputs.length===record.outputs.length&&record.fields.every(k=>byInput.has(k))&&record.outputs.every(k=>byOutput.has(k));
+    for(const c of record.cases){measured++;if(!usable){failed++;continue}try{
+     for(const k of record.fields){const el=byInput.get(k);el.value=c.kind==='empty'?'':String(c.values[k]);el.dispatchEvent(new Event('input',{bubbles:true}))}
+     if(record.outputs.every(k=>byOutput.get(k).textContent===(c.kind==='empty'?box.getAttribute('data-xs-program-empty'):c.expected[k]===null?box.getAttribute('data-xs-program-bad'):c.expected[k])))passed++;else failed++;
+    }catch{failed++}}
+    try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
+    continue;
+   }
+   const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
    for(const c of record.cases){measured++;if(!usable){failed++;continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;let visibility=true;if(record.show){const section=document.getElementById(record.show.id)?.closest('[data-xs-component]');visibility=!!section&&section.getAttribute('data-xs-component')===record.show.kind&&section.hidden===!c.visible&&((getComputedStyle(section).display!=='none')===c.visible)}if(expected!==null&&output.textContent===expected&&visibility)passed++;else failed++}catch{failed++}}
    // Restore the original saved input defaults even though this frame is disposable.
    try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}

@@ -25,13 +25,13 @@ export function createInteractiveBehaviorPlan(files,path,release=null,liveCatalo
  const records=filter.ok?filter.blocks.map(b=>({id:b.id,total:b.rows,cases:filterCases(b.entries)})):[];
  const filters=filter.present?(filter.ok?filter.blocks.length:1):0;
  const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
- if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
+ if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
  const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
  const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
  const businessRecords=release?createBusinessBehaviorPlan(files,path,release,liveCatalog):[],businessCases=businessRecords.reduce((n,r)=>n+r.cases.length,0);
- return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),...(businessCases?{businessCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases+businessCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords,businessRecords};
+ return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),...(businessCases?{businessCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases+businessCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords,businessRecords};
 }
 // Runs only in the private quality iframe. It independently checks which
 // individual cards remain visible, the live count and reset. No values or

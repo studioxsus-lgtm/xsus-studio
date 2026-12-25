@@ -1,3 +1,4 @@
+import {programState} from './program-source.mjs';
 import {componentState} from './component-synthesis.mjs';
 // Contextual edits of the actual independent calculator source. Exact quoted
 // names/field identifiers and an explicit formula are required. No arbitrary JS.
@@ -103,6 +104,9 @@ export function recoverCalculationPrograms(current,previous){
  return {files,changes};
 }
 export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false}={}){
+ const programSignature=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(path=>{const state=programState(files,path);return !state.ok?[[path,'invalid',files[path]]]:state.records.map(r=>[path,r.id,r.graph])});
+ const oldPrograms=programSignature(before),newPrograms=programSignature(after);
+ if(JSON.stringify(oldPrograms)!==JSON.stringify(newPrograms)||oldPrograms.length&&before['xs-program.js']!==after['xs-program.js'])reject(language,'protected');
  const a=signature(before),b=signature(after),oldRuntime=before['xs-calculation.js'],newRuntime=after['xs-calculation.js'];
  const records=scan(before).map(e=>e.record).filter(Boolean);
  const needed=repairRuntime&&calculationRuntimeUpgrade(oldRuntime,newRuntime)&&records.some(r=>!trustedCalculationRuntime(oldRuntime,r.formula))&&newRuntime===calculationRuntimeFor(records.map(r=>r.formula));
