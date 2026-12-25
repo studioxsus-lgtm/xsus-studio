@@ -1,8 +1,8 @@
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {createWebClient} from './browser-client.mjs?v=48';
-import {createWorkspaceController} from './workspace-controller.mjs?v=68';
+import {createWebClient} from './browser-client.mjs?v=69';
+import {createWorkspaceController} from './workspace-controller.mjs?v=69';
 import {importArchiveBlob} from './archive-import.mjs';
-export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
+export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
  let metadata=null,busy=false,epoch=0;
  const workspace=createWorkspaceController({
@@ -10,8 +10,9 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  propose:async input=>{
  const state=workspace.snapshot();
  if(!metadata||!state.id)throw Error('Workspace unavailable');
- const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(state.memory?.focusManaged?{focus:state.focus??null}:input.focus?{focus:input.focus}:{})});
+ const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(requireProposalVerification?{verifyProposal:true}:{}),...(state.memory?.focusManaged?{focus:state.focus??null}:input.focus?{focus:input.focus}:{})});
  if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
+ if(requireProposalVerification&&(result.qualityVerification?.required!==true||result.qualityVerification.sourceRevision!==state.revision))throw Object.assign(Error('Proposal verification unavailable'),{code:'Proposal verification unavailable'});
  if(result.mode==='targeted-edit'){
   const removed=Object.keys(input.files).filter(p=>!Object.hasOwn(result.files??{},p));
   const authorizedRuntimeRemoval=removed.length===1&&removed[0]==='xs-table-sort.js'&&input.files[removed[0]]===tableSortScript&&result.operations?.some(o=>o.kind==='component-table-sort')&&JSON.stringify(result.removedPaths)===JSON.stringify(removed)&&!Object.values(result.files??{}).some(v=>typeof v==='string'&&/<script\b[^>]*\bsrc="(?:[^"]*\/)?xs-table-sort\.js"/i.test(v));
@@ -32,6 +33,11 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl}={}){
  }
  return Object.freeze({
  workspace,
+ proposalQuality:Object.freeze({preview(id,input){
+  const s=workspace.snapshot(),p=s.proposal;
+  if(s.id!==id||s.dirty||s.busy||!p||!p.qualityVerification?.staticPassed||p.proposalId!==input.proposalId||s.revision!==input.sourceRevision||!Array.isArray(input.paths)||input.paths.length<1||input.paths.length>4)throw Error('Revision conflict');
+  return client.previewProposalQuality(id,{proposalId:p.proposalId,sourceRevision:s.revision,files:p.files,paths:input.paths});
+ }}),
  publication:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getPublication(id)},check(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.checkPublication(id,input)},preview(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.previewPublication(id,input)},qualityPreview(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision||!Array.isArray(input.paths)||input.paths.length<1||input.paths.length>4)throw Error('Revision conflict');return client.previewPublication(id,input)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||input.action==='publish'&&(s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision))throw Error('Revision conflict');return client.mutatePublication(id,input)},url:client.publicationUrl}),
  media:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getMedia(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Revision conflict');return client.mutateMedia(id,input)}}),
  analytics:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getAnalytics(id)}}),

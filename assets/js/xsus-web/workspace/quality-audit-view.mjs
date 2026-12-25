@@ -38,6 +38,7 @@ export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasuremen
 const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'AbortError'});
 const safeHtml=html=>typeof html==='string'&&html.length<=2000000&&html.startsWith('<!doctype html>')&&html.includes('http-equiv="Content-Security-Policy"')&&html.includes("form-action 'none'");
 export function checkQualityBatch(result,id,input,paths){
+ if(input.proposalId&&(result?.verificationMode!=='proposal'||result.proposalId!==input.proposalId||result.qualityReceipt!==undefined&&(typeof result.qualityReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(result.qualityReceipt))))throw Error('Invalid proposal quality preview');
  if(result?.projectId!==id||result.publicAccess!==false||result.submissionsEnabled!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length!==paths.length||result.pages.some((p,i)=>p.path!==paths[i]||!safeHtml(p.html)))throw Error('Invalid quality preview');
  return result.pages.map(({path,html,behavior})=>{const checked=behavior===undefined?null:checkedBehaviorPlan(behavior);const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<!--[^]*?-->/g,'');if(behavior!==undefined&&!checked||markup.includes('data-xs-calculator="1"')&&!(checked?.calculators>0)||markup.includes('data-xs-filter="1"')&&!(checked?.version>=2&&checked.filters>0)||markup.includes('data-xs-component="')&&!(checked?.version===3&&checked.components>0))throw Error('Missing functional quality contract');const sortMarkers=[...markup.matchAll(/data-xs-sort-column="[0-4]"/g)].length;if(sortMarkers*2!==(checked?.sortCases??0))throw Error('Missing sorting quality contract');return {path,html,...(checked?{behavior:checked}:{})}});
 }
@@ -67,6 +68,7 @@ export function measurePrivatePage({document,stage,surface,html,device,signal,be
  });
 }
 const labels={
+ 'Proposal quality check':['Verifikimi i propozimit','Vérification de la proposition'],
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
  'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
  'Close quality check':['Mbyll kontrollin','Fermer le contrôle'],
@@ -76,11 +78,11 @@ const labels={
  'Quality check interrupted':['Kontrolli i cilësisë u ndërpre','Contrôle qualité interrompu'],
  'mobile':['Telefon','Téléphone'],'tablet':['Tablet','Tablette'],'desktop':['Kompjuter','Ordinateur']
 };
-export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=measurePrivatePage}){
+export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=measurePrivatePage,titleKey='Full website quality check'}){
  const win=document.defaultView,t=k=>labels[k]?.[document.documentElement.lang==='sq'?0:document.documentElement.lang==='fr'?1:-1]??k;
  const make=(tag,copy)=>{const el=document.createElement(tag);if(copy){el.dataset.qualityCopy=copy;el.textContent=t(copy)}return el};
  const dialog=make('dialog');dialog.className='xsus-full-preview xsus-quality-audit';
- const title=make('h2','Full website quality check'),header=make('header'),close=make('button','Close quality check'),note=make('p','No public website is created. Forms remain disabled.'),status=make('p'),surface=make('div'),stage=make('div');
+ const title=make('h2',titleKey),header=make('header'),close=make('button','Close quality check'),note=make('p','No public website is created. Forms remain disabled.'),status=make('p'),surface=make('div'),stage=make('div');
  header.className='xsus-full-preview-header';close.type='button';status.setAttribute('role','status');status.className='xsus-full-preview-status';surface.className='xsus-full-preview-surface';stage.className='xsus-full-preview-stage';surface.append(stage);header.append(title,close);dialog.append(header,note,status,surface);document.body.append(dialog);
  let active=null,disposed=false,snapshot=null;
  function emit(next){snapshot=next;onUpdate(structuredClone(next))}
@@ -90,11 +92,13 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
  async function run(task){
   const {id,input,pages,controller}=task;
   try{
+   let qualityReceipt=null;
    for(let i=0;i<pages.length;i+=4){
     if(active!==task||controller.signal.aborted)throw abortError();
     const requested=pages.slice(i,i+4),payload=await fetchBatch(id,{...input,paths:requested});
     if(active!==task||controller.signal.aborted)throw abortError();
     const batch=checkQualityBatch(payload,id,input,requested);
+    if(input.proposalId&&payload.qualityReceipt){if(qualityReceipt&&qualityReceipt!==payload.qualityReceipt)throw Error('Invalid proposal quality preview');qualityReceipt=payload.qualityReceipt}
     for(const page of batch)for(const device of qualityDevices){
      if(active!==task||controller.signal.aborted)throw abortError();
      status.textContent=t('Checking real private previews…')+' '+page.path+' · '+t(device.name)+' ('+snapshot.rows.length+'/'+snapshot.total+')';
@@ -104,7 +108,7 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
      emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement}]});
     }
    }
-   if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed');emit({...snapshot,status:'complete',passed});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
+   if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed')&&(!input.proposalId||!!qualityReceipt);emit({...snapshot,status:'complete',passed,...(input.proposalId&&qualityReceipt?{qualityReceipt}:{})});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
   }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
  }
  close.addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});dialog.addEventListener('close',()=>{if(!dialog.open)stop(true)});

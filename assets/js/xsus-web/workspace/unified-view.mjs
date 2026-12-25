@@ -1,12 +1,14 @@
-import {functionalImpactLines} from './functional-impact.mjs?v=68';
-import {studioText,localizeStudio} from './studio-language.mjs?v=68';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=69';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=69';
+import {functionalImpactLines} from './functional-impact.mjs?v=69';
+import {studioText,localizeStudio} from './studio-language.mjs?v=69';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
 import {mountPublication} from './publication-view.mjs?v=62';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=44';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
-import {createBrowserPreview} from './browser-preview.mjs?v=68';
+import {createBrowserPreview} from './browser-preview.mjs?v=69';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=46';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
@@ -41,7 +43,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  if(!app.manageProject){buttons['Save current project'].hidden=buttons['Move project to trash'].hidden=trashPanel.hidden=true}
  const advanced=make('details');advanced.className='studio-advanced';
  const advancedTitle=make('summary','More options');
- const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';review.append(reviewHeading,reviewNotice,changes,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
+ const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';const proposalQualityStatus=make('p'),proposalQualityRetry=make('button','Retry proposal verification');proposalQualityStatus.setAttribute('role','status');proposalQualityStatus.hidden=true;proposalQualityRetry.type='button';proposalQualityRetry.dataset.copy='Retry proposal verification';proposalQualityRetry.hidden=true;review.append(reviewHeading,reviewNotice,changes,proposalQualityStatus,proposalQualityRetry,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
  const history=make('details'),historyTitle=make('summary','Version history'),savedVersions=make('select'),restore=make('button','Restore selected version');history.className='studio-version-history';historyTitle.dataset.copy='Version history';savedVersions.dataset.labelKey='Saved version';restore.type='button';restore.dataset.copy='Restore selected version';history.append(historyTitle,savedVersions,restore);advanced.append(advancedTitle,history);
  buttons['Propose changes'].className='studio-edit-button';buttons['Propose changes'].hidden=true;
  const assistantHelp=make('details'),assistantTitle=make('summary','Examples of changes'),assistantIntro=make('p','Use the exact page, section or card name and write the text you want. Review before accepting.');
@@ -110,7 +112,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   try{const pages=Object.keys(s.proposal.files).filter(p=>/\.html$/.test(p)).sort();
    const changedPaths=new Set(s.proposal.changes.filter(c=>c.operation!=='remove').map(c=>c.path));
    const first=s.proposal.operations?.find(o=>pages.includes(o.path)&&changedPaths.has(o.path))?.path??s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??s.proposal.changes.find(c=>c.operation==='update'&&c.path.endsWith('.html'))?.path??'index.html';
-   proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files,initialPage:first,initialDevice:document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop',calculatorPreview:s.proposal.operations?.some(o=>(o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))===true,filterPreview:s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))===true,componentPreview:s.proposal.operations?.some(o=>(o.kind.startsWith('component-')||o.kind==='repair-table-sort-runtime'))===true});
+   proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files,initialPage:first,initialDevice:document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop',calculatorPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))===true,filterPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))===true,componentPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind.startsWith('component-')||o.kind==='repair-table-sort-runtime'))===true});
    proposalPages.replaceChildren(...proposalView.initial.pages.map(p=>{const o=make('option',p);o.value=p;return o}));proposalPages.value=first;proposalSurface.querySelector('iframe').title=t('Proposal preview');
   }catch{proposalSurface.textContent=t('Preview unavailable')}
  }
@@ -144,6 +146,41 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   if(s.dirty)nodes.unshift(make('p',t('Analysis refers to the saved version, not unsaved changes.')));
   memoryBody.replaceChildren(...nodes)
  }
+ // The exact unsaved candidate is rendered in a separate sandbox, using only
+ // server-declared test data. A stale/cancelled measurement cannot approve a
+ // different proposal or a different project.
+ let proposalQualityKey=null,proposalQualityResult=null,proposalQualityStarted=false;
+ const candidateAudit=app.proposalQuality?.preview?mountQualityAudit({document,titleKey:'Proposal quality check',fetchBatch:(id,input)=>app.proposalQuality.preview(id,input),onUpdate(result){const current=app.workspace.snapshot();if(disposed||!current.proposal?.qualityVerification||result.id!==current.id||result.signature!==JSON.stringify(qualityInput(current.proposal,current.revision)))return;proposalQualityResult=result;render()}}):null;
+ function renderCandidateQuality(s){
+  const plan=s.proposal?.qualityVerification,key=plan?s.id+':'+s.proposal.proposalId:null;
+  if(key!==proposalQualityKey){candidateAudit?.reset();proposalQualityKey=key;proposalQualityResult=null;proposalQualityStarted=false}
+  proposalQualityStatus.hidden=!plan;proposalQualityRetry.hidden=true;
+  if(!plan)return;
+  // This guard is also enforced in the controller before issuing a save.
+  buttons['Accept proposal'].disabled||=!proposalQualityPassed(s.proposal,s.id,s.revision,proposalQualityResult);
+  if(!plan.staticPassed){
+   proposalQualityStatus.textContent=[t('Proposal failed static verification. No changes were saved.'),...plan.issues.map(r=>(r.path?r.path+': ':'')+r.code),...(plan.suggestedRepairs??[]).map(r=>t('Suggested known repair')+': '+r.path+' · '+r.code),t('Reject the proposal and revise the request or use Check and propose repairs.')].join(' · ');
+   return;
+  }
+  if(!candidateAudit){proposalQualityStatus.textContent=t('Proposal verification unavailable. No changes were saved.');return}
+  const result=proposalQualityResult;
+  if(proposalQualityPassed(s.proposal,s.id,s.revision,result)){
+   const checked=result.rows.reduce((n,r)=>n+(r.behavior?.caseCount??0),0),passed=result.rows.reduce((n,r)=>n+(r.behavior?.passed??0),0);
+   proposalQualityStatus.textContent=t('Proposal browser check passed')+' · '+result.rows.length+'/'+result.total+' '+t('Device views')+' · '+passed+'/'+checked+' '+t('Functional tests')+' · '+t('Tested with empty business data; no requests were submitted.');
+  }else if(result&&result.status!=='running'){
+   proposalQualityStatus.textContent=[t('Proposal verification failed or interrupted. No changes were saved.'),...result.rows.filter(r=>r.status!=='passed').slice(0,8).map(r=>r.path+' · '+r.device+' · '+(r.issues??[]).join(', ')),t('Reject the proposal and revise the request or use Check and propose repairs.')].join(' · ');
+   proposalQualityRetry.hidden=false;proposalQualityRetry.disabled=busy||s.busy;
+  }else{
+   proposalQualityStatus.textContent=t('Automatically checking the unsaved proposal…')+' '+(result?.rows.length??0)+'/'+plan.pages.length*3;
+   if(!proposalQualityStarted&&!busy&&!s.busy){
+    proposalQualityStarted=true;
+    queueMicrotask(()=>{const now=app.workspace.snapshot();if(disposed||proposalQualityKey!==key||!now.proposal||now.proposal.proposalId!==s.proposal.proposalId)return;
+     try{candidateAudit.start({id:s.id,input:qualityInput(s.proposal,s.revision),pages:plan.pages})}catch{proposalQualityResult={id:s.id,signature:JSON.stringify(qualityInput(s.proposal,s.revision)),status:'failed',passed:false,rows:[],total:plan.pages.length*3};render()}
+    });
+   }
+  }
+ }
+ proposalQualityRetry.addEventListener('click',()=>{if(proposalQualityRetry.disabled||!candidateAudit)return;candidateAudit.reset();proposalQualityResult=null;proposalQualityStarted=false;render()});
  function render(){if(disposed)return;const s=app.workspace.snapshot();root.classList.toggle('studio-has-source',Object.keys(s.source?.files??{}).length>0);for(const b of Object.values(buttons))b.disabled=busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft;
  for(const k of ['Generate','Open project'])buttons[k].disabled||=s.dirty;
  presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;renderGallery(s);
@@ -168,11 +205,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const repair=s.proposal?.repairReport,fixLabels={MISSING_CHARSET:'Restore UTF-8 encoding',MISSING_VIEWPORT:'Restore mobile viewport',invalid_viewport:'Correct mobile viewport',MISSING_TITLE:'Restore page title',MISSING_LANGUAGE:'Restore page language','repair-link':'Repair internal link','repair-resource':'Reconnect existing resource','repair-accessibility':'Repair accessibility reference','repair-calculation-runtime':'Restore known calculator runtime','repair-filter-runtime':'Restore known filter runtime','repair-table-sort-runtime':'Restore known table sorting runtime'};
  const impact=s.proposal?.dependencyImpact;
  changes.textContent=s.proposal?[...(impact?[t('Dependency impact before approval')+': '+impact.changedCount+' '+t('Source files'),t('Directly changed pages')+': '+(impact.directPages.join(', ')||t('None')),t('Pages using changed resources')+': '+(impact.dependentPages.join(', ')||t('None')),t('Pages linking to changed pages')+': '+(impact.linkedPages.join(', ')||t('None')),t('New broken dependencies')+': '+impact.newIssueCount,...(impact.truncated?[t('Some dependency details are abbreviated.')]:[]),'']:[]),...functionalImpactLines(s.proposal.functionalImpact,t),'',...(repair?[t('Static findings before repair')+': '+repair.beforeCount,t('Static findings after repair')+': '+repair.afterCount,t('Review the repaired preview before accepting.'),...repair.fixes.map(f=>t(fixLabels[f.code])+': '+f.path),...(repair.truncated?[t('Additional repairs omitted from this list.')]:[]),'']:[]),...(s.proposal.operations?.some(o=>(o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))?[t('Try calculator changes in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))?[t('Try search and category filters in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations??[]).map(o=>t(operationLabels[o.kind]??'Proposed change')+(o.path?': '+o.path:'')),...(s.proposal.operations?.length?['']:[]),...s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path)].join('\n'):'';
- publication?.render?.();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;
+ publication?.render?.();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;renderCandidateQuality(s);
  }
  async function run(fn){if(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;clarification.hidden=true;clarificationList.replaceChildren();updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed&&error?.code==='Clarification required'&&Array.isArray(error.questions)&&error.questions.length&&error.questions.length<=10&&error.questions.every(q=>typeof q==='string'&&q.trim()&&q.length<=1000)){
  clarificationList.replaceChildren(...error.questions.map(q=>make('li',q)));clarification.hidden=false;status.textContent=t('Clarification needed');prompt.focus();
- }else if(!disposed)status.textContent=t(({ 'New broken source dependencies':'The change introduces broken dependencies. No changes were saved.','New invalid functional dependencies':'The change introduces invalid functional dependencies. No changes were saved.','Proposal expired':'The proposal expired. Request a new proposal.','Proposal mismatch':'The proposal no longer matches the saved changes. Request a new proposal.','Unsupported contextual edit':'Unsupported change. Open Examples of changes for supported commands.','Invalid contextual target':'Page, section or card not found, or its name is ambiguous. Use the exact name.','Contextual reference needs a target':'Name the page, section or card first, then refer to it in follow-up changes.','Invalid contextual result':'The change could not be verified. No changes were saved.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','No repair needed':'No blocking static issues detected.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Open Examples of changes for supported commands.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
+ }else if(!disposed)status.textContent=t(({ 'New broken source dependencies':'The change introduces broken dependencies. No changes were saved.','New invalid functional dependencies':'The change introduces invalid functional dependencies. No changes were saved.','Proposal expired':'The proposal expired. Request a new proposal.','Proposal verification required':'Proposal verification required. No changes were saved.','Proposal verification unavailable':'Proposal verification unavailable. No changes were saved.','Proposal quality blocked':'Proposal failed static verification. No changes were saved.','Proposal mismatch':'The proposal no longer matches the saved changes. Request a new proposal.','Unsupported contextual edit':'Unsupported change. Open Examples of changes for supported commands.','Invalid contextual target':'Page, section or card not found, or its name is ambiguous. Use the exact name.','Contextual reference needs a target':'Name the page, section or card first, then refer to it in follow-up changes.','Invalid contextual result':'The change could not be verified. No changes were saved.','Page already exists':'Page already exists.','Color contrast too low':'Color contrast is too low.','No changes':'No changes were made.','No repair needed':'No blocking static issues detected.','Unpublish project first':'Unpublish this website before moving it to trash.','Disconnect domain first':'Disconnect its domain before moving it to trash.','Resolve active requests first':'Resolve active orders or reservations before moving this project to trash.' })[error?.code]||{422:'Unsupported change. Open Examples of changes for supported commands.',400:'Invalid project details.',401:'Please sign in again.',403:'Website origin not authorized.',409:'Project revision conflict.',429:'Service busy. Try again.',503:'Build service unavailable.'}[error?.status]||'Operation failed. Check project details and connection.')}finally{busy=false;if(!disposed)updateSourceLock();render()}}
  let languageExplicit=false,nameExplicit=false;name.addEventListener('input',()=>{nameExplicit=true});language.addEventListener('change',()=>{languageExplicit=true});
  const details=()=>({name:name.value,language:languageExplicit?language.value:inferWebsiteLanguage(prompt.value,language.value||'en')});
  async function refresh(){
@@ -215,18 +252,18 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  clearContext.addEventListener('click',()=>{if(!clearContext.disabled&&typeof app.workspace.clearFocus==='function')void run(async()=>{const current=await app.workspace.clearFocus();preferences?.rememberFocus?.(current.id,current.revision,null)})});
  on('Propose changes',()=>app.workspace.prepare(prompt.value));
  repairButton.addEventListener('click',()=>{if(!repairButton.disabled)void run(()=>app.workspace.prepare('Check and repair website errors'))});
- on('Accept proposal',async()=>{const current=await app.workspace.acceptAndSave(app.workspace.snapshot().proposal.baseRevision);preferences?.rememberFocus?.(current.id,current.revision,current.focus);if(history.open)await refreshHistory()});
+ on('Accept proposal',async()=>{const current=await app.workspace.acceptAndSave(app.workspace.snapshot().proposal.baseRevision,proposalQualityResult);preferences?.rememberFocus?.(current.id,current.revision,current.focus);if(history.open)await refreshHistory()});
  on('Reject proposal',()=>app.workspace.reject());
  on('Download current ZIP',async()=>{const blob=await verifiedArchive(app.workspace.snapshot().source.files);if(disposed)return;const url=URL.createObjectURL(blob);try{const a=make('a');a.href=url;a.download='website.zip';a.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}});
  history.addEventListener('toggle',()=>{if(history.open&&app.workspace.snapshot().id&&typeof app.workspace.history==='function')void run(refreshHistory)});
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();render()}
+ function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
  translate();languagePicker?.addEventListener('change',translate);
  // The portal may set its language after the workspace's change handler.
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
  localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }

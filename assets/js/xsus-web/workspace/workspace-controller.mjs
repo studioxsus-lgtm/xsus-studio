@@ -1,6 +1,7 @@
-import {checkedProjectMemory} from './project-memory.mjs?v=68';
+import {proposalQualityPassed} from './proposal-quality.mjs?v=69';
+import {checkedProjectMemory} from './project-memory.mjs?v=69';
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=68';
+import {createRegeneration} from './regeneration.mjs?v=69';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null,focus=null,memory=null;
@@ -34,12 +35,13 @@ export function createWorkspaceController({versions,propose}={}){
   const projectId=id,expected=revision,files=editor.snapshot().files;return run(async()=>{const result=await versions.clearFocus(projectId,expected);if(result.revision!==expected)throw Error('Revision conflict');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:expected,files});if(!stored||stored.focus!==null)throw Error('Invalid project memory');return ()=>{memory=stored;focus=null}});
  }focus=null;return notify()},
  reject(){ready();regeneration.reject();proposalServerRevision=null;return notify()},
- accept(expected){ready();install(regeneration.accept(expected));dirty=true;return notify()},
- acceptAndSave(expected){
+ accept(expected){ready();if(regeneration.snapshot()?.qualityVerification)throw Error('Proposal verification required');install(regeneration.accept(expected));dirty=true;return notify()},
+ acceptAndSave(expected,verification){
   ready();const pending=regeneration.snapshot();
   if(dirty||!pending||pending.baseRevision!==expected||editor.snapshot().revision!==expected||proposalServerRevision!==revision)throw Error('Revision conflict');
+  if(pending.qualityVerification&&!proposalQualityPassed(pending,id,revision,verification))throw Error('Proposal verification required');
   const projectId=id,serverRevision=revision,next=createSourceEditor(pending.files);
-  return run(async()=>{const result=await versions.save(projectId,pending.files,serverRevision,pending.proposalId);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:result.revision,files:pending.files});return ()=>{install(next);memory=stored;focus=stored?stored.focus:pending.focus??null;revision=result.revision;dirty=false}});
+  return run(async()=>{const result=await versions.save(projectId,pending.files,serverRevision,pending.proposalId,verification?.qualityReceipt);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:result.revision,files:pending.files});return ()=>{install(next);memory=stored;focus=stored?stored.focus:pending.focus??null;revision=result.revision;dirty=false}});
  },
  async history(){ready();const projectId=id,expected=revision;const result=await versions.list(projectId);if(id!==projectId||revision!==expected||result.revision!==expected||!Array.isArray(result.versions))throw Error('Revision conflict');return result.versions.map(v=>v.revision).filter(v=>Number.isSafeInteger(v)&&v>0&&v<=expected).sort((a,b)=>b-a)},
  restoreSavedVersion(target){

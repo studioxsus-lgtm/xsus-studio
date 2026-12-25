@@ -1,8 +1,8 @@
-import {studioText} from './studio-language.mjs?v=68';
+import {studioText} from './studio-language.mjs?v=69';
 import {projectPreferences} from './project-preferences.mjs?v=44';
 import {createSessionAdapter} from './auth-session.mjs';
-import {createUnifiedWorkspace} from './unified-workspace.mjs?v=68';
-import {mountUnifiedView} from './unified-view.mjs?v=68';
+import {createUnifiedWorkspace} from './unified-workspace.mjs?v=69';
+import {mountUnifiedView} from './unified-view.mjs?v=69';
 export function mountPublicWorkspace({document,container,auth,baseUrl='https://future-xsus-web-build-engine.onrender.com',fetchImpl}={}){
  if(!document||!container)throw TypeError('Invalid host');
  let app=null,view=null,session=null,disposed=false,identity=null;
@@ -10,7 +10,7 @@ export function mountPublicWorkspace({document,container,auth,baseUrl='https://f
  function clear(){view?.dispose();app?.reset();view=null;app=null}
  function render(id){identity=id;clear();if(disposed)return;status.textContent=id?'':studioText(document,'Sign in to generate and save websites.');if(!id||!session)return;
  const owner=id;
- app=createUnifiedWorkspace({baseUrl,fetchImpl,getToken:async()=>{if(disposed||identity!==owner)throw Error('Session changed');const token=await session.getToken();if(disposed||identity!==owner)throw Error('Session changed');return token}});
+ app=createUnifiedWorkspace({baseUrl,fetchImpl,requireProposalVerification:true,getToken:async()=>{if(disposed||identity!==owner)throw Error('Session changed');const token=await session.getToken();if(disposed||identity!==owner)throw Error('Session changed');return token}});
  let storage;try{storage=document.defaultView.localStorage}catch{}
  view=mountUnifiedView({document,container,app,preferences:projectPreferences(storage,owner)});
  setTimeout(()=>{if(!disposed&&identity===owner)view?.refresh()});
