@@ -1,3 +1,4 @@
+import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
 import {createProposalReceipts,requirementSummary,memoryView} from './project-memory.mjs';
 import {validateAssistantFocus} from './assistant-edits.mjs';
@@ -166,7 +167,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async proposeVersion(token,id,input){
  const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
- if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid proposal');
+ if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid proposal');
  const history=await versions.list(token,id);
  if(history.revision!==input.expectedRevision)throw Error('Revision conflict');
  const version=history.revision?await versions.get(token,id,history.revision):null;
@@ -177,7 +178,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
  active++;pending++;
- let timer;const work=Promise.resolve().then(()=>regenerate({...input,files:authoritative,focus:focus??undefined})).finally(()=>{pending--});
+ let timer;const work=Promise.resolve().then(async()=>{
+ const language=input.language??'en',historical=parseHistoricalEdit(input.prompt,language);
+ if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined});
+ if(historical.revision>=history.revision||!history.versions.some(v=>v.revision===historical.revision))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[language]]);
+ const previous=await versions.get(token,id,historical.revision);
+ return prepareHistoricalEdit({request:historical,current:authoritative,previous:previous.files,language,revision:history.revision});
+ }).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Generation timeout')),generationTimeoutMs)});
  try{
  const result=await Promise.race([work,deadline]);

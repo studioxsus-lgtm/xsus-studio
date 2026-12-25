@@ -1,3 +1,4 @@
+import {resolveNavigationOrdinal} from './navigation-context.mjs';
 import {normalizeEditFocus} from './edit-conversation-context.mjs';
 import {parseConversationalEdit} from './conversational-edit.mjs';
 import {clearOriginalComposition} from './original-composition.mjs';
@@ -61,7 +62,9 @@ export function resolveAssistantPage(files,raw){
   if(path==='index.html')names.push('home','homepage','home page','index','kreu','kryefaqja','kryefaqes','ballina','ballines','accueil','page d’accueil');
   return names.some(x=>x&&fold(x)===key);
  });
- if(matches.length!==1)invalid();return matches[0];
+ if(matches.length===1)return matches[0];
+ if(matches.length===0){const ordinal=resolveNavigationOrdinal(files,target);if(ordinal)return ordinal}
+ invalid();
 }
 function unique(source,pattern){
  const matches=[...source.matchAll(pattern)];if(matches.length!==1)invalid();return matches[0];

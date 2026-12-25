@@ -61,6 +61,12 @@ export function parseNaturalPageRequest(command,language){
   const found=desiredStyle[i].exec(text);if(!found)continue;
   const style=compositionForName(found[2]);if(style)return {kind:'page-style',target:unquote(found[1]),style};
  }
+ const namedPageStyle=[
+  re('^(?:make) (?:the )?('+ref+') page (?:more )?(.+?)[.!?]?$'),
+  re('^rendez la ('+ref+') page (?:plus )?(.+?)[.!?]?$'),
+  re('^je voudrais que la ('+ref+') page soit (?:plus )?(.+?)[.!?]?$')
+ ];
+ for(const pattern of namedPageStyle){const found=pattern.exec(command);if(found){const style=compositionForName(found[2]);if(style)return {kind:'page-style',target:unquote(found[1]),style}}}
  const m=re('^(?:shto|add|ajoute(?:r|z)?)\\s+(?:(?:nj[eë]|a|the|une|la)\\s+)?(?:faqen?|page)\\s+('+ref+')[.!?]?$').exec(command);
  if(m&&!/[:]/u.test(command))throw clarificationError([missingCopy[language]]);
  return null;

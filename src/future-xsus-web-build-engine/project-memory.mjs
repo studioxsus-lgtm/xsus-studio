@@ -64,7 +64,7 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
  return Object.freeze({
  issue({owner,projectId,revision,before,result}){
   prune();if(!result||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||result.baseRevision!==revision||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal');
-  const files=createSourceEditor(result.files).snapshot().files,context=versionContext(files,result.mode,{focus:result.focus??null,operations:result.operations??[],changedPaths:changedPaths(before,files)});
+  const files=createSourceEditor(result.files).snapshot().files,context=versionContext(files,result.mode,{focus:result.focus??null,operations:result.operations??[],changedPaths:changedPaths(before,files),restoredFrom:result.restoredFrom??null});
   while(pending.size>=max)pending.delete(pending.keys().next().value);
   const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs});return id;
  },
