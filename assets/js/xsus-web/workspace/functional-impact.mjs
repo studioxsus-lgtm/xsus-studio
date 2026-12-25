@@ -8,10 +8,12 @@ const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p);
 const idOk=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(s);
 const nameOk=s=>typeof s==='string'&&s.trim().length>0&&s.length<=200&&!/[<>\u0000-\u001f]/u.test(s);
-const cond=c=>!!c&&Object.keys(c).length===3&&typeof c.field==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(c.field)&&['>=','>','<=','<','==','!='].includes(c.compare)&&typeof c.threshold==='number'&&Number.isFinite(c.threshold)&&Math.abs(c.threshold)<=1e9;
+const predicate=c=>!!c&&Object.keys(c).length===3&&typeof c.field==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(c.field)&&['>=','>','<=','<','==','!='].includes(c.compare)&&typeof c.threshold==='number'&&Number.isFinite(c.threshold)&&Math.abs(c.threshold)<=1e9;
+const cond=c=>predicate(c)||!!c&&Object.keys(c).length===2&&['all','any'].includes(c.mode)&&Array.isArray(c.conditions)&&c.conditions.length===2&&c.conditions.every(predicate)&&!['field','compare','threshold'].every(k=>c.conditions[0][k]===c.conditions[1][k]);
 const adjustment=a=>!!a&&Object.keys(a).length===3&&['discount','surcharge'].includes(a.kind)&&['percent','amount'].includes(a.unit)&&typeof a.amount==='number'&&Number.isFinite(a.amount)&&a.amount>0&&a.amount<=1e9&&!(a.kind==='discount'&&a.unit==='percent'&&a.amount>100);
 const copyAdjustment=a=>({kind:a.kind,unit:a.unit,amount:a.amount});
-const copyCondition=c=>({field:c.field,compare:c.compare,threshold:c.threshold});
+const copyPredicate=c=>({field:c.field,compare:c.compare,threshold:c.threshold});
+const copyCondition=c=>c.conditions?{mode:c.mode,conditions:c.conditions.map(copyPredicate)}:copyPredicate(c);
 const unique=(a,f)=>new Set(a.map(f)).size===a.length;
 const key=r=>JSON.stringify([r.path,r.kind,r.id]);
 export function checkedFunctionalImpact(raw,before,after){
@@ -51,7 +53,7 @@ export function checkedFunctionalImpact(raw,before,after){
 const names={calculator:'Calculator',faq:'FAQ',table:'Table',filter:'Filter list',contact:'Contact form',booking:'Reservations',catalog:'Catalog'};
 const changes={title:'Title',fields:'Inputs',formula:'Formula',condition:'Condition','visibility-link':'Visibility link','result-label':'Result label',definition:'Definition','faq-content':'FAQ content','faq-mode':'FAQ behavior','table-columns':'Table columns','table-rows':'Table rows','table-sorting':'Table sorting','filter-entries':'Filter entries','form-definition':'Form definition','runtime-connection':'Runtime connection',added:'Added',removed:'Removed'};
 const relation={attached:'Visibility link added',detached:'Visibility link removed','condition-changed':'Linked condition changed','target-definition-changed':'Controlled component changed'};
-const conditionText=c=>c?c.field+' '+c.compare+' '+c.threshold:null;
+const conditionText=c=>c?(c.conditions?c.conditions.map(x=>conditionText(x)).join(c.mode==='all'?' AND ':' OR '):c.field+' '+c.compare+' '+c.threshold):null;
 export function functionalImpactLines(report,t){
  if(!report)return [];
  const render=r=>t(names[r.kind])+': '+r.title+' ('+r.path+')',condition=c=>conditionText(c)??t('No condition'),business=a=>a?t(a.kind==='discount'?'Discount':'Surcharge')+' '+a.amount+(a.unit==='percent'?'%':' ('+t('Fixed amount')+')'):t('No adjustment');

@@ -1,6 +1,6 @@
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript} from './calculation-preview-runtime.mjs?v=72';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=73';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
@@ -24,7 +24,7 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(attr.name.toLowerCase()==='src'&&node.tagName==='IMG'&&validCoverImage(attr.value))continue;else if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc','nonce'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
- const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&[calculationScript,calculationRuleScript].includes(files['xs-calculation.js'])&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
+ const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(files['xs-calculation.js'])&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
  const trustedFilter=filterPreview===true&&typeof onSelect!=='function'&&files['xs-filter.js']===filterScript&&parsed.querySelector('[data-xs-filter="1"]')!==null;
  const trustedTable=componentPreview===true&&typeof onSelect!=='function'&&files['xs-table-sort.js']===tableSortScript&&parsed.querySelector('table[data-xs-sortable="1"]')!==null;
  frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable?'allow-scripts':'');

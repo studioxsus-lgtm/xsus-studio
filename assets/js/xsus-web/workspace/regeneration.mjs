@@ -1,8 +1,8 @@
-import {checkedProposalPlan} from './proposal-quality.mjs?v=72';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=72';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=73';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=73';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript} from './calculation-preview-runtime.mjs?v=72';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=73';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
@@ -32,7 +32,7 @@ export function createRegeneration({editor,propose}={}){
  // styles. The server independently replays the full request; the client
  // also rejects unexpected paths, additions, removals and changed runtimes.
  const addingCalculator=checkedOperations?.some(o=>o.kind==='add-calculator')===true;
- if(addingCalculator&&(!checkedOperations.every(o=>o.kind==='add-calculator'&&o.path?.endsWith('.html'))||changes.some(c=>!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path]))||c.operation==='add'&&c.path==='xs-calculation.js'&&[calculationScript,calculationRuleScript].includes(candidate[c.path])))))throw Error('Invalid calculator addition proposal');
+ if(addingCalculator&&(!checkedOperations.every(o=>o.kind==='add-calculator'&&o.path?.endsWith('.html'))||changes.some(c=>!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path]))||c.operation==='add'&&c.path==='xs-calculation.js'&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(candidate[c.path])))))throw Error('Invalid calculator addition proposal');
  const listEdit=checkedOperations?.some(o=>o.kind.startsWith('filter-'))===true;
  const mixedKinds=new Set(['headline','text','title','legacy-title','card-text','section-text','page-style','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label']);
  const componentKinds=new Set(['add-faq-component','add-table-component','add-contact-component']);
@@ -45,7 +45,7 @@ export function createRegeneration({editor,propose}={}){
   const sorter=checkedOperations.some(o=>o.kind==='component-table-sort');
   const scopedStyle=checkedOperations.some(o=>o.kind==='page-style');
   const runtime=c=>sorter&&c.path==='xs-table-sort.js'&&(c.operation==='add'&&candidate[c.path]===tableSortScript||c.operation==='remove'&&base.files[c.path]===tableSortScript);
-  const ruleRuntime=c=>conditional&&c.path==='xs-calculation.js'&&c.operation==='update'&&base.files[c.path]===calculationScript&&candidate[c.path]===calculationRuleScript;
+  const ruleRuntime=c=>conditional&&c.path==='xs-calculation.js'&&c.operation==='update'&&calculationRuntimeUpgrade(base.files[c.path],candidate[c.path]);
   const allowed=o=>(functionalKinds.has(o.kind)||o.kind.startsWith('filter-')||mixedKinds.has(o.kind))&&o.path?.endsWith('.html');
   if(!checkedOperations.every(allowed)||changes.some(c=>!runtime(c)&&!ruleRuntime(c)&&!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||(sorter||scopedStyle)&&c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error(functional?'Invalid functional component proposal':conditional?'Invalid calculation rule proposal':'Invalid filter edit proposal');
  }
@@ -53,7 +53,7 @@ export function createRegeneration({editor,propose}={}){
  const repairCodes=new Set(['MISSING_CHARSET','MISSING_VIEWPORT','invalid_viewport','MISSING_TITLE','MISSING_LANGUAGE','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime']);
  const repairKinds=new Set(['repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime']);
  const repairing=checkedOperations?.some(o=>repairKinds.has(o.kind))===true;
- const validRuntimeFix=f=>f.code==='repair-calculation-runtime'&&f.path==='xs-calculation.js'&&[calculationScript,calculationRuleScript].includes(candidate[f.path])||f.code==='repair-filter-runtime'&&f.path==='xs-filter.js'&&candidate[f.path]===filterScript||f.code==='repair-table-sort-runtime'&&f.path==='xs-table-sort.js'&&!Object.hasOwn(base.files,f.path)&&candidate[f.path]===tableSortScript;
+ const validRuntimeFix=f=>f.code==='repair-calculation-runtime'&&f.path==='xs-calculation.js'&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(candidate[f.path])||f.code==='repair-filter-runtime'&&f.path==='xs-filter.js'&&candidate[f.path]===filterScript||f.code==='repair-table-sort-runtime'&&f.path==='xs-table-sort.js'&&!Object.hasOwn(base.files,f.path)&&candidate[f.path]===tableSortScript;
  const runtimeAddition=c=>c.operation==='add'&&report.fixes.some(f=>f.path===c.path&&validRuntimeFix(f));
 
  if(repairing!==!!report||report&&(!report||report.method!=='static'||!Number.isSafeInteger(report.beforeCount)||report.beforeCount<1||report.beforeCount>10000||report.afterCount!==0||typeof report.truncated!=='boolean'||!Array.isArray(report.fixes)||!report.fixes.length||report.fixes.length>100||report.fixes.some(f=>!f||!repairCodes.has(f.code)||typeof f.path!=='string'||(!f.path.endsWith('.html')&&!validRuntimeFix(f))||!changes.some(c=>c.path===f.path&&(c.operation==='update'||runtimeAddition(c))))||changes.some(c=>c.operation!=='update'&&!runtimeAddition(c)||!report.truncated&&!report.fixes.some(f=>f.path===c.path))||checkedOperations.some(o=>!repairKinds.has(o.kind))))throw Error('Invalid repair report');
