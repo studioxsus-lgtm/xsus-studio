@@ -1,3 +1,4 @@
+import {businessIntentAnalysis} from './business-intent.mjs';
 import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {componentKinds,componentState} from './component-synthesis.mjs';
 import {filterEditKinds} from './filter-edits.mjs';
@@ -67,7 +68,8 @@ export function analyzeProject(files){
   return {path,title:clean(seo.heading||seo.title||path),sectionCount,cardCount,linkCount,sections:sectionHeads.slice(0,20),cards:cardHeads.slice(0,20),valid:audit?.pages.find(p=>p.path===path)?.issues.length===0};
  });
  const excluded=['contact','booking','catalog','orders'].filter(k=>paths.some(p=>disabledWebsiteFeature(files[p],k)));
- return {components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
+ const businessFlow=businessIntentAnalysis(files);
+ return {...(businessFlow?{businessFlow}:{}),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
  return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:analyzeProject(files),publicAccess:false};

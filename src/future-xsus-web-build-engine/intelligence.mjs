@@ -1,3 +1,4 @@
+import {parseBusinessIntent,compileBusinessIntent,validateBusinessIntentRequirements} from './business-intent.mjs';
 import {parseComponents,synthesizeComponents} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource} from './filter-synthesis.mjs';
 import {parseCalculations,synthesizeCalculationSource} from './source-synthesis.mjs';
@@ -20,6 +21,9 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const businessIntent=parseBusinessIntent(prompt,language);
+ if(businessIntent.questions)return {status:'clarification_required',questions:businessIntent.questions,executable:false,publicationAuthorized:false};
+ prompt=businessIntent.basePrompt;
  const components=parseComponents(prompt,language);if(components.status==='clarification_required')return {...components,executable:false,publicationAuthorized:false};
  if(components.plans.length){if(!components.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the components.',sq:'Përshkruaj website-in dhe faqet e tij, krahas komponentëve.',fr:'Décrivez aussi le site et ses pages, en plus des composants.'}[language]],executable:false,publicationAuthorized:false};prompt=components.basePrompt}
  const filters=parseFilterLists(prompt,language);if(filters.status==='clarification_required')return {...filters,executable:false,publicationAuthorized:false};
@@ -37,6 +41,7 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
   return {status:'clarification_required',questions:[question],executable:false,publicationAuthorized:false};
  }
  if(requirements.questions.length)return {status:'clarification_required',questions:requirements.questions,executable:false,publicationAuthorized:false};
+ const flowConflict=validateBusinessIntentRequirements(businessIntent,requirements,language);if(flowConflict)return {status:'clarification_required',questions:flowConflict.questions,executable:false,publicationAuthorized:false};
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
  let brief=useFlex?null:legacy;
@@ -74,6 +79,7 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(filters.plans.length){const generated=synthesizeFilterSource(result.project,filters.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(components.plans.length){const generated=synthesizeComponents(result.project,components.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
+ if(businessIntent.steps.length){const compiled=compileBusinessIntent(result.project,businessIntent,requirements,language,{strictStructure:!!flexible||!!brief});if(compiled.questions)return {status:'clarification_required',questions:compiled.questions,executable:false,publicationAuthorized:false};result.project=compiled;}
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
