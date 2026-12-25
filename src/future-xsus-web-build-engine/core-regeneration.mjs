@@ -1,5 +1,5 @@
-import {prepareFunctionalComponentEdits} from './functional-component-edits.mjs';
-import {prepareComponentAddition,assertComponentsPreserved} from './component-synthesis.mjs';
+import {prepareComponentEdit} from './combined-component-edits.mjs';
+import {assertComponentsPreserved} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource,assertFiltersPreserved} from './filter-synthesis.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
@@ -13,8 +13,8 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
-  const component=prepareComponentAddition(original,input.prompt,language)??prepareFunctionalComponentEdits(original,input.prompt,language,{focus:input.focus});
-  if(component){assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:Object.keys(original).filter(p=>!Object.hasOwn(component.files,p)),mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
+  const component=prepareComponentEdit(original,input.prompt,language,{focus:input.focus});
+  if(component){if(!component.operations.some(o=>o.kind.startsWith('calculation-')))assertCalculatorsPreserved(original,component.files,language);if(!component.operations.some(o=>o.kind.startsWith('filter-')))assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:Object.keys(original).filter(p=>!Object.hasOwn(component.files,p)),mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
  }
  const filterRequest=parseFilterLists(input.prompt,language);
  if(filterRequest.status==='clarification_required')throw clarificationError(filterRequest.questions);
