@@ -1,3 +1,5 @@
+import {posix} from 'node:path';
+import {tableSortScript,tableSortCss} from './table-sort-runtime.mjs';
 // Canonical, data-grounded components. Native controls or the existing
 // authenticated contact publication path only; no arbitrary script or fake API.
 import {createHash} from 'node:crypto';
@@ -25,8 +27,8 @@ const kindOf=s=>/faq/iu.test(s)?'faq':/table|tabel/iu.test(s)?'table':'contact';
 const split=s=>s.split('|').map(v=>v.trim());
 const unique=a=>new Set(a.map(fold)).size===a.length;
 const valid=p=>p&&text(p.title,100)&&text(p.page,120)&&(
- p.kind==='faq'&&Array.isArray(p.items)&&p.items.length>=1&&p.items.length<=12&&p.items.every(r=>r.length===2&&text(r[0],160)&&text(r[1],600))&&unique(p.items.map(r=>r[0]))||
- p.kind==='table'&&Array.isArray(p.columns)&&p.columns.length>=2&&p.columns.length<=5&&p.columns.every(c=>text(c,80))&&unique(p.columns)&&Array.isArray(p.rows)&&p.rows.length>=1&&p.rows.length<=20&&p.rows.every(r=>r.length===p.columns.length&&r.every(c=>text(c,160)))||
+ p.kind==='faq'&&(p.exclusive===undefined||typeof p.exclusive==='boolean')&&Array.isArray(p.items)&&p.items.length>=1&&p.items.length<=12&&p.items.every(r=>r.length===2&&text(r[0],160)&&text(r[1],600))&&unique(p.items.map(r=>r[0]))||
+ p.kind==='table'&&(p.sortable===undefined||typeof p.sortable==='boolean')&&Array.isArray(p.columns)&&p.columns.length>=2&&p.columns.length<=5&&p.columns.every(c=>text(c,80))&&unique(p.columns)&&Array.isArray(p.rows)&&p.rows.length>=1&&p.rows.length<=20&&p.rows.every(r=>r.length===p.columns.length&&r.every(c=>text(c,160)))||
  p.kind==='contact');
 const clarify=(l,k='question')=>({status:'clarification_required',questions:[words[l][k]]});
 export const componentKinds=Object.freeze(['add-faq-component','add-table-component','add-contact-component']);
@@ -58,25 +60,27 @@ export function parseComponents(prompt,language='en'){
 export const componentCss='\n/* XSUS native components */ .xs-synth-component{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-component-faq details{border:1px solid var(--accent);border-radius:.6rem;background:var(--surface);margin:.7rem 0;padding:.6rem 1rem}.xs-component-faq summary{cursor:pointer;min-height:44px;padding:.7rem 0;font-weight:650}.xs-component-faq details p{margin:.5rem 0 1rem}.xs-component-table table{border-collapse:collapse;table-layout:fixed;width:100%;max-width:100%;font-size:clamp(.8rem,2vw,1rem)}.xs-component-table caption{text-align:start;font-weight:650;margin-bottom:.75rem}.xs-component-table th,.xs-component-table td{border:1px solid var(--accent);padding:clamp(.35rem,1.5vw,.9rem);text-align:start;overflow-wrap:anywhere;vertical-align:top}.xs-component-table th{background:var(--surface)}.xs-component-contact label{display:grid;gap:.3rem;margin:.75rem 0}.xs-component-contact :is(input,textarea){max-width:100%;width:min(100%,30rem);font:inherit;padding:.6rem;background:var(--bg);color:var(--fg);border:1px solid var(--accent);border-radius:.4rem}';
 function render(p,lang,id){
  const w=words[lang];let content='';
- if(p.kind==='faq')content=p.items.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('');
- if(p.kind==='table')content='<table><caption>'+esc(p.title)+'</caption><thead><tr>'+p.columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+p.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ if(p.kind==='faq')content=p.items.map(([q,a])=>'<details'+(p.exclusive?' name="'+id+'"':'')+'><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('');
+ if(p.kind==='table')content='<table'+(p.sortable?' data-xs-sortable="1"':'')+'><caption>'+esc(p.title)+'</caption><thead><tr>'+p.columns.map((c,i)=>p.sortable?'<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="'+i+'">'+esc(c)+'</button></th>':'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+p.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  if(p.kind==='contact')content='<p>'+esc(w.note)+'</p><form><label>'+w.name+'<input name="name" required maxlength="100"></label><label>'+w.email+'<input name="email" type="email" required maxlength="254"></label><label>'+w.message+'<textarea name="message" required maxlength="2000"></textarea></label><button type="submit" disabled>'+w.send+'</button></form>';
  return '<section class="xs-synth-component xs-component-'+p.kind+'" data-xs-component="'+p.kind+'" aria-labelledby="'+id+'"'+(p.kind==='contact'?' data-xs-feature="contact"':'')+'><h2 id="'+id+'">'+esc(p.title)+'</h2>'+content+'</section>';
 }
 const blockRE=/<section class="xs-synth-component xs-component-(faq|table|contact)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"(?: data-xs-feature="contact")?><h2 id="\2">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
 export function componentState(files,path){
  const html=files[path];if(typeof html!=='string')return {ok:false,blocks:[],present:false};
- const count=[...html.matchAll(/\bdata-xs-component=/g)].length;if(!count)return {ok:true,blocks:[],present:false};
+ const count=[...html.matchAll(/\bdata-xs-component=/g)].length;if(!count)return html.includes('xs-table-sort.js')||html.includes('data-xs-sort-column=')||html.includes('data-xs-sortable=')?{ok:false,blocks:[],present:true}:{ok:true,blocks:[],present:false};
  const blocks=[...html.matchAll(blockRE)],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
- if(!lang||blocks.length!==count||count>6)return {ok:false,blocks:[],present:true};
+ if(!lang||blocks.length!==count||count>6||[...html.matchAll(/\b(?:data-xs-sortable|data-xs-sort-column)=|name="xs-component-[1-9][0-9]?"/g)].length!==[...blocks.map(b=>b[0]).join('').matchAll(/\b(?:data-xs-sortable|data-xs-sort-column)=|name="xs-component-[1-9][0-9]?"/g)].length)return {ok:false,blocks:[],present:true};
  const out=[],ids=new Set(),titles=new Set();
  for(const [whole,kind,id,title] of blocks){
   const p={kind,title:decode(title),page:path};
-  if(kind==='faq')p.items=[...whole.matchAll(/<details><summary>([^<>]+)<\/summary><p>([^<>]+)<\/p><\/details>/g)].map(m=>[decode(m[1]),decode(m[2])]);
-  if(kind==='table'){p.columns=[...whole.matchAll(/<th scope="col">([^<>]+)<\/th>/g)].map(m=>decode(m[1]));const body=/<tbody>([\s\S]*?)<\/tbody>/.exec(whole)?.[1]??'';p.rows=[...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td>([^<>]+)<\/td>/g)].map(v=>decode(v[1])))}
+  if(kind==='faq'){p.exclusive=whole.includes('<details name="'+id+'">');p.items=[...whole.matchAll(/<details(?: name="xs-component-[1-9][0-9]?")?><summary>([^<>]+)<\/summary><p>([^<>]+)<\/p><\/details>/g)].map(m=>[decode(m[1]),decode(m[2])]);}
+  if(kind==='table'){p.sortable=whole.includes('<table data-xs-sortable="1">');p.columns=[...whole.matchAll(p.sortable?/<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="\d">([^<>]+)<\/button><\/th>/g:/<th scope="col">([^<>]+)<\/th>/g)].map(m=>decode(m[1]));const body=/<tbody>([\s\S]*?)<\/tbody>/.exec(whole)?.[1]??'';p.rows=[...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td>([^<>]+)<\/td>/g)].map(v=>decode(v[1])))}
   if(ids.has(id)||titles.has(fold(p.title))||!valid(p)||render(p,lang,id)!==whole||html.split('id="'+id+'"').length!==2)return {ok:false,blocks:[],present:true};
   ids.add(id);titles.add(fold(p.title));out.push({...p,id,html:whole});
  }
+ const sorted=out.some(b=>b.sortable),src=posix.relative(posix.dirname(path),'xs-table-sort.js'),link='<script src="'+src+'" defer></script>';
+ if(sorted&&(files['xs-table-sort.js']!==tableSortScript||html.split(link).length!==2)||!sorted&&html.includes('xs-table-sort.js'))return {ok:false,blocks:[],present:true};
  if(out.some(b=>b.kind==='contact')&&disabledWebsiteFeature(html,'contact'))return {ok:false,blocks:[],present:true};
  return {ok:true,blocks:out,present:true};
 }
@@ -115,4 +119,20 @@ export function prepareComponentAddition(files,prompt,language){
  if(next.status!=='draft')throw TypeError('Invalid component proposal');
  assertComponentsPreserved(files,next.files,language,{allowAdd:true});
  return {files:next.files,operations:next.componentOperations};
+}
+
+export function replaceComponent(files,path,id,update){
+ const before=componentState(files,path),old=before.blocks.find(b=>b.id===id);if(!before.ok||!old)return false;
+ const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1],p={...old,...update};
+ if(!lang||!valid(p))return false;
+ const replacement=render(p,lang,id);if(replacement===old.html||files[path].split(old.html).length!==2)return false;
+ let html=files[path].replace(old.html,()=>replacement);const src=posix.relative(posix.dirname(path),'xs-table-sort.js'),link='<script src="'+src+'" defer></script>';
+ if(p.sortable){
+  if(Object.hasOwn(files,'xs-table-sort.js')&&files['xs-table-sort.js']!==tableSortScript||typeof files['design.css']!=='string')return false;
+  files['xs-table-sort.js']=tableSortScript;if(!html.includes(link))html=html.replace('</body>',()=>link+'</body>');
+  if(!files['design.css'].includes('/* XSUS table sorting */'))files['design.css']+=tableSortCss;
+ }else if(!html.includes('data-xs-sortable="1"'))html=html.replace(link,'');
+ files[path]=html;
+ if(old.sortable&&!p.sortable&&!Object.entries(files).some(([p,v])=>p.endsWith('.html')&&v.includes('data-xs-sortable="1"')))delete files['xs-table-sort.js'];
+ return componentState(files,path).ok;
 }

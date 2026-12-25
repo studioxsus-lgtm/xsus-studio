@@ -9,6 +9,15 @@ function filterCases(entries){
  raw.push(['all',miss],['all','']);
  return raw.map(([key,query])=>({key,query,visible:entries.flatMap((e,i)=>(key==='all'||e.key===key)&&norm(e.title+e.category+e.body).includes(norm(query))?[i]:[])}));
 }
+function sortingCases(rows,lang){
+ const collator=new Intl.Collator(lang,{numeric:true,sensitivity:'base'});
+ return rows[0].flatMap((_,col)=>{
+  const vals=rows.map(r=>r[col].trim()),matches=vals.map(v=>/^(-?\d+(?:[.,]\d+)?)\s*([^\d]*)$/.exec(v));
+  const numeric=matches.every(m=>m&&m[2].trim().toLowerCase()===matches[0][2].trim().toLowerCase());
+  const compare=(i,j)=>numeric?Number(matches[i][1].replace(',','.'))-Number(matches[j][1].replace(',','.')):collator.compare(vals[i],vals[j]);
+  return [true,false].map(asc=>({column:col,asc,indices:rows.map((_,i)=>i).sort((a,b)=>(asc?compare(a,b):-compare(a,b))||a-b)}))
+ });
+}
 export function createInteractiveBehaviorPlan(files,path){
  const calc=createCalculationBehaviorPlan(files,path),filter=filterSourceState(files,path,{definitionOnly:true}),components=componentState(files,path);
  if(!filter.present&&!components.present)return calc;
@@ -16,9 +25,11 @@ export function createInteractiveBehaviorPlan(files,path){
  const filters=filter.present?(filter.ok?filter.blocks.length:1):0;
  const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
  if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
- const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows})=>({kind,id,title,items,columns,rows})):[];
+ const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
+ const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable})=>({kind,id,title,items,columns,rows,exclusive,sortable,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
+ const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
- return {summary:{version:3,calculators:calc.summary.calculators,filters,components:count,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords};
+ return {summary:{version:3,calculators:calc.summary.calculators,filters,components:count,...(sortCases?{sortCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords};
 }
 // Runs only in the private quality iframe. It independently checks which
 // individual cards remain visible, the live count and reset. No values or
@@ -58,7 +69,7 @@ export function browserComponentProbe(records){
    check(()=>box?.getAttribute('data-xs-component')==='faq'&&equal(details.map(d=>[d.querySelector('summary')?.textContent,d.querySelector('p')?.textContent]),r.items));
    check(()=>details.length===r.items.length&&details.every(d=>!d.open));
    check(()=>{const d=details[0];d.querySelector('summary').click();return d.open&&d.querySelector('p').textContent===r.items[0][1]});
-   check(()=>{const d=details.at(-1),summary=d.querySelector('summary');if(!d.open)summary.click();const opened=d.open;summary.click();const closed=!d.open;for(const item of details)item.open=false;return opened&&closed});
+   check(()=>{const d=details.at(-1),summary=d.querySelector('summary');if(!d.open)summary.click();const opened=d.open,modeOk=details.length<2||details[0].open===!r.exclusive;summary.click();const closed=!d.open;for(const item of details)item.open=false;return opened&&closed&&modeOk});
   }else if(r.kind==='table'){
    const table=box?.querySelector('table');
    check(()=>table?.querySelector('caption')?.textContent===r.title);
@@ -68,6 +79,11 @@ export function browserComponentProbe(records){
    // fractional device widths. Check actual cell/table bounds and content
    // instead of comparing two differently rounded integer dimensions.
    check(()=>{const bounds=table.getBoundingClientRect(),outer=box.getBoundingClientRect();return bounds.width>0&&bounds.left>=outer.left-1&&bounds.right<=outer.right+1&&[...table.querySelectorAll('th,td')].every(cell=>{const r=cell.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&cell.scrollWidth<=Math.ceil(r.width)+1})});
+   if(r.sortable){const body=table?.querySelector('tbody'),original=body?[...body.rows]:[],buttons=table?[...table.querySelectorAll('thead button[data-xs-sort-column]')]:[];
+    for(const c of r.sortCases??[]){measured++;let ok=false;try{const button=buttons[c.column];button.click();ok=body.rows.length===c.indices.length&&[...body.rows].every((row,i)=>row===original[c.indices[i]])&&button.closest('th').getAttribute('aria-sort')===(c.asc?'ascending':'descending')&&buttons.every((b,i)=>i===c.column||b.closest('th').getAttribute('aria-sort')==='none')}catch{}if(ok)passed++;else{failed++;failures.push('table-sort')}}
+    try{body.replaceChildren(...original);buttons.forEach(b=>b.closest('th').setAttribute('aria-sort','none'))}catch{}
+   }
+
   }else if(r.kind==='contact'){
    const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
    check(()=>equal(fields.map(f=>f.name),['name','email','message']));

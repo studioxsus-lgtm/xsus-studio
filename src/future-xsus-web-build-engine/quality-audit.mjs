@@ -1,3 +1,4 @@
+import {tableSortScript} from './table-sort-runtime.mjs';
 // Bounded static checks of generated HTML/CSS/JS. No user script is ever executed.
 // Browser geometry is a separate measurement, not inferred from a viewport tag.
 import {Script} from 'node:vm';
@@ -50,7 +51,7 @@ export function auditWebsitePage(files,path,{rendered=false,sitePrefix=''}={}){
   if(tag==='script'&&a.src){const target=resolve(path,a.src);if(typeof files[target]!=='string')issues.add('missing_script');else scripts.push(files[target])}
   if(tag==='button'||tag==='input'&&['submit','button','reset'].includes(a.type)){
    result.controls++;if(has(a,'disabled'))result.disabledControls++;
-   else if(!insideForm||!['submit','reset'].includes(a.type??'submit'))issues.add('unwired_control');
+   else if((!insideForm||!['submit','reset'].includes(a.type??'submit'))&&!(tag==='button'&&a.type==='button'&&/^[0-4]$/.test(a['data-xs-sort-column']??'')&&html.includes('data-xs-sortable="1"')&&(rendered?html.includes(tableSortScript):files['xs-table-sort.js']===tableSortScript)))issues.add('unwired_control');
   }
   if(['input','textarea','select'].includes(tag)&&!['hidden','submit','button','reset'].includes(a.type)){
    if(!insideLabel&&!labels.has(a.id)&&!a['aria-label']&&!a['aria-labelledby'])warnings.add('unlabelled_field');

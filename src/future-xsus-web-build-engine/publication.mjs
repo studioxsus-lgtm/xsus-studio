@@ -1,3 +1,4 @@
+import {tableSortScript} from './table-sort-runtime.mjs';
 import {componentState} from './component-synthesis.mjs';
 import {filterScript,filterSourceState} from './filter-synthesis.mjs';
 import {createCalculationBehaviorPlan} from './calculation-behavior.mjs';
@@ -27,9 +28,9 @@ const decode=v=>String(v??'').replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'
 export const defaultPublicOrigin='https://future-xsus-web-build-engine.onrender.com';
 export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw TypeError('Invalid publication origin');return u.origin}
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
-const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input select option output span em b i small hr br img table caption thead tbody tr th td'.split(' '));
+const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input select option output span em b i small hr br img table caption thead tbody tr th td button'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-component data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-component data-xs-sortable data-xs-sort-column aria-sort data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
@@ -57,6 +58,7 @@ function safePage(source,path,files,id){
    const css=files[target]?.replace(/\/\*[\s\S]*?\*\//g,'');if(typeof css!=='string'||css.length>250000||/[<\\]/.test(css)||/url\s*\(|@import|\/\*/i.test(css))fail('unsafe_stylesheet');style+=css;continue
   }
   if(!tagSet.has(tag))fail();
+  if(tag==='button'&&(attrs.type!=='button'||! /^[0-4]$/.test(attrs['data-xs-sort-column']??'')||!stack.includes('th')||!stack.includes('table')))fail('invalid_component');
   if(tag==='html'){if(!['en','sq','fr'].includes(attrs.lang))fail();lang=attrs.lang}
   if(Object.hasOwn(attrs,'data-xs-filter')){if(tag!=='section'||attrs['data-xs-filter']!=='1'||filterDepth!==null)fail('invalid_filter_list');filterDepth=stack.length}
   if(['select','option'].includes(tag)&&filterDepth===null)fail('invalid_filter_list');
@@ -81,6 +83,7 @@ function safePage(source,path,files,id){
     if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2].slice(1)+'"').test(files[target]))fail('missing_link');
     rendered+=' href="/sites/'+id+'/'+target+(local[2]??'')+'"';continue
    }
+   if(key==='name'&&tag==='details'&&/^xs-component-[1-9][0-9]?$/.test(val)){rendered+=' name="'+val+'"';continue}
    if(key==='scope'&&tag==='th'&&val==='col'){rendered+=' scope="col"';continue}
    if(!attributes.has(key))fail();
    if(val===null){if(!['open','hidden','data-xs-search','data-xs-count','data-xs-brief','data-xs-flex','data-xs-amount'].includes(key))fail();rendered+=' '+key;continue}
@@ -110,7 +113,7 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(filterScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(filterScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(tableSortScript).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w,lang){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const zone=release.bookingTimeZone??'UTC',hours=release.bookingSchedule??defaultBookingSchedule();
@@ -139,7 +142,7 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+'</style>':'')+(hasGallery?'<style>'+galleryViewerCss+'</style>':'')+'</head>');
  if(bookingPage&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>',()=>'<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+(html.includes('data-xs-calculator="1"')?'<script>'+calculationScript+'</script>':'')+(html.includes('data-xs-filter="1"')?'<script>'+filterScript+'</script>':'')+'</body>');
+ const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>',()=>'<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+(html.includes('data-xs-calculator="1"')?'<script>'+calculationScript+'</script>':'')+(html.includes('data-xs-filter="1"')?'<script>'+filterScript+'</script>':'')+(html.includes('data-xs-sortable="1"')?'<script>'+tableSortScript+'</script>':'')+'</body>');
  return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
 }
 // A srcdoc document inherits its parent's base URL; a bare fragment can otherwise

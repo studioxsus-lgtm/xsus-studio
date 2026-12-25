@@ -1,3 +1,4 @@
+import {functionalComponentKinds,prepareFunctionalComponentEdits} from './functional-component-edits.mjs';
 import {componentKinds,prepareComponentAddition,assertComponentsPreserved} from './component-synthesis.mjs';
 import {calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {editWebsiteContextually} from './contextual-edit.mjs';
@@ -199,8 +200,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
   if(result.mode==='targeted-edit'){
-   if(result.operations?.some(o=>componentKinds.includes(o.kind))){
-    const expected=prepareComponentAddition(authoritative,input.prompt,input.language??'en');
+   if(result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
+    const expected=prepareComponentAddition(authoritative,input.prompt,input.language??'en')??prepareFunctionalComponentEdits(authoritative,input.prompt,input.language??'en');
     if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||result.focus!==undefined||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid component edit proposal');
     assertFiltersPreserved(authoritative,candidate,input.language??'en');assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
    }else{
