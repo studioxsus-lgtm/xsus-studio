@@ -92,12 +92,12 @@ const topics={
 };
 function requestedTopics(profile,language,prompt){
  const clauses=fold(prompt).split('\n').filter(line=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|texti|teksti|titulli|pershkrimi|texte|titre|description|sous-titre|element|entree|question)\s*:/u.test(line)).join('\n').replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u);
- const evidence=clauses.filter(c=>/\b(?:present|describe|focus on|cover|prezanto|pershkruaj|fokusohu|paraqit|presentez|presenter|decrivez|decrire|mettez l accent sur)\b/u.test(c)&&! /\b(?:not|no|without|exclude|omit|never|don t|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(c)).join(' ');
+ const evidence=clauses.filter(c=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|teksti|titulli|pershkrimi|texte|titre|sous-titre|element|entree)\s*:/u.test(c)&&/\b(?:present|describe|focus on|cover|prezanto|pershkruaj|fokusohu|paraqit|presentez|presenter|decrivez|decrire|mettez l accent sur)\b/u.test(c)&&! /\b(?:not|no|without|exclude|omit|never|don t|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(c)).join(' ');
  const labels=(topics[profile.id]??[]).filter(([re])=>re.test(evidence)).map(([,v])=>v[{en:0,sq:1,fr:2}[language]]);
  if(!labels.length)return '';
  const conjunction={en:' and ',sq:' dhe ',fr:' et '}[language];
  const list=labels.length<2?labels[0]:labels.slice(0,-1).join(', ')+conjunction+labels.at(-1);
- return {en:' Explore information about '+list+'.',sq:' Njihu me informacionin për '+list+'.',fr:' Consultez les informations concernant : '+list+'.'}[language];
+ return {en:' Explore information about '+list+'.',sq:' Më shumë informacion: '+list+'.',fr:' Consultez les informations concernant : '+list+'.'}[language];
 }
 function roleCopy(profile,language,role,prompt=''){
  const c=profile.copy[language];if(!c)return null;
@@ -117,11 +117,14 @@ export function composeCreativeContent(spec,{prompt,name,language}){
   const role=pageRole(page),copy=roleCopy(profile,language,role,prompt);
   if(!copy)return page;
   const sections=page.sections.map((s,i)=>{
-   const value=s.body??s.text, generic=isBoilerplate(value), headingDefault=isDefaultHeading(s.title,page,name);
+   const value=s.body??s.text, fallbackHeading=isDefaultHeading(s.title,page,name);
+   // Exact fallback observed on the real French strategic-plan output.
+   const frenchFallback=language==='fr'&&fold(value)==='presentez votre projet et vos objectifs.'&&(fold(s.title)==='parlons de votre projet'||role==='contact'&&fallbackHeading);
+   const generic=isBoilerplate(value)||frenchFallback,headingDefault=fallbackHeading||frenchFallback;
    // Do not alter explicit copy, item data or any non-text component.
    if(s.items?.length||s.actions?.length||s.components?.length||s.links?.length||s.button||s.cta||(!generic&&(value!==undefined&&value!==''||!headingDefault)))return s;
    if(!generic&&!headingDefault)return s;
-   const chosen=(s.kind??s.type)==='cta'||i>0&&isBoilerplate(s.title)?cta(profile,language):i===0?copy:null;
+   const chosen=(s.kind??s.type)==='cta'||i>0&&(isBoilerplate(s.title)||frenchFallback)?cta(profile,language):i===0?copy:null;
    if(!chosen)return s;
    const out={...s,...(headingDefault?{title:chosen[0]}:{}),...(s.text!==undefined?{text:chosen[1]}:{}),...(s.body!==undefined||s.text===undefined?{body:chosen[1]}:{})};
    changed=true;return out;

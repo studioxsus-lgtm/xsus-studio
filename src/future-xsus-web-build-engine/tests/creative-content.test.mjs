@@ -80,10 +80,23 @@ test('explicit flexible headings, body, data and actions survive',()=>{
 test('requested topics change actual visitor copy while excluded or quoted topics do not appear',async()=>{
  const base='Create a website for a bicycle repair workshop.';
  const first=await generate(base+' Present brakes and tyres.','en',spec('en'));
- const second=await generate(base+' Present the chain. Do not present brakes. Text: "tyres".','en',spec('en'));
+ const second=await generate(base+' Present the chain. Do not present brakes. Text: Present tyres.','en',spec('en'));
  assert(first.result.project.files['services.html'].includes('Explore information about brakes and tyres.'));
  assert(second.result.project.files['services.html'].includes('Explore information about the chain.'));
  assert(!second.result.project.files['services.html'].includes('Explore information about brakes'));
  assert(!second.result.project.files['services.html'].includes('Explore information about tyres'));
  assert.equal(first.result.project.files['index.html'],second.result.project.files['index.html']);
+});
+test('live French fallback contact and CTA replaced without touching meaningful owner text; SQ list grammar stays natural',async()=>{
+ const original=spec('fr');
+ original.pages[0].sections[1]={kind:'cta',title:'Parlons de votre projet',body:'Présentez votre projet et vos objectifs.'};
+ original.pages[3].sections[0]={kind:'hero',title:'Contact',body:'Présentez votre projet et vos objectifs.'};
+ original.pages[1].sections.push({kind:'cta',title:'Parlons de votre projet',body:'Texte approuvé du propriétaire.'});
+ const r=await generate('Créez un site professionnel pour un atelier de réparation de vélos à Bruxelles.','fr',original);
+ for(const path of ['index.html','contact.html']){
+  assert(r.result.project.files[path].includes('Parlons de votre vélo'));assert(!r.result.project.files[path].includes('Présentez votre projet et vos objectifs.'));
+ }
+ assert(r.result.project.files['about.html'].includes('Texte approuvé du propriétaire.'));
+ const sq=await generate('Krijo website profesional për furrë buke. Prezanto bukën me brumë natyral dhe kroasanët.','sq',spec('sq'));
+ assert(sq.result.project.files['services.html'].includes('Më shumë informacion: buka me brumë natyral dhe kroasanët.'));
 });
