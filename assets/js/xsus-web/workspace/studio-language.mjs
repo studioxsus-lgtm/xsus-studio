@@ -1,4 +1,7 @@
 const labels = {
+ 'Use the exact component name first, then refer to this table, this FAQ or this selector.':['Përdor fillimisht emrin e saktë të komponentit, pastaj referoju kësaj tabele, këtij FAQ ose këtij zgjedhësi.','Utilisez d’abord le nom exact du composant, puis faites référence à ce tableau, cette FAQ ou ce sélecteur.'],
+ 'Change the details of option "Plus" in package selector "Packages" to "40 EUR".':['Ndrysho detajet e opsionit "Plus" në zgjedhës paketash "Paketat" në "40 EUR".','Modifiez les détails de l’option "Plus" dans sélecteur de forfaits "Forfaits" à "40 EUR".'],
+
  'Option selector':['Zgjedhës opsionesh','Sélecteur d’options'],
  'Options':['Opsione','Options'],
  'Add option selector':['Shto zgjedhës opsionesh','Ajouter un sélecteur'],

@@ -1,4 +1,4 @@
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=77';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=78';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const counts=['width','scrollWidth','errors','images','brokenImages','pendingImages','fields','unlabelledFields','controls','smallControls','mainCount','headingCount'];

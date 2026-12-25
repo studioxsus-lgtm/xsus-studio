@@ -1,4 +1,4 @@
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=77';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=78';
 const widths=['desktop','tablet','mobile'];
 const labels={
  'Measuring actual layout…':['Po matet pamja reale…','Mesure de la mise en page réelle…'],
