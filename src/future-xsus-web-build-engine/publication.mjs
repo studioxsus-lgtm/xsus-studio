@@ -238,6 +238,30 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  if(report.issues.length)return {data:null,report};
  report.publicHtmlBytes=total;report.ready=true;return {data,report};
 }
+// Candidate-only quality rendering. Use an empty operational snapshot, never
+// the project's private contacts, reservations, catalog or donor records.
+const proposalOperations=()=>({revision:0,capacity:null,catalog:[]});
+function prepareProposalQuality(owner,id,files,revision){
+ const operations=proposalOperations(),input={files,sourceRevision:revision,operations,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
+ const {data,report}=preparePublication(owner,id,input,true);
+ const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),issues=report.issues.map(code=>({code}));
+ for(const row of report.pages)if(!row.ok)issues.push({path:row.path,code:row.reason??'unsupported_source'});
+ if(report.ready)for(const path of paths){
+  const summary=createInteractiveBehaviorPlan(files,path).summary;
+  if(summary.sourceProblems)issues.push({path,code:'interactive_source_problem'});
+  if(summary.inconclusive)issues.push({path,code:'calculator_behavior_inconclusive'});
+ }
+ return {data,operations,quality:{version:1,required:true,sourceRevision:revision,pages:paths,staticPassed:report.ready&&issues.length===0,issues:issues.slice(0,100),issueCount:issues.length}};
+}
+export function proposalQualityPlan(owner,id,files,revision){return prepareProposalQuality(owner,id,files,revision).quality}
+export function proposalQualityPreview(owner,id,files,revision,paths,publicOrigin){
+ const {data,quality,operations}=prepareProposalQuality(owner,id,files,revision);
+ if(!quality.staticPassed||!data)throw Error('Proposal quality blocked');
+ if(!Array.isArray(paths)||!paths.length||paths.length>4||new Set(paths).size!==paths.length||paths.some(p=>!quality.pages.includes(p)))throw TypeError('Invalid proposal preview');
+ const pages=paths.map(path=>{const behavior=createInteractiveBehaviorPlan(files,path),html=privatePublicationPage(data,path,publicOrigin,operations.catalog,behavior);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,behavior:behavior.summary}});
+ if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
+ return {projectId:id,verificationMode:'proposal',publicAccess:false,submissionsEnabled:false,sourceRevision:revision,operationsRevision:0,expectedRelease:null,options:{includeCatalog:false,includeOrders:false,indexable:false},pages};
+}
 export function createPublications({directory}){
  const root=resolve(directory),chains=new Map();
  function location(id){if(!uuid(id))throw TypeError('Invalid project ID');return join(root,id+'.json')}

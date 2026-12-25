@@ -25,7 +25,7 @@ import {createDomainBindings} from './domain-binding.mjs';
 import {parseFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
-import {createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
+import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
@@ -98,12 +98,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async download(token,id){const job=await owned(token,id);return storage.read(token,job.artifactId)},
  async listVersions(token,id){await owned(token,id);return versions.list(token,id)},
  async getVersion(token,id,revision){await owned(token,id);return versionView(token,id,revision)},
- saveVersion(token,id,files,expected,proposalId){return serialProject(id,async()=>{
+ saveVersion(token,id,files,expected,proposalId,qualityReceipt){return serialProject(id,async()=>{
   const job=await owned(token,id),history=await versions.list(token,id);
   if(history.revision!==expected)throw Error('Revision conflict');
   if(proposalId!==undefined&&(typeof proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(proposalId)))throw TypeError('Invalid proposal receipt');
   const scope={owner:job.owner,projectId:id,revision:expected,files};
-  const context=proposalId!==undefined?proposals.get(proposalId,scope):proposals.match(scope);
+  if(qualityReceipt!==undefined&&(!proposalId||typeof qualityReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(qualityReceipt)))throw Error('Proposal verification required');
+  const context=proposalId!==undefined?proposals.forSave(proposalId,scope,qualityReceipt):proposals.match(scope);
   const result=await versions.save(token,id,files,expected,context??undefined);proposals.clearProject(job.owner,id);
   return {...result,memory:view(id,await versions.get(token,id,result.revision))}
  })},
@@ -173,10 +174,20 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   });const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
  })},
+ previewProposalQuality(token,id,input){return serialProject(id,async()=>{
+  const job=await owned(token,id);
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==4||typeof input.proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(input.proposalId)||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<0||!Array.isArray(input.paths)||!input.paths.length||input.paths.length>4||new Set(input.paths).size!==input.paths.length)throw TypeError('Invalid proposal preview');
+  const history=await versions.list(token,id);if(history.revision!==input.sourceRevision)throw Error('Revision conflict');
+  const files=createSourceEditor(input.files).snapshot().files,scope={owner:job.owner,projectId:id,revision:history.revision,files};
+  const expected=proposals.qualityPreview(input.proposalId,scope);if(input.paths.some(p=>!expected.includes(p)))throw TypeError('Invalid proposal preview');
+  const result=proposalQualityPreview(job.owner,id,files,history.revision,input.paths,publicationOrigin);
+  const receipt=proposals.markQualityRendered(input.proposalId,scope,input.paths);
+  return {...result,proposalId:input.proposalId,...(receipt?{qualityReceipt:receipt}:{})};
+ })},
  async proposeVersion(token,id,input){
  const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
- if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid proposal');
+ if(!input||input.verifyProposal!==undefined&&input.verifyProposal!==true||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid proposal');
  const history=await versions.list(token,id);
  if(history.revision!==input.expectedRevision)throw Error('Revision conflict');
  const version=history.revision?await versions.get(token,id,history.revision):null;
@@ -228,8 +239,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
-  const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result});
-  return {...result,proposalId,dependencyImpact,functionalImpact};
+  let quality;
+  if(input.verifyProposal===true){
+   quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
+   if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
+  }
+  const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality});
+  return {...result,proposalId,dependencyImpact,functionalImpact,...(quality?{qualityVerification:quality}:{})};
  });
  }finally{clearTimeout(timer);active--}
  },

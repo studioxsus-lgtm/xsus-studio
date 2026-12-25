@@ -76,21 +76,38 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
  const pending=new Map();
  function prune(){const now=clock();for(const [id,p] of pending)if(p.expiresAt<=now)pending.delete(id)}
  return Object.freeze({
- issue({owner,projectId,revision,before,result}){
+ issue({owner,projectId,revision,before,result,quality}){
   prune();if(!result||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||result.baseRevision!==revision||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal');
   const files=createSourceEditor(result.files).snapshot().files,context=versionContext(files,result.mode,{focus:result.focus??null,operations:result.operations??[],changedPaths:changedPaths(before,files),restoredFrom:result.restoredFrom??null});
   while(pending.size>=max)pending.delete(pending.keys().next().value);
-  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs});return id;
+  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs,...(quality?{quality:{ready:quality.staticPassed,paths:[...quality.pages],rendered:new Set(),receipt:null}}:{})});return id;
  },
  get(id,{owner,projectId,revision,files}){
   prune();const p=pending.get(id);if(!p||p.owner!==owner||p.projectId!==projectId||p.revision!==revision)throw Error('Proposal expired');
   if(sourceDigest(files)!==p.digest)throw Error('Proposal mismatch');
   return structuredClone(p.context);
  },
+ qualityPreview(id,scope){
+  this.get(id,scope);const p=pending.get(id);if(!p.quality?.ready)throw Error('Proposal quality blocked');
+  return [...p.quality.paths];
+ },
+ markQualityRendered(id,scope,paths){
+  this.get(id,scope);const q=pending.get(id).quality;if(!q?.ready||paths.some(path=>!q.paths.includes(path)))throw Error('Proposal quality blocked');
+  for(const path of paths)q.rendered.add(path);
+  if(q.rendered.size===q.paths.length&&!q.receipt)q.receipt=randomUUID();
+  return q.receipt;
+ },
+ forSave(id,scope,qualityReceipt){
+  const context=this.get(id,scope),q=pending.get(id).quality;
+  if(q&&(!q.ready||!q.receipt||q.receipt!==qualityReceipt))throw Error('Proposal verification required');
+  if(!q&&qualityReceipt!==undefined)throw Error('Proposal verification required');
+  return context;
+ },
  match({owner,projectId,revision,files}){
   prune();const digest=sourceDigest(files),matches=[...pending.values()].filter(p=>p.owner===owner&&p.projectId===projectId&&p.revision===revision&&p.digest===digest);
   // Compatibility with old clients that accept by saving the exact proposal
   // bytes. Multiple distinct candidate contexts are never guessed.
+  if(matches.some(p=>p.quality))throw Error('Proposal verification required');
   if(!matches.length||matches.some(p=>JSON.stringify(p.context)!==JSON.stringify(matches[0].context)))return null;return structuredClone(matches[0].context)
  },
  discard(id){pending.delete(id)},
