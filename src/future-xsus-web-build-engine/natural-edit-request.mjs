@@ -1,4 +1,4 @@
-import {calculationScript,calculationRuleScript} from './source-synthesis.mjs';
+import {calculationRuntimeUpgrade} from './source-synthesis.mjs';
 import {compositionForName} from './advanced-composition.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 
@@ -87,7 +87,7 @@ export function assertPreservationRequest(original,files,operations,language){
   const withoutBodyClass=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
   valid=added.length===0&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p==='design.css'?files[p].startsWith(original[p]):p===op.path?withoutBodyClass(original[p])===withoutBodyClass(files[p]):original[p]===files[p]));
  }else if(op.kind==='calculation-rule'){
-  valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]||p==='xs-calculation.js'&&original[p]===calculationScript&&files[p]===calculationRuleScript));
+  valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]||p==='xs-calculation.js'&&calculationRuntimeUpgrade(original[p],files[p])));
  }else if(['filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','title','legacy-title','headline','text','card-text','section-text','calculation-formula','calculation-result-label','calculation-input-label','calculation-add-input','calculation-remove-input'].includes(op.kind)){
   valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]));
  }

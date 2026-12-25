@@ -12,7 +12,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=a=>[...a].sort((a,b)=>a.localeCompare(b));
 const key=(path,kind,id)=>JSON.stringify([path,kind,id]);
 const ref=r=>({path:r.path,kind:r.kind,id:r.id,title:r.title});
-const condition=p=>Array.isArray(p)?null:{field:p.field,compare:p.compare,threshold:p.threshold};
+const condition=p=>Array.isArray(p)?null:p.version===2?{mode:p.mode,conditions:p.conditions}:{field:p.field,compare:p.compare,threshold:p.threshold};
 const formula=p=>Array.isArray(p)?{arithmetic:p}:{yes:p.yes,no:p.no};
 const own=(o,k)=>Object.hasOwn(o,k);
 function inventory(files){

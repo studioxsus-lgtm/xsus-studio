@@ -1,7 +1,7 @@
 import {componentState} from './component-synthesis.mjs';
 // Contextual edits of the actual independent calculator source. Exact quoted
 // names/field identifiers and an explicit formula are required. No arbitrary JS.
-import {compileCalculationProgram,validCalculationProgram,programUsesFields,isConditionalProgram,calculationScript,calculationRuleScript,trustedCalculationRuntime} from './source-synthesis.mjs';
+import {compileCalculationProgram,validCalculationProgram,programUsesFields,isConditionalProgram,calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeFor,predicates,trustedCalculationRuntime} from './source-synthesis.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 import {posix} from 'node:path';
@@ -61,12 +61,12 @@ function scan(files){const entries=[];for(const [path,html] of Object.entries(fi
  }
  for(const e of entries)if(e.invalidTarget)e.record=null;
  return entries}
-function formatFormula(tokens){if(isConditionalProgram(tokens))return 'if('+tokens.field+' '+tokens.compare+' '+tokens.threshold+', '+formatFormula(tokens.yes)+', '+formatFormula(tokens.no)+')';const stack=[];for(const t of tokens){if(typeof t==='number')stack.push(String(t));else if(t.startsWith('$'))stack.push(t.slice(1));else{const b=stack.pop(),a=stack.pop();stack.push('('+a+' '+t+' '+b+')')}}return stack[0]??''}
+function formatFormula(tokens){if(isConditionalProgram(tokens))return 'if('+predicates(tokens).map(c=>c.field+' '+c.compare+' '+c.threshold).join(tokens.mode==='any'?' or ':' and ')+', '+formatFormula(tokens.yes)+', '+formatFormula(tokens.no)+')';const stack=[];for(const t of tokens){if(typeof t==='number')stack.push(String(t));else if(t.startsWith('$'))stack.push(t.slice(1));else{const b=stack.pop(),a=stack.pop();stack.push('('+a+' '+t+' '+b+')')}}return stack[0]??''}
 export function calculationAnalysis(files){const entries=scan(files),good=entries.filter(x=>x.record).slice(0,30);return {version:1,total:entries.length,complete:entries.length===good.length,calculators:good.map(({record:r})=>({path:r.path,title:r.title,fields:r.fields.map(({key,label})=>({key,label})),formula:formatFormula(r.formula),result:r.resultLabel,...(r.formula?.show?{visibilityTarget:{kind:r.formula.show.kind,title:componentState(files,r.path,{definitionOnly:true}).blocks.find(b=>b.id===r.formula.show.id)?.title}}:{}),runtimeLinked:!!runtimeLinked(files,r)}))}}
 const signature=files=>scan(files).map(e=>{const r=e.record;return r?JSON.stringify([r.path,r.id,r.fields.map(f=>[f.key,f.label]),r.formula,r.resultLabel,r.note]):JSON.stringify([e.path,e.block])}).sort();
 function runtimeLinked(files,r){const src=posix.relative(posix.dirname(r.path),'xs-calculation.js');return trustedCalculationRuntime(files['xs-calculation.js'],r.formula)&&[...(files[r.path]??'').replace(/<!--[\s\S]*?-->/g,'').matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].some(m=>m[1]===src)}
 export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false}={}){
- const a=signature(before),b=signature(after);if(JSON.stringify(a)!==JSON.stringify(b)||a.length&&before['xs-calculation.js']!==after['xs-calculation.js']&&!(repairRuntime&&!Object.hasOwn(before,'xs-calculation.js')&&(after['xs-calculation.js']===calculationScript||after['xs-calculation.js']===calculationRuleScript)))reject(language,'protected');
+ const a=signature(before),b=signature(after);if(JSON.stringify(a)!==JSON.stringify(b)||a.length&&before['xs-calculation.js']!==after['xs-calculation.js']&&!(repairRuntime&&!Object.hasOwn(before,'xs-calculation.js')&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(after['xs-calculation.js'])))reject(language,'protected');
  for(const {record:r} of scan(before)){if(r&&runtimeLinked(before,r)&&!runtimeLinked(after,r))reject(language,'protected')}
 }
 function select(files,op,lang,focus){let path=null,name=op.name;if(op.followup){if(!focus||focus.kind!=='section')reject(lang,'target');path=focus.path;name=focus.name}else if(op.page){try{path=resolveAssistantPage(files,op.page)}catch{reject(lang,'target')}}
@@ -93,7 +93,7 @@ export function applyCalculationEdit(files,op,language,focus){const r=select(fil
  if(program)block=block.replace(/\bdata-xs-calculation="[^"]*"/,()=> 'data-xs-calculation="'+esc(JSON.stringify(program))+'"');
  const checked=extract(block,r.path,r.index);if(!checked||checked.id!==r.id)reject(language,'fields');
  const before=files[r.path];if(block===r.block)throw TypeError('No changes');files[r.path]=before.slice(0,r.index)+block+before.slice(r.index+r.block.length);
- if(isConditionalProgram(checked.formula))files['xs-calculation.js']=calculationRuleScript;
+ if(isConditionalProgram(checked.formula))files['xs-calculation.js']=calculationRuntimeFor([checked.formula],files['xs-calculation.js']);
  return {path:r.path,focus:{kind:'section',path:r.path,name:r.title}};
 }
 // Server-only calculation evidence used by the private QA probe and the repair
@@ -114,7 +114,7 @@ export function repairCalculationRuntime(files){
  const entries=scan(files);if(!entries.length||entries.some(e=>!e.record))return [];
  // Only the engine-reserved missing artifact is reconstructible from the
  // known interpreter. Existing modified JS is left for owner review.
- const changes=[];const required=entries.some(e=>isConditionalProgram(e.record.formula))?calculationRuleScript:calculationScript;
+ const changes=[];const required=calculationRuntimeFor(entries.map(e=>e.record.formula));
  if(!Object.hasOwn(files,'xs-calculation.js')){files['xs-calculation.js']=required;changes.push({path:'xs-calculation.js',code:'repair-calculation-runtime'})}
  if(entries.some(e=>!trustedCalculationRuntime(files['xs-calculation.js'],e.record.formula)))return [];
  for(const path of new Set(entries.map(e=>e.path))){const r=entries.find(e=>e.path===path).record;if(runtimeLinked(files,r))continue;const relative=posix.relative(posix.dirname(path),'xs-calculation.js');const html=files[path];if(!html.includes('</body>'))continue;files[path]=html.replace('</body>',()=>'<script src="'+relative+'" defer></script></body>');changes.push({path,code:'repair-calculation-runtime'})}

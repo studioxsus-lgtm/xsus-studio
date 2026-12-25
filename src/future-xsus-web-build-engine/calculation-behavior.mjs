@@ -2,21 +2,20 @@
 // server-side arithmetic oracle. This is not a test of every possible input,
 // arbitrary JS or a backend workflow. Only aggregate counts leave the iframe.
 import {calculationEvidence} from './calculation-edits.mjs';
+import {validCalculationProgram,predicates} from './source-synthesis.mjs';
 const limit=1e12;
 // Build a small expression tree from the saved verified postfix program, then
 // evaluate it recursively, independently from the DOM interpreter's stack loop.
-function ruleMatches(program,values){
- const n=values[program.field],threshold=program.threshold;
+function predicateMatches(program,values){
+ const n=values[program.field],threshold=program.threshold;if(!Number.isFinite(n)||!Number.isFinite(threshold))return null;
  switch(program.compare){case '>=':return n>=threshold;case '>':return n>threshold;case '<=':return n<=threshold;case '<':return n<threshold;case '==':return n===threshold;case '!=':return n!==threshold;default:return null}
 }
+function ruleMatches(program,values){const answers=predicates(program).map(c=>predicateMatches(c,values));if(answers.includes(null))return null;return program.mode==='any'?answers.some(Boolean):answers.every(Boolean)}
 export function evaluateCalculationOracle(program,values){
  if(!Array.isArray(program)){
-  if(!program||program.version!==1||!Number.isFinite(values[program.field])||!Number.isFinite(program.threshold))return null;
-  const n=values[program.field],threshold=program.threshold;
-  // Independently select the branch, then evaluate its expression tree.
-  const tests={'>=':()=>n>=threshold,'>':()=>n>threshold,'<=':()=>n<=threshold,'<':()=>n<threshold,'==':()=>n===threshold,'!=':()=>n!==threshold};
-  if(!Object.hasOwn(tests,program.compare))return null;
-  return evaluateCalculationOracle(tests[program.compare]()?program.yes:program.no,values);
+  if(!validCalculationProgram(program))return null;
+  const matched=ruleMatches(program,values);if(matched===null)return null;
+  return evaluateCalculationOracle(matched?program.yes:program.no,values);
  }
  const stack=[];for(const token of program){if(typeof token==='number')stack.push({literal:token});else if(token.startsWith('$'))stack.push({field:token.slice(1)});else{if(stack.length<2||!['+','-','*','/'].includes(token))return null;const right=stack.pop(),left=stack.pop();stack.push({operator:token,left,right})}}
  if(stack.length!==1)return null;
@@ -24,7 +23,7 @@ export function evaluateCalculationOracle(program,values){
  const result=evaluate(stack[0]);return result===null?null:String(Number(result.toPrecision(12)));
 }
 export function createCalculationBehaviorPlan(files,path){
- const evidence=calculationEvidence(files,path),records=[];let sourceProblems=evidence.total-evidence.records.length,inconclusive=0;
+ const evidence=calculationEvidence(files,path),records=[];let sourceProblems=evidence.total-evidence.records.length,inconclusive=0,ruleCases=0;
  for(const r of evidence.records){if(!r.runtimeLinked)sourceProblems++;
   const vectors=[i=>i+2,i=>2*i+7,i=>i+.5,i=>-(i+3),i=>i===0?0:i+1,i=>i===1?0:i+5,i=>0,i=>i*3+13];
   const all=vectors.map(fn=>{const values=Object.fromEntries(r.fields.map((k,i)=>[k,fn(i)]));return {values,expected:evaluateCalculationOracle(r.formula,values)}});
@@ -32,19 +31,27 @@ export function createCalculationBehaviorPlan(files,path){
   let picked=[...valid.slice(0,2),all[6]];
   if(!Array.isArray(r.formula)){
    // Boundary vectors exercise both branches, even for equality/inequality.
-   const {field,threshold}=r.formula,delta=Math.max(.000001,Math.abs(threshold)*Number.EPSILON*4);
-   picked=[threshold-delta,threshold,threshold+delta].map(n=>{
-    const values=Object.fromEntries(r.fields.map((k,i)=>[k,k===field?n:i+2]));
-    return {values,expected:evaluateCalculationOracle(r.formula,values),...(r.formula.show?{visible:ruleMatches(r.formula,values)}:{})};
-   });
+   const grouped=new Map();
+   for(const {field,threshold} of predicates(r.formula)){const delta=Math.max(.000001,Math.abs(threshold)*Number.EPSILON*4);grouped.set(field,[...new Set([...(grouped.get(field)??[]),threshold-delta,threshold,threshold+delta])]);}
+   if(grouped.size===1&&r.formula.version===2){const [field,ns]=[...grouped][0];const [a,b]=r.formula.conditions.map(c=>c.threshold);grouped.set(field,[...new Set([...ns,(a+b)/2])]);}
+   let combinations=[Object.fromEntries(r.fields.map((k,i)=>[k,i+2]))];
+   for(const [field,ns] of grouped)combinations=combinations.flatMap(values=>ns.map(n=>({...values,[field]:n})));
+   picked=combinations.map(values=>({values,expected:evaluateCalculationOracle(r.formula,values),...(r.formula.show?{visible:ruleMatches(r.formula,values)}:{})}));
+   if(r.formula.version===2){
+    ruleCases+=picked.length-3;
+    // Refuse to certify a contradictory or tautological condition as an
+    // adjustment: both reachable outcomes must have numeric proof.
+    const matched=new Set(picked.filter(x=>x.expected!==null).map(x=>ruleMatches(r.formula,x.values)));
+    if(matched.size!==2)inconclusive++;
+   }
    // The general vectors above might miss an equality rule; the boundary
    // measurements are required and no undefined-only rule passes.
-   if(picked.filter(x=>x.expected!==null).length<2)inconclusive++;
+   if(r.formula.version!==2&&picked.filter(x=>x.expected!==null).length<2)inconclusive++;
   }
   const cases=[{kind:'empty',...(r.formula.show?{visible:true}:{})},...picked.map(x=>({kind:x.expected===null?'undefined':'number',values:x.values,...(x.expected!==null?{expected:x.expected}:{}),...(x.visible!==undefined?{visible:x.visible}:{})}))];
   records.push({id:r.id,fields:r.fields,cases,...(r.formula.show?{show:r.formula.show}:{})});
  }
- return {summary:{version:1,calculators:evidence.total,caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
+ return {summary:{version:1,calculators:evidence.total,...(ruleCases?{ruleCases}:{}),caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
 }
 // Runs only when the owner launches the batch quality audit, never in the
 // normal interactive preview or public website. Use the actual known script's

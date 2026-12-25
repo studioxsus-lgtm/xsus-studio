@@ -44,6 +44,12 @@ const actions=adjustment.flatMap(a=>conditions.flatMap(condition=>[
  re(verb+'\\s+'+a+'\\s+'+target+'\\s+'+when+'\\s+'+condition+otherwise+show),
  re(when+'\\s+'+condition+'\\s*,\\s*'+verb+'\\s+'+a+'\\s+'+target+otherwise+show)
 ]));
+const renamed=(condition,suffix)=>condition.replace(/\(\?<([a-zA-Z]+)>/g,(_,name)=>'(?<'+name+suffix+'>');
+const joiner=String.raw`\s+(?<joiner>and|or|dhe|ose|et|ou)\s+`;
+const multiActions=adjustment.flatMap(a=>conditions.flatMap(first=>conditions.flatMap(second=>[
+ re(verb+'\\s+'+a+'\\s+'+target+'\\s+'+when+'\\s+'+renamed(first,'A')+joiner+renamed(second,'B')+otherwise+show),
+ re(when+'\\s+'+renamed(first,'A')+joiner+renamed(second,'B')+'\\s*,\\s*'+verb+'\\s+'+a+'\\s+'+target+otherwise+show)
+])));
 const updateVerb=String.raw`(?:change|set|ndrysho|vendos|modifiez|fixez)`;
 const to=String.raw`(?:to|n[eë]|en|[aà])`;
 const namedCalc=String.raw`${article}${calc}\s+(?<name>${ref})(?:\s+(?:on(?: the)? page|n[eë] faqen|sur la page)\s+(?<page>${ref}))?`;
@@ -61,6 +67,10 @@ const numeric=parseBusinessNumber;
 const percent=s=>['%','percent','per cent','per qind','perqind','pour cent'].includes(fold(s));
 const surcharge=s=>['surcharge','fee','shtese','supplement','frais'].includes(fold(s));
 export function parseNaturalRule(command){
+ if([...command.matchAll(new RegExp(compare+'|'+postCompare,'giu'))].length>=2)for(const pattern of multiActions){const m=pattern.exec(command);if(m){const g=m.groups;const parts=['A','B'].map(k=>({field:value(g['field'+k]),compare:compareValues.get(fold(g['compare'+k])),threshold:numeric(g['threshold'+k]),...(g['thresholdUnit'+k]?{thresholdUnit:g['thresholdUnit'+k]}:{})}));
+  return {kind:'calculation-rule',naturalRule:{type:'create',name:value(g.name),page:value(g.page),mode:['and','dhe','et'].includes(fold(g.joiner))?'all':'any',conditions:parts,amount:numeric(g.amount),percent:percent(g.unit),surcharge:surcharge(g.adjustment),replace:/^(?:replace|z[eë]vend[eë]so|remplacez)/iu.test(g.verb),...(g.showKind?{show:{kind:/^FAQ$/iu.test(g.showKind)?'faq':'table',title:value(g.showTitle)}}:{})}};
+ }}
+
  for(const pattern of actions){const m=pattern.exec(command);if(m){const g=m.groups;return {kind:'calculation-rule',naturalRule:{type:'create',name:value(g.name),page:value(g.page),field:value(g.field),compare:compareValues.get(fold(g.compare)),threshold:numeric(g.threshold),...(g.thresholdUnit?{thresholdUnit:g.thresholdUnit}:{}),amount:numeric(g.amount),percent:percent(g.unit),surcharge:surcharge(g.adjustment),replace:/^(?:replace|z[eë]vend[eë]so|remplacez)/iu.test(g.verb),...(g.showKind?{show:{kind:/^FAQ$/iu.test(g.showKind)?'faq':'table',title:value(g.showTitle)}}:{})}}}}
  for(const pattern of thresholds){const m=pattern.exec(command);if(m)return {kind:'calculation-rule',naturalRule:{type:'threshold',name:value(m.groups.name),page:value(m.groups.page),followup:!m.groups.name,threshold:numeric(m.groups.threshold),...(m.groups.thresholdUnit?{thresholdUnit:m.groups.thresholdUnit}:{})}}}
  for(const pattern of conditionUpdates){const m=pattern.exec(command);if(m)return {kind:'calculation-rule',naturalRule:{type:'condition',name:value(m.groups.name),page:value(m.groups.page),followup:!m.groups.name,compare:compareValues.get(fold(m.groups.compare)),threshold:numeric(m.groups.threshold),...(m.groups.thresholdUnit?{thresholdUnit:m.groups.thresholdUnit}:{})}}}
@@ -134,17 +144,17 @@ export function resolveNaturalRule(files,op,language,focus){
  const r=calculator(files,rule,language,focus),old=r.formula;
  let program;
  if(rule.type==='create'){
-  if(!thresholdOk(rule.threshold)||!rule.compare)reject(language,'condition');
+  const conditions=rule.conditions??[rule];if(conditions.some(c=>!thresholdOk(c.threshold)||!c.compare))reject(language,'condition');
   if(!amountOk(rule.amount,rule.percent,rule.surcharge))reject(language,'amount');
-  const field=resolveField(r,rule.field,language);verifyUnit(r,field,rule.thresholdUnit,language);
+  const resolved=conditions.map(c=>{const field=resolveField(r,c.field,language);verifyUnit(r,field,c.thresholdUnit,language);return {field,compare:c.compare,threshold:c.threshold}});
   if(isConditionalProgram(old)&&!rule.replace)reject(language,'replace');
   const base=structuredClone(isConditionalProgram(old)?old.no:old);
   const direction=rule.surcharge?1:-1;
   const yes=rule.percent?[...base,Number((1+direction*rule.amount/100).toPrecision(12)),'*']:[...base,rule.amount,rule.surcharge?'+':'-'];
-  program={version:1,field,compare:rule.compare,threshold:rule.threshold,yes,no:base,...(old?.show?{show:structuredClone(old.show)}:{})};
+  program={...(rule.conditions?{version:2,mode:rule.mode,conditions:resolved}:{version:1,...resolved[0]}),yes,no:base,...(old?.show?{show:structuredClone(old.show)}:{})};
  }else{
   if(!isConditionalProgram(old))reject(language,'missing');program=structuredClone(old);
-  if(rule.type==='threshold'||rule.type==='condition'){if(!thresholdOk(rule.threshold)||rule.type==='condition'&&!rule.compare)reject(language,'condition');verifyUnit(r,old.field,rule.thresholdUnit,language);program.threshold=rule.threshold;if(rule.type==='condition')program.compare=rule.compare}
+  if(rule.type==='threshold'||rule.type==='condition'){if(old.version===2)throw clarificationError([{en:'This rule has two conditions. Replace the rule explicitly with both conditions so neither is lost.',sq:'Ky rregull ka dy kushte. Zëvendëso rregullin duke përcaktuar të dy kushtet që të mos humbasë asnjëri.',fr:'Cette règle a deux conditions. Remplacez-la en précisant les deux conditions pour ne perdre aucune.'}[language]]);if(!thresholdOk(rule.threshold)||rule.type==='condition'&&!rule.compare)reject(language,'condition');verifyUnit(r,old.field,rule.thresholdUnit,language);program.threshold=rule.threshold;if(rule.type==='condition')program.compare=rule.compare}
   else{
    if(!amountOk(rule.amount,true,false))reject(language,'amount');
    const previous=describeBusinessAdjustment(old);if(previous?.kind!=='discount'||previous.unit!=='percent')reject(language,'discount');

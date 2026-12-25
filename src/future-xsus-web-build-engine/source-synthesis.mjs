@@ -26,18 +26,34 @@ export function validFormula(tokens,{allowConstant=false}={}){
  if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)return false;
  let depth=0,field=false;for(const token of tokens){if(typeof token==='number'&&Number.isFinite(token)&&Math.abs(token)<=maxNumber)depth++;else if(typeof token==='string'&&token.startsWith('$')&&fieldName.test(token.slice(1))){depth++;field=true}else if(operator.has(token)&&depth>=2)depth--;else return false}return depth===1&&(field||allowConstant);
 }
-// A rule has exactly one explicit comparison and two bounded arithmetic branches.
+// A rule has one comparison (v1), or two comparisons joined by AND/OR (v2).
 // Branches are evaluated lazily; unselected division by zero does not poison the result.
 export const ruleComparators=Object.freeze(['>=','>','<=','<','==','!=']);
 const ruleThreshold=1e9;
 export function isConditionalProgram(p){return !!p&&typeof p==='object'&&!Array.isArray(p)}
+export function validPredicate(p){
+ return !!p&&typeof p==='object'&&Object.keys(p).length===3&&typeof p.field==='string'&&fieldName.test(p.field)&&ruleComparators.includes(p.compare)&&typeof p.threshold==='number'&&Number.isFinite(p.threshold)&&Math.abs(p.threshold)<=ruleThreshold;
+}
+export function predicates(p){return p.version===2?p.conditions:[{field:p.field,compare:p.compare,threshold:p.threshold}]}
+// For two predicates on the same input, inspect every interval and exact
+// boundary. A tautology or impossible rule is not a useful adjustment.
+function meaningfulCombination(p){
+ if(p.conditions[0].field!==p.conditions[1].field)return true;
+ const [a,b]=p.conditions.map(c=>c.threshold).sort((a,b)=>a-b);
+ const truth=(c,n)=>({'>=':n>=c.threshold,'>':n>c.threshold,'<=':n<=c.threshold,'<':n<c.threshold,'==':n===c.threshold,'!=':n!==c.threshold}[c.compare]);
+ const results=[a-1,a,(a+b)/2,b,b+1].map(n=>p.mode==='all'?p.conditions.every(c=>truth(c,n)):p.conditions.some(c=>truth(c,n)));
+ return results.includes(true)&&results.includes(false);
+}
 export function validCalculationProgram(p){
  if(!isConditionalProgram(p))return validFormula(p);
- return Object.keys(p).length===(p.show===undefined?6:7)&&p.version===1&&typeof p.field==='string'&&fieldName.test(p.field)&&(!Object.hasOwn(p,'show')||p.show&&Object.keys(p.show).length===2&&['faq','table'].includes(p.show.kind)&&typeof p.show.id==='string'&&/^xs-component-[1-9][0-9]?$/.test(p.show.id))&&ruleComparators.includes(p.compare)&&typeof p.threshold==='number'&&Number.isFinite(p.threshold)&&Math.abs(p.threshold)<=ruleThreshold&&validFormula(p.yes,{allowConstant:true})&&validFormula(p.no,{allowConstant:true});
+ const showOk=!Object.hasOwn(p,'show')||p.show&&Object.keys(p.show).length===2&&['faq','table'].includes(p.show.kind)&&typeof p.show.id==='string'&&/^xs-component-[1-9][0-9]?$/.test(p.show.id);
+ const shape=p.version===1&&Object.keys(p).length===(p.show===undefined?6:7)&&validPredicate({field:p.field,compare:p.compare,threshold:p.threshold})||
+ p.version===2&&Object.keys(p).length===(p.show===undefined?5:6)&&['all','any'].includes(p.mode)&&Array.isArray(p.conditions)&&p.conditions.length===2&&p.conditions.every(validPredicate)&&!['field','compare','threshold'].every(k=>p.conditions[0][k]===p.conditions[1][k])&&meaningfulCombination(p);
+ return !!(shape&&showOk&&validFormula(p.yes,{allowConstant:true})&&validFormula(p.no,{allowConstant:true}));
 }
 export function programFields(p){
  if(!validCalculationProgram(p))return [];
- const tokens=isConditionalProgram(p)?['$'+p.field,...p.yes,...p.no]:p;
+ const tokens=isConditionalProgram(p)?[...predicates(p).map(c=>'$'+c.field),...p.yes,...p.no]:p;
  return [...new Set(tokens.filter(t=>typeof t==='string'&&t.startsWith('$')).map(t=>t.slice(1)))];
 }
 export function programUsesFields(p,fields){
@@ -47,7 +63,8 @@ export function programUsesFields(p,fields){
 export function compileCalculationProgram(source,fields){
  if(typeof source!=='string'||source.length>600)throw TypeError('Invalid calculation');
  const rule=/^if\s*\(\s*([a-z][a-z0-9_]{0,23})\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d{1,6})?)\s*,\s*([^,]+),\s*([^,]+)\s*\)$/u.exec(source.trim());
- const p=rule?{version:1,field:rule[1],compare:rule[2],threshold:Number(rule[3]),yes:compileFormula(rule[4].trim(),fields,{allowConstant:true}),no:compileFormula(rule[5].trim(),fields,{allowConstant:true})}:compileFormula(source,fields);
+ const multi=/^if\s*\(\s*([a-z][a-z0-9_]{0,23})\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d{1,6})?)\s+(and|or)\s+([a-z][a-z0-9_]{0,23})\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d{1,6})?)\s*,\s*([^,]+),\s*([^,]+)\s*\)$/iu.exec(source.trim());
+ const p=multi?{version:2,mode:multi[4].toLowerCase()==='and'?'all':'any',conditions:[{field:multi[1],compare:multi[2],threshold:Number(multi[3])},{field:multi[5],compare:multi[6],threshold:Number(multi[7])}],yes:compileFormula(multi[8].trim(),fields,{allowConstant:true}),no:compileFormula(multi[9].trim(),fields,{allowConstant:true})}:rule?{version:1,field:rule[1],compare:rule[2],threshold:Number(rule[3]),yes:compileFormula(rule[4].trim(),fields,{allowConstant:true}),no:compileFormula(rule[5].trim(),fields,{allowConstant:true})}:compileFormula(source,fields);
  if(!programUsesFields(p,fields))throw TypeError('Invalid calculation fields');
  return p;
 }
@@ -70,14 +87,17 @@ export function parseCalculations(prompt,language='en'){
 // storage, arbitrary JS, event handlers from prompts or backend side effects.
 export const calculationScript=`(()=>{const L=1e12;for(const box of document.querySelectorAll('[data-xs-calculator]')){const out=box.querySelector('[data-xs-calculation]');if(!out)continue;const fields=[...box.querySelectorAll('input[data-xs-number]')];let tokens;try{tokens=JSON.parse(out.getAttribute('data-xs-calculation'))}catch{continue}function update(){const values=new Map();for(const f of fields){const n=f.valueAsNumber;if(f.value.trim()===''||!Number.isFinite(n)||Math.abs(n)>L){out.textContent=out.getAttribute('data-xs-empty');return}values.set('$'+f.getAttribute('data-xs-number'),n)}let stack=[];try{if(!Array.isArray(tokens)||tokens.length>160)throw Error();for(const t of tokens){if(typeof t==='number'&&Number.isFinite(t)&&Math.abs(t)<=L){stack.push(t);continue}if(values.has(t)){stack.push(values.get(t));continue}if(stack.length<2||!['+','-','*','/'].includes(t))throw Error();const b=stack.pop(),a=stack.pop(),r=t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:a/b;if(!Number.isFinite(r)||Math.abs(r)>L)throw Error();stack.push(r)}if(stack.length!==1)throw Error();out.textContent=String(Number(stack[0].toPrecision(12)))}catch{out.textContent=out.getAttribute('data-xs-undefined')}}for(const f of fields)f.addEventListener('input',update);update()}})();`;
 export const calculationRuleScript=`(()=>{const L=1e12;function calculate(tokens,values){if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)throw Error();const stack=[];for(const t of tokens){if(typeof t==='number'&&Number.isFinite(t)&&Math.abs(t)<=L){stack.push(t);continue}if(values.has(t)){stack.push(values.get(t));continue}if(stack.length<2||!['+','-','*','/'].includes(t))throw Error();const b=stack.pop(),a=stack.pop(),r=t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:a/b;if(!Number.isFinite(r)||Math.abs(r)>L)throw Error();stack.push(r)}if(stack.length!==1)throw Error();return stack[0]}function select(p,values){if(Array.isArray(p))return {tokens:p,matched:true};if(!p||Object.keys(p).length!==(p.show===undefined?6:7)||p.version!==1||typeof p.field!=='string'||!values.has('$'+p.field)||!Number.isFinite(p.threshold)||Math.abs(p.threshold)>1e9)throw Error();const a=values.get('$'+p.field),b=p.threshold;let yes;switch(p.compare){case '>=':yes=a>=b;break;case '>':yes=a>b;break;case '<=':yes=a<=b;break;case '<':yes=a<b;break;case '==':yes=a===b;break;case '!=':yes=a!==b;break;default:throw Error()}return {tokens:yes?p.yes:p.no,matched:yes}}for(const box of document.querySelectorAll('[data-xs-calculator]')){const out=box.querySelector('[data-xs-calculation]');if(!out)continue;const fields=[...box.querySelectorAll('input[data-xs-number]')];let program;try{program=JSON.parse(out.getAttribute('data-xs-calculation'))}catch{continue}function targetVisible(show){if(!program||Array.isArray(program)||!program.show)return;const t=program.show;if(!['faq','table'].includes(t.kind)||!/^xs-component-[1-9][0-9]?$/.test(t.id))throw Error();const heading=document.getElementById(t.id),section=heading?.closest('[data-xs-component]');if(!section||section.getAttribute('data-xs-component')!==t.kind||section.getAttribute('aria-labelledby')!==t.id)throw Error();section.hidden=!show;if(show)section.style.removeProperty('display');else section.style.setProperty('display','none','important')}function update(){const values=new Map();for(const f of fields){const n=f.valueAsNumber;if(f.value.trim()===''||!Number.isFinite(n)||Math.abs(n)>L){try{targetVisible(true)}catch{}out.textContent=out.getAttribute('data-xs-empty');return}values.set('$'+f.getAttribute('data-xs-number'),n)}try{const selected=select(program,values);targetVisible(selected.matched);const result=calculate(selected.tokens,values);out.textContent=String(Number(result.toPrecision(12)))}catch{out.textContent=out.getAttribute('data-xs-undefined')}}for(const f of fields)f.addEventListener('input',update);update()}})();`;
-export function trustedCalculationRuntime(script,program){return script===calculationRuleScript||script===calculationScript&&!isConditionalProgram(program)}
+export const calculationMultiRuleScript=calculationRuleScript.replace('if(!p||Object.keys(p).length', ()=>"if(p?.version===2){if(Object.keys(p).length!==(p.show===undefined?5:6)||!['all','any'].includes(p.mode)||!Array.isArray(p.conditions)||p.conditions.length!==2)throw Error();const results=p.conditions.map(c=>{if(!c||Object.keys(c).length!==3||typeof c.field!=='string'||!values.has('$'+c.field)||!Number.isFinite(c.threshold)||Math.abs(c.threshold)>1e9)throw Error();const a=values.get('$'+c.field),b=c.threshold;switch(c.compare){case '>=':return a>=b;case '>':return a>b;case '<=':return a<=b;case '<':return a<b;case '==':return a===b;case '!=':return a!==b;default:throw Error()}});const yes=p.mode==='all'?results.every(Boolean):results.some(Boolean);return {tokens:yes?p.yes:p.no,matched:yes}}if(!p||Object.keys(p).length");
+export function trustedCalculationRuntime(script,program){return script===calculationMultiRuleScript||script===calculationRuleScript&&program?.version!==2||script===calculationScript&&!isConditionalProgram(program)}
+export function calculationRuntimeFor(programs,previous){return previous===calculationMultiRuleScript||programs.some(p=>p?.version===2)?calculationMultiRuleScript:previous===calculationRuleScript||programs.some(isConditionalProgram)?calculationRuleScript:calculationScript}
+export function calculationRuntimeUpgrade(before,after){return before===calculationScript&&[calculationRuleScript,calculationMultiRuleScript].includes(after)||before===calculationRuleScript&&after===calculationMultiRuleScript}
 export const calculationCss='\n.xs-synth-calculator{max-width:100%;overflow-wrap:anywhere;min-width:0}.xs-synth-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}.xs-synth-fields label{min-width:0;display:grid;gap:.45rem}.xs-synth-fields input{width:100%;max-width:100%;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-synth-result{padding:1rem;border-inline-start:4px solid var(--accent);margin-top:1rem}.xs-synth-result output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-synth-fields{grid-template-columns:1fr}}';
 export function synthesizeCalculationSource(project,plans,language='en'){
  if(!plans.length||project.status!=='draft')return project;
  const words=local[language],files={...project.files};
  const invalid=()=>({status:'clarification_required',questions:[words.invalidPage]});
  let paths;try{paths=plans.map(p=>resolveAssistantPage(files,p.path))}catch{return invalid()}
- if(typeof files['design.css']!=='string'||Object.hasOwn(files,'xs-calculation.js')&&![calculationScript,calculationRuleScript].includes(files['xs-calculation.js']))return invalid();
+ if(typeof files['design.css']!=='string'||Object.hasOwn(files,'xs-calculation.js')&&![calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(files['xs-calculation.js']))return invalid();
  for(const [index,raw] of plans.entries()){
   const p={...raw,path:paths[index]},html=files[p.path],siteWords=local[/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1]]??words;
   if(!labelOk(p.title)||!labelOk(p.result)||!Array.isArray(p.inputs)||p.inputs.some(f=>!fieldName.test(f.key)||!labelOk(f.label))||new Set(p.inputs.map(f=>f.key)).size!==p.inputs.length||!programUsesFields(p.formula,p.inputs.map(f=>f.key))||html.split('</main>').length!==2||html.split('</body>').length!==2||[...html.matchAll(/data-xs-calculator="1"/g)].length>=6)return invalid();
@@ -86,7 +106,7 @@ export function synthesizeCalculationSource(project,plans,language='en'){
   const markup='<section class="xs-synth-calculator" data-xs-calculator="1" aria-labelledby="'+prefix+'"><h2 id="'+prefix+'">'+esc(p.title)+'</h2><div class="xs-synth-fields">'+fields+'</div><div class="xs-synth-result"><strong>'+esc(p.result)+'</strong><output aria-live="polite" data-xs-calculation="'+esc(JSON.stringify(p.formula))+'" data-xs-empty="'+esc(siteWords.empty)+'" data-xs-undefined="'+esc(siteWords.undefined)+'">'+esc(siteWords.empty)+'</output></div><p>'+esc(siteWords.note)+'</p></section>';
   files[p.path]=files[p.path].replace('</main>',()=>markup+'</main>');const src=posix.relative(posix.dirname(p.path),'xs-calculation.js');if(!files[p.path].includes('src="'+src+'"'))files[p.path]=files[p.path].replace('</body>','<script src="'+src+'" defer></script></body>');
  }
- files['xs-calculation.js']=files['xs-calculation.js']===calculationRuleScript||plans.some(p=>isConditionalProgram(p.formula))?calculationRuleScript:calculationScript;if(!files['design.css'].includes(calculationCss))files['design.css']+=calculationCss;
+ files['xs-calculation.js']=calculationRuntimeFor(plans.map(p=>p.formula),files['xs-calculation.js']);if(!files['design.css'].includes(calculationCss))files['design.css']+=calculationCss;
  const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
  if(!validation.valid)return {...project,status:'validation_failed',validation};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
