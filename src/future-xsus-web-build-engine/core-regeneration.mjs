@@ -1,3 +1,4 @@
+import {prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {prepareCalculatorAddition} from './calculation-creation.mjs';
 import {prepareComponentEdit} from './combined-component-edits.mjs';
 import {assertComponentsPreserved} from './component-synthesis.mjs';
@@ -14,6 +15,8 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
+  const coordinated=prepareCoordinatedEdit(original,input.prompt,language);
+  if(coordinated)return {...coordinated,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
   const calculator=prepareCalculatorAddition(original,input.prompt,language);
   if(calculator)return {...calculator,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
   const component=prepareComponentEdit(original,input.prompt,language,{focus:input.focus});

@@ -1,3 +1,4 @@
+import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
 import {creationKind} from './natural-creation.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
@@ -215,7 +216,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(isRepairRequest(input.prompt)){
+  if(isCoordinatedEditRequest(input.prompt,input.language??'en')||result.coordinatedEdit!==undefined){
+   const expected=prepareCoordinatedEdit(authoritative,input.prompt,input.language??'en');
+   if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||result.focus!==undefined||JSON.stringify(expected.coordinatedEdit)!==JSON.stringify(result.coordinatedEdit)||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid coordinated edit proposal');
+  }else if(isRepairRequest(input.prompt)){
    const expected=prepareRepairProposal(authoritative,input.language??'en',focus);
    if(result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||JSON.stringify(expected.repairReport)!==JSON.stringify(result.repairReport)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid repair proposal');
    assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
