@@ -1,8 +1,8 @@
 import {componentState,repairTableSortRuntime} from './component-synthesis.mjs';
 import {tableSortScript} from './table-sort-runtime.mjs';
 import {filterScript,filterSourceState,repairFilterRuntime} from './filter-synthesis.mjs';
-import {calculationEvidence,repairCalculationRuntime} from './calculation-edits.mjs';
-import {calculationScript,calculationRuleScript,trustedCalculationRuntime} from './source-synthesis.mjs';
+import {calculationEvidence,repairCalculationRuntime,recoverCalculationPrograms,assertCalculatorsPreserved} from './calculation-edits.mjs';
+import {calculationRuntimeUpgrade,trustedCalculationRuntime} from './source-synthesis.mjs';
 // Deterministic automatic repair, based only on the saved source and existing
 // files. No user code is executed; no missing assets or business behavior are
 // invented. A candidate is returned only after all blocking checks pass.
@@ -169,17 +169,27 @@ function repairPage(files,path,language,changes){
  for(const e of edits.sort((a,b)=>b.start-a.start||b.end-a.end))result=result.slice(0,e.start)+e.value+result.slice(e.end);
  return result;
 }
-export function repairWebsite(input,{language='en'}={}){
+function historyRecovery(original,history,before=diagnoseWebsite(original)){
+ if(!history||!Number.isSafeInteger(history.revision)||history.revision<1||!history.files||!before.findings.some(f=>f.code==='calculator_definition_invalid')||!diagnoseWebsite(history.files).valid)return {files:{...original},changes:[]};
+ return recoverCalculationPrograms(original,history.files);
+}
+export function assertRepairCalculationsPreserved(original,candidate,language,history,repairReport){
+ const recovered=historyRecovery(original,history);
+ if(recovered.changes.length&&repairReport?.historyRevision!==history.revision)throw TypeError('Invalid repair history');
+ assertCalculatorsPreserved(recovered.files,candidate,language,{repairRuntime:true});
+}
+export function repairWebsite(input,{language='en',history}={}){
  const original=createSourceEditor(input).snapshot().files,before=diagnoseWebsite(original);
  if(before.valid)return {status:'clean',before,after:before,changes:[],files:original};
- const files={...original},changes=[];
+ const recovery=historyRecovery(original,history,before),files={...recovery.files},changes=[...recovery.changes];
+ const base={...files};
  // Compute candidates against the original immutable set; no guessing from
  // a newly altered page or ordering-dependent repair.
- for(const path of paths(original))files[path]=repairPage(original,path,language,changes);
+ for(const path of paths(base))files[path]=repairPage(base,path,language,changes);
  changes.push(...repairCalculationRuntime(files),...repairFilterRuntime(files),...repairTableSortRuntime(files));
  const candidate=createSourceEditor(files).snapshot().files,after=diagnoseWebsite(candidate);
  if(!changes.length||!after.valid||signature(original)!==signature(candidate))return {status:'unresolved',before,after,changes:[],files:original};
- return {status:'ready',before,after,changes,files:candidate};
+ return {status:'ready',before,after,changes,files:candidate,...(recovery.changes.length?{historyRevision:history.revision}:{}),...(calculationRuntimeUpgrade(original['xs-calculation.js'],candidate['xs-calculation.js'])?{runtimeUpgraded:true}:{})};
 }
 export function isRepairRequest(prompt){
  return /^(?:check and repair (?:website )?(?:errors|issues)|diagnose and repair (?:the )?website|repair (?:website )?(?:errors|issues)|kontrollo dhe riparo gabimet|kontrollo dhe rregullo gabimet|riparo gabimet(?: e website-it)?|v[eé]rifiez et r[eé]parez les erreurs|r[eé]parez les erreurs du site)[.!]?$/iu.test(prompt.trim());
@@ -189,18 +199,18 @@ const names={
  sq:{blocked:'Nuk u ruajt asnjë ndryshim. Këto gabime kërkojnë rishikim:',clean:'No repair needed',other:'Gabim teknik',component_definition_invalid:'Struktura e komponentit kërkon rishikim manual',table_sort_runtime_missing:'Mungon skripti i njohur i renditjes së tabelës',table_sort_runtime_modified:'Skripti i ndryshuar i tabelës kërkon rishikim nga pronari',table_sort_reference_missing:'Mungon lidhja me skriptin e renditjes',filter_definition_invalid:'Përkufizimi i listës me filtra kërkon rishikim',filter_runtime_missing:'Mungon skripti i njohur i filtrave',filter_runtime_modified:'Skripti i ndryshuar i filtrave kërkon rishikim',filter_reference_missing:'Mungon lidhja me skriptin e filtrave',calculator_definition_invalid:'Përkufizimi i kalkulatorit nuk është i plotë; duhet formula e saktë',calculator_runtime_modified:'Skripti i ndryshuar i kalkulatorit kërkon rishikim nga pronari',calculator_runtime_missing:'Mungon skripti i njohur i kalkulatorit',calculator_reference_missing:'Mungon lidhja me skriptin e kalkulatorit',invalid_script_syntax:'Sintaksa JavaScript kërkon riparim manual',invalid_css_structure:'Struktura CSS kërkon rishikim manual',invalid_html_structure:'Struktura HTML kërkon rishikim manual',publication_unsupported_source:'Kodi nuk mbështetet nga motori i publikimit',publication_unsafe_stylesheet:'CSS kërkon rishikim sigurie',missing_link:'Nuk ka faqe ekzistuese unike për lidhjen',missing_fragment:'Nuk ka seksion ekzistues unik për lidhjen',missing_stylesheet:'Skedari CSS mungon',missing_script:'Skripti mungon',ACTIVE_CONTENT_REVIEW:'Përmbajtja aktive kërkon rishikim',duplicate_id:'ID e përsëritur kërkon rishikim',missing_accessibility_target:'Referenca e aksesueshmërisë kërkon rishikim',MISSING_TARGET:'Destinacion i munguar ose i paqartë',UNSUPPORTED_REFERENCE:'Referencë e pambështetur',unwired_control:'Kontrolli nuk ka veprim të verifikuar'},
  fr:{blocked:'Aucune modification enregistrée. Ces problèmes nécessitent une vérification :',clean:'No repair needed',other:'Problème technique',component_definition_invalid:'La structure du composant nécessite une vérification manuelle',table_sort_runtime_missing:'Script de tri connu manquant',table_sort_runtime_modified:'Le script de tri modifié nécessite une validation',table_sort_reference_missing:'Référence au script de tri manquante',filter_definition_invalid:'La définition de la liste filtrable doit être vérifiée',filter_runtime_missing:'Script de filtrage connu manquant',filter_runtime_modified:'Le script de filtrage modifié nécessite une validation',filter_reference_missing:'Référence au script de filtrage manquante',calculator_definition_invalid:'Définition incomplète du calculateur ; précisez la formule',calculator_runtime_modified:'Le script modifié nécessite une validation du propriétaire',calculator_runtime_missing:'Script de calculateur connu manquant',calculator_reference_missing:'Référence au script du calculateur manquante',invalid_script_syntax:'Syntaxe JavaScript à vérifier manuellement',invalid_css_structure:'Structure CSS à vérifier manuellement',invalid_html_structure:'Structure HTML à vérifier manuellement',publication_unsupported_source:'Source non prise en charge par le moteur de publication',publication_unsafe_stylesheet:'Feuille CSS à vérifier pour la sécurité',missing_link:'Aucune page existante unique pour ce lien',missing_fragment:'Aucune section existante unique pour ce lien',missing_stylesheet:'Feuille CSS indisponible',missing_script:'Script indisponible',ACTIVE_CONTENT_REVIEW:'Contenu actif à vérifier',duplicate_id:'Identifiant dupliqué à vérifier',missing_accessibility_target:'Référence accessible à vérifier',MISSING_TARGET:'Destination manquante ou ambiguë',UNSUPPORTED_REFERENCE:'Référence non prise en charge',unwired_control:'Contrôle sans action vérifiée'}
 };
-export function prepareRepairProposal(files,language,focus){
- const result=repairWebsite(files,{language}),copy=names[language]??names.en;
+export function prepareRepairProposal(files,language,focus,history){
+ const result=repairWebsite(files,{language,history}),copy=names[language]??names.en;
  if(result.status==='clean')throw TypeError(copy.clean);
  if(result.status!=='ready'){
   const errors=result.after.findings.length?result.after.findings:result.before.findings;
   throw clarificationError([copy.blocked,...errors.slice(0,9).map(e=>e.path+': '+(copy[e.code]??copy.other+' ('+e.code+')'))]);
  }
  const operations=[];
- for(const kind of ['repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime']){
-  const selected=result.changes.filter(x=>(['repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime'].includes(x.code)?x.code:'repair-metadata')===kind);
+ for(const kind of ['repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-program','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime']){
+  const selected=result.changes.filter(x=>(['repair-link','repair-resource','repair-accessibility','repair-calculation-program','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime'].includes(x.code)?x.code:'repair-metadata')===kind);
   if(selected.length){const changed=uniq(selected.map(x=>x.path));operations.push({kind,...(changed.length===1?{path:changed[0]}:{})})}
  }
  let nextFocus=null;if(focus)try{nextFocus=validateAssistantFocus(result.files,focus)}catch{}
- return {files:result.files,operations,...(nextFocus?{focus:nextFocus}:{}),repairReport:{beforeCount:result.before.findings.length,afterCount:0,fixes:result.changes.slice(0,100),truncated:result.changes.length>100,method:'static'}};
+ return {files:result.files,operations,...(nextFocus?{focus:nextFocus}:{}),repairReport:{beforeCount:result.before.findings.length,afterCount:0,fixes:result.changes.slice(0,100),truncated:result.changes.length>100,method:'static',...(result.historyRevision?{historyRevision:result.historyRevision}:{}),...(result.runtimeUpgraded?{runtimeUpgraded:true}:{})}};
 }

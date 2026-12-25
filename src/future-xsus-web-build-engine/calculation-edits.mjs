@@ -1,7 +1,7 @@
 import {componentState} from './component-synthesis.mjs';
 // Contextual edits of the actual independent calculator source. Exact quoted
 // names/field identifiers and an explicit formula are required. No arbitrary JS.
-import {compileCalculationProgram,validCalculationProgram,programUsesFields,isConditionalProgram,calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeFor,predicates,trustedCalculationRuntime} from './source-synthesis.mjs';
+import {compileCalculationProgram,validCalculationProgram,programUsesFields,isConditionalProgram,calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeFor,calculationRuntimeUpgrade,predicates,trustedCalculationRuntime} from './source-synthesis.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 import {posix} from 'node:path';
@@ -56,7 +56,7 @@ function extract(block,path,index){
  const title=decode(h[0][2]),resultLabel=decode(result[0][1]);if(!label(title)||!label(resultLabel))return null;
  return {path,index,block,id:h[0][1],title,fields,wrapper:wrap[0],output:out[0],formula,result:result[0],resultLabel,note:notes[0][0]};
 }
-function scan(files){const entries=[];for(const [path,html] of Object.entries(files)){if(!path.endsWith('.html')||!html.includes('data-xs-calculator'))continue;const visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));for(const m of visible.matchAll(pattern)){const block=html.slice(m.index,m.index+m[0].length);entries.push({path,block,record:extract(block,path,m.index)})}}for(const e of entries){const show=e.record?.formula?.show;if(!show)continue;const state=componentState(files,e.path,{definitionOnly:true}),target=state.blocks.filter(b=>b.id===show.id&&b.kind===show.kind);
+function scan(files){const entries=[];for(const [path,html] of Object.entries(files)){if(!path.endsWith('.html')||!html.includes('data-xs-calculator'))continue;const visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));for(const m of visible.matchAll(pattern)){const block=html.slice(m.index,m.index+m[0].length);entries.push({path,block,index:m.index,record:extract(block,path,m.index)})}}for(const e of entries){const show=e.record?.formula?.show;if(!show)continue;const state=componentState(files,e.path,{definitionOnly:true}),target=state.blocks.filter(b=>b.id===show.id&&b.kind===show.kind);
   if(!state.ok||target.length!==1||entries.filter(other=>other.path===e.path&&other.record?.formula?.show?.id===show.id).length!==1)e.invalidTarget=true;
  }
  for(const e of entries)if(e.invalidTarget)e.record=null;
@@ -65,9 +65,49 @@ function formatFormula(tokens){if(isConditionalProgram(tokens))return 'if('+pred
 export function calculationAnalysis(files){const entries=scan(files),good=entries.filter(x=>x.record).slice(0,30);return {version:1,total:entries.length,complete:entries.length===good.length,calculators:good.map(({record:r})=>({path:r.path,title:r.title,fields:r.fields.map(({key,label})=>({key,label})),formula:formatFormula(r.formula),result:r.resultLabel,...(r.formula?.show?{visibilityTarget:{kind:r.formula.show.kind,title:componentState(files,r.path,{definitionOnly:true}).blocks.find(b=>b.id===r.formula.show.id)?.title}}:{}),runtimeLinked:!!runtimeLinked(files,r)}))}}
 const signature=files=>scan(files).map(e=>{const r=e.record;return r?JSON.stringify([r.path,r.id,r.fields.map(f=>[f.key,f.label]),r.formula,r.resultLabel,r.note]):JSON.stringify([e.path,e.block])}).sort();
 function runtimeLinked(files,r){const src=posix.relative(posix.dirname(r.path),'xs-calculation.js');return trustedCalculationRuntime(files['xs-calculation.js'],r.formula)&&[...(files[r.path]??'').replace(/<!--[\s\S]*?-->/g,'').matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].some(m=>m[1]===src)}
+// A corrupted formula is recoverable only if the most recent prior saved
+// calculator block is byte-identical outside its single formula attribute.
+// Never overwrite a structurally valid new formula, changed inputs or copy.
+function formulaSlot(block){
+ const outputs=[...block.matchAll(/<output\b[^<>]*\bdata-xs-calculation="([^"]*)"[^<>]*>/gi)];
+ const attrs=[...block.matchAll(/\bdata-xs-calculation="([^"]*)"/g)];
+ if(outputs.length!==1||attrs.length!==1)return null;
+ const a=attrs[0],start=a.index,end=start+a[0].length;
+ return {raw:a[0],start,end,skeleton:block.slice(0,start)+'data-xs-calculation="__XSUS_FORMULA__"'+block.slice(end)};
+}
+export function recoverCalculationPrograms(current,previous){
+ const files={...current},changes=[],old=scan(previous),damaged=scan(current),edits=new Map();
+ for(const entry of damaged){
+  // If the program itself is valid but a linked target is broken, recovery
+  // would silently change a legitimate intent. Leave it for owner review.
+  if(entry.record||extract(entry.block,entry.path,entry.index))continue;
+  const slot=formulaSlot(entry.block);
+  // A missing attribute can be restored only when the entire remaining
+  // block equals the prior exact block with that attribute removed.
+  const missing=!slot&&!/\bdata-xs-calculation\s*=/i.test(entry.block)&&[...entry.block.matchAll(/<output\b[^<>]*>/gi)].length===1;
+  if(!slot&&!missing)continue;
+  const matches=old.filter(e=>{
+   if(e.path!==entry.path||!e.record||!/^xs-calculation-[1-9][0-9]*$/.test(e.record.id)||!runtimeLinked(previous,e.record))return false;
+   const source=formulaSlot(e.block);if(!source)return false;
+   return slot?source.skeleton===slot.skeleton:e.block[source.start-1]===' '&&e.block.slice(0,source.start-1)+e.block.slice(source.end)===entry.block;
+  });
+  if(matches.length!==1)continue;
+  const prev=matches[0],source=formulaSlot(prev.block),target=slot??{start:source.start-1,end:source.start-1,raw:''},replacement=slot?source.raw:' '+source.raw;
+  const repaired=entry.block.slice(0,target.start)+replacement+entry.block.slice(target.end);
+  const proof=extract(repaired,entry.path,entry.index);if(!proof||proof.id!==prev.record.id||replacement===target.raw)continue;
+  const list=edits.get(entry.path)??[];list.push({start:entry.index+target.start,end:entry.index+target.end,replacement});edits.set(entry.path,list);
+  changes.push({path:entry.path,code:'repair-calculation-program',componentId:proof.id});
+ }
+ for(const [path,list] of edits){for(const e of list.sort((a,b)=>b.start-a.start))files[path]=files[path].slice(0,e.start)+e.replacement+files[path].slice(e.end)}
+ if(changes.some(c=>!scan(files).some(e=>e.path===c.path&&e.record?.id===c.componentId)))return {files:{...current},changes:[]};
+ return {files,changes};
+}
 export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false}={}){
- const a=signature(before),b=signature(after);if(JSON.stringify(a)!==JSON.stringify(b)||a.length&&before['xs-calculation.js']!==after['xs-calculation.js']&&!(repairRuntime&&!Object.hasOwn(before,'xs-calculation.js')&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(after['xs-calculation.js'])))reject(language,'protected');
- for(const {record:r} of scan(before)){if(r&&runtimeLinked(before,r)&&!runtimeLinked(after,r))reject(language,'protected')}
+ const a=signature(before),b=signature(after),oldRuntime=before['xs-calculation.js'],newRuntime=after['xs-calculation.js'];
+ const records=scan(before).map(e=>e.record).filter(Boolean);
+ const needed=repairRuntime&&calculationRuntimeUpgrade(oldRuntime,newRuntime)&&records.some(r=>!trustedCalculationRuntime(oldRuntime,r.formula))&&newRuntime===calculationRuntimeFor(records.map(r=>r.formula));
+ if(JSON.stringify(a)!==JSON.stringify(b)||a.length&&oldRuntime!==newRuntime&&!(repairRuntime&&!Object.hasOwn(before,'xs-calculation.js')&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(newRuntime)||needed))reject(language,'protected');
+ for(const r of records){if(runtimeLinked(before,r)&&!runtimeLinked(after,r))reject(language,'protected')}
 }
 function select(files,op,lang,focus){let path=null,name=op.name;if(op.followup){if(!focus||focus.kind!=='section')reject(lang,'target');path=focus.path;name=focus.name}else if(op.page){try{path=resolveAssistantPage(files,op.page)}catch{reject(lang,'target')}}
  const found=scan(files).filter(e=>e.record&&fold(e.record.title)===fold(name)&&(!path||e.path===path)).map(e=>e.record);if(found.length!==1||!runtimeLinked(files,found[0]))reject(lang,'target');return found[0]}
@@ -116,7 +156,10 @@ export function repairCalculationRuntime(files){
  // known interpreter. Existing modified JS is left for owner review.
  const changes=[];const required=calculationRuntimeFor(entries.map(e=>e.record.formula));
  if(!Object.hasOwn(files,'xs-calculation.js')){files['xs-calculation.js']=required;changes.push({path:'xs-calculation.js',code:'repair-calculation-runtime'})}
- if(entries.some(e=>!trustedCalculationRuntime(files['xs-calculation.js'],e.record.formula)))return [];
+ if(entries.some(e=>!trustedCalculationRuntime(files['xs-calculation.js'],e.record.formula))){
+  if(!calculationRuntimeUpgrade(files['xs-calculation.js'],required))return [];
+  files['xs-calculation.js']=required;changes.push({path:'xs-calculation.js',code:'repair-calculation-runtime'});
+ }
  for(const path of new Set(entries.map(e=>e.path))){const r=entries.find(e=>e.path===path).record;if(runtimeLinked(files,r))continue;const relative=posix.relative(posix.dirname(path),'xs-calculation.js');const html=files[path];if(!html.includes('</body>'))continue;files[path]=html.replace('</body>',()=>'<script src="'+relative+'" defer></script></body>');changes.push({path,code:'repair-calculation-runtime'})}
  return changes;
 }

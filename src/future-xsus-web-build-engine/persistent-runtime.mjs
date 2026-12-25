@@ -1,7 +1,7 @@
 import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
 import {creationKind} from './natural-creation.mjs';
-import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
+import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved} from './automatic-repair.mjs';
 import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {isCombinedComponentEdit,prepareComponentEdit} from './combined-component-edits.mjs';
 import {componentKinds,assertComponentsPreserved} from './component-synthesis.mjs';
@@ -195,6 +195,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(history.revision!==input.expectedRevision)throw Error('Revision conflict');
  const version=history.revision?await versions.get(token,id,history.revision):null;
  const authoritative=version?.files??importArchive((await storage.read(token,job.artifactId)).archive).files;
+ const repairHistory=isRepairRequest(input.prompt)&&history.versions.some(v=>v.revision===history.revision-1)?await versions.get(token,id,history.revision-1):undefined;
  const savedContext=version?.context??null;let focus=savedContext?.focus??null;
  if(input.focus!==undefined){const suppliedFocus=input.focus===null?null:validateAssistantFocus(authoritative,input.focus);if(savedContext&&JSON.stringify(focus)!==JSON.stringify(suppliedFocus))throw Error('Revision conflict');if(!savedContext)focus=suppliedFocus}
  const supplied=createSourceEditor(input.files).snapshot().files;
@@ -203,7 +204,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
  const language=input.language??'en',historical=parseHistoricalEdit(input.prompt,language);
- if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined});
+ if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory});
  if(historical.revision>=history.revision||!history.versions.some(v=>v.revision===historical.revision))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[language]]);
  const previous=await versions.get(token,id,historical.revision);
  return prepareHistoricalEdit({request:historical,current:authoritative,previous:previous.files,language,revision:history.revision});
@@ -220,11 +221,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    const expected=prepareCoordinatedEdit(authoritative,input.prompt,input.language??'en');
    if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||result.focus!==undefined||JSON.stringify(expected.coordinatedEdit)!==JSON.stringify(result.coordinatedEdit)||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid coordinated edit proposal');
   }else if(isRepairRequest(input.prompt)){
-   const expected=prepareRepairProposal(authoritative,input.language??'en',focus);
+   const expected=prepareRepairProposal(authoritative,input.language??'en',focus,repairHistory);
    if(result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||JSON.stringify(expected.repairReport)!==JSON.stringify(result.repairReport)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid repair proposal');
    assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
    assertFiltersPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-filter-runtime')});
-   assertCalculatorsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-calculation-runtime')});
+   assertRepairCalculationsPreserved(authoritative,candidate,input.language??'en',repairHistory,expected.repairReport);
   }else if(isCalculatorCreationRequest(input.prompt)||result.operations?.some(o=>o.kind==='add-calculator')){
    const expected=prepareCalculatorAddition(authoritative,input.prompt,input.language??'en');
    if(!expected||result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid calculator addition proposal');
@@ -249,7 +250,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
   let quality;
-  if(input.verifyProposal===true){
+  if(input.verifyProposal===true||result.repairReport?.historyRevision||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
