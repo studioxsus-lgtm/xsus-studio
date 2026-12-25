@@ -1,4 +1,7 @@
 const labels = {
+  'Increase the total of calculator Estimate by 10%':['Rrit rezultatin e kalkulatorit Vlerësimi me 10%','Augmentez le résultat du calculateur Devis de 10%'],
+  'Reduce its total by 5%':['Ul rezultatin e tij me 5%','Réduisez son résultat de 5%'],
+  'Add entry Maps with category History and description Old maps to list Exhibitions':['Shto artikullin Hartat me kategori Historia dhe përshkrim Harta të vjetra në listën Ekspozitat','Ajoutez entrée Cartes avec catégorie Histoire et description Cartes anciennes dans la liste Expositions'],
   'Filter list':['Lista me filtra','Liste filtrable'],
   "Add filter entry":["Shto artikull në listë", "Ajouter une entrée filtrable"],
   "Remove filter entry":["Hiq artikull nga lista", "Supprimer une entrée filtrable"],
