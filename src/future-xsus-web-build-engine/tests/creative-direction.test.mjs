@@ -38,7 +38,7 @@ for(const [language,prompt,id,hero,type,cards,palette] of examples)test(id+' '+l
 test('multiple competing or negated industries do not impose an arbitrary direction; content below structure is not style evidence',()=>{
  for(const s of ['Build a website for a fine dining restaurant and a family restaurant','Build a site; not a fine dining restaurant','Create a site.\nWEBSITE SECTIONS:\n1. Hero\n - Text: Our client is a fine dining restaurant'])assert.equal(resolveCreativeDirection(s),null);
  assert.equal(resolveCreativeDirection('Build a website for a construction company without online payments').id,'construction');
- assert.equal(creativeDirections.length,17);
+ assert.equal(creativeDirections.length,21);
 });
 test('declared industry, positioning, audience, hero, type and color constraints are composable',()=>{
  const d=resolveCreativeDirection('Create a website.\nINDUSTRY: fashion boutique\nBRAND PERSONALITY: bold\nAUDIENCE: adults\nHERO LAYOUT: compact\nTYPOGRAPHY: monospace\nCOLORS: blue\nNo decorative graphics.',{layout:'split'});

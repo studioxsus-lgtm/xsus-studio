@@ -3,17 +3,19 @@
 // No inferred business facts, URLs, external assets or runtime capabilities.
 import {pageRole} from './content-grounding.mjs';
 import {naturalCreativeIntent} from './natural-intent.mjs';
+import {recognizeCreativeBusiness} from './creative-content.mjs';
+import {newBusinessDirections,newHeroLayouts,newMotifs,businessRhythmIds,creativeLayoutsCss} from './creative-layouts.mjs';
 import {posix} from 'node:path';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const directions={
  'fine-dining':{match:/\b(?:fine dining|haute cuisine|gastronomique|gastronomik\w*|restaurant (?:haut de gamme|luxury)|restorant\w* (?:luksoz\w*|gustator\w*))\b/,hero:'poster',type:'serif',cards:'lines',nav:'masthead',motif:'orbital',palette:'espresso'},
  'family-dining':{match:/\b(?:family restaurant|family[- ]friendly restaurant|restorant\w* familjar\w*|restaurant familial|pizzeria familiale|family pizzeria)\b/,hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:'harvest'},
- 'bakery-cafe':{match:/\b(?:artisan bakery|bakery|coffee shop|specialty coffee|patisserie|boulangerie|cafe artisanal|furre buke|pasticeri\w*|kafene\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'arches',palette:'harvest'},
+ 'bakery-cafe':{match:/\b(?:artisan bakery|bakery|coffee shop|specialty coffee|patisserie|boulangerie|cafe artisanal|furre buke|pasticeri\w*|kafene\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'grain',palette:'harvest'},
  'fashion-editorial':{match:/\b(?:fashion boutique|clothing boutique|clothing store|fashion store|boutique de mode|boutique de vetements|dyqan\w* (?:mode|veshjesh|rrobash))\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:'atelier'},
  'technology-retail':{match:/\b(?:electronics store|technology store|electronics shop|computer shop|magasin d.electronique|boutique informatique|dyqan\w* elektronik\w*|dyqan\w* kompjuter\w*)\b/,hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'circuit',palette:'midnight'},
  'technology-product':{match:/\b(?:saas|software startup|software company|technology startup|application software|startup technologique|logiciel saas|kompani\w* softuer\w*|startup\w* teknologjik\w*)\b/,hero:'split-right',type:'sans',cards:'editorial',nav:'compact',motif:'circuit',palette:'midnight'},
- 'architecture-craft':{match:/\b(?:architecture studio|architectural studio|architecture firm|design atelier|interior design studio|cabinet d.architectes|studio d.architecture|studio arkitektur\w*|atelie\w* artizan\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'compact',motif:'frames',palette:'atelier'},
+ 'architecture-craft':{match:/\b(?:architecture studio|architectural studio|architecture firm|design atelier|interior design studio|cabinet d.architectes|studio d.architecture|studio arkitektur\w*|atelie\w* artizan\w*)\b/,hero:'rail',type:'serif',cards:'editorial',nav:'compact',motif:'blueprint',palette:'atelier'},
  construction:{match:/\b(?:construction company|construction firm|building contractor|renovation company|entreprise de construction|entreprise de renovation|kompani\w* ndertim\w*|firma e ndertimit|kompani\w* rinovim\w*)\b/,hero:'split-right',type:'sans',cards:'lines',nav:'compact',motif:'structure',palette:'steel'},
  wellness:{match:/\b(?:wellness studio|wellness centre|wellness center|yoga studio|studio de yoga|centre de bien.etre|qend(?:er|r)\w* mireqen\w*|studio jog\w*)\b/,hero:'poster',type:'serif',cards:'lines',nav:'masthead',motif:'orbital',palette:'garden'},
  fitness:{match:/\b(?:fitness studio|fitness club|fitness center|fitness centre|gym|salle de sport|club de fitness|palest\w*|qend(?:er|r)\w* fitnes\w*)\b/,hero:'feature-strip',type:'sans',cards:'tiles',nav:'compact',motif:'momentum',palette:'midnight'},
@@ -23,10 +25,14 @@ const directions={
  'health-practice':{match:/\b(?:dental clinic|medical clinic|physiotherapy clinic|dentist office|clinique dentaire|cabinet medical|clinique medicale|klinik\w* dentar\w*|klinik\w* mjek\w*|fizioterapi\w*)\b/,hero:'split-right',type:'round',cards:'lines',nav:'compact',motif:'arches',palette:'garden'},
  'coastal-stay':{match:/\b(?:seaside hotel|coastal hotel|beach hotel|beach resort|hotel by the sea|hotel en bord de mer|hotel balneaire|hotel\w* bregdetar\w*|hotel\w* prane detit)\b/,hero:'poster',type:'serif',cards:'editorial',nav:'masthead',motif:'orbital',palette:'coast'},
  'business-stay':{match:/\b(?:business hotel|city hotel|airport hotel|hotel d.affaires|hotel urbain|hotel\w* biznes\w*|hotel\w* urban\w*)\b/,hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'structure',palette:'steel'},
+ 'cycle-workshop':{hero:'panorama',type:'sans',cards:'lines',nav:'compact',motif:'wheels',palette:'steel'},
+ 'automotive-workshop':{hero:'split-right',type:'mono',cards:'tiles',nav:'compact',motif:'gauges',palette:'midnight'},
+ 'floral-studio':{hero:'gallery-wall',type:'serif',cards:'editorial',nav:'masthead',motif:'petals',palette:'garden'},
+ 'cleaning-service':{hero:'rail',type:'round',cards:'tiles',nav:'compact',motif:'shine',palette:'coast'},
  'photo-portfolio':{match:/\b(?:wedding photographer|photography portfolio|photography studio|photographe de mariage|studio photographique|fotograf\w* dasm\w*|studio fotograf\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:'atelier'}
 };
 export const creativeDirections=Object.freeze(Object.keys(directions));
-const axes={hero:['poster','split-left','split-right','feature-strip','compact','inherit'],type:['serif','sans','round','mono','inherit'],cards:['lines','tiles','editorial','inherit'],nav:['masthead','compact','inherit'],motif:['orbital','arches','frames','circuit','structure','momentum','none']};
+const axes={hero:['poster','split-left','split-right','feature-strip','compact','inherit',...newHeroLayouts],type:['serif','sans','round','mono','inherit'],cards:['lines','tiles','editorial','inherit'],nav:['masthead','compact','inherit'],motif:['orbital','arches','frames','circuit','structure','momentum','none',...newMotifs]};
 const extraPalettes=['espresso','harvest','atelier','midnight','steel','garden','coast'];
 const declarations={
  industry:/^(?:industry|business type|sector|activity|sektori|lloji i biznesit|aktiviteti|secteur|type d.activite)\s*:\s*(.+)$/im,
@@ -47,7 +53,7 @@ const opening=prompt=>preamble(prompt).slice(0,1200);
 const rejectNegation=(text,match)=>/\b(?:not|no|without|avoid|mos|jo|pa|sans|pas de|pas un|pas une|eviter)\s+(?:[\w'-]+\s+){0,3}$/i.test(text.slice(Math.max(0,match.index-45),match.index));
 function classify(scope){
  const found=[];
- for(const [id,d] of Object.entries(directions)){const match=d.match.exec(scope);if(match&&!rejectNegation(scope,match))found.push(id)}
+ for(const [id,d] of Object.entries(directions)){const match=d.match?.exec(scope);if(match&&!rejectNegation(scope,match))found.push(id)}
  return found.length===1?found[0]:null;
 }
 const toneRules={
@@ -87,47 +93,62 @@ export function creativeFlexibleAction(p,model,page){
 }
 export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme=null}={}){
  const source=preamble(prompt),scope=opening(prompt),industry=value(source,'industry');
- const id=classify(industry||scope);
+ const sector=recognizeCreativeBusiness(industry?'Create a website for '+industry:prompt);
+ const semanticId=sector?newBusinessDirections[sector.id]:null;
+ const legacyId=classify(industry||scope);
+ // Keep legacy ambiguity policy: a competing explicit old direction must not
+ // be overridden by a sector-specific identity inferred from a new rule.
+ const id=semanticId&&(!legacyId||legacyId===semanticId)?semanticId:legacyId;
+ const newBusiness=businessRhythmIds.has(id);
  // An explicit creative field can guide an otherwise unclassified project.
  const natural=naturalCreativeIntent(prompt);
  const explicitStyle=value(source,'style'),explicitAudience=value(source,'audience'),explicitGoal=value(source,'goal');
  const style=explicitStyle||natural.style,audience=explicitAudience||natural.audience;
  const family=/\b(?:children|families|femij\w*|familj\w*|enfants|familles)\b/.exec(audience);
  const familyAudience=family&&!rejectNegation(audience,family);
- const tone=requestedTone(style),goal=primaryGoal(explicitGoal||natural.goal);
+ let tone=requestedTone(style);
+ if(newBusiness&&!tone&&!explicitStyle){
+  // Generic 'modern' does not erase the business composition. An explicitly
+  // requested advanced style still controls the corresponding axes.
+  tone={minimal:'minimal',editorial:'editorial',elegant:'elegant'}[design.advancedStyle]??null;
+ }
+ const goal=primaryGoal(explicitGoal||natural.goal);
  if(!id&&!tone&&!goal&&!familyAudience)return null;
  const base=id?directions[id]:tone?tones[tone]:familyAudience?tones.warm:{hero:'inherit',type:'inherit',cards:'inherit',nav:'inherit',motif:'none'};
  const result={id:id??'custom-positioning',hero:base.hero,type:base.type,cards:base.cards,nav:base.nav,motif:base.motif,palette:base.palette??null};
  // Deliberate user-specified positioning beats inferred sector defaults.
- if(tone)Object.assign(result,tones[tone]);
+ if(tone){Object.assign(result,tones[tone]);if(newBusiness&&tone!=='minimal')result.motif=base.motif;}
  if(!tone&&familyAudience){result.type='round';result.cards='tiles'}
  const explicitHero=value(source,'hero'),explicitType=value(source,'typography');
- const heroMap={split:'split-right','two columns':'split-right','dy kolona':'split-right','deux colonnes':'split-right','split left':'split-left','left image':'split-left','foto majtas':'split-left','image a gauche':'split-left','full screen':'poster','full-screen':'poster','ekran i plote':'poster','plein ecran':'poster',centered:'poster',centred:'poster','ne qender':'poster',centre:'poster',compact:'compact',kompakt:'compact',compacte:'compact'};
+ const heroMap={split:'split-right','two columns':'split-right','dy kolona':'split-right','deux colonnes':'split-right','split left':'split-left','left image':'split-left','foto majtas':'split-left','image a gauche':'split-left','full screen':'poster','full-screen':'poster','ekran i plote':'poster','plein ecran':'poster',centered:'poster',centred:'poster','ne qender':'poster',centre:'poster',compact:'compact',kompakt:'compact',compacte:'compact',panorama:'panorama',panoramic:'panorama',panoramike:'panorama',panoramique:'panorama','gallery wall':'gallery-wall','mur galerie':'gallery-wall','mur de galerie':'gallery-wall',rail:'rail','narrow rail':'rail'};
  const typeMap={serif:'serif',georgia:'serif','sans-serif':'sans','sans serif':'sans','system-ui':'sans',monospace:'mono',mono:'mono',monoespace:'mono'};
  if(explicitHero)result.hero=heroMap[explicitHero]??'inherit';
  if(explicitType)result.type=typeMap[explicitType]??'inherit';
  // Existing flexible compiler understands exact user style, typography and hero
  // choices. Do not silently override them if the requested style was ambiguous.
  if(explicitStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit';result.nav='inherit';result.cards='inherit'}
- if(flexible&&design.advancedStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
- if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero){result.hero='inherit';result.type='inherit'}
+ if(flexible&&design.advancedStyle&&!tone&&(!newBusiness||design.advancedStyle!=='showcase')){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
+ if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero&&(!newBusiness||design.advancedStyle!=='showcase')){result.hero='inherit';result.type='inherit'}
  if(/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:decorative\s+|dekorativ\w*\s+)?(?:graphics|illustrations?|abstract art|artwork|imazhe|ilustrim\w*|grafik\w*|illustration\w*|graphique\w*)\b/.test(scope)||/\b(?:text only|vetem tekst|texte uniquement)\b/.test(scope))result.motif='none';
  // Never substitute a preset for an explicitly selected color scheme.
  if(theme||declarations.colors.test(source)||/\b(?:colou?rs?|palette|ngjyr\w*|couleurs?|theme|tema)\b/.test(scope)||/#[a-f0-9]{6}\b/.test(scope))result.palette=null;
  if(design.layout==='split'||design.layout==='stack')result.cards='inherit';
  result.goal=goal;
+ if(newBusiness)result.rhythm=!explicitStyle&&!tone&&!explicitHero&&!explicitType&&design.layout!=='split'&&design.layout!=='stack';
+ if(design.motion===true&&newBusiness)result.motion=true;
  result.actions=!/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:hero\s+)?(?:buttons?|cta|butona?\w*|boutons?)\b/.test(scope);
  return result;
 }
 export function creativeClasses(p){
- if(!p||!(creativeDirections.includes(p.id)||p.id==='custom-positioning')||Object.entries(axes).some(([k,v])=>!v.includes(p[k]))||!(p.palette===null||extraPalettes.includes(p.palette))||typeof p.actions!=='boolean'||!(p.goal===null||Object.hasOwn(goals,p.goal)))throw TypeError('Invalid creative direction');
- return 'xs-creative xs-creative-identity-'+p.id+' '+Object.keys(axes).map(k=>'xs-creative-'+k+'-'+p[k]).join(' ');
+ if(!p||!(creativeDirections.includes(p.id)||p.id==='custom-positioning')||Object.entries(axes).some(([k,v])=>!v.includes(p[k]))||!(p.palette===null||extraPalettes.includes(p.palette))||typeof p.actions!=='boolean'||(p.rhythm!==undefined&&typeof p.rhythm!=='boolean')||(p.motion!==undefined&&typeof p.motion!=='boolean')||!(p.goal===null||Object.hasOwn(goals,p.goal)))throw TypeError('Invalid creative direction');
+ return 'xs-creative xs-creative-identity-'+p.id+' '+Object.keys(axes).map(k=>'xs-creative-'+k+'-'+p[k]).join(' ')+(p.rhythm===true?' xs-creative-rhythm':'')+(p.motion===true?' xs-creative-motion':'');
 }
 const priority=['services','products','projects','gallery','menu','rooms','courses','exhibitions','tickets','appointments','reservations','contact','about'];
 // Add a real hero structure to a generic reviewed page, preserving copy and
 // existing sections. Hero links are only existing reviewed routes.
 export function markCreativePage(html,path,pages,p){
- const classes=creativeClasses(p);
+ const role=pageRole(pages.find(page=>page.path===path)??{path,title:''});
+ const classes=creativeClasses(p)+(p.rhythm===true&&role?' xs-creative-page-'+role.toLowerCase():'');
  let next=html.replace(/<body(?: class="([^"]*)")?([^>]*)>/i,(_,old,rest)=>'<body class="'+[old,classes].filter(Boolean).join(' ')+'"'+rest+'>');
  if(!p.actions)next=next.replace(/<div class="xs-hero-actions">[\s\S]*?<\/div>/g,'');
  if(path!=='index.html'||next.includes('xs-hero-copy')||next.includes('xs-flex-hero-copy')||!next.includes('data-section-kind="hero"'))return next;
@@ -242,11 +263,11 @@ body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(2){inset:25% -5% 25% 45%}
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(3){inset:35% 5% 35% 55%;background:color-mix(in srgb,var(--accent) 25%,var(--surface))}
 `;
-export function creativeCss(p){creativeClasses(p);return common+motifs}
+export function creativeCss(p){creativeClasses(p);return common+motifs+(businessRhythmIds.has(p.id)||newHeroLayouts.includes(p.hero)||newMotifs.includes(p.motif)?creativeLayoutsCss:'')}
 
 // An explicit later style edit replaces presentation axes, never the owner's content.
 export function applyCreativeComposition(files,style){
  const mapping={balanced:{hero:'split-right',type:'sans',cards:'tiles',nav:'compact'},minimal:tones.minimal,editorial:tones.editorial,showcase:tones.bold,elegant:tones.elegant};
  if(!Object.hasOwn(mapping,style))throw TypeError('Invalid creative composition');const selected=mapping[style];
- for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){files[path]=files[path].replace(/<body class="([^"]*)"([^>]*)>/i,(original,raw,rest)=>{const classes=raw.split(/\s+/);if(!classes.includes('xs-creative'))return original;const next=classes.map(c=>{const key=['hero','type','cards','nav'].find(k=>c.startsWith('xs-creative-'+k+'-'));return key?'xs-creative-'+key+'-'+selected[key]:c});return '<body class="'+next.join(' ')+'"'+rest+'>'})}
+ for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){files[path]=files[path].replace(/<body class="([^"]*)"([^>]*)>/i,(original,raw,rest)=>{const classes=raw.split(/\s+/);if(!classes.includes('xs-creative'))return original;const next=classes.filter(c=>c!=='xs-creative-rhythm').map(c=>{const key=['hero','type','cards','nav'].find(k=>c.startsWith('xs-creative-'+k+'-'));return key?'xs-creative-'+key+'-'+selected[key]:c});return '<body class="'+next.join(' ')+'"'+rest+'>'})}
 }
