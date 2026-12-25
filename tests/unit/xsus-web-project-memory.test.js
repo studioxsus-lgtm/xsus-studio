@@ -84,3 +84,16 @@ it('displays typed component inventory and adopts server context without exposin
  expect(container.querySelector('.studio-project-memory').textContent).not.toContain('secret');
  v.dispose();
 });
+it('displays the typed saved business journey and rejects forged or inconsistent rows',async()=>{
+ const source={...files,'index.html':files['index.html'].replace('</main>','<section id="xs-business-intent-1-services">Services</section></main>'),'visits.html':files['visits.html'].replace('</main>','<section id="xs-business-intent-2-booking">Booking</section></main>')};
+ const flow={version:1,complete:true,steps:[{step:1,path:'index.html',action:'services',effect:'information',available:true,next:'visits.html'},{step:2,path:'visits.html',action:'booking',effect:'owner-confirmation',available:true,next:null}]};
+ const memory=makeMemory(1);memory.analysis.businessFlow=flow;
+ expect(checkedProjectMemory(memory,{id,revision:1,files:source}).analysis.businessFlow).toEqual(flow);
+ for(const edit of [m=>m.analysis.businessFlow.steps[1].effect='payment',m=>m.analysis.businessFlow.steps[0].next='index.html',m=>m.analysis.businessFlow.steps[1].path='index.html']){
+  const forged=structuredClone(memory);edit(forged);expect(()=>checkedProjectMemory(forged,{id,revision:1,files:source})).toThrow('Invalid project memory');
+ }
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='en';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:1}),get:async()=>({files:source,memory}),save:async()=>{}},propose:async()=>draft});
+ const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
+ const panel=document.querySelector('.studio-project-memory');expect(panel.textContent).toContain('Business journey');expect(panel.textContent).toContain('Owner confirmation required');expect(panel.textContent).toContain('Publication and business configuration are separate');view.dispose();
+});

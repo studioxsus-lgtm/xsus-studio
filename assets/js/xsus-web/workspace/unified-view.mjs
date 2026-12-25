@@ -1,17 +1,17 @@
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=84';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=84';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=85';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=85';
 import {functionalImpactLines} from './functional-impact.mjs?v=82';
-import {studioText,localizeStudio} from './studio-language.mjs?v=84';
+import {studioText,localizeStudio} from './studio-language.mjs?v=85';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
-import {mountPublication} from './publication-view.mjs?v=84';
+import {mountPublication} from './publication-view.mjs?v=85';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=82';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
 import {createBrowserPreview} from './browser-preview.mjs?v=82';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=84';
+import {mountWorkspaceView} from './workspace-view.mjs?v=85';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -131,6 +131,13 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const change=m.lastChange,changeLabel={generated:'Website generated',manual:'Manual source save','targeted-edit':'Accepted AI changes','replacement-draft':'Accepted website replacement',restore:'Restored version'}[change?.kind];
   const last=make('p',t('Last saved change')+': '+(changeLabel?t(changeLabel)+(change?.restoredFrom?' '+change.restoredFrom:'')+(change?.operations.length?' · '+change.operations.map(o=>t(operationLabels[o.kind]??'Proposed change')).join(', '):''):t('No recorded change')));
   const nodes=[summary,check,features,excluded,last,list];
+  const flow=a.businessFlow;
+  if(flow){const panel=make('details'),rows=make('ol');panel.append(make('summary',t('Business journey')+' · '+flow.steps.length+' '+t('Steps')),make('p',t(flow.complete?'Ordered routes and source functions connected':'Business journey needs review')),make('p',t('Source architecture only. Publication and business configuration are separate.')));
+   const actions={services:'View services',catalogue:'Review catalogue',booking:'Request reservation',contact:'Send contact message',order:'Submit order request',gallery:'View gallery'};
+   const effects={information:'Information only','catalogue-review':'Owner-managed catalogue','owner-confirmation':'Owner confirmation required','owner-inbox':'Owner inbox after publication','stock-reservation':'Server stock validation; no online payment'};
+   for(const r of flow.steps)rows.append(make('li',t(actions[r.action])+' ('+r.path+') · '+t(effects[r.effect])+(r.next?' → '+r.next:'')+(!r.available?' · '+t('Needs review'):'')));
+   panel.append(rows);nodes.push(panel);
+  }
   const calc=a.calculations;if(calc?.total){const panel=make('details');panel.append(make('summary',t('Editable calculators')),make('p',t('Use the exact calculator name and field identifiers in your request.')));for(const row of calc.calculators){const list=make('ul');for(const f of row.fields)list.append(make('li',f.key+' = '+f.label));panel.append(make('h4',row.title+' ('+row.path+')'),list,make('p',t('Formula')+': '+row.formula),...(row.visibilityTarget?[make('p',t('Show component when condition is true')+': '+row.visibilityTarget.title)]:[]),make('p',t('Result label')+': '+row.result),make('p',t(row.runtimeLinked?'Trusted calculator script connected':'Calculator script needs review')))}if(!calc.complete)panel.append(make('p',t('Some calculator definitions need review.')));nodes.push(panel)}
   const components=a.components;
   if(components&&(components.total||!components.complete)){
