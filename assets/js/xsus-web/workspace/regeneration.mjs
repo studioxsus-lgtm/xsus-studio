@@ -1,9 +1,9 @@
-import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=78';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=78';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=78';
+import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=79';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=79';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=79';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=78';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=79';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
@@ -25,10 +25,17 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
+ const known=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
+ const redesign=checkedOperations?.some(o=>o.kind==='creative-redesign')===true;
+ if(redesign){
+  const op=checkedOperations[0],strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
+  if(checkedOperations.length!==1||result.contextualEditing!==true||!op.path||op.path!=='design.css'&&!op.path.endsWith('.html')||
+    changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||c.path.endsWith('.html')&&(op.path==='design.css'||op.path===c.path)&&strip(candidate[c.path])===strip(base.files[c.path])))||
+    !changes.some(c=>c.path.endsWith('.html'))||op.path==='design.css'&&result.focus!==undefined||op.path!=='design.css'&&(result.focus?.kind!=='page'||result.focus?.path!==op.path))throw Error('Invalid creative redesign proposal');
+ }
  const coordinatedEdit=checkedCoordinatedEdit(result.coordinatedEdit,base.files,candidate,checkedOperations);
  if(coordinatedEdit&&(result.contextualEditing!==true||result.focus!==undefined))throw Error('Invalid coordinated edit proposal');
  // Mixed edits are limited to explicit page-local operations and scoped page
@@ -67,6 +74,7 @@ export function createRegeneration({editor,propose}={}){
  if(nextFocus!==undefined&&(!result.contextualEditing||!nextFocus||typeof nextFocus!=='object'||Array.isArray(nextFocus)||Object.keys(nextFocus).length!==3||!['section','card','page','filter','faq','table','contact','choice'].includes(nextFocus.kind)||typeof nextFocus.path!=='string'||!nextFocus.path.endsWith('.html')||!Object.hasOwn(candidate,nextFocus.path)||typeof nextFocus.name!=='string'||!nextFocus.name.trim()||nextFocus.name.length>200||/[\u0000-\u001f]/u.test(nextFocus.name)))throw Error('Invalid proposal context');
  if(result.proposalId!==undefined&&(typeof result.proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(result.proposalId)))throw Error('Invalid proposal receipt');
  const qualityVerification=checkedProposalPlan(result.qualityVerification,candidate,result.proposalId);
+ if(redesign&&!qualityVerification?.required)throw Error('Creative redesign verification required');
  if(checkedReport&&(checkedReport.historyRevision||checkedReport.runtimeUpgraded)&&(!qualityVerification?.required||checkedReport.historyRevision&&qualityVerification.sourceRevision!==checkedReport.historyRevision+1))throw Error('Invalid repair history verification');
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);

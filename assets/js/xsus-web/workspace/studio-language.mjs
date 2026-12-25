@@ -1,4 +1,9 @@
 const labels = {
+ 'Creative redesign':['Ridizajnim krijues','Refonte créative'],
+ 'Redesign only page "Home" with cinematic style, panoramic layout, serif typography and centered navigation.':['Redizajno vetëm faqen "Kreu" me stil kinematografik, kompozim panoramik, tipografi serif dhe navigim në qendër.','Redessinez uniquement la page "Accueil" avec style cinématographique, composition panoramique, typographie serif et navigation centrée.'],
+ 'Redesign the whole website with minimalist style, dark theme and no animations.':['Redizajno të gjithë website-in me stil minimalist, temë e errët dhe pa animacione.','Redessinez tout le site avec style minimaliste, thème sombre et sans animations.'],
+ 'Redesign this page with image on the left and spacious spacing.':['Redizajno këtë faqe me foto majtas dhe hapësira të bollshme.','Redessinez cette page avec image à gauche et espacement généreux.'],
+
  'Use the exact component name first, then refer to this table, this FAQ or this selector.':['Përdor fillimisht emrin e saktë të komponentit, pastaj referoju kësaj tabele, këtij FAQ ose këtij zgjedhësi.','Utilisez d’abord le nom exact du composant, puis faites référence à ce tableau, cette FAQ ou ce sélecteur.'],
  'Change the details of option "Plus" in package selector "Packages" to "40 EUR".':['Ndrysho detajet e opsionit "Plus" në zgjedhës paketash "Paketat" në "40 EUR".','Modifiez les détails de l’option "Plus" dans sélecteur de forfaits "Forfaits" à "40 EUR".'],
 

@@ -1,6 +1,6 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=78';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=78';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=79';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=79';
 const labels={
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
  'Check all pages on 3 devices':['Kontrollo të gjitha faqet në 3 pajisje','Vérifier toutes les pages sur 3 appareils'],
