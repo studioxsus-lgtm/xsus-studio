@@ -17,10 +17,11 @@ const missingCopy={
  fr:'Quel texte doit figurer sur cette nouvelle page ? Indiquez son contenu ; XSUS Web ne l’inventera pas.'
 };
 const guardSuffix=[
+ /(?:[.;,!?]\s*|\s+)ne\s+(?:modifiez|changez|touchez)\s+rien d['’]autre[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)(?:please\s+)?(?:do not|don't)\s+(?:change|modify|touch)\s+(?:anything else|(?:the )?other pages|(?:the )?rest(?: of the website)?)[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)without\s+(?:changing|modifying|touching)\s+(?:anything else|(?:the )?other pages|(?:the )?rest(?: of the website)?)[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)(?:mos\s+(?:ndrysho|prek|modifiko)|pa\s+(?:ndryshuar|prekur|modifikuar))\s+(?:asgj[eë] tjet[eë]r|asnj[eë] nga faqet e tjera|faqet e tjera|pjes[eë]n tjet[eë]r(?: t[eë] website-it)?)[.!]?\s*$/iu,
- /(?:[.;,!?]\s*|\s+)(?:sans\s+(?:modifier|changer|toucher(?: à)?)|ne\s+(?:modifiez|changez|touchez)\s+pas(?: à)?)\s+(?:le reste(?: du site)?|les autres pages|rien d'autre)[.!]?\s*$/iu
+ /(?:[.;,!?]\s*|\s+)(?:sans\s+(?:modifier|changer|toucher(?: à)?)|ne\s+(?:modifiez|changez|touchez)\s+pas(?: à)?)\s+(?:le reste(?: du site)?|les autres pages|rien d['’]autre)[.!]?\s*$/iu
 ];
 export function extractPreservationRequest(prompt){
  const masked=mask(prompt);
@@ -41,7 +42,7 @@ export function normalizeNaturalCommand(command){
  /^(?:s'il vous pla[iî]t[, ]+|(?:pouvez-vous|pourriez-vous|peux-tu|pourrais-tu)\s+|je voudrais\s+(?:(?:que vous\s+)|(?=ajouter\b|modifier\b|renommer\b)))/iu
  ];
  for(let i=0;i<2;i++){const next=wrappers.reduce((s,p)=>s.replace(p,''),text);if(next===text)break;text=next}
- text=text.replace(/^(?:shtosh|shtoj)\b/iu,'Shto').replace(/^(?:ndryshosh|ndryshoj)\b/iu,'Ndrysho').replace(/^(?:riem[eë]rtosh|riem[eë]rtoj)\b/iu,'Riemërto').replace(/^ta b[eë]sh\b/iu,'Bëje').replace(/^t[aë] shtosh\b/iu,'Shto');
+ text=text.replace(/^(?:rrit[eë]sh|rris|rritja)\b/iu,'Rrit').replace(/^(?:ul[eë]sh|ulja)\b/iu,'Ul').replace(/^(?:shtosh|shtoj)\b/iu,'Shto').replace(/^(?:ndryshosh|ndryshoj)\b/iu,'Ndrysho').replace(/^(?:riem[eë]rtosh|riem[eë]rtoj)\b/iu,'Riemërto').replace(/^ta b[eë]sh\b/iu,'Bëje').replace(/^t[aë] shtosh\b/iu,'Shto');
  return text;
 }
 export function parseNaturalPageRequest(command,language){

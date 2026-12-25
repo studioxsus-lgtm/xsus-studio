@@ -1,3 +1,4 @@
+import {calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {editWebsiteContextually} from './contextual-edit.mjs';
 import {filterEditKinds} from './filter-edits.mjs';
 import {assertFiltersPreserved} from './filter-synthesis.mjs';
@@ -197,12 +198,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
   if(result.mode==='targeted-edit'){
-   if(result.operations?.some(o=>filterEditKinds.includes(o.kind))){
+   if(result.operations?.some(o=>filterEditKinds.includes(o.kind)||calculationEditKinds.includes(o.kind))){
     // Recompute the exact authorized compound candidate against saved bytes
     // and saved focus. A claimed operation cannot authorize unrelated changes.
     const expected=editWebsiteContextually(input.prompt,authoritative,input.language??'en',{focus});
-    if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid filter edit proposal');
-   }else assertFiltersPreserved(authoritative,candidate,input.language??'en',{allowAdd:result.operations?.every(o=>o.kind==='add-filter-list')===true,repairRuntime:result.operations?.some(o=>o.kind==='repair-filter-runtime')===true});
+    if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError(result.operations.some(o=>filterEditKinds.includes(o.kind))?'Invalid filter edit proposal':'Invalid calculation edit proposal');
+   }else {assertFiltersPreserved(authoritative,candidate,input.language??'en',{allowAdd:result.operations?.every(o=>o.kind==='add-filter-list')===true,repairRuntime:result.operations?.some(o=>o.kind==='repair-filter-runtime')===true});assertCalculatorsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:result.operations?.some(o=>o.kind==='repair-calculation-runtime')===true})}
   }
   const dependencyImpact=compareSourceDependencies(authoritative,candidate);
   if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');

@@ -29,16 +29,35 @@ const patterns=[
  [pattern(change+'\\s+(?:the description of|p[eë]rshkrimin e|la description de)\\s+'+item+'\\s+'+q+'\\s+'+inList+suffix+'\\s+'+to+'\\s+'+q),'filter-edit-description',m=>({title:val(m[1]),name:val(m[2]),followup:!!m[3],page:val(m[4]),value:val(m[5])})],
  [pattern(rename+'\\s+'+category+'\\s+'+q+'\\s+'+inList+suffix+'\\s+'+to+'\\s+'+q),'filter-rename-category',m=>({category:val(m[1]),name:val(m[2]),followup:!!m[3],page:val(m[4]),value:val(m[5])})]
 ];
+// Relax syntax, not the authorization model. The same six operations lower to
+// canonical list edits. Unquoted names must be actual names in the project;
+// supplied copy remains literal and ambiguity never selects the first list.
+const naturalRef='(?:'+quoted+'|[\\p{L}\\p{N}_&./ -]{1,100}?)';
+const copy='(?:'+quoted+'|[^"“”«»<>;\\r\\n]{1,500}?)';
+const unwrap=s=>s?.trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/u,(_,a,b,c)=>a??b??c);
+const n='('+naturalRef+')';
+const body='('+copy+')';
+const naturalSuffix='(?:\\s+(?:('+current+')|'+name+'(?:\\s+'+n+')?))(?:\\s+'+page+'\\s+'+n+')?';
+const targetFields=(m,start)=>({followup:!!m[start],name:unwrap(m[start+1]),page:unwrap(m[start+2]),unique:!m[start]&&!m[start+1]});
+const naturalPatterns=[
+ [pattern(add+'\\s+'+item+'\\s+'+n+'\\s+(?:with category|me kategori|avec (?:la )?cat[eé]gorie)\\s+'+n+'\\s+(?:and description|dhe p[eë]rshkrim|et (?:la )?description)\\s+'+body+'\\s+'+inList+naturalSuffix),'filter-add-entry',m=>({title:unwrap(m[1]),category:unwrap(m[2]),body:unwrap(m[3]),...targetFields(m,4)})],
+ [pattern(remove+'\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix),'filter-remove-entry',m=>({title:unwrap(m[1]),...targetFields(m,2)})],
+ [pattern(rename+'\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+n),'filter-edit-title',m=>({title:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})],
+ [pattern(change+'\\s+(?:the category of|kategorin[eë] e|la cat[eé]gorie de)\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+n),'filter-edit-category',m=>({title:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})],
+ [pattern(change+'\\s+(?:the description of|p[eë]rshkrimin e|la description de)\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+body),'filter-edit-description',m=>({title:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})],
+ [pattern(rename+'\\s+'+category+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+n),'filter-rename-category',m=>({category:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})],
+ [pattern('(?:move|zhvendos|kal[oö]|d[eé]place(?:r|z)?)\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+(?:to category|n[eë] kategorin[eë]|dans la cat[eé]gorie)\\s+'+n),'filter-edit-category',m=>({title:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})]
+];
 export const filterEditKinds=Object.freeze(patterns.map(x=>x[1]));
 const words={
- en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description in quotes. Keep 2–40 entries and 2–12 distinct categories.',invalid:'The existing list is not valid. Repair the source before editing.'},
- sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim në thonjëza. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
- fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description entre guillemets. Gardez 2–40 entrées et 2–12 catégories distinctes.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
+ en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description, using quotes if needed. Keep 2–40 entries and 2–12 distinct categories.',invalid:'The existing list is not valid. Repair the source before editing.'},
+ sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim; përdor thonjëza nëse nevojiten. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
+ fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description, entre guillemets si nécessaire. Gardez 2–40 entrées et 2–12 catégories distinctes.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
 };
 const reject=(lang,key)=>{throw clarificationError([words[lang][key]])};
 export function parseFilterEdit(command){
  const c=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
- for(const [re,kind,fields] of patterns){const m=re.exec(c);if(m)return {kind,...fields(m)}}
+ for(const [re,kind,fields] of [...patterns,...naturalPatterns]){const m=re.exec(c);if(m)return {kind,...fields(m)}}
  return null;
 }
 function target(files,op,language,focus){
@@ -47,8 +66,12 @@ function target(files,op,language,focus){
  else if(op.page){try{path=resolveAssistantPage(files,op.page)}catch{reject(language,'target')}}
  const states=Object.keys(files).filter(p=>p.endsWith('.html')).map(p=>({path:p,...filterSourceState(files,p)}));
  if(states.some(s=>s.present&&!s.ok))reject(language,'invalid');
- const found=states.filter(s=>!path||s.path===path).flatMap(s=>s.blocks.filter(b=>fold(b.title)===fold(list)).map(b=>({...b,path:s.path})));
- if(found.length!==1)reject(language,'target');return found[0];
+ const found=states.filter(s=>!path||s.path===path).flatMap(s=>s.blocks.filter(b=>op.unique||fold(b.title)===fold(list)).map(b=>({...b,path:s.path})));
+ if(found.length!==1){
+  const options=found.length?found:states.filter(s=>!path||s.path===path).flatMap(s=>s.blocks.map(b=>({...b,path:s.path})));
+  const examples=options.slice(0,6).map(b=>b.title+' ('+b.path+')').join(' · ');
+  throw clarificationError([words[language].target+(examples?' '+examples:'')]);
+ }return found[0];
 }
 export function applyFilterEdit(files,op,language,focus){
  const list=target(files,op,language,focus),rows=list.entries.map(({title,category,body})=>({title,category,body}));
