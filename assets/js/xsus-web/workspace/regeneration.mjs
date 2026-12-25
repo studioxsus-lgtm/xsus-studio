@@ -1,8 +1,8 @@
-import {checkedProposalPlan} from './proposal-quality.mjs?v=70';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=70';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=71';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=71';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript} from './calculation-preview-runtime.mjs?v=70';
+import {calculationScript,calculationRuleScript} from './calculation-preview-runtime.mjs?v=71';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
@@ -24,13 +24,15 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','add-faq-component','add-table-component','add-contact-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
+ const known=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','add-faq-component','add-table-component','add-contact-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
  // Mixed edits are limited to explicit page-local operations and scoped page
  // styles. The server independently replays the full request; the client
  // also rejects unexpected paths, additions, removals and changed runtimes.
+ const addingCalculator=checkedOperations?.some(o=>o.kind==='add-calculator')===true;
+ if(addingCalculator&&(!checkedOperations.every(o=>o.kind==='add-calculator'&&o.path?.endsWith('.html'))||changes.some(c=>!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path]))||c.operation==='add'&&c.path==='xs-calculation.js'&&[calculationScript,calculationRuleScript].includes(candidate[c.path])))))throw Error('Invalid calculator addition proposal');
  const listEdit=checkedOperations?.some(o=>o.kind.startsWith('filter-'))===true;
  const mixedKinds=new Set(['headline','text','title','legacy-title','card-text','section-text','page-style','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label']);
  const componentKinds=new Set(['add-faq-component','add-table-component','add-contact-component']);
