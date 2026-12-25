@@ -28,3 +28,11 @@ describe('functional impact before approval',()=>{
   expect(()=>checkedFunctionalImpact({...r,complete:true},before,after)).toThrow('Invalid functional impact report');
  });
 });
+it('displays the exact numeric adjustment change before approval and rejects impossible percentages',()=>{
+ const r=structuredClone(report);
+ r.changes[0].adjustmentChange={before:{kind:'discount',unit:'percent',amount:20},after:{kind:'discount',unit:'percent',amount:15}};
+ const checked=checkedFunctionalImpact(r,before,after);
+ expect(checked.changes[0].adjustmentChange).toEqual(r.changes[0].adjustmentChange);
+ expect(functionalImpactLines(checked,x=>x).join('\n')).toContain('Business adjustment: Discount 20% → Discount 15%');
+ r.changes[0].adjustmentChange.after.amount=101;expect(()=>checkedFunctionalImpact(r,before,after)).toThrow('Invalid functional impact report');
+});
