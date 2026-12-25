@@ -1,0 +1,74 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {schemaFingerprint,validCollectionSchema,validateCollectionValues} from './collection-source.mjs';
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const maxRecords=500,maxSchemas=20,maxReceipts=1000,maxBytes=2_000_000;
+const empty=()=>({version:1,revision:0,collections:[],receipts:[]});
+const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const normalized=x=>typeof x==='string'?x.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase():x;
+const uniqueConflict=(schema,records,values,exclude)=>schema.unique.some(k=>records.some(r=>r.id!==exclude&&normalized(r.values[k])===normalized(values[k])));
+function checkSchema(record){if(!record||schemaFingerprint(record.schema)!==record.id)throw TypeError('Invalid collection schema');return record}
+function verifyState(s){
+ if(!s||s.version!==1||!Number.isSafeInteger(s.revision)||s.revision<0||!Array.isArray(s.collections)||s.collections.length>maxSchemas||!Array.isArray(s.receipts)||s.receipts.length>maxReceipts||new Set(s.collections.map(c=>c.id)).size!==s.collections.length)throw Error('Invalid collection storage');
+ let total=0;
+ for(const c of s.collections){
+  checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
+  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor'].includes(r.origin)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
+ }
+ if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
+ return s;
+}
+export function createCollectionStore({directory,clock=Date.now}={}){
+ if(typeof directory!=='string'||!directory||typeof clock!=='function')throw TypeError('Invalid collection storage');
+ const root=resolve(directory),chains=new Map();
+ function location(owner,project){if(typeof owner!=='string'||!owner||owner.length>200||!uuid(project))throw TypeError('Invalid project identity');return join(root,hash(owner),project+'.json')}
+ async function read(path){let raw;try{raw=await readFile(path,'utf8')}catch(e){if(e.code==='ENOENT')return empty();throw e}if(Buffer.byteLength(raw)>maxBytes)throw Error('Invalid collection storage');const {state,sha256}=JSON.parse(raw);if(hash(JSON.stringify(state))!==sha256)throw Error('Invalid collection storage');return verifyState(state)}
+ function serial(path,fn){const work=(chains.get(path)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return work}
+ async function write(path,s){
+  verifyState(s);const raw=JSON.stringify({state:s,sha256:hash(JSON.stringify(s))});if(Buffer.byteLength(raw)>maxBytes)throw Error('Collection quota exceeded');
+  await mkdir(resolve(path,'..'),{recursive:true,mode:0o700});const temp=path+'.'+randomUUID()+'.tmp';let file;try{file=await open(temp,'wx',0o600);await file.writeFile(raw);await file.sync();await file.close();file=null;await rename(temp,path)}finally{await file?.close();await rm(temp,{force:true})}
+ }
+ function view(s,active){const available=new Map(active.map(checkSchema).map(({id,schema,path})=>[id,{id,schema,path,active:true,records:[]}]));
+  for(const c of s.collections){const current=available.get(c.id);available.set(c.id,{id:c.id,schema:c.schema,path:current?.path??null,active:!!current,records:structuredClone(c.records)})}
+  return {version:1,revision:s.revision,collections:[...available.values()]};
+ }
+ function find(s,active,id,create=false){const current=active.find(c=>c.id===id);let row=s.collections.find(c=>c.id===id);
+  if(!row&&create&&current){if(s.collections.length>=maxSchemas)throw Error('Collection quota exceeded');row={id,schema:structuredClone(current.schema),records:[]};s.collections.push(row)}
+  if(!row)throw Error('Not found');return {row,current};
+ }
+ function replay(s,requestId,digest){const prior=s.receipts.find(x=>x.id===requestId);if(prior&&prior.digest!==digest)throw Error('Request ID conflict');return !!prior}
+ function remember(s,requestId,digest){s.revision++;s.receipts=[...s.receipts,{id:requestId,digest}].slice(-maxReceipts)}
+ function add(s,row,values,origin){
+  if(row.records.length>=row.schema.limit||s.collections.reduce((n,c)=>n+c.records.length,0)>=maxRecords)throw Error('Collection quota exceeded');
+  if(uniqueConflict(row.schema,row.records,values))throw Error('Duplicate collection value');
+  const now=new Date(clock()).toISOString();row.records.push({id:randomUUID(),values,status:'pending',origin,createdAt:now,updatedAt:now});
+ }
+ return Object.freeze({
+  async get(owner,project,active){const path=location(owner,project);return serial(path,async()=>view(await read(path),active))},
+  mutate(owner,project,active,input){
+   const path=location(owner,project);return serial(path,async()=>{
+    if(!input||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.collectionId!=='string'||!['create','update','review','delete'].includes(input.action))throw TypeError('Invalid collection request');
+    const {action,collectionId,requestId,expectedRevision,payload}=input,digest=hash(JSON.stringify([action,collectionId,payload]));const s=await read(path);
+    if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
+    if(s.revision!==expectedRevision)throw Error('Revision conflict');
+    const {row,current}=find(s,active,collectionId,action==='create');
+    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');add(s,row,validateCollectionValues(row.schema,payload.values),'owner')}
+    else{
+     const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
+     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');r.status=payload.status;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='delete'){if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');row.records=row.records.filter(x=>x.id!==r.id)}
+    }
+    remember(s,requestId,digest);await write(path,s);return {...view(s,active),replayed:false};
+   })
+  },
+  submit(owner,project,record,requestId,input){const path=location(owner,project);return serial(path,async()=>{
+   checkSchema(record);if(record.schema.access!=='requests'||!uuid(requestId))throw TypeError('Invalid collection request');
+   const values=validateCollectionValues(record.schema,input),digest=hash(JSON.stringify(['visitor',record.id,values])),s=await read(path);
+   if(replay(s,requestId,digest))return {replayed:true};
+   const {row}=find(s,[record],record.id,true);add(s,row,values,'visitor');remember(s,requestId,digest);await write(path,s);return {replayed:false};
+  })}
+ });
+}

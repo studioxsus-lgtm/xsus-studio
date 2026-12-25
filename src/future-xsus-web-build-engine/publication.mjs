@@ -1,3 +1,4 @@
+import {collectionPageState,collectionSourceState,collectionForm} from './collection-source.mjs';
 import {programState,programScript} from './program-source.mjs';
 import {wizardScript} from './wizard-component.mjs';
 import {workflowLinks,businessWorkflowScript,businessWorkflowCss} from './business-workflow.mjs';
@@ -33,11 +34,14 @@ export function checkedPublicOrigin(value=defaultPublicOrigin){const u=new URL(v
 const fail=(reason='unsupported_source')=>{const e=TypeError('Unsupported public source');e.reason=reason;throw e};
 const tagSet=new Set('html head title body main header footer nav details summary strong section h1 h2 h3 h4 p div article figure figcaption ul ol li dl dt dd meter a label input select option output span em b i small hr br img table caption thead tbody tr th td button'.split(' '));
 const voids=new Set(['input','hr','br','meta','link','img']);
-const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-program data-xs-program-empty data-xs-program-bad data-xs-program-input data-xs-program-output data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-component data-xs-sortable data-xs-sort-column data-xs-wizard-step data-xs-wizard-progress data-xs-wizard-summary data-xs-wizard-results data-xs-wizard-nav aria-sort data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
+const attributes=new Set('class id lang aria-label aria-labelledby aria-current aria-live aria-hidden data-section-kind data-xs-search data-xs-count data-xs-feature data-xs-disabled-features data-xs-brief data-xs-flex data-xs-close data-xs-image data-xs-pledge data-xs-amount data-xs-support data-xs-collection data-xs-program data-xs-program-empty data-xs-program-bad data-xs-program-input data-xs-program-output data-xs-calculator data-xs-number data-xs-calculation data-xs-filter data-xs-filter-query data-xs-filter-category data-xs-filter-count data-xs-filter-key data-xs-component data-xs-sortable data-xs-sort-column data-xs-wizard-step data-xs-wizard-progress data-xs-wizard-summary data-xs-wizard-results data-xs-wizard-nav aria-sort data-xs-empty data-xs-undefined open hidden type maxlength min max step value alt loading'.split(' '));
 // Only reviewed generated markup is published. No arbitrary scripts, active forms,
 // external resources, event attributes, user CSS URLs, SVG, iframes or raw HTML.
 function safePage(source,path,files,id){
  if(typeof source!=='string'||source.length>250000)fail();
+ const collectionState=collectionSourceState(files),onPage=collectionPageState(source);if(!collectionState.ok||!onPage.ok)fail('invalid_collection_source');
+ const reviewedCollections=onPage.records.filter(r=>r.schema.access==='requests').map(({id,schema})=>({id,schema}));
+ for(const r of onPage.records.filter(r=>r.schema.access==='private').sort((a,b)=>b.index-a.index))source=source.slice(0,r.index)+source.slice(r.index+r.block.length);
  const programs=programState(files,path);if(!programs.ok)fail('invalid_program');
  const programInputs=new Set(programs.records.flatMap(r=>r.block.match(/<input[^>]+>/g)??[]));
  if(!filterSourceState(files,path).ok)fail('invalid_filter_list');
@@ -104,11 +108,11 @@ function safePage(source,path,files,id){
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
  if(!style.includes('html{-webkit-text-size-adjust:100%'))style+=mobileCss;
  if(!style.includes('/* XSUS publication usability */'))style+=publicationQualityCss;
- output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}.xsus-public-form input[type=hidden]{display:none}.xsus-public-form input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}.xsus-public-form input[name^=qty-]{width:8rem;max-width:100%}.xsus-public-form output{font-weight:bold}</style>\n</head>');
+ output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea,.xsus-public-form select{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}.xsus-public-form input[type=hidden]{display:none}.xsus-public-form select{min-height:44px}.xsus-public-form input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}.xsus-public-form input[name^=qty-]{width:8rem;max-width:100%}.xsus-public-form output{font-weight:bold}</style>\n</head>');
  const existing=readSeo(source),suggested=suggestSeo(source);
  const metadata={title:existing.description&&existing.title?existing.title.slice(0,120):suggested.title,description:existing.description?existing.description.slice(0,250):suggested.description};
  if(metadata.title&&metadata.description)output=writeSeo(output,metadata);
- return {html:output,lang,...(calculationRules?{calculationRules:true}:{}),...(multiRules?{multiRules:true}:{})};
+ return {html:output,lang,...(reviewedCollections.length?{collections:reviewedCollections}:{}),...(calculationRules?{calculationRules:true}:{}),...(multiRules?{multiRules:true}:{})};
 }
 // Read-only compatibility check for the exact publication sanitizer. No
 // release, records, public URL access or user script execution takes place.
@@ -145,6 +149,10 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  if(release.features.contact)attach('contact',form(release,'contact',w,page.lang),contactPage);
  if(release.features.booking)attach('booking',form(release,'booking',w,page.lang),bookingPage);
  if(hasCatalog)attach('catalog',release.features.orders===true?orderForm(release,page.lang,liveCatalog):readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12]),catalogPage);
+ for(const record of page.collections??[]){
+  const anchor=new RegExp('(<section\\b[^>]*\\bid="xs-collection-'+record.id+'"[^>]*>[\\s\\S]*?)(<\\/section>)');
+  html=html.replace(anchor,(_,start,end)=>start+collectionForm(record,release,page.lang,randomUUID())+end);
+ }
  const workflow=html.includes('data-xs-component="wizard"')||(hasCatalog&&contactPage&&release.features.contact);
  if(workflow)extra+=workflowLinks(release,path,html,page.lang);
  const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
@@ -169,7 +177,7 @@ export function privatePublicationPage(release,path,publicOrigin,liveCatalog,beh
  const prefix='/sites/'+release.id+'/';
  const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'"+(behaviorScript?" 'sha256-"+createHash('sha256').update(behaviorScript).digest('base64')+"'":''):s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog})
-  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+(behaviorPlan?.summary.businessCases?'<meta name="xsus-business-cases" content="'+behaviorPlan.summary.businessCases+'">':'')+(behaviorPlan?.summary.programs?'<meta name="xsus-program-cases" content="'+behaviorPlan.summary.programCases+'">':'')+'<script>'+privateLayoutScript+'</script>')
+  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+(behaviorPlan?.summary.businessCases?'<meta name="xsus-business-cases" content="'+behaviorPlan.summary.businessCases+'">':'')+(behaviorPlan?.summary.collectionForms?'<meta name="xsus-collection-cases" content="'+behaviorPlan.summary.collectionCases+'">':'')+(behaviorPlan?.summary.programs?'<meta name="xsus-program-cases" content="'+behaviorPlan.summary.programCases+'">':'')+'<script>'+privateLayoutScript+'</script>')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
   .replace(/<img\b[^>]*>/gi,tag=>tag.replace('loading="lazy"','loading="eager"'))
   .replace(/<input type="hidden" name="release" value="[^"]+">/g,'')

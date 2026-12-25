@@ -1,3 +1,5 @@
+import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
+import {createCollectionStore} from './collection-store.mjs';
 import {isVisualRepairRequest,prepareVisualRepair} from './visual-repair.mjs';
 import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-redesign.mjs';
 import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edit.mjs';
@@ -43,6 +45,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const proposals=createProposalReceipts();
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
  async function versionView(token,id,revision){const v=await versions.get(token,id,revision),{context,origin,...entry}=v;return {...entry,memory:view(id,v)}}
+ const collections=createCollectionStore({directory:join(directory,'collections')});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
  const media=createMediaLibrary({directory:join(directory,'media')});
  const traffic=createWebsiteTraffic({directory:join(directory,'traffic')});
@@ -58,6 +61,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }
  async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
+ async function collectionContext(token,id){const job=await owned(token,id),history=await versions.list(token,id),files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files,state=collectionSourceState(files);return {owner:job.owner,sourceRevision:history.revision,schemas:state.records.map(({id,schema,path})=>({id,schema,path}))}}
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
@@ -133,6 +137,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  flushTraffic(){return traffic.flush()},
  async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,{...context.features,...context.communityFeatures},mediaItems);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
+ getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false}})},
+ mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false}})},
+ publicCollect(id,collection,input,cleanLinks=false){return serialProject(id,async()=>{
+  await publicActive(id);const release=await publications.get(id);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
+  const entries=Object.entries(release.pages).flatMap(([path,page])=>(page.collections??[]).map(record=>({record,path,lang:page.lang}))).filter(x=>x.record.id===collection);
+  if(entries.length!==1)throw Error('Not found');const {record,path,lang}=entries[0];
+  let status=200;
+  try{await collections.submit(release.owner,id,record,input.requestId,input.values)}catch(e){if(e instanceof TypeError)status=400;else if(['Collection quota exceeded','Duplicate collection value','Request ID conflict'].includes(e.message))status=409;else throw e}
+  const html=collectionReceipt(release,path,lang,status===200);return {status,html:cleanLinks?cleanPublicLinks(html,id):html}
+ })},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
  checkPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);

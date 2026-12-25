@@ -1,3 +1,4 @@
+import {collectionPageState} from './collection-source.mjs';
 import {programState,programOrder} from './program-source.mjs';
 // Private browser QA: deterministic synthetic input vectors and an independent
 // server-side arithmetic oracle. This is not a test of every possible input,
@@ -71,7 +72,9 @@ export function createCalculationBehaviorPlan(files,path){
   if(outputs.some(k=>!cases.some(c=>c.kind==='program'&&c.expected[k]!==null)))inconclusive++;
   records.push({id,fields,outputs,cases});
  }
- return {summary:{version:1,calculators:evidence.total,...(state.total?{programs:state.total,programCases:state.records.length*8}:{}),...(ruleCases?{ruleCases}:{}),caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
+ const collectionState=collectionPageState(files[path]),requests=collectionState.records.filter(r=>r.schema.access==='requests');
+ for(const {id,schema} of requests)records.push({collection:id,schema,cases:['structure','invalid','valid','private']});
+ return {summary:{version:1,calculators:evidence.total,...(requests.length?{collectionForms:requests.length,collectionCases:requests.length*4}:{}),...(state.total?{programs:state.total,programCases:state.records.length*8}:{}),...(ruleCases?{ruleCases}:{}),caseCount:records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive},records};
 }
 // Runs only when the owner launches the batch quality audit, never in the
 // normal interactive preview or public website. Use the actual known script's
@@ -79,6 +82,16 @@ export function createCalculationBehaviorPlan(files,path){
 export function browserCalculationProbe(records){
  let passed=0,failed=0,measured=0;
   for(const record of records){
+   if(record.collection){
+    const box=document.getElementById('xs-collection-'+record.collection),form=box?.querySelector('form'),controls=form?[...form.querySelectorAll('input,select')]:[],consent=form?.querySelector('input[name="consent"]'),button=form?.querySelector('button[type="submit"]'),fields=record.schema.fields;
+    const get=f=>controls.find(el=>el.name==='f_'+f.key),before=fields.map(f=>get(f)?.value),consentBefore=consent?.checked;
+    const check=fn=>{measured++;let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else failed++};
+    check(()=>!!form&&controls.length===fields.length+1&&fields.every(f=>{const el=get(f);return !!el&&el.required===f.required&&(f.type==='choice'?el.tagName==='SELECT'&&JSON.stringify([...el.options].slice(1).map(o=>o.value))===JSON.stringify(f.options):el.type===(['integer','decimal'].includes(f.type)?'number':f.type)&&(!['integer','decimal'].includes(f.type)||Number(el.min)===f.min&&Number(el.max)===f.max&&el.step===(f.type==='integer'?'1':'any')))}));
+    check(()=>{consent.checked=false;for(const f of fields)get(f).value='';return !form.checkValidity()});
+    check(()=>{consent.checked=true;for(const f of fields)get(f).value=f.type==='email'?'qa@example.invalid':f.type==='date'?'2030-01-02':f.type==='choice'?f.options[0]:['integer','decimal'].includes(f.type)?String(f.min):'QA';return form.checkValidity()});
+    check(()=>!!button?.disabled&&form.getAttribute('action')==='#'&&consent?.required&&!form.elements.namedItem('release')&&!form.elements.namedItem('requestId'));
+    try{for(let i=0;i<fields.length;i++)get(fields[i]).value=before[i]??'';consent.checked=consentBefore}catch{}continue;
+   }
    if(record.outputs){
     const box=document.getElementById(record.id)?.closest('[data-xs-program]'),inputs=box?[...box.querySelectorAll('input[data-xs-program-input]')]:[],outputs=box?[...box.querySelectorAll('output[data-xs-program-output]')]:[];
     const byInput=new Map(inputs.map(el=>[el.getAttribute('data-xs-program-input'),el])),byOutput=new Map(outputs.map(el=>[el.getAttribute('data-xs-program-output'),el])),before=inputs.map(el=>el.value);

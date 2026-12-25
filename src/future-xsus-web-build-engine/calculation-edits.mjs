@@ -1,3 +1,4 @@
+import {collectionSourceState} from './collection-source.mjs';
 import {programState} from './program-source.mjs';
 import {componentState} from './component-synthesis.mjs';
 // Contextual edits of the actual independent calculator source. Exact quoted
@@ -104,6 +105,8 @@ export function recoverCalculationPrograms(current,previous){
  return {files,changes};
 }
 export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false}={}){
+ const beforeCollections=collectionSourceState(before),afterCollections=collectionSourceState(after);
+ if(!beforeCollections.ok||!afterCollections.ok||JSON.stringify(beforeCollections.records.map(({id,schema,path})=>({id,schema,path})))!==JSON.stringify(afterCollections.records.map(({id,schema,path})=>({id,schema,path}))))reject(language,'protected');
  const programSignature=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(path=>{const state=programState(files,path);return !state.ok?[[path,'invalid',files[path]]]:state.records.map(r=>[path,r.id,r.graph])});
  const oldPrograms=programSignature(before),newPrograms=programSignature(after);
  if(JSON.stringify(oldPrograms)!==JSON.stringify(newPrograms)||oldPrograms.length&&before['xs-program.js']!==after['xs-program.js'])reject(language,'protected');
