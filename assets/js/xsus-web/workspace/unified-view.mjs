@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=65';
+import {studioText,localizeStudio} from './studio-language.mjs?v=66';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
 import {mountPublication} from './publication-view.mjs?v=62';
 import {mountSeoView} from './seo-view.mjs?v=44';

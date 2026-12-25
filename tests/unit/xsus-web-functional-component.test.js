@@ -57,3 +57,14 @@ it('repair proposal may restore only exact missing trusted sorter and declared l
   await expect(bad.prepare('Check and repair website errors')).rejects.toThrow('Invalid repair report');
  }
 });
+it('accepts one bounded mixed proposal and rejects unrelated paths and altered runtimes',async()=>{
+ const original={...base,'xs-filter.js':'existing filter','xs-calculation.js':'existing calculator','visits.html':base['contact.html']};
+ const candidate={...original,'index.html':html,'visits.html':original['visits.html'].replace('Contact</main>','Exhibitions</main>'),'design.css':original['design.css']+'\n.table{color:red}','xs-table-sort.js':tableSortScript};
+ const operations=[{kind:'component-table-sort',path:'index.html'},{kind:'component-faq-answer',path:'index.html'},{kind:'filter-add-entry',path:'visits.html'},{kind:'calculation-formula',path:'index.html'},{kind:'headline',path:'visits.html'}];
+ const editor=createSourceEditor(original),make=(files,ops=operations)=>createRegeneration({editor,propose:async()=>({files,operations:ops,reviewRequired:true,executable:false,contextualEditing:true})});
+ const good=make(candidate);expect((await good.prepare('Mixed request')).operations).toEqual(operations);
+ expect(editor.snapshot().files).toEqual(original);expect(good.accept(0).snapshot().files).toEqual(candidate);
+ for(const files of [{...candidate,'xs-filter.js':'bad'},{...candidate,'xs-calculation.js':'bad'},{...candidate,'xs-table-sort.js':'untrusted()'},{...candidate,'contact.html':html},{...candidate,'design.css':'body{color:red}'}])await expect(make(files).prepare('Mixed request')).rejects.toThrow('Invalid functional component proposal');
+ await expect(make(candidate,[...operations,{kind:'palette',path:'design.css'}]).prepare('Mixed request')).rejects.toThrow('Invalid functional component proposal');
+ expect(editor.snapshot().files).toEqual(original);
+});

@@ -31,16 +31,17 @@ export function createRegeneration({editor,propose}={}){
  // also rejects unexpected paths, additions, removals and changed runtimes.
  const listEdit=checkedOperations?.some(o=>o.kind.startsWith('filter-'))===true;
  const mixedKinds=new Set(['headline','text','title','legacy-title','card-text','section-text','page-style','calculation-formula','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label']);
- if(listEdit&&(!checkedOperations.every(o=>(o.kind.startsWith('filter-')||mixedKinds.has(o.kind))&&o.path?.endsWith('.html'))||changes.some(c=>c.operation!=='update'||!(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&checkedOperations.some(o=>o.kind==='page-style')&&candidate[c.path].startsWith(base.files[c.path])))))throw Error('Invalid filter edit proposal');
  const componentKinds=new Set(['add-faq-component','add-table-component','add-contact-component']);
  const addingComponents=checkedOperations?.some(o=>componentKinds.has(o.kind))===true;
  if(addingComponents&&(!checkedOperations.every(o=>componentKinds.has(o.kind)&&o.path?.endsWith('.html'))||changes.some(c=>c.operation!=='update'||!(checkedOperations.some(o=>o.path===c.path)||c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error('Invalid component edit proposal');
  const functionalKinds=new Set(['component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove']);
  const functional=checkedOperations?.some(o=>functionalKinds.has(o.kind))===true;
- if(functional){
+ if(listEdit||functional){
   const sorter=checkedOperations.some(o=>o.kind==='component-table-sort');
+  const scopedStyle=checkedOperations.some(o=>o.kind==='page-style');
   const runtime=c=>sorter&&c.path==='xs-table-sort.js'&&(c.operation==='add'&&candidate[c.path]===tableSortScript||c.operation==='remove'&&base.files[c.path]===tableSortScript);
-  if(!checkedOperations.every(o=>functionalKinds.has(o.kind)&&o.path?.endsWith('.html'))||changes.some(c=>!runtime(c)&&!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||sorter&&c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error('Invalid functional component proposal');
+  const allowed=o=>(functionalKinds.has(o.kind)||o.kind.startsWith('filter-')||mixedKinds.has(o.kind))&&o.path?.endsWith('.html');
+  if(!checkedOperations.every(allowed)||changes.some(c=>!runtime(c)&&!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||(sorter||scopedStyle)&&c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error(functional?'Invalid functional component proposal':'Invalid filter edit proposal');
  }
  const report=result.repairReport;
  const repairCodes=new Set(['MISSING_CHARSET','MISSING_VIEWPORT','invalid_viewport','MISSING_TITLE','MISSING_LANGUAGE','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','repair-table-sort-runtime']);
