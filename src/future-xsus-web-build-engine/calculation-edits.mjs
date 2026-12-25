@@ -104,12 +104,13 @@ export function recoverCalculationPrograms(current,previous){
  if(changes.some(c=>!scan(files).some(e=>e.path===c.path&&e.record?.id===c.componentId)))return {files:{...current},changes:[]};
  return {files,changes};
 }
-export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false}={}){
+export function assertCalculatorsPreserved(before,after,language,{repairRuntime=false,programEditIds=[]}={}){
  const beforeCollections=collectionSourceState(before),afterCollections=collectionSourceState(after);
  if(!beforeCollections.ok||!afterCollections.ok||JSON.stringify(beforeCollections.records.map(({id,schema,path})=>({id,schema,path})))!==JSON.stringify(afterCollections.records.map(({id,schema,path})=>({id,schema,path}))))reject(language,'protected');
  const programSignature=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(path=>{const state=programState(files,path);return !state.ok?[[path,'invalid',files[path]]]:state.records.map(r=>[path,r.id,r.graph])});
  const oldPrograms=programSignature(before),newPrograms=programSignature(after);
- if(JSON.stringify(oldPrograms)!==JSON.stringify(newPrograms)||oldPrograms.length&&before['xs-program.js']!==after['xs-program.js'])reject(language,'protected');
+ const allowed=new Set(programEditIds),untouched=rows=>rows.filter(r=>!allowed.has(r[1]));
+ if(JSON.stringify(untouched(oldPrograms))!==JSON.stringify(untouched(newPrograms))||allowed.size&&([...allowed].some(id=>!oldPrograms.some(r=>r[1]===id)||!newPrograms.some(r=>r[1]===id))||oldPrograms.length!==newPrograms.length)||!allowed.size&&oldPrograms.length&&before['xs-program.js']!==after['xs-program.js'])reject(language,'protected');
  const a=signature(before),b=signature(after),oldRuntime=before['xs-calculation.js'],newRuntime=after['xs-calculation.js'];
  const records=scan(before).map(e=>e.record).filter(Boolean);
  const needed=repairRuntime&&calculationRuntimeUpgrade(oldRuntime,newRuntime)&&records.some(r=>!trustedCalculationRuntime(oldRuntime,r.formula))&&newRuntime===calculationRuntimeFor(records.map(r=>r.formula));

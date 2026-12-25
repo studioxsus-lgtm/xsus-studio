@@ -24,7 +24,7 @@ const operations=[
  [/\b(?:minus|zbritur me|moins)\b/giu,'-']
 ];
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
-const identifier=label=>fold(label).replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+export const programIdentifier=label=>fold(label).replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
 function normalize(expression,nodes){
  for(const [pattern,op] of operations)expression=expression.replace(pattern,op);
  expression=expression.replace(/(\d+(?:\.\d+)?)\s*(?:%|për qind|percent|pour cent)/giu,'($1/100)');
@@ -37,9 +37,10 @@ function normalize(expression,nodes){
  return expression.replace(/\b(?:nese|si)\s*\(/g,'if(').replace(/\b(?:dhe|et)\b/g,'and').replace(/\b(?:ose|ou)\b/g,'or');
 }
 function validateGraph(graph){
- if(!graph||Object.keys(graph).length!==3||!label(graph.title)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||graph.inputs.length+graph.outputs.length>12)throw Error('Invalid graph shape');
- const nodes=[...graph.inputs,...graph.outputs];if(nodes.some(n=>!n||!key.test(n.key)||['if','and','or'].includes(n.key)||!label(n.label))||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Invalid graph identifiers');
+ if(!graph||Object.keys(graph).length!==(graph.layout===undefined?3:4)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!label(graph.title)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||graph.inputs.length+graph.outputs.length>12)throw Error('Invalid graph shape');
+ const nodes=[...graph.inputs,...graph.outputs];if(nodes.some(n=>!n||typeof n.key!=='string'||!key.test(n.key)||['if','and','or'].includes(n.key)||!label(n.label))||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Invalid graph identifiers');
  if(graph.inputs.some(n=>Object.keys(n).length!==2)||graph.outputs.some(n=>Object.keys(n).length!==3||!validCalculationProgram(n.program)||n.program?.show))throw Error('Invalid program');
+ const aliases=new Map();for(const n of nodes){for(const alias of [fold(n.label),n.key]){if(aliases.has(alias)&&aliases.get(alias)!==n.key)throw Error('Ambiguous field alias');aliases.set(alias,n.key)}}
  const available=new Set(graph.inputs.map(n=>n.key)),used=new Set();
  const pending=[...graph.outputs],order=[];
  while(pending.length){
@@ -49,6 +50,14 @@ function validateGraph(graph){
  if(graph.inputs.some(n=>!used.has(n.key)))throw Error('Unused input');
  return order;
 }
+export function compileProgramExpression(rawExpression,nodes){
+ if(typeof rawExpression!=='string'||!rawExpression.trim()||rawExpression.length>600)throw Error('Invalid expression');
+ const keys=nodes.map(n=>n.key),expression=normalize(rawExpression,nodes);
+ if(expression.length>600)throw Error('Invalid expression');
+ const refs=[...new Set(expression.match(/[a-z][a-z0-9_]*/g)??[])].filter(k=>!['if','and','or'].includes(k));
+ if(refs.some(k=>!keys.includes(k)))throw Error('Unknown reference');
+ return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys);
+}
 export function parseProgramRequests(prompt,lang){
  const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question]});
  for(let i=0;i<lines.length;i++){
@@ -57,19 +66,9 @@ export function parseProgramRequests(prompt,lang){
   try{
    if(plans.length>=4)throw Error();
    const title=m[1].trim(),fields=headers.fields.exec(lines[++i]?.trim()??''),results=headers.results.exec(lines[++i]?.trim()??'');if(!fields||!results)throw Error();
-   const inputs=fields[1].split(';').map(s=>{const text=s.trim(),f=idLabel.exec(text);return f?{key:f[1],label:f[2].trim()}:{key:identifier(text),label:text}});
-   const definitions=results[1].split(';').map(s=>{const text=s.trim(),f=/^([a-z][a-z0-9_]{0,23})\s*=\s*([^:]+):\s*(.+)$/u.exec(text);if(f)return {key:f[1],label:f[2].trim(),expression:f[3]};const n=/^([^=]+)=\s*(.+)$/u.exec(text);if(!n)throw Error();const label=n[1].trim();return {key:identifier(label),label,expression:n[2]}});
-   const keys=[...inputs,...definitions].map(n=>n.key);
-   const outputs=definitions.map(({key:id,label,expression:rawExpression})=>{
-    const expression=normalize(rawExpression,[...inputs,...definitions]);
-    if(expression.length>600)throw Error();
-    // Formula compiler checks the complete token grammar; conditional compiler
-    // additionally requires the exact referenced identifiers, not all inputs.
-    const refs=[...new Set(expression.match(/[a-z][a-z0-9_]*/g)??[])].filter(k=>!['if','and','or'].includes(k));
-    if(refs.some(k=>!keys.includes(k)))throw Error();
-    const program=/^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys);
-    return {key:id,label,program};
-   });
+   const inputs=fields[1].split(';').map(s=>{const text=s.trim(),f=idLabel.exec(text);return f?{key:f[1],label:f[2].trim()}:{key:programIdentifier(text),label:text}});
+   const definitions=results[1].split(';').map(s=>{const text=s.trim(),f=/^([a-z][a-z0-9_]{0,23})\s*=\s*([^:]+):\s*(.+)$/u.exec(text);if(f)return {key:f[1],label:f[2].trim(),expression:f[3]};const n=/^([^=]+)=\s*(.+)$/u.exec(text);if(!n)throw Error();const label=n[1].trim();return {key:programIdentifier(label),label,expression:n[2]}});
+   const outputs=definitions.map(({key:id,label,expression})=>({key:id,label,program:compileProgramExpression(expression,[...inputs,...definitions])}));
    const graph={title,inputs,outputs};validateGraph(graph);
    const p=headers.page.exec(lines[i+1]?.trim()??'');if(p)i++;
    plans.push({graph,page:p?p[1].trim():'index.html'});
@@ -139,18 +138,19 @@ export function compileProgramArtifact(records){
 }
 
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
-function markup(graph,id,lang){
+export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
+export function programMarkup(graph,id,lang){
  const w=words[lang];validateGraph(graph);
- return '<section class="xs-program" data-xs-program="'+escape(JSON.stringify(graph))+'" data-xs-program-empty="'+escape(w.empty)+'" data-xs-program-bad="'+escape(w.bad)+'" aria-labelledby="'+id+'"><h2 id="'+id+'">'+escape(graph.title)+'</h2><div class="xs-program-inputs">'+graph.inputs.map(f=>'<label>'+escape(f.label)+'<input type="number" data-xs-program-input="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('')+'</div><div class="xs-program-results">'+graph.outputs.map(o=>'<article><strong>'+escape(o.label)+'</strong><output aria-live="polite" data-xs-program-output="'+o.key+'">'+escape(w.empty)+'</output></article>').join('')+'</div><p>'+escape(w.note)+'</p></section>';
+ return '<section class="xs-program'+(graph.layout?' xs-program-'+graph.layout:'')+'" data-xs-program="'+escape(JSON.stringify(graph))+'" data-xs-program-empty="'+escape(w.empty)+'" data-xs-program-bad="'+escape(w.bad)+'" aria-labelledby="'+id+'"><h2 id="'+id+'">'+escape(graph.title)+'</h2><div class="xs-program-inputs">'+graph.inputs.map(f=>'<label>'+escape(f.label)+'<input type="number" data-xs-program-input="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('')+'</div><div class="xs-program-results">'+graph.outputs.map(o=>'<article><strong>'+escape(o.label)+'</strong><output aria-live="polite" data-xs-program-output="'+o.key+'">'+escape(w.empty)+'</output></article>').join('')+'</div><p>'+escape(w.note)+'</p></section>';
 }
 function readProgramPage(files,path){
- const html=files[path]??'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' '),markers=[...visible.matchAll(/\bdata-xs-program\s*=/gi)].length;
+ const html=files[path]??'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)),markers=[...visible.matchAll(/\bdata-xs-program\s*=/gi)].length;
  const blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-program="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)],records=[],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
  try{
   if(markers!==blocks.length||blocks.length>4)throw Error();
   const src=posix.relative(posix.dirname(path),'xs-program.js');
-  if(markers&&!html.replace(/<!--[\s\S]*?-->/g,'').includes('<script src="'+src+'" defer></script>'))throw Error();
-  for(const b of blocks){const graph=JSON.parse(decode(b[1])),id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1];if(!id||!lang||markup(graph,id,lang)!==b[0]||records.some(r=>r.id===id))throw Error();records.push({id,graph,block:b[0]})}
+  if(markers&&![...html.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].some(m=>m[0]==='<script src="'+src+'" defer></script>'))throw Error();
+  for(const b of blocks){const graph=JSON.parse(decode(b[1])),id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1];if(!id||!lang||programMarkup(graph,id,lang)!==b[0]||records.some(r=>r.id===id))throw Error();records.push({id,graph,block:b[0],index:b.index})}
   return {ok:true,records,total:markers};
  }catch{return {ok:false,records:[],total:markers}}
 }
@@ -159,7 +159,7 @@ export function programState(files,path){
  if(!local.ok||!local.total)return local;
  const all=Object.keys(files).filter(p=>p.endsWith('.html')).sort().map(p=>readProgramPage(files,p));
  const records=all.flatMap(x=>x.records);
- if(all.some(x=>!x.ok)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
+ if(all.some(x=>!x.ok)||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
  return local;
 }
 export function synthesizeProgramSource(project,plans,lang){
@@ -172,7 +172,7 @@ export function synthesizeProgramSource(project,plans,lang){
    if(html.split('</main>').length!==2||html.split('</body>').length!==2)throw Error();
    while(Object.values(files).some(s=>s.includes('id="xs-program-'+n+'"')))n++;
    const src=posix.relative(posix.dirname(path),'xs-program.js');
-   files[path]=html.replace('</main>',()=>markup(p.graph,'xs-program-'+n++,siteLang)+'</main>');
+   files[path]=html.replace('</main>',()=>programMarkup(p.graph,'xs-program-'+n++,siteLang)+'</main>');
    if(!files[path].includes('<script src="'+src+'" defer></script>'))files[path]=files[path].replace('</body>','<script src="'+src+'" defer></script></body>');
   }
   files['xs-program.js']=compileProgramArtifact(Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(p=>readProgramPage(files,p).records));if(!files['design.css'].includes(programCss))files['design.css']+=programCss;
@@ -184,10 +184,29 @@ export function synthesizeProgramSource(project,plans,lang){
  }catch{return invalid()}
 }
 export function programOrder(graph){return validateGraph(graph)}
+export function recompileProgramSource(files,changes){
+ const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),states=paths.map(path=>({path,...programState(files,path)}));
+ if(states.some(s=>!s.ok)||!Array.isArray(changes)||!changes.length||new Set(changes.map(r=>r.id)).size!==changes.length)throw Error('Invalid program source');
+ const next={...files},targets=new Map(changes.map(c=>[c.id,c.graph])),known=new Set(states.flatMap(s=>s.records.map(r=>r.id)));
+ if([...targets.keys()].some(id=>!known.has(id)))throw Error('Unknown program');
+ for(const state of states){
+  const found=state.records.filter(r=>targets.has(r.id)).sort((a,b)=>b.index-a.index);
+  for(const record of found){
+   const graph=targets.get(record.id),lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[state.path])?.[1];
+   if(!lang||next[state.path].slice(record.index,record.index+record.block.length)!==record.block)throw Error('Invalid source scope');
+   next[state.path]=next[state.path].slice(0,record.index)+programMarkup(graph,record.id,lang)+next[state.path].slice(record.index+record.block.length);
+  }
+ }
+ if(changes.some(c=>c.graph.layout)&&!next['design.css'].includes(programLayoutCss))next['design.css']+=programLayoutCss;
+ const rebuilt=paths.map(p=>readProgramPage(next,p));if(rebuilt.some(s=>!s.ok))throw Error('Invalid program edit');
+ next['xs-program.js']=compileProgramArtifact(rebuilt.flatMap(s=>s.records));
+ if(paths.some(p=>!programState(next,p).ok)||!validateProject(next).valid||!auditGeneratedWebsite(next).valid)throw Error('Invalid program edit');
+ return next;
+}
 
 export function programAnalysis(files){
  const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),states=paths.map(path=>({path,...programState(files,path)})),total=states.reduce((n,x)=>n+x.total,0);
  if(!total)return null;
- const programs=states.flatMap(s=>s.records.map(({id,graph})=>({id,path:s.path,title:graph.title,inputs:graph.inputs,outputs:graph.outputs.map(n=>({key:n.key,label:n.label,dependsOn:programFields(n.program)}))}))).slice(0,30);
+ const programs=states.flatMap(s=>s.records.map(({id,graph})=>({id,path:s.path,title:graph.title,...(graph.layout?{layout:graph.layout}:{}),inputs:graph.inputs,outputs:graph.outputs.map(n=>({key:n.key,label:n.label,dependsOn:programFields(n.program)}))}))).slice(0,30);
  return {version:1,total,complete:states.every(s=>s.ok)&&programs.length===total,programs};
 }
