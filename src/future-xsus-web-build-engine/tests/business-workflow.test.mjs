@@ -1,0 +1,68 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash,randomUUID} from 'node:crypto';
+import {generateFromPrompt} from '../intelligence.mjs';
+import {prepareComponentAddition} from '../component-synthesis.mjs';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {importArchive} from '../archive-import.mjs';
+import {publicCsp} from '../publication.mjs';
+import {businessWorkflowScript,workflowLinks} from '../business-workflow.mjs';
+const a={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'Kreu',sections:[{kind:'hero',title:'QA'}]}]}})};
+const prompt='Krijo website për restorant në shqip.\nSEKSIONET:\n1. Kreu\n2. Menuja\n3. Rezervimet\n4. Kontakt\nIMPORTANT:\nPa pagesa online.';
+const command='Shto një udhëzues me hapa "Planifiko vizitën" në faqen "Kreu": "Numri i personave" me opsionet "2", "4"; "Artikulli" me opsionet "Pica", "Sallatë"; "Sasia" me opsionet "1", "2".';
+const generate=input=>generateFromPrompt(input,a);
+test('workflow passes only public feature destinations, not excluded or disabled services',()=>{
+ const release={id:randomUUID(),features:{contact:true,booking:false,catalog:true},pages:{'index.html':{html:'<section data-xs-component="wizard">'},'contact.html':{html:'<section data-xs-feature="contact">'},'reservations.html':{html:'<section data-xs-feature="booking">'},'menu.html':{html:'<section data-xs-feature="catalog">'}}};
+ for(const lang of ['en','sq','fr']){
+  const links=workflowLinks(release,'index.html',release.pages['index.html'].html,lang);
+  assert.match(links,/contact.html/);assert.match(links,/menu.html/);assert.doesNotMatch(links,/reservations.html|\?|#|form|script/);
+ }
+ assert.doesNotMatch(workflowLinks(release,'index.html','<body data-xs-disabled-features="contact"><section data-xs-component="wizard">','sq'),/contact.html/);
+ assert.equal(workflowLinks(release,'index.html','<section>No wizard</section>','sq'),'');
+ assert.equal(workflowLinks({...release,features:{contact:false,booking:false,catalog:false}},'index.html',release.pages['index.html'].html,'sq'),'');
+});
+test('only fixed runtime is CSP-authorized; no storage, network or automated submit',()=>{
+ assert(publicCsp.includes("'sha256-"+createHash('sha256').update(businessWorkflowScript).digest('base64')+"'"));
+ assert.doesNotMatch(businessWorkflowScript,/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|requestSubmit\(|\.submit\(|innerHTML|eval\(/);
+});
+test('generated restaurant workflow: private preview, real authenticated owner records, booking capacity and catalog stock',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-business-')),config={directory,verifyIdentity:async token=>token==='owner'||token==='other'?{id:token}:null,generate};
+ const runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const created=await runtime.generate('owner',{prompt,name:'QA Business',language:'sq'}),id=created.job.id;
+ const files=importArchive((await runtime.download('owner',id)).archive).files;
+ const added=prepareComponentAddition(files,command,'sq');await runtime.saveVersion('owner',id,added.files,0);
+ const mutate=(action,payload,expectedRevision)=>runtime.mutateOperations('owner',id,{action,payload,expectedRevision,sourceRevision:1,requestId:randomUUID()});
+ await mutate('booking.configure',{capacity:4,timeZone:'UTC',schedule:{days:[0,1,2,3,4,5,6],startHour:10,endHour:22}},0);
+ let state=await mutate('catalog.create',{name:'Pica',description:'QA',priceMinor:800,currency:'EUR',stock:4},1),pizza=state.catalog[0].id;
+ state=await mutate('catalog.create',{name:'Sallatë',description:'QA',priceMinor:500,currency:'EUR',stock:0},2);
+ const host='http://127.0.0.1:'+server.address().port,site=host+'/sites/'+id+'/';
+ const input={sourceRevision:1,operationsRevision:3,expectedRelease:null,includeCatalog:true,includeOrders:true,indexable:false};
+ const check=await runtime.checkPublication('owner',id,input);assert.equal(check.ready,true,JSON.stringify(check));
+ const pre=await runtime.previewPublication('owner',id,{...input,path:'index.html'});
+ assert(pre.html.includes(businessWorkflowScript));assert.match(pre.html,/data-xs-workflow-form="contact"/);assert.match(pre.html,/data-xs-workflow-form="booking"/);assert.match(pre.html,/data-order/);assert.equal((pre.html.match(/button type="submit" disabled/g)||[]).length,3);assert.doesNotMatch(pre.html,/name="requestId"|name="release"/);
+ assert.equal((await fetch(site+'index.html')).status,404);
+ const release=await runtime.mutatePublication('owner',id,{...input,action:'publish',approved:true});
+ const page=await fetch(site+'index.html'),html=await page.text();assert.equal(page.status,200);assert(html.includes(businessWorkflowScript));assert(page.headers.get('content-security-policy').includes(createHash('sha256').update(businessWorkflowScript).digest('base64')));
+ const contact={name:'QA Visitor',email:'qa@example.invalid',message:'Planifiko vizitën:\nNumri i personave: 4\nArtikulli: Pica\nSasia: 2'};
+ const submit=(kind,data)=>fetch(site+kind,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({release:release.release,requestId:randomUUID(),...data})});
+ assert.equal((await submit('contact',contact)).status,200);
+ const date=new Date(Date.now()+3*86400000).toISOString().slice(0,10),slot=date+'T19:00';
+ const visitor={name:contact.name,email:contact.email};
+ assert.equal((await submit('booking',{...visitor,slot,quantity:'4'})).status,200);
+ assert.equal((await submit('order',{...visitor,consent:'on',['qty-'+pizza]:'2'})).status,200);
+ assert.equal((await submit('order',{...visitor,consent:'on',['qty-'+pizza]:'3'})).status,409);
+ state=await runtime.getOperations('owner',id);assert.equal(state.contacts[0].message,contact.message);assert.equal(state.reservations[0].quantity,4);assert.equal(state.reservations[0].status,'pending');assert.equal(state.orders[0].totalMinor,1600);assert.equal(state.catalog[0].stock,2);
+ const booking=state.reservations[0].id;state=await mutate('booking.status',{id:booking,status:'confirmed'},state.revision);
+ assert.equal((await submit('booking',{...visitor,slot,quantity:'2'})).status,200);
+ state=await runtime.getOperations('owner',id);
+ await assert.rejects(mutate('booking.status',{id:state.reservations[1].id,status:'confirmed'},state.revision),/Insufficient capacity/);
+ await assert.rejects(runtime.getOperations('other',id),/Not found/);
+ const restored=await createPersistentRuntime(config);assert.deepEqual((await restored.getOperations('owner',id)).contacts,state.contacts);
+ assert.doesNotMatch(await(await fetch(site+'index.html')).text(),/qa@example.invalid|QA Visitor/);
+ await runtime.mutatePublication('owner',id,{...input,action:'unpublish',expectedRelease:release.release});assert.equal((await fetch(site+'index.html')).status,404);assert.equal((await submit('contact',contact)).status,404);
+});

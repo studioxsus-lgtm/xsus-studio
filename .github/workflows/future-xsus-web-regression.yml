@@ -23,3 +23,7 @@ jobs:
         run: find src/future-xsus-web-build-engine -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - name: Full engine regression
         run: node --test --test-concurrency=2 src/future-xsus-web-build-engine/tests/*.test.mjs
+      - name: Install existing DOM test dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+      - name: Business workflow DOM and HTTP integration
+        run: node --test src/future-xsus-web-build-engine/tests/browser/*.test.mjs
