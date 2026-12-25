@@ -1,4 +1,14 @@
 const labels = {
+ "Add guide option":["Shto opsion në udhëzues", "Ajouter une option au guide"],
+ "Remove guide option":["Hiq opsion nga udhëzuesi", "Supprimer une option du guide"],
+ "Rename guide option":["Riemërto opsionin e udhëzuesit", "Renommer une option du guide"],
+ "Add guide step":["Shto hap në udhëzues", "Ajouter une étape au guide"],
+ "Remove guide step":["Hiq hap nga udhëzuesi", "Supprimer une étape du guide"],
+ "Rename guide step":["Riemërto hapin e udhëzuesit", "Renommer une étape du guide"],
+ "Reorder guide step":["Zhvendos hapin e udhëzuesit", "Réorganiser une étape du guide"],
+ "Add option \"Friends\" to step \"Group\" in guide \"Visit planner\" on page \"Visits\".":["Shto opsionin \"Miq\" në hapin \"Grupi\" në udhëzuesin \"Planifiko vizitën\" në faqen \"Vizitat\".", "Ajoutez l’option \"Amis\" à l’étape \"Groupe\" dans assistant \"Votre visite\" sur la page \"Visites\"."],
+ "On pages \"Home\" and \"Visits\", add option \"Friends\" to step \"Group\" in guide \"Visit planner\".":["Në faqet \"Kreu\" dhe \"Vizitat\", shto opsionin \"Miq\" në hapin \"Grupi\" në udhëzuesin \"Planifiko vizitën\".", "Sur les pages \"Accueil\" et \"Visites\", ajoutez l’option \"Amis\" à l’étape \"Groupe\" dans assistant \"Votre visite\"."],
+
  'Visual repair':['Korrigjim vizual','Correction visuelle'],
  'The targeted visual issues must be resolved on every device before saving.':['Problemet vizuale të synuara duhet të zgjidhen në çdo pajisje para ruajtjes.','Les problèmes visuels ciblés doivent être résolus sur chaque appareil avant l’enregistrement.'],
  'Repair visual issues on page "Home": overflow, clipping, targets, navigation.':['Korrigjo problemet vizuale në faqen "Kreu": tejkalim horizontal, tekst i prerë, kontrolle të vogla, navigim.','Corrigez les problèmes visuels sur la page "Accueil" : débordement horizontal, texte tronqué, cibles tactiles, navigation.'],

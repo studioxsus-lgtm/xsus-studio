@@ -28,3 +28,19 @@ test('group plus content additions is reviewed together with function changes; o
  expect((await make(r).prepare('group content and rule')).operations).toEqual(ops);
  await expect(make(null).prepare('no coordinated contract')).rejects.toThrow('Invalid calculation rule proposal');
 });
+test('wizard batch receipt accepts only the edited pages and byte-identical guide runtime',async()=>{
+ const source={...before,'xs-wizard.js':'trusted existing runtime'};
+ const candidate={...source,'index.html':source['index.html'].replace('Home</body>','Updated home</body>'),'visits.html':source['visits.html'].replace('Visits</body>','Updated visits</body>')};
+ const ops=[{kind:'component-wizard-option-add',path:'index.html'},{kind:'component-wizard-option-add',path:'visits.html'}],group={version:1,groups:[{step:1,operations:ops}],changedPages:['index.html','visits.html'],preservedPages:['contact.html'],sharedPaths:[]};
+ const make=(files=candidate,coordinatedEdit=group)=>createRegeneration({editor:createSourceEditor(source),propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations:ops,coordinatedEdit})});
+ expect((await make().prepare('Add a shared guide option')).coordinatedEdit).toEqual(group);
+ await expect(make({...candidate,'xs-wizard.js':'tampered'}).prepare('Add a shared guide option')).rejects.toThrow('Invalid coordinated edit proposal');
+ await expect(make({...candidate,'contact.html':'<html><title>Contact</title><body>Unrelated</body></html>'}).prepare('Add a shared guide option')).rejects.toThrow('Invalid coordinated edit proposal');
+});
+test('single wizard edit and server focus are accepted; unexpected shared scripts rejected',async()=>{
+ const source={...before,'xs-wizard.js':'trusted existing runtime'},candidate={...source,'index.html':source['index.html'].replace('Home</body>','Updated home</body>')};
+ const operations=[{kind:'component-wizard-step-move',path:'index.html'}],focus={kind:'wizard',path:'index.html',name:'Visit'};
+ const make=files=>createRegeneration({editor:createSourceEditor(source),propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations,focus})});
+ expect((await make(candidate).prepare('Move step')).focus).toEqual(focus);
+ await expect(make({...candidate,'xs-wizard.js':'tampered'}).prepare('Move step')).rejects.toThrow('Invalid functional component proposal');
+});
