@@ -23,7 +23,7 @@ describe('filter proposal preview',()=>{
  });
  it('accepts a list-only edit proposal and keeps the existing runtime and saved source until approval',async()=>{
   const base={...candidate},next={...base,'index.html':changed.replace('Filter','Exhibitions')};
-  const editor=createSourceEditor(base),r=createRegeneration({editor,propose:async()=>({files:next,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'filter-edit-description',path:'index.html'}]})});
+  const editor=createSourceEditor(base),r=createRegeneration({editor,propose:async()=>({files:next,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'filter-edit-description',path:'index.html'}],focus:{kind:'filter',path:'index.html',name:'Exhibitions'}})});
   const prop=await r.prepare('Change the description of entry "Maps" in list "Exhibitions" to "Plans"');
   expect(prop.operations[0].kind).toBe('filter-edit-description');expect(editor.snapshot().files).toEqual(base);expect(r.accept(0).snapshot().files).toEqual(next);
  });

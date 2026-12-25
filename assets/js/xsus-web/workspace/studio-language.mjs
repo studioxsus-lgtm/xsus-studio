@@ -1,4 +1,5 @@
 const labels = {
+  'Filter list':['Lista me filtra','Liste filtrable'],
   "Add filter entry":["Shto artikull në listë", "Ajouter une entrée filtrable"],
   "Remove filter entry":["Hiq artikull nga lista", "Supprimer une entrée filtrable"],
   "Rename filter entry":["Riemërto artikullin", "Renommer une entrée"],

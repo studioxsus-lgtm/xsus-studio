@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=56';
+import {studioText,localizeStudio} from './studio-language.mjs?v=57';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
 import {mountPublication} from './publication-view.mjs?v=55';
 import {mountSeoView} from './seo-view.mjs?v=44';
@@ -138,7 +138,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  presetGroup.hidden=!!s.id;for(const {button} of presetButtons)button.disabled=buttons.Generate.disabled||!!s.id;renderGallery(s);
  buttons['Generate'].dataset.copy=s.id?'Generate new website':'Generate';buttons['Generate'].textContent=t(buttons['Generate'].dataset.copy);
  buttons['Propose changes'].hidden=!s.id;assistantHelp.hidden=!s.id;
- contextRow.hidden=!s.focus;contextLabel.textContent=s.focus?(s.memory?.focusManaged?t('Saved context on server')+' · ':'')+t('Continue editing')+': '+t(s.focus.kind==='page'?'Page':s.focus.kind==='card'?'Card':'Section')+' · '+s.focus.name+' ('+s.focus.path+')':'';clearContext.disabled=busy||s.busy||!!s.proposal||s.dirty;if(!s.id){assistantHelp.open=false;memoryPanel.open=false}renderMemory(s);
+ contextRow.hidden=!s.focus;contextLabel.textContent=s.focus?(s.memory?.focusManaged?t('Saved context on server')+' · ':'')+t('Continue editing')+': '+t(s.focus.kind==='page'?'Page':s.focus.kind==='card'?'Card':s.focus.kind==='filter'?'Filter list':'Section')+' · '+s.focus.name+' ('+s.focus.path+')':'';clearContext.disabled=busy||s.busy||!!s.proposal||s.dirty;if(!s.id){assistantHelp.open=false;memoryPanel.open=false}renderMemory(s);
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
  repairButton.hidden=!s.id;repairButton.disabled=buttons['Propose changes'].disabled||!!s.proposal;
  buttons['Download current ZIP'].disabled||=!s.id;

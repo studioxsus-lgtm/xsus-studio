@@ -10,7 +10,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  if(raw===undefined||raw===null)return null;
  const invalid=()=>{throw Error('Invalid project memory')};
  if(!raw||raw.version!==1||raw.projectId!==id||raw.revision!==revision||raw.publicAccess!==false||typeof raw.focusManaged!=='boolean')invalid();
- const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
+ const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
  const c=raw.lastChange;
  if(c!==null&&(!c||!raw.focusManaged||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(c.kind)||!Array.isArray(c.operations)||c.operations.length>8||c.operations.some(x=>!x||!kinds.has(x.kind)||x.path!==undefined&&(!pathOk(x.path)||!Object.hasOwn(files,x.path)))||!Array.isArray(c.changedPaths)||c.changedPaths.length>100||c.changedPaths.some(p=>!pathOk(p))||!(c.restoredFrom===null||int(c.restoredFrom)&&c.restoredFrom>0&&c.restoredFrom<revision)))invalid();
  const a=raw.analysis;
