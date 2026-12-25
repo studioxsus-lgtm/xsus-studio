@@ -23,7 +23,7 @@ function inventory(files){
   const components=componentState(files,path,{definitionOnly:true});
   if(!components.ok)issue('component-definition');
   else for(const b of components.blocks){
-   const data=b.kind==='faq'?{questions:b.items,mode:b.exclusive}:b.kind==='table'?{columns:b.columns,rows:b.rows,sorting:b.sortable}:{form:b.html};
+   const data=b.kind==='faq'?{questions:b.items,mode:b.exclusive}:b.kind==='table'?{columns:b.columns,rows:b.rows,sorting:b.sortable}:b.kind==='choice'?{items:b.items}:{form:b.html};
    const runtime=b.kind==='table'&&b.sortable?'xs-table-sort.js':null;
    if(runtime&&!components.runtimeLinked)issue('table-runtime');
    add({kind:b.kind,id:b.id,title:b.title,data,runtime,linked:runtime?!!components.runtimeLinked:true});
@@ -52,7 +52,7 @@ function inventory(files){
  // A malformed source cannot claim complete dependency coverage.
  return {records,edges,issues,capabilities};
 }
-const dataAspects={calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
+const dataAspects={choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
 function aspects(a,b){
  const changes=[];
  if(a.title!==b.title)changes.push('title');

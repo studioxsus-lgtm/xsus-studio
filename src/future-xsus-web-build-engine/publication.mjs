@@ -36,7 +36,7 @@ const attributes=new Set('class id lang aria-label aria-labelledby aria-current 
 function safePage(source,path,files,id){
  if(typeof source!=='string'||source.length>250000)fail();
  if(!filterSourceState(files,path).ok)fail('invalid_filter_list');
- const components=componentState(files,path);if(!components.ok)fail('invalid_component');const controlled=new Set();
+ const components=componentState(files,path);if(!components.ok)fail('invalid_component');const controlled=new Set();const choiceInputs=new Set(components.blocks.filter(b=>b.kind==='choice').flatMap(b=>b.html.match(/<input[^>]+>/g)??[]));
  const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
  if(!tokens||tokens.join('')!==source)fail();
  let output='',skip=null,style='',lang='en',imageCount=0,calculation=null,calculationCount=0,calculationRules=false,multiRules=false,filterDepth=null;const stack=[];
@@ -63,7 +63,8 @@ function safePage(source,path,files,id){
   if(Object.hasOwn(attrs,'data-xs-filter')){if(tag!=='section'||attrs['data-xs-filter']!=='1'||filterDepth!==null)fail('invalid_filter_list');filterDepth=stack.length}
   if(['select','option'].includes(tag)&&filterDepth===null)fail('invalid_filter_list');
   if(Object.hasOwn(attrs,'data-xs-calculator')){if(tag!=='section'||attrs['data-xs-calculator']!=='1'||calculation||++calculationCount>6)fail('invalid_calculation');calculation={depth:stack.length,fields:new Set(),program:null}}
-  if(tag==='input'&&attrs.type!=='search'){const key=attrs['data-xs-number'];if(!calculation||attrs.type!=='number'||typeof key!=='string'||!/^[a-z][a-z0-9_]{0,23}$/.test(key)||attrs.step!=='any'||attrs.min!=='-1000000000000'||attrs.max!=='1000000000000'||calculation.fields.has(key))fail('invalid_calculation');calculation.fields.add(key)}
+  const choiceInput=tag==='input'&&attrs.type==='radio'&&choiceInputs.has(raw);
+  if(tag==='input'&&attrs.type!=='search'&&!choiceInput){const key=attrs['data-xs-number'];if(!calculation||attrs.type!=='number'||typeof key!=='string'||!/^[a-z][a-z0-9_]{0,23}$/.test(key)||attrs.step!=='any'||attrs.min!=='-1000000000000'||attrs.max!=='1000000000000'||calculation.fields.has(key))fail('invalid_calculation');calculation.fields.add(key)}
   else if(Object.hasOwn(attrs,'data-xs-number'))fail('invalid_calculation');
   if(Object.hasOwn(attrs,'data-xs-calculation')){let program;try{program=JSON.parse(decode(attrs['data-xs-calculation']))}catch{fail('invalid_calculation')}if(!calculation||calculation.program||tag!=='output'||!validCalculationProgram(program)||!['data-xs-empty','data-xs-undefined'].every(k=>typeof attrs[k]==='string'&&decode(attrs[k]).length>0&&decode(attrs[k]).length<=200))fail('invalid_calculation');calculation.program=program;if(isConditionalProgram(program)){if(!trustedCalculationRuntime(files['xs-calculation.js'],program))fail('invalid_calculation');if(program.show){if(controlled.has(program.show.id)||!components.blocks.some(b=>b.id===program.show.id&&b.kind===program.show.kind))fail('invalid_calculation');controlled.add(program.show.id)}calculationRules=true;if(program.version===2)multiRules=true}}
   else if(Object.hasOwn(attrs,'data-xs-empty')||Object.hasOwn(attrs,'data-xs-undefined'))fail('invalid_calculation');
@@ -83,6 +84,7 @@ function safePage(source,path,files,id){
     if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2].slice(1)+'"').test(files[target]))fail('missing_link');
     rendered+=' href="/sites/'+id+'/'+target+(local[2]??'')+'"';continue
    }
+   if(choiceInput&&(key==='name'||key==='checked')){rendered+=key==='checked'?' checked':' name="'+val+'"';continue}
    if(key==='name'&&tag==='details'&&/^xs-component-[1-9][0-9]?$/.test(val)){rendered+=' name="'+val+'"';continue}
    if(key==='scope'&&tag==='th'&&val==='col'){rendered+=' scope="col"';continue}
    if(!attributes.has(key))fail();

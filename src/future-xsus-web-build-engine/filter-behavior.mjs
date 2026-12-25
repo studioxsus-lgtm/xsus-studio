@@ -58,7 +58,7 @@ function combinedProbe(plan,calcProbe,filterProbe){
 // Four checks per component. No form is submitted and no content is returned.
 export function browserComponentProbe(records){
  let passed=0,failed=0,measured=0,kind='',index=0;const failures=[];
- const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
+ const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],choice:['choice-content','choice-initial','choice-switch','choice-reset'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
  const check=fn=>{measured++;const code=codes[kind]?.[index++];let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else{failed++;if(code)failures.push(code)}};
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const r of records){
@@ -88,6 +88,13 @@ export function browserComponentProbe(records){
     try{body.replaceChildren(...original);buttons.forEach(b=>b.closest('th').setAttribute('aria-sort','none'))}catch{}
    }
 
+  }else if(r.kind==='choice'){
+   const choices=box?[...box.querySelectorAll('.xs-choice-option')]:[],radios=choices.map(c=>c.querySelector('input[type=radio]')),details=choices.map(c=>c.querySelector('.xs-choice-detail'));
+   const state=i=>radios.every((radio,j)=>radio.checked===(i===j))&&details.every((d,j)=>(getComputedStyle(d).display!=='none')===(i===j));
+   check(()=>equal(choices.map(c=>[c.querySelector('.xs-choice-title')?.textContent,c.querySelector('.xs-choice-detail')?.textContent]),r.items)&&radios.every(radio=>radio.name===radios[0].name));
+   check(()=>state(0));
+   check(()=>{let ok=true;for(let i=1;i<radios.length;i++){radios[i].click();ok=state(i)&&ok}return ok});
+   check(()=>{radios[0].click();return state(0)&&choices.every(c=>c.scrollWidth<=c.clientWidth+2)});
   }else if(r.kind==='contact'){
    const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
    check(()=>equal(fields.map(f=>f.name),['name','email','message']));
