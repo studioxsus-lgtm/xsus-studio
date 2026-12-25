@@ -1,5 +1,5 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=86';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=87';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=86';
 const labels={
  'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],

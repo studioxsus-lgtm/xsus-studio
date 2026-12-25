@@ -1,10 +1,11 @@
+import {mountCollections} from './collections-view.mjs?v=87';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=86';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=86';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=87';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=87';
 import {functionalImpactLines} from './functional-impact.mjs?v=82';
 import {studioText,localizeStudio} from './studio-language.mjs?v=86';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
-import {mountPublication} from './publication-view.mjs?v=86';
+import {mountPublication} from './publication-view.mjs?v=87';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=86';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
@@ -96,6 +97,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  let catalog=new Map(),trashedCatalog=new Map(),publication=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
+ const collections=mountCollections({document,container:editor,app});
  const operations=mountWebsiteOperations({document,container:editor,app,onMutation:()=>publication.refresh?.()});
  publication=mountPublication({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy,onVisualRepair:command=>{prompt.value=command;void run(()=>app.workspace.prepare(command))}});
  let visual=null,visualEditor=null,seo=null,media=null;
@@ -271,11 +273,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();publication.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
+ function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();collections.translate();publication.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
  translate();languagePicker?.addEventListener('change',translate);
  // The portal may set its language after the workspace's change handler.
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
  localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }

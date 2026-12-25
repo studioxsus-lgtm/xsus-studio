@@ -1,6 +1,6 @@
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=86';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=87';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
