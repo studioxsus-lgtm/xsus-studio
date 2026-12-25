@@ -64,3 +64,9 @@ test('assistant named edits keep the owner source intact until accepted, and res
  const restarted=await createPersistentRuntime(config);assert.deepEqual((await restarted.getVersion('owner',id,2)).files,proposal.files);
  await restarted.restoreVersion('owner',id,1,2);assert.deepEqual((await restarted.getVersion('owner',id,3)).files,files);
 });
+test('low remaining disk rejects generation before new job, preserves downloadable prior project',async t=>{
+ let bytes=100n*1024n*1024n;
+ const {r,config}=await fixture(t,{diskFreeBytes:async()=>bytes});const kept=await r.generate('owner',input);bytes=32n*1024n*1024n;
+ await assert.rejects(r.generate('owner',input),/Insufficient disk space/);assert.equal((await r.list('owner')).length,1);assert.equal((await r.download('owner',kept.job.id)).sha256,kept.artifact.sha256);assert.equal(r.diagnostics().active,0);
+ bytes=100n*1024n*1024n;const r2=await createPersistentRuntime(config);await r2.generate('owner',input);assert.equal((await r2.list('owner')).length,2);
+});

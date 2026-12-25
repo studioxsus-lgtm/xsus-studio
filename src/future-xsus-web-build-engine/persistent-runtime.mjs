@@ -32,8 +32,10 @@ import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={}}={}){
+import {statfs} from 'node:fs/promises';
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
+ if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
@@ -66,7 +68,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
  const projectName=(parseStructuredBrief(input.prompt,input.language??'en')||parseFlexibleBrief(input.prompt,input.language??'en'))&&declaredProjectName(input.prompt)||input.name;
- try{job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
+ try{
+ // Protect the persistent disk; no pruning of owners' artifacts or histories.
+ const available=await diskFreeBytes(directory);
+ if(typeof available!=='bigint'||available<0n)throw Error('Disk availability unknown');
+ if(available<64n*1024n*1024n)throw Error('Insufficient disk space');
+ job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
  const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
@@ -268,6 +275,6 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }finally{clearTimeout(timer);active--}
  },
  cleanupTemporary:()=>storage.cleanupTemporary(),
- diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending()})
+ diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending(),registry:registry.diagnostics()})
  });
 }

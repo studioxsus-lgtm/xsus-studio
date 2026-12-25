@@ -19,3 +19,19 @@ test('concurrent writes serialized',async t=>{const {r}=await fixture(t);await P
 test('cancel queued',async t=>{const {r}=await fixture(t);const j=await r.create('a');assert.equal((await r.transition('a',j.id,0,'cancelled')).status,'cancelled')});
 test('terminal state immutable',async t=>{const {r}=await fixture(t);const j=await r.create('a');await r.transition('a',j.id,0,'cancelled');await assert.rejects(r.transition('a',j.id,1,'running'))});
 test('snapshot isolated',async t=>{const {r}=await fixture(t);const j=await r.create('a');j.status='completed';assert.equal((await r.get('a',j.id)).status,'queued')});
+test('failed attempts retain audit metadata without blocking saved projects',async t=>{
+ const {r,config}=await fixture(t,{maxJobs:1});const failed=await r.create('a');await r.transition('a',failed.id,0,'running');await r.transition('a',failed.id,1,'failed');
+ const saved=await r.create('a');await r.transition('a',saved.id,0,'running');const project=await r.transition('a',saved.id,1,'completed',randomUUID());
+ const before=r.diagnostics();assert.equal(before.total,2);assert.equal(before.reserved,1);assert.equal(before.statuses.failed,1);assert.equal(before.available,0);
+ await assert.rejects(r.create('a'),/Registry capacity exceeded/);
+ const restored=await openJobRegistry({...config,maxJobs:500});assert.deepEqual(await restored.get('a',saved.id),project);assert.equal((await restored.get('a',failed.id)).status,'failed');assert.equal(restored.diagnostics().available,499);
+});
+test('trashed sites retain reserved capacity and can be restored',async t=>{
+ const {r}=await fixture(t,{maxJobs:1});const j=await r.create('a');await r.transition('a',j.id,0,'running');const z=await r.transition('a',j.id,1,'completed',randomUUID());const trash=await r.manage('a',j.id,{action:'trash',expectedRevision:z.revision,approved:true});
+ assert.equal(r.diagnostics().reserved,1);await assert.rejects(r.create('a'),/Registry capacity exceeded/);
+ const restored=await r.manage('a',j.id,{action:'restore',expectedRevision:trash.revision,approved:true});assert.equal(restored.artifactId,z.artifactId);assert.equal(restored.status,'completed');
+});
+test('over-limit existing registry opens read-only for capacity rather than losing websites',async t=>{
+ const {r,config}=await fixture(t,{maxJobs:2});const a=await r.create('a'),b=await r.create('b');
+ const lower=await openJobRegistry({...config,maxJobs:1});assert.equal(lower.diagnostics().available,0);assert.deepEqual(await lower.get('a',a.id),a);assert.deepEqual(await lower.get('b',b.id),b);await assert.rejects(lower.create('a'),/Registry capacity exceeded/);
+});

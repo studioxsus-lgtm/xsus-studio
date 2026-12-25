@@ -18,3 +18,13 @@ test('invalid input',async t=>{const {call}=await fixture(t);assert.equal((await
 test('unsupported content type',async t=>{const {call}=await fixture(t);assert.equal((await call('/projects','POST')).status,415)});
 test('method rejected',async t=>{const {call}=await fixture(t);assert.equal((await call('/projects','DELETE')).status,405)});
 test('no cache',async t=>{const {call}=await fixture(t);assert.equal((await call('/projects/'+id+'/download')).headers.get('cache-control'),'no-store')});
+test('real HTTP distinguishes transient capacity, registry capacity and disk pressure without leaking prompt or token',async t=>{
+ let reason='Registry capacity exceeded',events=[];
+ const runtime={async generate(){throw Error(reason)},async get(){},async list(){return []},async download(){}};
+ const g=createPersistentGateway({runtime,onGenerationFailure:entry=>events.push(entry)});await new Promise(r=>g.server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{g.server.close(r);g.server.closeAllConnections()}));
+ const url='http://127.0.0.1:'+g.server.address().port+'/projects',call=()=>fetch(url,{method:'POST',headers:{Authorization:'Bearer PRIVATE_TOKEN','Content-Type':'application/json'},body:JSON.stringify({name:'PRIVATE_NAME',prompt:'PRIVATE_PROMPT'})});
+ for(const [code,status,retry] of [['Registry capacity exceeded',429,null],['Attempt history capacity exceeded',429,null],['Generation capacity exceeded',429,'5'],['Rate limit exceeded',429,'60'],['Service capacity exceeded',503,'5'],['Insufficient disk space',507,null],['Generation timeout',504,null]]){
+  reason=code;const r=await call();assert.equal(r.status,status);assert.equal(r.headers.get('retry-after'),retry);assert.match(r.headers.get('x-request-id'),/^[a-f0-9-]{36}$/);assert.deepEqual(await r.json(),{error:code});assert.equal(events.at(-1).requestId,r.headers.get('x-request-id'));assert.equal(events.at(-1).reason,code);
+ }
+ assert.equal(events.length,7);assert.doesNotMatch(JSON.stringify(events),/PRIVATE_/);
+});

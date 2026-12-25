@@ -1,6 +1,7 @@
 import {clarificationQuestions} from './requirements-intent.mjs';
 import {MEDIA_MAX_BODY} from './media-library.mjs';
 import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 const zip=promisify(gzip);
@@ -8,7 +9,8 @@ export function acceptsGzip(value){if(typeof value!=='string')return false;let w
 import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[],primaryHost=null}={}){
+export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{}}={}){
+ if(typeof onGenerationFailure!=='function')throw TypeError('Invalid diagnostic listener');
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
@@ -20,8 +22,9 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
  const send=(status,data)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
  const origin=req.headers.origin;
- if(origin&&origins.has(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Vary']='Origin';headers['Access-Control-Expose-Headers']='Content-Disposition'}
+ if(origin&&origins.has(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Vary']='Origin';headers['Access-Control-Expose-Headers']='Content-Disposition, Retry-After, X-Request-ID'}
  let release;
+ const generationRequest=req.method==='POST'&&req.url==='/projects';
  try{
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
@@ -209,7 +212,13 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{release?.()}
+ }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Attempt history capacity exceeded':429,'Insufficient disk space':507,'Disk availability unknown':503,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Domain challenge expired':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);if(generationRequest&&[429,503,507,504].includes(status)){
+ const transient={'Rate limit exceeded':60,'Rate capacity exceeded':60,'Generation capacity exceeded':5,'Service capacity exceeded':5};
+ const requestId=randomUUID();headers['X-Request-ID']=requestId;
+ if(Object.hasOwn(transient,e.message))headers['Retry-After']=String(transient[e.message]);
+ try{onGenerationFailure({requestId,status,reason:e.message})}catch{}
+ }
+ return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{release?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});

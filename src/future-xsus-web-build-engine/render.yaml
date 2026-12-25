@@ -18,7 +18,7 @@ services:
       - key: XSUS_DATA_DIRECTORY
         value: /var/data/xsus-web
       - key: XSUS_MAX_JOBS
-        value: "100"
+        value: "500"
       - key: XSUS_MAX_CONCURRENT
         value: "2"
       - key: XSUS_CORE_TIMEOUT_MS

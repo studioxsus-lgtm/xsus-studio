@@ -7,15 +7,23 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  let records=[];try{records=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
  const states=['queued','running','completed','failed','cancelled','interrupted','trashed'];
+ // Only these records reserve a project slot. Failed attempts never contain
+ // published or restorable projects; retain their metadata without permanently
+ // consuming the capacity intended for saved websites.
+ const retainsProject=r=>!['failed','cancelled','interrupted'].includes(r.status);
+ const totalLimit=maxJobs+1000;
+ const diagnostics=()=>{const statuses=Object.fromEntries(states.map(s=>[s,0]));for(const r of records)statuses[r.status]++;const reserved=records.filter(retainsProject).length;return {total:records.length,reserved,maxJobs,available:Math.max(0,maxJobs-reserved),totalLimit,statuses}};
+
  const metadata=(name,language)=>{if(typeof name!=='string'||!name.trim()||name.trim().length>120||/[\u0000-\u001f]/u.test(name)||!['en','sq','fr'].includes(language))throw TypeError('Invalid project details');return {name:name.trim(),language}};
- if(!Array.isArray(records)||records.length>maxJobs||new Set(records.map(r=>r.id)).size!==records.length||records.some(r=>!validId(r.id)||typeof r.owner!=='string'||!r.owner||!states.includes(r.status)||!Number.isSafeInteger(r.revision)||r.revision<0))throw Error('Invalid registry');
+ if(!Array.isArray(records)||records.length>totalLimit||new Set(records.map(r=>r.id)).size!==records.length||records.some(r=>!validId(r.id)||typeof r.owner!=='string'||!r.owner||!states.includes(r.status)||!Number.isSafeInteger(r.revision)||r.revision<0))throw Error('Invalid registry');
  let chain=Promise.resolve();
  async function persist(next){const temp=join(root,randomUUID()+'.tmp');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(JSON.stringify(next));await h.sync();await h.close();h=null;await rename(temp,path);records=next}finally{if(h)await h.close();await rm(temp,{force:true})}}
  function mutate(fn){const task=chain.then(async()=>{const next=structuredClone(records),result=fn(next);await persist(next);return structuredClone(result)});chain=task.catch(()=>{});return task}
  if(records.some(r=>r.status==='running'))await mutate(next=>{for(const r of next)if(r.status==='running'){r.status='interrupted';r.revision++;r.updatedAt=clock()}});
  const allowed={queued:['running','cancelled'],running:['completed','failed','interrupted'],completed:[],failed:[],cancelled:[],interrupted:[],trashed:[]};
  return Object.freeze({
- create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
+ diagnostics,
+ create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
  transition(owner,id,revision,status,artifactId=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return r})},
  manage(owner,id,input){return mutate(next=>{
   const r=next.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');
