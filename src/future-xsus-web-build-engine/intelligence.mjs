@@ -11,6 +11,7 @@ import {createBrandTokens} from './brand.mjs';
 import {resolveAdaptiveDesign} from './adaptive-design.mjs';
 import {resolveAdvancedDesign} from './advanced-composition.mjs';
 import {groundPageContent} from './content-grounding.mjs';
+import {composeCreativeContent,composeCreativeFlexible} from './creative-content.mjs';
 import {composePage,createDesignSystem,parseInlineTheme,validInlineTheme} from './design.mjs';
 import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
@@ -52,13 +53,14 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  compileCustomWebsite({name:request.name,language,pages:reviewed.pages,resources:reviewed.resources,capabilities:reviewed.capabilities,design:reviewed.design});
  for(const page of reviewed.pages)composePage({title:page.title,language,sections:page.sections,design:reviewed.design});
  const grounded=groundWebsiteSpecification(strategy.specification,{...request,intent:requirements});
- const groundedSpec=groundPageContent(grounded.spec,{...request,name:grounded.name,intent:requirements});
+ const editorial=composeCreativeContent(grounded.spec,{...request,name:grounded.name});
+ const groundedSpec=groundPageContent(editorial,{...request,name:grounded.name,intent:requirements});
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,inlineTheme:ignoredInlineTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
- const flexible=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null;
+ const flexible=useFlex?composeCreativeFlexible(compileFlexibleBrief(flex,grounded.name,legacy),{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,design,{flexible:!!flexible,theme:flexible?.theme??null});
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;

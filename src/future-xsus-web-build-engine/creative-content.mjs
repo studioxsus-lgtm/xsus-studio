@@ -1,0 +1,150 @@
+// Evidence-bounded sector editorial composition. Independent of visual profiles,
+// route/capability policy and the reviewed core contracts. This layer writes
+// visitor-facing draft copy only, never factual inventory, guarantees or prices.
+import {inferPresentationProfile} from './adaptive-design.mjs';
+import {isBoilerplate,pageRole} from './content-grounding.mjs';
+const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/gu,' ');
+const profiles=[
+ {id:'bike',pattern:/\b(?:bicycle repair|bike repair|cycle repair|bicycle workshop|bike workshop|riparim\w* (?:te |i |e |per )?biciklet\w*|servis\w* (?:per )?biciklet\w*|atelier (?:de |pour la )?reparation (?:de |des )?velos?|reparation (?:de |des )?velos?)\b/u,
+ copy:{
+ en:['Ready for your next ride','A bicycle is more than a way to get around. Explore maintenance and repair information to prepare for your next ride.','Bicycle care and repairs','Describe the issue, the bicycle type and any unusual noise or change in handling when requesting repair information.','Discuss your bicycle','Tell the workshop what needs attention and ask for an assessment before agreeing to any work.'],
+ sq:['Gati për udhëtimin e radhës','Biçikleta është më shumë se një mjet lëvizjeje. Njihu me mirëmbajtjen dhe informacionin për riparimet para udhëtimit të radhës.','Mirëmbajtja dhe riparimi i biçikletave','Përshkruaj problemin, llojin e biçikletës dhe çdo zhurmë ose ndryshim në drejtim kur kërkon informacion për riparimin.','Diskuto për biçikletën tënde','Tregoji servisit çfarë ka nevojë për kontroll dhe kërko vlerësim përpara se të miratosh punën.'],
+ fr:['Prêt pour votre prochaine sortie à vélo','Le vélo est bien plus qu’un moyen de déplacement. Découvrez les informations d’entretien et de réparation pour préparer votre prochaine sortie.','Entretien et réparation de vélos','Décrivez le problème, le type de vélo et tout bruit ou changement de comportement lorsque vous demandez des renseignements.','Parlons de votre vélo','Indiquez à l’atelier ce qui nécessite une vérification et demandez une évaluation avant d’autoriser les travaux.']}},
+ {id:'auto',pattern:/\b(?:car repair|auto repair|automotive repair|vehicle repair|auto mechanic|car mechanic|servis\w* (?:per |i )?(?:makin\w*|automjet\w*)|riparim\w* (?:te |i |e )?(?:makin\w*|automjet\w*)|garage (?:automobile|mecanique)|reparation (?:de |d |des )?(?:voitures?|automobiles?))\b/u,
+ copy:{
+ en:['Know what your car needs','Vehicle maintenance starts with understanding the problem. Explore repair information before arranging a vehicle assessment.','Vehicle maintenance and repairs','Describe the vehicle, warning lights and symptoms so the workshop can discuss the appropriate inspection.','Discuss your vehicle','Share the make, model and symptoms; confirm the scope and estimate before work begins.'],
+ sq:['Kupto çfarë i nevojitet makinës','Mirëmbajtja e automjetit fillon me kuptimin e problemit. Njihu me informacionin e riparimeve përpara se të organizosh kontrollin.','Mirëmbajtja dhe riparimi i automjeteve','Përshkruaj automjetin, sinjalet paralajmëruese dhe simptomat, që servisi të diskutojë kontrollin e përshtatshëm.','Diskuto për automjetin','Jep markën, modelin dhe simptomat; konfirmo punën dhe preventivin para fillimit.'],
+ fr:['Comprenez les besoins de votre voiture','L’entretien automobile commence par la compréhension du problème. Consultez les informations de réparation avant d’organiser un diagnostic.','Entretien et réparation automobile','Décrivez le véhicule, les voyants et les symptômes pour discuter du contrôle approprié.','Parlons de votre véhicule','Indiquez la marque, le modèle et les symptômes ; confirmez les travaux et le devis avant leur réalisation.']}},
+ {id:'bakery',pattern:/\b(?:bakery|bakeries|bread bakery|furre\w* (?:buke|e bukes)|buke pjek\w*|boulangerie\w*)\b/u,
+ copy:{
+ en:['A moment for bread and baking','From breakfast to the table, discover the bakery and explore its bread and baking information.','Bread and bakery selection','Check the confirmed selection, ingredients and allergens before choosing; the bakery supplies products and prices.','Ask the bakery','Ask about the selection, ingredients or collection arrangements; confirm availability directly.'],
+ sq:['Një moment për bukën dhe pjekjen','Nga mëngjesi te tryeza, zbulo furrën dhe informacionin për bukën e produktet e pjekura.','Buka dhe përzgjedhja e furrës','Kontrollo përzgjedhjen, përbërësit dhe alergjenët e konfirmuar; produktet dhe çmimet plotësohen nga furra.','Pyet furrën','Pyet për përzgjedhjen, përbërësit ose mënyrën e tërheqjes; konfirmo disponueshmërinë drejtpërdrejt.'],
+ fr:['Un moment autour du pain','Du petit déjeuner à la table, découvrez la boulangerie et les informations sur ses pains et produits de boulangerie.','Pains et choix de la boulangerie','Vérifiez la sélection, les ingrédients et allergènes confirmés avant de choisir ; la boulangerie renseigne les produits et les tarifs.','Contactez la boulangerie','Renseignez-vous sur la sélection, les ingrédients ou le retrait ; confirmez directement les disponibilités.']}},
+ {id:'florist',pattern:/\b(?:florist\w*|flower (?:shop|store)|dyqan\w* (?:per |i )?lule\w*|luleshit\w*|fleuriste\w*|boutique de fleurs)\b/u,
+ copy:{
+ en:['Say it with flowers','Explore floral ideas for the occasion, the atmosphere and the message you want to share.','Flowers for your occasion','Consider the occasion, colour preferences and budget; varieties, arrangements and availability must be confirmed by the florist.','Discuss your floral idea','Share the occasion, date and preferred colours; confirm the arrangement and collection details with the florist.'],
+ sq:['Thuaje me lule','Zbulo ide me lule sipas rastit, atmosferës dhe mesazhit që dëshiron të përcjellësh.','Lule për rastin tënd','Mendo për rastin, ngjyrat dhe buxhetin; llojet, kompozimet dhe disponueshmëria konfirmohen nga luleshitësi.','Diskuto idenë tënde me lule','Trego rastin, datën dhe ngjyrat që preferon; konfirmo kompozimin dhe mënyrën e tërheqjes me luleshitësin.'],
+ fr:['Dites-le avec des fleurs','Explorez les idées florales selon l’occasion, l’ambiance et le message que vous souhaitez transmettre.','Des fleurs pour votre occasion','Pensez à l’occasion, aux couleurs et au budget ; les variétés, compositions et disponibilités doivent être confirmées par le fleuriste.','Parlons de votre idée florale','Indiquez l’occasion, la date et les couleurs souhaitées ; confirmez la composition et le retrait auprès du fleuriste.']}},
+ {id:'cleaning',pattern:/\b(?:cleaning (?:company|business|service\w*)|house cleaning|commercial cleaning|kompani\w* (?:e |per )?pastrim\w*|sherbim\w* (?:i |e |per )?pastrim\w*|entreprise (?:de |du )?nettoyage|services? de nettoyage)\b/u,
+ copy:{
+ en:['A space worth caring for','Explore cleaning information with the needs of your space in mind, from the surfaces involved to the work required.','Plan the cleaning work','Describe the type of space, its size and the areas needing attention; confirm the scope and estimate with the provider.','Tell us about your space','Share the area, access arrangements and preferred timing so the provider can discuss the work.'],
+ sq:['Një ambient që meriton kujdes','Njihu me informacionin e pastrimit sipas nevojave të ambientit, nga sipërfaqet te puna që kërkohet.','Planifiko punën e pastrimit','Përshkruaj llojin dhe madhësinë e ambientit dhe zonat që kërkojnë kujdes; konfirmo punën dhe preventivin me ofruesin.','Na trego për ambientin','Jep sipërfaqen, kushtet e aksesit dhe kohën e preferuar që ofruesi të diskutojë punën.'],
+ fr:['Un espace qui mérite de l’attention','Découvrez les informations de nettoyage selon les besoins de votre espace, des surfaces aux travaux nécessaires.','Préparez les travaux de nettoyage','Décrivez le type de lieu, sa taille et les zones à traiter ; confirmez le périmètre et le devis auprès du prestataire.','Parlons de votre espace','Précisez la surface, les conditions d’accès et le moment souhaité pour discuter du nettoyage avec le prestataire.']}},
+ {id:'architecture',pattern:/\b(?:architecture (?:studio|firm|practice)|architectural (?:studio|firm|practice)|architect\w* studio|studio\w* (?:e |per )?arkitektur\w*|zyr\w* arkitektur\w*|agence d architecture|cabinet d architecture|atelier d architecture)\b/u,
+ copy:{
+ en:['Spaces begin with an idea','Architecture connects the way we live with the spaces around us. Explore the studio’s approach through information about its projects and design process.','From idea to design','Think about the site, the intended use and the needs of the people who will occupy the space; scope and responsibilities are confirmed for each project.','Discuss your project','Share the site, objectives, intended use and constraints when contacting the studio.'],
+ sq:['Hapësirat fillojnë me një ide','Arkitektura lidh mënyrën si jetojmë me hapësirat rreth nesh. Njihu me qasjen e studios përmes informacionit mbi projektet dhe procesin e projektimit.','Nga ideja te projektimi','Mendo për vendin, përdorimin dhe nevojat e njerëzve që do të përdorin hapësirën; fushëveprimi dhe përgjegjësitë konfirmohen për çdo projekt.','Diskuto projektin tënd','Trego vendin, qëllimet, përdorimin dhe kufizimet kur kontakton studion.'],
+ fr:['Les espaces commencent par une idée','L’architecture relie nos modes de vie aux espaces qui nous entourent. Découvrez l’approche du studio à travers les informations sur ses projets et son processus de conception.','De l’idée à la conception','Réfléchissez au site, à son usage et aux besoins de ses occupants ; le périmètre et les responsabilités sont confirmés pour chaque projet.','Parlons de votre projet','Présentez le site, les objectifs, l’usage prévu et les contraintes lorsque vous contactez le studio.']}}
+];
+const compatible={florist:'retail',bakery:'retail',architecture:'portfolio'};
+const conflicting=/\b(?:restaurant\w*|restorant\w*|museum\w*|muze\w*|musee\w*|hotel\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|klinik\w*|clinique\w*|hair salon|parukeri\w*)\b/u;
+const secondary={
+ bike:{en:['About the bicycle workshop','Every ride has different maintenance needs. The workshop’s confirmed approach and background belong here.','Understanding repair costs','The estimate depends on the bicycle, the required work and any parts; ask the workshop to confirm the cost.'],sq:['Rreth servisit të biçikletave','Çdo udhëtim ka nevoja të ndryshme mirëmbajtjeje. Këtu paraqitet qasja dhe historia e konfirmuar e servisit.','Kostoja e riparimit','Preventivi varet nga biçikleta, puna dhe pjesët e nevojshme; kërko konfirmimin e kostos nga servisi.'],fr:['À propos de l’atelier vélo','Chaque trajet implique des besoins d’entretien différents. Découvrez ici l’approche et le parcours confirmés de l’atelier.','Comprendre le coût de la réparation','Le devis dépend du vélo, des travaux et des pièces nécessaires ; demandez à l’atelier de confirmer le coût.']},
+ auto:{en:['About the automotive workshop','A vehicle’s maintenance history helps put new symptoms in context. Explore the workshop’s confirmed approach.','Understanding the estimate','Labor and parts depend on the inspected vehicle and agreed work. Request a confirmed estimate before authorizing repairs.'],sq:['Rreth servisit të automjeteve','Historia e mirëmbajtjes ndihmon në kuptimin e simptomave të reja. Njihu me qasjen e konfirmuar të servisit.','Kupto preventivin','Puna dhe pjesët varen nga automjeti i kontrolluar dhe puna e miratuar. Kërko preventiv të konfirmuar.'],fr:['À propos du garage automobile','L’historique d’entretien aide à comprendre les nouveaux symptômes. Découvrez l’approche confirmée du garage.','Comprendre le devis','La main-d’œuvre et les pièces dépendent du véhicule inspecté et des travaux convenus. Demandez un devis confirmé.']},
+ bakery:{en:['About the bakery','Bread brings people together around the table. The owner can share the bakery’s own story and baking approach here.','Bakery prices','Check the product size, ingredients and confirmed price with the bakery before ordering.'],sq:['Rreth furrës','Buka bashkon njerëzit rreth tryezës. Pronari mund të paraqesë këtu historinë dhe mënyrën e pjekjes së furrës.','Çmimet e furrës','Kontrollo madhësinë, përbërësit dhe çmimin e konfirmuar me furrën para porosisë.'],fr:['À propos de la boulangerie','Le pain rassemble autour de la table. Le propriétaire peut présenter ici son histoire et son approche de la boulangerie.','Tarifs de la boulangerie','Vérifiez le format, les ingrédients et le prix confirmé auprès de la boulangerie avant de commander.']},
+ florist:{en:['About the florist','Flowers give shape to personal occasions. The florist can share the confirmed approach and floral inspiration here.','Planning a floral budget','The cost depends on the arrangement, selected varieties and confirmed collection or delivery arrangements.'],sq:['Rreth luleshitësit','Lulet u japin formë rasteve personale. Këtu luleshitësi mund të paraqesë qasjen dhe frymëzimin e konfirmuar.','Planifiko buxhetin për lule','Kostoja varet nga kompozimi, llojet e përzgjedhura dhe mënyra e konfirmuar e tërheqjes ose dërgesës.'],fr:['À propos du fleuriste','Les fleurs donnent forme aux occasions personnelles. Le fleuriste peut présenter ici son approche et ses inspirations confirmées.','Préparez votre budget floral','Le coût dépend de la composition, des variétés choisies et des modalités de retrait ou de livraison confirmées.']},
+ cleaning:{en:['About the cleaning business','Different spaces call for different cleaning arrangements. The provider can explain its confirmed approach and scope here.','Preparing a cleaning estimate','The estimate depends on the surface, condition and requested work; agree the cost and scope with the provider.'],sq:['Rreth kompanisë së pastrimit','Ambiente të ndryshme kërkojnë organizime të ndryshme pastrimi. Ofruesi mund të shpjegojë këtu qasjen dhe fushëveprimin e konfirmuar.','Përgatitja e preventivit','Preventivi varet nga sipërfaqja, gjendja dhe puna e kërkuar; konfirmo koston dhe fushëveprimin me ofruesin.'],fr:['À propos de l’entreprise de nettoyage','Les espaces différents nécessitent des modalités de nettoyage différentes. Le prestataire peut préciser ici son approche et son périmètre confirmés.','Préparer un devis de nettoyage','Le devis dépend de la surface, de son état et des travaux demandés ; convenez du coût et du périmètre avec le prestataire.']},
+ architecture:{en:['About the architecture studio','Design starts with understanding a place and its people. Discover the studio’s confirmed background and design approach.','Discussing project fees','Fees depend on the agreed scope, deliverables and project constraints. Confirm a written proposal with the studio.'],sq:['Rreth studios së arkitekturës','Projektimi fillon me kuptimin e vendit dhe njerëzve. Njihu me historinë dhe qasjen e konfirmuar të studios.','Diskutimi i tarifave të projektit','Tarifat varen nga fushëveprimi, rezultatet e kërkuara dhe kufizimet e projektit. Konfirmo propozimin me shkrim me studion.'],fr:['À propos du studio d’architecture','La conception commence par la compréhension d’un lieu et de ses occupants. Découvrez le parcours et l’approche confirmés du studio.','Discuter des honoraires','Les honoraires dépendent du périmètre, des livrables et des contraintes convenus. Confirmez une proposition écrite avec le studio.']}
+};
+export function recognizeCreativeBusiness(prompt){
+ if(typeof prompt!=='string')return null;
+ // Only the opening instruction may establish the business. Quoted marketing
+ // copy, later page titles and examples cannot establish a second identity.
+ const first=fold(prompt).replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u).find(s=>s.trim());
+ if(!first||! /\b(?:create|build|design|make|website|site|krijo|bej|nderto|faqe|creez|creer|construisez|concevez)\b/u.test(first))return null;
+ const scope=first.replace(/\b(?:no online payments|without online payments|pa pagesa online|sans paiements? en ligne)\b/gu,'');
+ if(/\b(?:not|instead|without|no|maybe|optional|mos|jo|pa|ose|ndoshta|sans|pas|ou|peut etre)\b/u.test(scope))return null;
+ const matched=profiles.filter(x=>x.pattern.test(scope));
+ if(matched.length!==1||conflicting.test(scope))return null;
+ const old=inferPresentationProfile(scope);
+ if(old&&old!==compatible[matched[0].id])return null;
+ // Do not guess in mixed requests containing an existing sector.
+ return matched[0];
+}
+// Optional topical composition from instructions, not from guessed menu items or
+// quoted text. Labels describe information requested, not actual services offered.
+const topics={
+ bike:[
+  [/\b(?:brakes?|frena\w*|freins?)\b/u,['brakes','frenat','freins']],
+  [/\b(?:chains?|zinxhir\w*|chaines?)\b/u,['the chain','zinxhiri','chaîne']],
+  [/\b(?:tyres?|tires?|gom\w*|pneus?)\b/u,['tyres','gomat','pneus']],
+  [/\b(?:gears?|transmission|marshe\w*|vitesses?)\b/u,['gearing','marshet','transmission']]],
+ auto:[
+  [/\b(?:brakes?|frena\w*|freins?)\b/u,['brakes','frenat','freins']],
+  [/\b(?:oil change|nderrim\w* vaj\w*|vidanges?)\b/u,['oil changes','ndërrimi i vajit','vidanges']],
+  [/\b(?:tyres?|tires?|gom\w*|pneus?)\b/u,['tyres','gomat','pneus']]],
+ bakery:[
+  [/\b(?:sourdough|brume natyral|levain)\b/u,['sourdough bread','buka me brumë natyral','pain au levain']],
+  [/\b(?:croissants?|kroasan\w*)\b/u,['croissants','kroasanët','croissants']],
+  [/\b(?:pastr(?:y|ies)|embelsir\w*|patisserie\w*)\b/u,['pastries','ëmbëlsirat','pâtisseries']]],
+ florist:[
+  [/\b(?:weddings?|dasm\w*|mariages?)\b/u,['weddings','dasmat','mariages']],
+  [/\b(?:bouquets?|buqet\w*)\b/u,['bouquets','buqetat','bouquets']],
+  [/\b(?:birthdays?|ditelindj\w*|anniversaires?)\b/u,['birthdays','ditëlindjet','anniversaires']]],
+ cleaning:[
+  [/\b(?:offices?|zyr\w*|bureaux)\b/u,['offices','zyrat','bureaux']],
+  [/\b(?:homes?|apartments?|banes\w*|apartament\w*|logements?|appartements?)\b/u,['homes','banesat','logements']],
+  [/\b(?:windows?|dritar\w*|vitres?)\b/u,['windows','dritaret','vitres']]],
+ architecture:[
+  [/\b(?:residential|banim\w*|residentiel\w*)\b/u,['residential spaces','hapësirat e banimit','espaces résidentiels']],
+  [/\b(?:renovation\w*|rinovim\w*)\b/u,['renovation','rinovimi','rénovation']],
+  [/\b(?:interior design|dizajn interier|amenagement interieur)\b/u,['interior design','dizajni i brendshëm','aménagement intérieur']]]
+};
+function requestedTopics(profile,language,prompt){
+ const clauses=fold(prompt).split('\n').filter(line=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|texti|teksti|titulli|pershkrimi|texte|titre|description|sous-titre|element|entree|question)\s*:/u.test(line)).join('\n').replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u);
+ const evidence=clauses.filter(c=>/\b(?:present|describe|focus on|cover|prezanto|pershkruaj|fokusohu|paraqit|presentez|presenter|decrivez|decrire|mettez l accent sur)\b/u.test(c)&&! /\b(?:not|no|without|exclude|omit|never|don t|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(c)).join(' ');
+ const labels=(topics[profile.id]??[]).filter(([re])=>re.test(evidence)).map(([,v])=>v[{en:0,sq:1,fr:2}[language]]);
+ if(!labels.length)return '';
+ const conjunction={en:' and ',sq:' dhe ',fr:' et '}[language];
+ const list=labels.length<2?labels[0]:labels.slice(0,-1).join(', ')+conjunction+labels.at(-1);
+ return {en:' Explore information about '+list+'.',sq:' Njihu me informacionin për '+list+'.',fr:' Consultez les informations concernant : '+list+'.'}[language];
+}
+function roleCopy(profile,language,role,prompt=''){
+ const c=profile.copy[language];if(!c)return null;
+ if(role==='home')return c.slice(0,2);
+ if(role==='about')return secondary[profile.id][language].slice(0,2);
+ if(role==='prices')return secondary[profile.id][language].slice(2,4);
+ if(['services','products','menu','projects'].includes(role))return [c[2],c[3]+requestedTopics(profile,language,prompt)];
+ if(role==='contact')return c.slice(4,6);
+ return null;
+}
+const isDefaultHeading=(heading,page,name)=>[page.title,name].some(v=>fold(v)===fold(heading))||isBoilerplate(heading);
+const cta=(profile,language)=>profile.copy[language]?.slice(4,6);
+export function composeCreativeContent(spec,{prompt,name,language}){
+ const profile=recognizeCreativeBusiness(prompt);if(!profile)return spec;
+ let changed=false;
+ const pages=spec.pages.map(page=>{
+  const role=pageRole(page),copy=roleCopy(profile,language,role,prompt);
+  if(!copy)return page;
+  const sections=page.sections.map((s,i)=>{
+   const value=s.body??s.text, generic=isBoilerplate(value), headingDefault=isDefaultHeading(s.title,page,name);
+   // Do not alter explicit copy, item data or any non-text component.
+   if(s.items?.length||s.actions?.length||s.components?.length||s.links?.length||s.button||s.cta||(!generic&&(value!==undefined&&value!==''||!headingDefault)))return s;
+   if(!generic&&!headingDefault)return s;
+   const chosen=(s.kind??s.type)==='cta'||i>0&&isBoilerplate(s.title)?cta(profile,language):i===0?copy:null;
+   if(!chosen)return s;
+   const out={...s,...(headingDefault?{title:chosen[0]}:{}),...(s.text!==undefined?{text:chosen[1]}:{}),...(s.body!==undefined||s.text===undefined?{body:chosen[1]}:{})};
+   changed=true;return out;
+  });
+  return sections.some((s,i)=>s!==page.sections[i])?{...page,sections}:page;
+ });
+ return changed?{...spec,pages}:spec;
+}
+// The flexible compiler otherwise bypasses the reviewed page copy. Fill only
+// empty implicit sections, preserving explicit headings, body, data and actions.
+export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=false}){
+ const profile=recognizeCreativeBusiness(prompt);if(!profile)return model;
+ const aliases={hero:'home',services:'services',pricing:'prices',about:'about',contact:'contact',catalog:'products'};
+ let changed=false;
+ const pages=model.pages.map(p=>{
+  const sections=p.sections.map((s,i)=>{
+   if(s.body.length||s.items.length||s.actions.length)return s;
+   const role=aliases[s.role]??(i===0&&p.path==='index.html'?'home':null);
+   const copy=roleCopy(profile,language,role,prompt);if(!copy)return s;
+   changed=true;
+   return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]]};
+  });
+  return sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
+ });
+ return changed?{...model,pages}:model;
+}
