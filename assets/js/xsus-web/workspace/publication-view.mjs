@@ -1,5 +1,5 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=61';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=62';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=39';
 const labels={
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],

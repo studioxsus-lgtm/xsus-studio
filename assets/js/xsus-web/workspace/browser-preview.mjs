@@ -1,7 +1,8 @@
+import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript} from './calculation-preview-runtime.mjs?v=51';
 import {validCoverImage} from './embedded-image.mjs?v=11';
-export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false}={}){
+export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -25,9 +26,10 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  if(css.length>1000000)throw TypeError('Preview CSS too large');
  const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&files['xs-calculation.js']===calculationScript&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
  const trustedFilter=filterPreview===true&&typeof onSelect!=='function'&&files['xs-filter.js']===filterScript&&parsed.querySelector('[data-xs-filter="1"]')!==null;
- frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter?'allow-scripts':'');
+ const trustedTable=componentPreview===true&&typeof onSelect!=='function'&&files['xs-table-sort.js']===tableSortScript&&parsed.querySelector('table[data-xs-sortable="1"]')!==null;
+ frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable?'allow-scripts':'');
  const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
- if(typeof onSelect==='function'||trustedCalculation||trustedFilter){channel=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');policy.content+="; script-src 'nonce-"+channel+"'";}
+ if(typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable){channel=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');policy.content+="; script-src 'nonce-"+channel+"'";}
  parsed.head.prepend(policy);
  const style=parsed.createElement('style');style.textContent=css.replace(/<\/style/gi,'');parsed.head.append(style);
  if(typeof onSelect==='function'){
@@ -36,8 +38,9 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  }
  if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=calculationScript;parsed.body.append(script)}
  if(trustedFilter){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=filterScript;parsed.body.append(script)}
+ if(trustedTable){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=tableSortScript;parsed.body.append(script)}
  frame.style.width=widths[device]+'px';frame.srcdoc='<!doctype html>'+parsed.documentElement.outerHTML;
- return {page,device,width:widths[device],pages:[...pages],interactive:trustedCalculation||trustedFilter};
+ return {page,device,width:widths[device],pages:[...pages],interactive:trustedCalculation||trustedFilter||trustedTable};
  }
  const initial=render();container.append(frame);
  return Object.freeze({initial,select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});

@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import {describe,it,expect} from 'vitest';
+import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
+import {tableSortScript} from '../../assets/js/xsus-web/workspace/table-sort-preview-runtime.mjs';
+import {createSourceEditor} from '../../assets/js/xsus-web/workspace/source-editor.mjs';
+import {createRegeneration} from '../../assets/js/xsus-web/workspace/regeneration.mjs';
+import {checkedBehaviorPlan,checkedBehaviorMeasurement,checkQualityBatch} from '../../assets/js/xsus-web/workspace/quality-audit-view.mjs';
+const table='<table data-xs-sortable="1"><thead><tr><th aria-sort="none"><button data-xs-sort-column="0">Name</button></th><th aria-sort="none"><button data-xs-sort-column="1">Price</button></th></tr></thead><tbody><tr><td>Adult</td><td>10 EUR</td></tr><tr><td>Child</td><td>5 EUR</td></tr><tr><td>Senior</td><td>8 EUR</td></tr></tbody></table>';
+const html='<!doctype html><html lang="en"><head><title>Home</title></head><body><main>'+table+'</main></body></html>';
+const base={'index.html':html.replace(' data-xs-sortable="1"',''),'contact.html':'<!doctype html><html lang="en"><head><title>Contact</title></head><body><main>Contact</main></body></html>','design.css':'body{color:black}'};
+describe('functional component editor',()=>{
+ it('runs real local numeric and text sorting and reverses direction, with stable equal ordering',()=>{
+  document.body.innerHTML=table;const run=new Function(tableSortScript);run();
+  const buttons=[...document.querySelectorAll('button')],names=()=>[...document.querySelectorAll('tbody tr')].map(r=>r.cells[0].textContent);
+  buttons[1].click();expect(names()).toEqual(['Child','Senior','Adult']);expect(buttons[1].closest('th').getAttribute('aria-sort')).toBe('ascending');
+  buttons[1].click();expect(names()).toEqual(['Adult','Senior','Child']);expect(buttons[1].closest('th').getAttribute('aria-sort')).toBe('descending');
+  buttons[0].click();expect(names()).toEqual(['Adult','Child','Senior']);expect(buttons[1].closest('th').getAttribute('aria-sort')).toBe('none');
+ });
+ it('only injects exact trusted sorter in opaque proposal preview',()=>{
+  for(const [script,enabled] of [[tableSortScript,true],['evil()',true],[tableSortScript,false]]){
+   const container=document.createElement('div'),r=createBrowserPreview({document,container,files:{...base,'index.html':html,'xs-table-sort.js':script},componentPreview:enabled});
+   const frame=container.querySelector('iframe');expect(r.initial.interactive).toBe(script===tableSortScript&&enabled);expect(frame.getAttribute('sandbox')).toBe(script===tableSortScript&&enabled?'allow-scripts':'');expect(frame.srcdoc).not.toContain('evil()');r.dispose();
+  }
+ });
+ it('allows exact runtime addition, rejects altered runtime and unrelated changes',async()=>{
+  const edited={...base,'index.html':html,'xs-table-sort.js':tableSortScript,'design.css':base['design.css']+'\n.table{color:red}'};
+  const editor=createSourceEditor(base),setup=files=>createRegeneration({editor,propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'component-table-sort',path:'index.html'}]})});
+  const r=setup(edited);await r.prepare('Enable sorting');expect(editor.snapshot().files).toEqual(base);expect(r.accept(0).snapshot().files).toEqual(edited);
+  for(const files of [{...edited,'xs-table-sort.js':'evil()'},{...edited,'contact.html':html}])await expect(setup(files).prepare('Enable sorting')).rejects.toThrow('Invalid functional component proposal');
+ });
+ it('requires sorting behavior receipts with actual per-column cases',()=>{
+  const plan={version:3,calculators:0,filters:0,components:1,sortCases:4,caseCount:8,sourceProblems:0,inconclusive:0};expect(checkedBehaviorPlan(plan)).toEqual(plan);expect(checkedBehaviorPlan({...plan,caseCount:4})).toBeNull();
+  const id='11111111-1111-4111-8111-111111111111',input={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
+  const page={path:'index.html',html:html.replace('<head>',"<head><meta http-equiv=\"Content-Security-Policy\" content=\"form-action 'none'\">"),behavior:plan};
+  const r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[page]};expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior).toEqual(plan);
+  page.behavior={...plan,sortCases:undefined,caseCount:4};expect(()=>checkQualityBatch(r,id,input,['index.html'])).toThrow('Missing sorting quality contract');expect(checkedBehaviorMeasurement({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:8,passed:7,failed:1,ready:true,componentFailures:['table-sort']},plan).componentFailures).toEqual(['table-sort']);
+ });
+});

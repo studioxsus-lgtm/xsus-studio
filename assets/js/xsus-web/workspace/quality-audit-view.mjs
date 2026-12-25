@@ -8,15 +8,15 @@ export function checkedQualityMeasurement(data,width){
 }
 export function checkedBehaviorPlan(raw){
  if(!raw||![1,2,3].includes(raw.version)||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.inconclusive>raw.calculators)return null;
- const filters=raw.version>=2?raw.filters:0,components=raw.version===3?raw.components:0;
- if(!integer(filters)||filters>4||!integer(components)||components>6||raw.version===3&&components<1||raw.version===2&&filters<1||raw.version===1&&raw.filters!==undefined||raw.version!==3&&raw.components!==undefined||raw.sourceProblems>raw.calculators+filters+components||raw.caseCount>raw.calculators*4+filters*7+components*4||raw.caseCount<Math.max(0,raw.calculators-raw.sourceProblems-raw.inconclusive)*4+Math.max(0,filters-raw.sourceProblems)*7+Math.max(0,components-raw.sourceProblems)*4)return null;
- return {version:raw.version,calculators:raw.calculators,...(raw.version>=2?{filters}:{}),...(raw.version===3?{components}:{}),caseCount:raw.caseCount,sourceProblems:raw.sourceProblems,inconclusive:raw.inconclusive};
+ const filters=raw.version>=2?raw.filters:0,components=raw.version===3?raw.components:0,sortCases=raw.sortCases??0;
+ if(!integer(sortCases)||sortCases%2||sortCases>components*10||sortCases>0&&sortCases<4||raw.version!==3&&raw.sortCases!==undefined||!integer(filters)||filters>4||!integer(components)||components>6||raw.version===3&&components<1||raw.version===2&&filters<1||raw.version===1&&raw.filters!==undefined||raw.version!==3&&raw.components!==undefined||raw.sourceProblems>raw.calculators+filters+components||raw.caseCount>raw.calculators*4+filters*7+components*4+sortCases||raw.caseCount<Math.max(0,raw.calculators-raw.sourceProblems-raw.inconclusive)*4+Math.max(0,filters-raw.sourceProblems)*7+Math.max(0,components-raw.sourceProblems)*4+sortCases)return null;
+ return {version:raw.version,calculators:raw.calculators,...(raw.version>=2?{filters}:{}),...(raw.version===3?{components}:{}),...(sortCases?{sortCases}:{}),caseCount:raw.caseCount,sourceProblems:raw.sourceProblems,inconclusive:raw.inconclusive};
 }
 export function checkedBehaviorMeasurement(data,expected){
  if(!expected||!data||data.type!=='xsus-behavior-v'+expected.version||data.behaviorVersion!==expected.version||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
- const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','contact-fields','contact-validation','contact-route','contact-disabled']);
+ const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled']);
  const failures=data.componentFailures;
- if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4)||failures.some(code=>!allowed.has(code))))return null;
+ if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4+(expected.sortCases??0))||failures.some(code=>!allowed.has(code))))return null;
  return {caseCount:data.caseCount,passed:data.passed,failed:data.failed,...(failures?{componentFailures:[...failures]}:{})};
 }
 export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasurement=null){
@@ -39,7 +39,7 @@ const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'Abort
 const safeHtml=html=>typeof html==='string'&&html.length<=2000000&&html.startsWith('<!doctype html>')&&html.includes('http-equiv="Content-Security-Policy"')&&html.includes("form-action 'none'");
 export function checkQualityBatch(result,id,input,paths){
  if(result?.projectId!==id||result.publicAccess!==false||result.submissionsEnabled!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length!==paths.length||result.pages.some((p,i)=>p.path!==paths[i]||!safeHtml(p.html)))throw Error('Invalid quality preview');
- return result.pages.map(({path,html,behavior})=>{const checked=behavior===undefined?null:checkedBehaviorPlan(behavior);const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<!--[^]*?-->/g,'');if(behavior!==undefined&&!checked||markup.includes('data-xs-calculator="1"')&&!(checked?.calculators>0)||markup.includes('data-xs-filter="1"')&&!(checked?.version>=2&&checked.filters>0)||markup.includes('data-xs-component="')&&!(checked?.version===3&&checked.components>0))throw Error('Missing functional quality contract');return {path,html,...(checked?{behavior:checked}:{})}});
+ return result.pages.map(({path,html,behavior})=>{const checked=behavior===undefined?null:checkedBehaviorPlan(behavior);const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<!--[^]*?-->/g,'');if(behavior!==undefined&&!checked||markup.includes('data-xs-calculator="1"')&&!(checked?.calculators>0)||markup.includes('data-xs-filter="1"')&&!(checked?.version>=2&&checked.filters>0)||markup.includes('data-xs-component="')&&!(checked?.version===3&&checked.components>0))throw Error('Missing functional quality contract');const sortMarkers=[...markup.matchAll(/data-xs-sort-column="[0-4]"/g)].length;if(sortMarkers*2!==(checked?.sortCases??0))throw Error('Missing sorting quality contract');return {path,html,...(checked?{behavior:checked}:{})}});
 }
 // Mount the exact private rendering directly at the selected viewport. Only
 // a verified opaque-frame message is evidence; never infer pass from load.
