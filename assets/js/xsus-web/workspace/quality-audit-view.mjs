@@ -1,4 +1,4 @@
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=80';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=82';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const visualCounts=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];
@@ -17,7 +17,7 @@ export function checkedBehaviorPlan(raw){
 }
 export function checkedBehaviorMeasurement(data,expected){
  if(!expected||!data||data.type!=='xsus-behavior-v'+expected.version||data.behaviorVersion!==expected.version||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
- const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled','choice-content','choice-initial','choice-switch','choice-reset']);
+ const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled','choice-content','choice-initial','choice-switch','choice-reset','wizard-content','wizard-validation','wizard-summary','wizard-reset']);
  const failures=data.componentFailures;
  if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4+(expected.sortCases??0))||failures.some(code=>!allowed.has(code))))return null;
  return {caseCount:data.caseCount,passed:data.passed,failed:data.failed,...(failures?{componentFailures:[...failures]}:{})};

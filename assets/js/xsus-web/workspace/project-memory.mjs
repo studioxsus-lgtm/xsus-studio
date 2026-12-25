@@ -3,14 +3,14 @@ const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\u0000-\u001f]/u.test(s);
 const int=(n,max=1000000)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 const keys=new Set(['contact','booking','catalog','orders','payments','gallery','announcements','ticketSales','pasta','pizza','desserts']);
-const kinds=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','visual-repair','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
+const kinds=new Set(['add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','visual-repair','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','add-faq-component','add-table-component','add-contact-component','add-choice-component','add-wizard-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
 const validList=a=>Array.isArray(a)&&a.length<=keys.size&&a.every(k=>keys.has(k));
 const bools=(o,fields)=>o&&fields.every(k=>typeof o[k]==='boolean');
 export function checkedProjectMemory(raw,{id,revision,files}){
  if(raw===undefined||raw===null)return null;
  const invalid=()=>{throw Error('Invalid project memory')};
  if(!raw||raw.version!==1||raw.projectId!==id||raw.revision!==revision||raw.publicAccess!==false||typeof raw.focusManaged!=='boolean')invalid();
- const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter','faq','table','contact','choice'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
+ const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter','faq','table','contact','choice','wizard'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
  const c=raw.lastChange;
  if(c!==null&&(!c||!raw.focusManaged||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(c.kind)||!Array.isArray(c.operations)||c.operations.length>8||c.operations.some(x=>!x||!kinds.has(x.kind)||x.path!==undefined&&(!pathOk(x.path)||!Object.hasOwn(files,x.path)))||!Array.isArray(c.changedPaths)||c.changedPaths.length>100||c.changedPaths.some(p=>!pathOk(p))||!(c.restoredFrom===null||int(c.restoredFrom)&&c.restoredFrom>0&&c.restoredFrom<revision)))invalid();
  const a=raw.analysis;
@@ -24,15 +24,16 @@ export function checkedProjectMemory(raw,{id,revision,files}){
   if(!components||components.version!==1||!int(components.total)||typeof components.complete!=='boolean'||!Array.isArray(components.components)||components.components.length>Math.min(components.total,30)||components.complete&&components.components.length!==components.total)invalid();
   const rows=[];const seen=new Set();
   for(const row of components.components){
-   if(!row||!['faq','table','contact','choice'].includes(row.kind)||!smallText(row.title)||!pathOk(row.path)||!row.path.endsWith('.html')||!Object.hasOwn(files,row.path))invalid();
+   if(!row||!['faq','table','contact','choice','wizard'].includes(row.kind)||!smallText(row.title)||!pathOk(row.path)||!row.path.endsWith('.html')||!Object.hasOwn(files,row.path))invalid();
    const key=JSON.stringify([row.path,row.kind,row.title]);if(seen.has(key))invalid();seen.add(key);
    const item={path:row.path,kind:row.kind,title:row.title};
    if(row.kind==='table'){if(typeof row.sortable!=='boolean'||!int(row.rows,100)||!int(row.columns,100)||!row.rows||!row.columns)invalid();Object.assign(item,{sortable:row.sortable,rows:row.rows,columns:row.columns})}
    if(row.kind==='faq'){if(typeof row.exclusive!=='boolean'||!int(row.questions,100)||!row.questions)invalid();Object.assign(item,{exclusive:row.exclusive,questions:row.questions})}
    if(row.kind==='choice'){if(!int(row.options,6)||row.options<2)invalid();item.options=row.options}
+   if(row.kind==='wizard'){if(!int(row.steps,5)||row.steps<2)invalid();item.steps=row.steps}
    rows.push(item);
   }
-  if(f&&['faq','table','contact','choice'].includes(f.kind)&&components.complete&&!rows.some(row=>row.kind===f.kind&&row.path===f.path&&row.title===f.name))invalid();
+  if(f&&['faq','table','contact','choice','wizard'].includes(f.kind)&&components.complete&&!rows.some(row=>row.kind===f.kind&&row.path===f.path&&row.title===f.name))invalid();
   analysis.components={version:1,total:components.total,complete:components.complete,components:rows};
  }
  // Only the known contract is kept. No arbitrary server HTML is rendered.
