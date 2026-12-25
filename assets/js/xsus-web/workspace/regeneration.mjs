@@ -1,8 +1,9 @@
-import {checkedProposalPlan} from './proposal-quality.mjs?v=74';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=74';
+import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=75';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=75';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=75';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=74';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=75';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
@@ -28,6 +29,8 @@ export function createRegeneration({editor,propose}={}){
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
+ const coordinatedEdit=checkedCoordinatedEdit(result.coordinatedEdit,base.files,candidate,checkedOperations);
+ if(coordinatedEdit&&(result.contextualEditing!==true||result.focus!==undefined))throw Error('Invalid coordinated edit proposal');
  // Mixed edits are limited to explicit page-local operations and scoped page
  // styles. The server independently replays the full request; the client
  // also rejects unexpected paths, additions, removals and changed runtimes.
@@ -41,7 +44,7 @@ export function createRegeneration({editor,propose}={}){
  const functionalKinds=new Set(['component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove']);
  const functional=checkedOperations?.some(o=>functionalKinds.has(o.kind))===true;
  const conditional=checkedOperations?.some(o=>o.kind==='calculation-rule')===true;
- if(listEdit||functional||conditional){
+ if(!coordinatedEdit&&(listEdit||functional||conditional)){
   const sorter=checkedOperations.some(o=>o.kind==='component-table-sort');
   const scopedStyle=checkedOperations.some(o=>o.kind==='page-style');
   const runtime=c=>sorter&&c.path==='xs-table-sort.js'&&(c.operation==='add'&&candidate[c.path]===tableSortScript||c.operation==='remove'&&base.files[c.path]===tableSortScript);
@@ -64,7 +67,7 @@ export function createRegeneration({editor,propose}={}){
  const qualityVerification=checkedProposalPlan(result.qualityVerification,candidate,result.proposalId);
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);
- pending={...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ pending={...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

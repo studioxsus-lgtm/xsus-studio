@@ -1,4 +1,4 @@
-import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=74';
+import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=75';
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s);
 const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
