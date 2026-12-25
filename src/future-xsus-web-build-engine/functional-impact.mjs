@@ -1,0 +1,94 @@
+// Derived from the exact saved and candidate source, not a model's explanation
+// or the proposed operation labels. Scope: known generated local components and
+// server-declared capabilities; not arbitrary scripts or visitor records.
+import {calculationImpactInventory} from './calculation-edits.mjs';
+import {componentState} from './component-synthesis.mjs';
+import {filterSourceState} from './filter-synthesis.mjs';
+import {pageWebsiteFeature} from './website-operations.mjs';
+const features=['contact','booking','catalog'];
+const maxRows=80;
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sorted=a=>[...a].sort((a,b)=>a.localeCompare(b));
+const key=(path,kind,id)=>JSON.stringify([path,kind,id]);
+const ref=r=>({path:r.path,kind:r.kind,id:r.id,title:r.title});
+const condition=p=>Array.isArray(p)?null:{field:p.field,compare:p.compare,threshold:p.threshold};
+const formula=p=>Array.isArray(p)?{arithmetic:p}:{yes:p.yes,no:p.no};
+const own=(o,k)=>Object.hasOwn(o,k);
+function inventory(files){
+ const records=new Map(),edges=new Map(),issues=new Set(),capabilities=new Map();
+ for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
+  const issue=code=>issues.add(JSON.stringify([path,code]));
+  const add=record=>{const r={path,...record};let k=key(path,r.kind,r.id);if(records.has(k))issue('duplicate-component');else records.set(k,r)};
+  const components=componentState(files,path,{definitionOnly:true});
+  if(!components.ok)issue('component-definition');
+  else for(const b of components.blocks){
+   const data=b.kind==='faq'?{questions:b.items,mode:b.exclusive}:b.kind==='table'?{columns:b.columns,rows:b.rows,sorting:b.sortable}:{form:b.html};
+   const runtime=b.kind==='table'&&b.sortable?'xs-table-sort.js':null;
+   if(runtime&&!components.runtimeLinked)issue('table-runtime');
+   add({kind:b.kind,id:b.id,title:b.title,data,runtime,linked:runtime?!!components.runtimeLinked:true});
+  }
+  const filters=filterSourceState(files,path,{definitionOnly:true});
+  if(!filters.ok)issue('filter-definition');
+  else for(const b of filters.blocks){
+   if(!filters.runtimeLinked)issue('filter-runtime');
+   add({kind:'filter',id:b.id,title:b.title,data:{entries:b.entries},runtime:'xs-filter.js',linked:!!filters.runtimeLinked});
+  }
+  const calculations=calculationImpactInventory(files,path);
+  if(!calculations.complete)issue('calculator-definition');
+  for(const r of calculations.records){
+   if(!r.runtimeLinked)issue('calculator-runtime');
+   const show=r.formula?.show??null;
+   add({kind:'calculator',id:r.id,title:r.title,data:{fields:r.fields,formula:formula(r.formula),condition:condition(r.formula),visibility:show,result:r.result,note:r.note},runtime:'xs-calculation.js',linked:!!r.runtimeLinked});
+   if(show){
+    const from=key(path,'calculator',r.id),to=key(path,show.kind,show.id);
+    // Target must be the same-page canonical FAQ or table, not a guessed title.
+    if(!records.has(to))issue('conditional-target');
+    else edges.set(from,{from,to,condition:condition(r.formula)});
+   }
+  }
+  for(const feature of features)if(pageWebsiteFeature(path,files[path],feature))capabilities.set(JSON.stringify([path,feature]),{path,feature});
+ }
+ // A malformed source cannot claim complete dependency coverage.
+ return {records,edges,issues,capabilities};
+}
+const dataAspects={calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
+function aspects(a,b){
+ const changes=[];
+ if(a.title!==b.title)changes.push('title');
+ for(const [field,aspect] of dataAspects[a.kind])if(!same(a.data[field],b.data[field]))changes.push(aspect);
+ if(a.linked!==b.linked)changes.push('runtime-connection');
+ return changes;
+}
+export function compareFunctionalImpact(before,after){
+ const old=inventory(before),next=inventory(after),changes=[],changed=new Set(),runtimeEffects=[],relationships=[],capabilityChanges=[],review=new Set();
+ const allKeys=sorted(new Set([...old.records.keys(),...next.records.keys()]));
+ let unchangedDefinitionCount=0;
+ for(const k of allKeys){
+  const a=old.records.get(k),b=next.records.get(k);
+  const fields=a&&b?aspects(a,b):[a?'removed':'added'];
+  if(fields.length){changed.add(k);changes.push({...ref(b??a),change:!a?'added':!b?'removed':'updated',aspects:fields,...((b??a).kind==='calculator'&&fields.includes('condition')?{conditionChange:{before:a.data.condition,after:b.data.condition}}:{})});review.add((b??a).path)}else unchangedDefinitionCount++;
+  // Even an unchanged definition can have changed behavior when it reads a
+  // shared interpreter that was upgraded or restored.
+  if(a&&b&&b.runtime&&a.runtime===b.runtime&&before[b.runtime]!==after[b.runtime]){
+   runtimeEffects.push({...ref(b),runtime:b.runtime});review.add(b.path);
+  }
+ }
+ for(const k of sorted(new Set([...old.edges.keys(),...next.edges.keys()]))){
+  const a=old.edges.get(k),b=next.edges.get(k);
+  const emit=(graph,edge,effect,previousCondition)=>{const controller=graph.records.get(edge.from),target=graph.records.get(edge.to);if(controller&&target){relationships.push({controller:ref(controller),target:ref(target),effect,condition:edge.condition,...(previousCondition?{previousCondition}:{})});review.add(controller.path);review.add(target.path)}};
+  if(a&&(!b||a.to!==b.to))emit(old,a,'detached');
+  if(b&&(!a||a.to!==b.to))emit(next,b,'attached');
+  if(a&&b&&a.to===b.to){if(!same(a.condition,b.condition))emit(next,b,'condition-changed',a.condition);if(changed.has(b.to))emit(next,b,'target-definition-changed')}
+ }
+ for(const k of sorted(new Set([...old.capabilities.keys(),...next.capabilities.keys()]))){
+  const a=old.capabilities.get(k),b=next.capabilities.get(k);
+  if(!a||!b){capabilityChanges.push({...((b??a)),change:b?'added':'removed'});review.add((b??a).path)}
+ }
+ const newIssueCount=[...next.issues].filter(i=>!old.issues.has(i)).length;
+ const reviewPages=sorted(review);
+ const truncated=[changes,relationships,runtimeEffects,capabilityChanges,reviewPages].some(a=>a.length>maxRows);
+ return {version:1,method:'static-functional',complete:old.issues.size===0&&next.issues.size===0&&!truncated,truncated,beforeCount:old.records.size,afterCount:next.records.size,unchangedDefinitionCount,
+  changedCount:changes.length,relationshipCount:relationships.length,runtimeEffectCount:runtimeEffects.length,capabilityChangeCount:capabilityChanges.length,reviewPageCount:reviewPages.length,
+  beforeIssueCount:old.issues.size,afterIssueCount:next.issues.size,newIssueCount,
+  changes:changes.slice(0,maxRows),relationships:relationships.slice(0,maxRows),runtimeEffects:runtimeEffects.slice(0,maxRows),capabilityChanges:capabilityChanges.slice(0,maxRows),reviewPages:reviewPages.slice(0,maxRows)};
+}

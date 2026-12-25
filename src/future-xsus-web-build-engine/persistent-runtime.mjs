@@ -8,6 +8,7 @@ import {filterEditKinds} from './filter-edits.mjs';
 import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
+import {compareFunctionalImpact} from './functional-impact.mjs';
 import {createProposalReceipts,requirementSummary,memoryView} from './project-memory.mjs';
 import {validateAssistantFocus} from './assistant-edits.mjs';
 import {analyzeWebsiteIntent,clarificationError,clarificationQuestions} from './requirements-intent.mjs';
@@ -225,8 +226,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   const dependencyImpact=compareSourceDependencies(authoritative,candidate);
   if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');
+  const functionalImpact=compareFunctionalImpact(authoritative,candidate);
+  if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result});
-  return {...result,proposalId,dependencyImpact};
+  return {...result,proposalId,dependencyImpact,functionalImpact};
  });
  }finally{clearTimeout(timer);active--}
  },

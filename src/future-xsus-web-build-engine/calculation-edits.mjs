@@ -102,6 +102,13 @@ export function calculationEvidence(files,path){
  const entries=typeof files[path]==='string'?scan({[path]:files[path]}):[];const records=entries.filter(e=>e.record).map(({record:r})=>({id:r.id,fields:r.fields.map(f=>f.key),formula:r.formula,runtimeLinked:!!runtimeLinked(files,r)}));
  return {total:entries.length,records,complete:entries.length===records.length};
 }
+// Server-only semantic graph input. Never includes submitted visitor values.
+export function calculationImpactInventory(files,path){
+ const html=files[path]??'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
+ const entries=scan({[path]:html}),records=entries.filter(e=>e.record&&e.record.id.length<=120).map(({record:r})=>({id:r.id,title:r.title,fields:r.fields.map(({key,label})=>({key,label})),formula:r.formula,result:r.resultLabel,note:r.note,runtimeLinked:!!runtimeLinked(files,r)}));
+ const markers=[...visible.matchAll(/\bdata-xs-calculator\s*=/gi)].length;
+ return {records,complete:markers===entries.length&&entries.length===records.length&&records.length<=6&&new Set(records.map(r=>r.id)).size===records.length};
+}
 export function repairCalculationRuntime(files){
  const entries=scan(files);if(!entries.length||entries.some(e=>!e.record))return [];
  // Only the engine-reserved missing artifact is reconstructible from the
