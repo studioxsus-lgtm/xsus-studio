@@ -1,3 +1,4 @@
+import {clearRedesignAxes} from './creative-redesign-css.mjs';
 // Composable visual grammar. Business category, positioning and explicit
 // creative constraints select independent layout/type/rhythm/motif axes.
 // No inferred business facts, URLs, external assets or runtime capabilities.
@@ -269,5 +270,5 @@ export function creativeCss(p){creativeClasses(p);return common+motifs+(business
 export function applyCreativeComposition(files,style){
  const mapping={balanced:{hero:'split-right',type:'sans',cards:'tiles',nav:'compact'},minimal:tones.minimal,editorial:tones.editorial,showcase:tones.bold,elegant:tones.elegant};
  if(!Object.hasOwn(mapping,style))throw TypeError('Invalid creative composition');const selected=mapping[style];
- for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){files[path]=files[path].replace(/<body class="([^"]*)"([^>]*)>/i,(original,raw,rest)=>{const classes=raw.split(/\s+/);if(!classes.includes('xs-creative'))return original;const next=classes.filter(c=>c!=='xs-creative-rhythm').map(c=>{const key=['hero','type','cards','nav'].find(k=>c.startsWith('xs-creative-'+k+'-'));return key?'xs-creative-'+key+'-'+selected[key]:c});return '<body class="'+next.join(' ')+'"'+rest+'>'})}
+ for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){files[path]=clearRedesignAxes(files[path],['layout','type','cards','nav']).replace(/<body class="([^"]*)"([^>]*)>/i,(original,raw,rest)=>{const classes=raw.split(/\s+/);if(!classes.includes('xs-creative'))return original;const next=classes.filter(c=>c!=='xs-creative-rhythm').map(c=>{const key=['hero','type','cards','nav'].find(k=>c.startsWith('xs-creative-'+k+'-'));return key?'xs-creative-'+key+'-'+selected[key]:c});return '<body class="'+next.join(' ')+'"'+rest+'>'})}
 }

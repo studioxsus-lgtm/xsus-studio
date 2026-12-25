@@ -1,3 +1,4 @@
+import {clearRedesignAxes} from './creative-redesign-css.mjs';
 import {parseNaturalRule,resolveNaturalRule} from './natural-rule-intent.mjs';
 import {parseFunctionalComponentEdit,prepareFunctionalComponentEdits,functionalComponentKinds} from './functional-component-edits.mjs';
 import {assertComponentsPreserved} from './component-synthesis.mjs';
@@ -68,6 +69,7 @@ function paletteEdit(files,op){
  for(const bg of ['bg','surface'])for(const fg of ['fg','accent'])if(contrastRatio(colors[fg],colors[bg])<4.5)throw TypeError('Color contrast too low');
  for(const [key,value] of Object.entries(colors))css=replaceOne(css,new RegExp('--'+key+':#[0-9a-f]{6}','gi'),()=> '--'+key+':'+value);
  files[path]=css;
+ if(op.kind==='palette')for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=clearRedesignAxes(files[p],['theme']);
 }
 function textEdit(files,op){
  if(!Object.hasOwn(files,op.path))targetError();

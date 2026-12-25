@@ -1,3 +1,4 @@
+import {clearRedesignAxes} from './creative-redesign-css.mjs';
 import {posix} from 'node:path';
 import {compositionForName} from './advanced-composition.mjs';
 import {readSeo} from './seo.mjs';
@@ -121,7 +122,7 @@ const pageStyles={
  balanced:'--xs-assistant-page-radius:.8rem;--xs-assistant-page-font:system-ui,sans-serif;--xs-assistant-page-surface:var(--surface)'
 };
 export function stylePage(files,op){
- const html=files[op.path],open=one(html,/<body\b[^>]*>/gi),classList=(attr(open[0],'class')??'').split(/\s+/).filter(Boolean);
+ const html=clearRedesignAxes(files[op.path],['layout','type','cards','nav']),open=one(html,/<body\b[^>]*>/gi),classList=(attr(open[0],'class')??'').split(/\s+/).filter(Boolean);
  if(!Object.hasOwn(pageStyles,op.style)||!Object.hasOwn(files,'design.css')||classList.some(x=>x.startsWith('xs-ve-')))invalid();
  const classes=classList.filter(x=>!x.startsWith('xs-assistant-page-')).concat('xs-assistant-page-'+op.style).join(' ');
  const next=attr(open[0],'class')!==undefined?open[0].replace(/\bclass="[^"]*"/,()=> 'class="'+classes+'"'):open[0].replace(/>$/,()=> ' class="'+classes+'">');
