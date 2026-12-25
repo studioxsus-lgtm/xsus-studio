@@ -62,3 +62,9 @@ it('recognizes saved repair operations bound to existing files',()=>{
  const m=makeMemory(2);m.lastChange.operations=[{kind:'repair-metadata',path:'visits.html'},{kind:'repair-link',path:'visits.html'},{kind:'repair-resource'},{kind:'repair-accessibility',path:'visits.html'}];
  expect(checkedProjectMemory(m,{id,revision:2,files}).lastChange.operations).toEqual(m.lastChange.operations);
 });
+it('recognizes saved list edits and rejects unknown list operation kinds',()=>{
+ const m=makeMemory(2,{kind:'section',path:'visits.html',name:'Info'});
+ m.lastChange.operations=['filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category'].map(kind=>({kind,path:'visits.html'}));
+ expect(checkedProjectMemory(m,{id,revision:2,files}).lastChange.operations).toEqual(m.lastChange.operations);
+ m.lastChange.operations.push({kind:'filter-execute-script',path:'visits.html'});expect(()=>checkedProjectMemory(m,{id,revision:2,files})).toThrow('Invalid project memory');
+});

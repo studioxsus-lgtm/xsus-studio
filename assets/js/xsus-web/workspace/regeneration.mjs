@@ -21,10 +21,14 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set(['calculation-formula','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','add-filter-list']);
+ const known=new Set(['calculation-formula','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime','add-filter-list','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
+ // A filter data edit must only modify the declared HTML pages. Runtime and
+ // design files cannot be replaced by this proposal kind.
+ const listEdit=checkedOperations?.some(o=>o.kind.startsWith('filter-'))===true;
+ if(listEdit&&(!checkedOperations.every(o=>o.kind.startsWith('filter-')&&o.path?.endsWith('.html'))||changes.some(c=>c.operation!=='update'||!checkedOperations.some(o=>o.path===c.path))))throw Error('Invalid filter edit proposal');
  const report=result.repairReport;
  const repairCodes=new Set(['MISSING_CHARSET','MISSING_VIEWPORT','invalid_viewport','MISSING_TITLE','MISSING_LANGUAGE','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime']);
  const repairKinds=new Set(['repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-filter-runtime']);

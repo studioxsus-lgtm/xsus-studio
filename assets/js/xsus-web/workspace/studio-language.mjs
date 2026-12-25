@@ -1,4 +1,15 @@
 const labels = {
+  "Add filter entry":["Shto artikull në listë", "Ajouter une entrée filtrable"],
+  "Remove filter entry":["Hiq artikull nga lista", "Supprimer une entrée filtrable"],
+  "Rename filter entry":["Riemërto artikullin", "Renommer une entrée"],
+  "Change filter entry category":["Ndrysho kategorinë e artikullit", "Modifier la catégorie de l’entrée"],
+  "Change filter entry description":["Ndrysho përshkrimin e artikullit", "Modifier la description de l’entrée"],
+  "Rename filter category":["Riemërto kategorinë", "Renommer la catégorie"],
+  "Add entry \"Maps\" with category \"History\" and description \"Old maps\" to list \"Exhibitions\"":["Shto artikullin \"Hartat\" me kategori \"Historia\" dhe përshkrim \"Harta të vjetra\" në listën \"Ekspozitat\"", "Ajoutez entrée « Cartes » avec catégorie « Histoire » et description « Cartes anciennes » dans la liste « Expositions »"],
+  "Change the description of entry \"Maps\" in this list to \"Maps and plans\"":["Ndrysho përshkrimin e artikullit \"Hartat\" në këtë listë në \"Harta dhe plane\"", "Modifiez la description de l’entrée « Cartes » dans cette liste en « Cartes et plans »"],
+  "Rename category \"History\" in list \"Exhibitions\" to \"Heritage\"":["Riemërto kategorinë \"Historia\" në listën \"Ekspozitat\" në \"Trashëgimia\"", "Renommez catégorie « Histoire » dans la liste « Expositions » en « Patrimoine »"],
+  "Remove entry \"Maps\" from list \"Exhibitions\"":["Hiq artikullin \"Hartat\" nga lista \"Ekspozitat\"", "Supprimez entrée « Cartes » de la liste « Expositions »"],
+
   'Restore known filter runtime':['Rikthe skriptin e njohur të filtrave','Restaurer le script de filtrage connu'],
   'Restore known calculator runtime':['Rikthe skriptin e njohur të kalkulatorit','Restaurer le script de calculateur connu'],
   'Editable calculators':['Kalkulatorët e modifikueshëm','Calculateurs modifiables'],

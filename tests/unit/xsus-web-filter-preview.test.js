@@ -21,4 +21,14 @@ describe('filter proposal preview',()=>{
   const editor=createSourceEditor(files),r=createRegeneration({editor,propose:async()=>({files:candidate,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'add-filter-list',path:'index.html'}]})});
   const prop=await r.prepare('Filter list: records');expect(prop.operations).toEqual([{kind:'add-filter-list',path:'index.html'}]);expect(editor.snapshot().files).toEqual(files);expect(r.accept(0).snapshot().files).toEqual(candidate);
  });
+ it('accepts a list-only edit proposal and keeps the existing runtime and saved source until approval',async()=>{
+  const base={...candidate},next={...base,'index.html':changed.replace('Filter','Exhibitions')};
+  const editor=createSourceEditor(base),r=createRegeneration({editor,propose:async()=>({files:next,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'filter-edit-description',path:'index.html'}]})});
+  const prop=await r.prepare('Change the description of entry "Maps" in list "Exhibitions" to "Plans"');
+  expect(prop.operations[0].kind).toBe('filter-edit-description');expect(editor.snapshot().files).toEqual(base);expect(r.accept(0).snapshot().files).toEqual(next);
+ });
+ it('rejects a filter edit proposal changing scripts or unrelated files',async()=>{
+  const editor=createSourceEditor(candidate),r=createRegeneration({editor,propose:async()=>({files:{...candidate,'xs-filter.js':'evil()'},reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'filter-add-entry',path:'index.html'}]})});
+  await expect(r.prepare('Add entry')).rejects.toThrow('Invalid filter edit proposal');expect(editor.snapshot().files).toEqual(candidate);
+ });
 });
