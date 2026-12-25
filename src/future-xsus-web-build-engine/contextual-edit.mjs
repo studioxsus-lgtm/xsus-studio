@@ -1,3 +1,4 @@
+import {extractPreservationRequest,normalizeNaturalCommand,parseNaturalPageRequest,assertPreservationRequest} from './natural-edit-request.mjs';
 import {parseCalculationEdit,applyCalculationEdit,calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {parseAdvancedConversation,applyAdvancedConversation,advancedConversationKinds} from './advanced-conversation.mjs';
 import {readSeo} from './seo.mjs';
@@ -44,8 +45,10 @@ const paletteNames=new Map([
  ['purple','market'],['violet','market'],['vjollce','market'],['lejla','market'],['market','market']
 ]);
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
-function parse(command){
+function parse(command,language){
+ command=normalizeNaturalCommand(command);
  command=command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'');
+ const naturalPage=parseNaturalPageRequest(command,language);if(naturalPage)return naturalPage;
  const calculation=parseCalculationEdit(command);if(calculation)return calculation;
  const advanced=parseAdvancedConversation(command)??parseContextualFollowup(command)??parseStructuralEdit(command)??parseAssistantEdit(command);if(advanced)return advanced;
  const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
@@ -87,28 +90,30 @@ function textEdit(files,op){
  }
  files[op.path]=html;
 }
-function parseWithPageContext(command,focus){
+function parseWithPageContext(command,focus,language){
  // Interpret a relative page only when the structured operation recognizes
  // it as its page target. Quoted user content and replacement text stay intact.
  const placeholder='__xsus_current_page__.html';
  const patterns=/"[^"]*"|“[^”]*”|«[^»]*»|(?:on|in) this page|n[eë] k[eë]t[eë] faqe|sur cette page|dans cette page/giu;
  const mapped=command.replace(patterns,m=>/^["“«]/u.test(m)?m:/^(?:on|in) /iu.test(m)?'on page "'+placeholder+'"':/^n/iu.test(m)?'në faqen "'+placeholder+'"':'sur la page "'+placeholder+'"');
  if(mapped!==command){
-  let candidate;try{candidate=parse(mapped)}catch{}
+  let candidate;try{candidate=parse(mapped,language)}catch{}
   if(candidate?.target===placeholder){if(!focus)throw TypeError('Contextual reference needs a target');return {...candidate,target:focus.path}}
  }
- return parse(command);
+ return parse(command,language);
 }
 export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
- const commands=splitCommands(prompt);
+ const request=extractPreservationRequest(prompt);
+ if(request.ambiguousCopy)assertPreservationRequest(original,original,[],language);
+ const commands=splitCommands(request.command);
  const files=structuredClone(original);
  const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
- const legacy=commands.map(c=>parseWithPageContext(c,{path:'__xsus_current_page__.html'})).every(c=>c.kind==='legacy-title');
+ const legacy=commands.map(c=>parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)).every(c=>c.kind==='legacy-title');
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  let focus=initialFocus===undefined||initialFocus===null?null:validateAssistantFocus(files,initialFocus);
  const applied=[];
- for(const command of commands){let op=parseWithPageContext(command,focus);
+ for(const command of commands){let op=parseWithPageContext(command,focus,language);
   if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,op,siteLanguage,focus);applied.push({kind:op.kind,path:edit.path});focus=validateAssistantFocus(files,edit.focus);continue}
   const previous={...files};
   if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);applied.push({kind:op.kind,...(edit.path?{path:edit.path}:{})});focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
@@ -137,6 +142,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
    :['section-text','section-layout','move-section','section-style'].includes(op.kind)?{kind:'section',path:op.path,name:op.section}:null;
   focus=next?validateAssistantFocus(files,next):null;
  }
+ if(request.preserve)assertPreservationRequest(original,files,applied,siteLanguage);
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
  if(applied.some(c=>[...advancedConversationKinds,...calculationEditKinds,'move-section','rename-section','add-card','card-title','section-style','card-style','add-page','gallery','move-page','link-button','button-label','page-style','rename-page','add-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
