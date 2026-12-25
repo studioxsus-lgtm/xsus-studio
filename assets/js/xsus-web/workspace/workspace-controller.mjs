@@ -1,7 +1,7 @@
-import {proposalQualityPassed} from './proposal-quality.mjs?v=87';
-import {checkedProjectMemory} from './project-memory.mjs?v=86';
+import {proposalQualityPassed} from './proposal-quality.mjs?v=88';
+import {checkedProjectMemory} from './project-memory.mjs?v=88';
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=87';
+import {createRegeneration} from './regeneration.mjs?v=88';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null,focus=null,memory=null;

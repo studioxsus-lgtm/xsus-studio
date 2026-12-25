@@ -1,0 +1,43 @@
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=86';
+// Verify the authorized target blocks and canonical generated JS locally.
+// The server separately replays the request against the owner's saved bytes.
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout']);
+export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
+const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
+const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
+const fieldKey=s=>typeof s==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(s);
+const label=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=100&&!/[<>\u0000-\u001f]/u.test(s);
+function scan(files){
+ const records=[];for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
+  const html=files[path],visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));
+  const blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-program="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)];
+  if(blocks.length!==[...visible.matchAll(/\bdata-xs-program\s*=/gi)].length)throw Error();
+  for(const b of blocks){const id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1],graph=JSON.parse(decode(b[1]));
+   if(!idOk(id)||!label(graph.title)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||[...graph.inputs,...graph.outputs].some(n=>!n||!fieldKey(n.key)||!label(n.label)))throw Error();
+   records.push({id,path,graph,block:b[0],index:b.index});
+  }
+ }
+ if(!records.length||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||compileProgramArtifact(records)!==files['xs-program.js']||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss))throw Error();
+ return records;
+}
+function stripped(html,records){for(const r of [...records].sort((a,b)=>b.index-a.index))html=html.slice(0,r.index)+'__XSUS_PROGRAM_'+r.id+'__'+html.slice(r.index+r.block.length);return html}
+export function checkedProgramEdit(raw,before,after,operations,focus){
+ const requested=operations?.some(o=>programEditKinds.includes(o.kind))===true;
+ if(!requested&&raw===undefined)return null;
+ try{
+  if(!requested||!raw||raw.version!==1||!Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>4||new Set(raw.targets.map(t=>t.id)).size!==raw.targets.length||!operations.every(o=>programEditKinds.includes(o.kind))||raw.targets.some(t=>!t||!idOk(t.id)||!label(t.title)||typeof t.path!=='string'||!t.path.endsWith('.html')||!Number.isSafeInteger(t.operations)||t.operations<1||t.operations>8)||raw.targets.reduce((n,t)=>n+t.operations,0)!==operations.length)throw Error();
+  const old=scan(before),next=scan(after),ids=new Set(raw.targets.map(t=>t.id));
+  if(old.length!==next.length||Object.keys(before).length!==Object.keys(after).length||Object.keys(before).some(p=>!Object.hasOwn(after,p)))throw Error();
+  for(const r of old){const n=next.find(x=>x.id===r.id&&x.path===r.path);if(!n||!ids.has(r.id)&&r.block!==n.block||ids.has(r.id)&&JSON.stringify(r.graph)===JSON.stringify(n.graph))throw Error()}
+  for(const t of raw.targets){const n=next.find(x=>x.id===t.id&&x.path===t.path);if(!n||n.graph.title!==t.title)throw Error()}
+  const paths=new Set(raw.targets.map(t=>t.path));
+  for(const path of paths){
+   if(raw.targets.filter(t=>t.path===path).reduce((n,t)=>n+t.operations,0)!==operations.filter(o=>o.path===path).length||stripped(before[path],old.filter(r=>r.path===path&&ids.has(r.id)))!==stripped(after[path],next.filter(r=>r.path===path&&ids.has(r.id))))throw Error();
+  }
+  if(Object.keys(before).some(p=>!paths.has(p)&&!['design.css','xs-program.js'].includes(p)&&before[p]!==after[p]))throw Error();
+  const expectedCss=next.some(r=>r.graph.layout)&&!before['design.css'].includes(programLayoutCss)?before['design.css']+programLayoutCss:before['design.css'];
+  if(after['design.css']!==expectedCss)throw Error();
+  const last=raw.targets.at(-1);if(focus?.kind!=='section'||focus.path!==last.path||focus.name!==last.title)throw Error();
+  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations}))};
+ }catch{throw Error('Invalid program edit proposal')}
+}
