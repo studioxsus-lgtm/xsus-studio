@@ -53,12 +53,12 @@ export function parseContextualFollowup(raw){
  return null;
 }
 export function normalizeEditFocus(focus){
- if(!focus||typeof focus!=='object'||Array.isArray(focus)||Object.keys(focus).length!==3||!['section','card','page','filter','faq','table','contact','choice'].includes(focus.kind)||typeof focus.path!=='string'||focus.path.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(focus.path)||typeof focus.name!=='string'||!focus.name.trim()||focus.name.length>200||/[\u0000-\u001f]/u.test(focus.name))throw TypeError('Invalid contextual target');
+ if(!focus||typeof focus!=='object'||Array.isArray(focus)||Object.keys(focus).length!==3||!['section','card','page','filter','faq','table','contact','choice','wizard'].includes(focus.kind)||typeof focus.path!=='string'||focus.path.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(focus.path)||typeof focus.name!=='string'||!focus.name.trim()||focus.name.length>200||/[\u0000-\u001f]/u.test(focus.name))throw TypeError('Invalid contextual target');
  return {kind:focus.kind,path:focus.path,name:focus.name.trim()};
 }
 export function bindFollowup(op,focus){
  if(!focus)throw TypeError('Contextual reference needs a target');
- if(['filter','faq','table','contact','choice'].includes(focus.kind))throw TypeError('Contextual reference needs a target');
+ if(['filter','faq','table','contact','choice','wizard'].includes(focus.kind))throw TypeError('Contextual reference needs a target');
  if(focus.kind==='page'){
   if(!['focused-title','focused-text','add-section'].includes(op.kind))throw TypeError('Contextual reference needs a target');
   return {...op,kind:op.kind==='focused-title'?'rename-page':op.kind==='focused-text'?'text':'add-section',target:focus.path,...(op.kind==='add-section'?{}:{pageFocus:true})};

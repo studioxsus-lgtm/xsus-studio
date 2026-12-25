@@ -1,3 +1,4 @@
+import {wizardCss,wizardScript,wizardQuestion,validWizardSteps,renderWizard,readWizardSteps} from './wizard-component.mjs';
 import {choiceCss,choiceQuestion,validChoices,renderChoices,readChoices} from './choice-component.mjs';
 import {posix} from 'node:path';
 import {tableSortScript,tableSortCss} from './table-sort-runtime.mjs';
@@ -32,16 +33,16 @@ const unique=a=>new Set(a.map(fold)).size===a.length;
 const valid=p=>p&&text(p.title,100)&&text(p.page,120)&&(
  p.kind==='faq'&&(p.exclusive===undefined||typeof p.exclusive==='boolean')&&Array.isArray(p.items)&&p.items.length>=1&&p.items.length<=12&&p.items.every(r=>r.length===2&&text(r[0],160)&&text(r[1],600))&&unique(p.items.map(r=>r[0]))||
  p.kind==='table'&&(p.sortable===undefined||typeof p.sortable==='boolean')&&Array.isArray(p.columns)&&p.columns.length>=2&&p.columns.length<=5&&p.columns.every(c=>text(c,80))&&unique(p.columns)&&Array.isArray(p.rows)&&p.rows.length>=1&&p.rows.length<=20&&p.rows.every(r=>r.length===p.columns.length&&r.every(c=>text(c,160)))||
- p.kind==='choice'&&validChoices(p.items)||p.kind==='contact');
+ p.kind==='choice'&&validChoices(p.items)||p.kind==='wizard'&&validWizardSteps(p.steps)||p.kind==='contact');
 const clarify=(l,k='question')=>({status:'clarification_required',questions:[words[l][k]]});
-export const componentKinds=Object.freeze(['add-faq-component','add-table-component','add-contact-component','add-choice-component']);
+export const componentKinds=Object.freeze(['add-faq-component','add-table-component','add-contact-component','add-choice-component','add-wizard-component']);
 export function parseComponents(prompt,language='en'){
  if(typeof prompt!=='string'||prompt.length>12000||!words[language])throw TypeError('Invalid component request');
  const natural=/^(?:(?:please|t[eë] lutem|s'il vous pla[iî]t)[, ]+)?(?:add|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|un)\s+)?(?:contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?:"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»|([\p{L}\p{N}_./ -]{1,120}?))[.!]?$/iu.exec(prompt.trim());
  if(natural){const page=(natural[1]??natural[2]??natural[3]??natural[4]).trim();return {status:'ready',plans:[{kind:'contact',title:{en:'Contact us',sq:'Na kontakto',fr:'Contactez-nous'}[language],page}],basePrompt:''}}
  const lines=splitCreationLines(prompt),plans=[],remaining=[];
  for(let i=0;i<lines.length;i++){
-  const h=head.exec(lines[i]);if(!h){const natural=parseNaturalCreation(lines[i],language);if(natural&&natural.kind!=='calculator'){if(natural.invalid||!valid(natural.plan)||plans.length>=6)return natural.kind==='choice'?{status:'clarification_required',questions:[choiceQuestion[language]]}:clarify(language);plans.push(natural.plan);continue}remaining.push(lines[i]);continue}
+  const h=head.exec(lines[i]);if(!h){const natural=parseNaturalCreation(lines[i],language);if(natural&&natural.kind!=='calculator'){if(natural.invalid||!valid(natural.plan)||plans.length>=6)return natural.kind==='choice'?{status:'clarification_required',questions:[choiceQuestion[language]]}:natural.kind==='wizard'?{status:'clarification_required',questions:[wizardQuestion[language]]}:clarify(language);plans.push(natural.plan);continue}remaining.push(lines[i]);continue}
   const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};let j=i+1;
   if(p.kind==='faq'){p.items=[];for(;j<lines.length&&question.test(lines[j]);j++)p.items.push(split(question.exec(lines[j])[1]))}
   if(p.kind==='table'){const c=columns.exec(lines[j]??'');if(!c)return clarify(language);p.columns=split(c[1]);p.rows=[];for(j++;j<lines.length&&row.test(lines[j]);j++)p.rows.push(split(row.exec(lines[j])[1]))}
@@ -53,7 +54,7 @@ export function parseComponents(prompt,language='en'){
  }
  if(plans.length&&remaining.some(l=>[columns,row,page,question].some(r=>r.test(l))))return clarify(language);
  const basePrompt=remaining.join('\n').trim();
- const excluded={choice:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:option selectors?|package selectors?|zgjedh[eë]s|s[eé]lecteur)\b/iu,faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:comparison tables?|tables?|tabel[eë] krahasimi|tabel[eë]n?|tabela|tableau(?:x)? comparatif(?:s)?|tableau(?:x)?)\b/iu};
+ const excluded={wizard:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:step-by-step selector|multi-step selector|guided selector|udh[eë]zues me hapa|zgjedh[eë]s me hapa|assistant par [eé]tapes|s[eé]lecteur par [eé]tapes)\b/iu,choice:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:option selectors?|package selectors?|zgjedh[eë]s|s[eé]lecteur)\b/iu,faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:comparison tables?|tables?|tabel[eë] krahasimi|tabel[eë]n?|tabela|tableau(?:x)? comparatif(?:s)?|tableau(?:x)?)\b/iu};
  if(plans.some(p=>excluded[p.kind]?.test(basePrompt)))return clarify(language);
  // Never ignore an explicit component request without its required data.
  const requirement=/\b(?:add|create|include|shto|krijo|p[eë]rfshi|ajoutez|cr[eé]ez|incluez)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:faq component|komponent faq|composant faq|comparison table|tabel[eë] krahasimi|tableau comparatif|contact component|komponent kontakti|composant contact)\b/iu;
@@ -66,19 +67,23 @@ function render(p,lang,id){
  if(p.kind==='faq')content=p.items.map(([q,a])=>'<details'+(p.exclusive?' name="'+id+'"':'')+'><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('');
  if(p.kind==='table')content='<table'+(p.sortable?' data-xs-sortable="1"':'')+'><caption>'+esc(p.title)+'</caption><thead><tr>'+p.columns.map((c,i)=>p.sortable?'<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="'+i+'">'+esc(c)+'</button></th>':'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+p.rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  if(p.kind==='choice')content=renderChoices(p.items,id);
+ if(p.kind==='wizard')content=renderWizard(p.steps,id,lang);
  if(p.kind==='contact')content='<p>'+esc(w.note)+'</p><form><label>'+w.name+'<input name="name" required maxlength="100"></label><label>'+w.email+'<input name="email" type="email" required maxlength="254"></label><label>'+w.message+'<textarea name="message" required maxlength="2000"></textarea></label><button type="submit" disabled>'+w.send+'</button></form>';
  return '<section class="xs-synth-component xs-component-'+p.kind+'" data-xs-component="'+p.kind+'" aria-labelledby="'+id+'"'+(p.kind==='contact'?' data-xs-feature="contact"':'')+'><h2 id="'+id+'">'+esc(p.title)+'</h2>'+content+'</section>';
 }
-const blockRE=/<section class="xs-synth-component xs-component-(faq|table|contact|choice)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"(?: data-xs-feature="contact")?><h2 id="\2">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
+const blockRE=/<section class="xs-synth-component xs-component-(faq|table|contact|choice|wizard)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"(?: data-xs-feature="contact")?><h2 id="\2">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
 export function componentState(files,path,{definitionOnly=false}={}){
  const html=files[path];if(typeof html!=='string')return {ok:false,blocks:[],present:false};
- const count=[...html.matchAll(/\bdata-xs-component=/g)].length;if(!count)return html.includes('name="xs-choice-')||html.includes('xs-table-sort.js')||html.includes('data-xs-sort-column=')||html.includes('data-xs-sortable=')?{ok:false,blocks:[],present:true}:{ok:true,blocks:[],present:false};
+ const count=[...html.matchAll(/\bdata-xs-component=/g)].length;if(!count)return html.includes('name="xs-choice-')||html.includes('data-xs-wizard-')||html.includes('xs-wizard.js')||html.includes('name="xs-wizard-')||html.includes('xs-table-sort.js')||html.includes('data-xs-sort-column=')||html.includes('data-xs-sortable=')?{ok:false,blocks:[],present:true}:{ok:true,blocks:[],present:false};
  const blocks=[...html.matchAll(blockRE)],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
  if(!lang||blocks.length!==count||count>6||[...html.matchAll(/\b(?:data-xs-sortable|data-xs-sort-column)=|name="xs-component-[1-9][0-9]?"/g)].length!==[...blocks.map(b=>b[0]).join('').matchAll(/\b(?:data-xs-sortable|data-xs-sort-column)=|name="xs-component-[1-9][0-9]?"/g)].length)return {ok:false,blocks:[],present:true};
  if((html.match(/name="xs-choice-[^"]*"/g)??[]).length!==(blocks.map(b=>b[0]).join('').match(/name="xs-choice-[^"]*"/g)??[]).length)return {ok:false,blocks:[],present:true};
+ const wizardMarkers=source=>source.match(/\bdata-xs-wizard-[a-z-]+=|name="xs-wizard-[^"]*"/g)??[];
+ if(wizardMarkers(html).length!==wizardMarkers(blocks.map(b=>b[0]).join('')).length)return {ok:false,blocks:[],present:true};
  const out=[],ids=new Set(),titles=new Set();
  for(const [whole,kind,id,title] of blocks){
   const p={kind,title:decode(title),page:path};
+  if(kind==='wizard'){p.steps=readWizardSteps(whole);if(!files['design.css']?.includes(wizardCss))return {ok:false,blocks:[],present:true};}
   if(kind==='choice'){p.items=readChoices(whole);if(!files['design.css']?.includes(choiceCss))return {ok:false,blocks:[],present:true};}
   if(kind==='faq'){p.exclusive=whole.includes('<details name="'+id+'">');p.items=[...whole.matchAll(/<details(?: name="xs-component-[1-9][0-9]?")?><summary>([^<>]+)<\/summary><p>([^<>]+)<\/p><\/details>/g)].map(m=>[decode(m[1]),decode(m[2])]);}
   if(kind==='table'){p.sortable=whole.includes('<table data-xs-sortable="1">');p.columns=[...whole.matchAll(p.sortable?/<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="\d">([^<>]+)<\/button><\/th>/g:/<th scope="col">([^<>]+)<\/th>/g)].map(m=>decode(m[1]));const body=/<tbody>([\s\S]*?)<\/tbody>/.exec(whole)?.[1]??'';p.rows=[...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td>([^<>]+)<\/td>/g)].map(v=>decode(v[1])))}
@@ -89,6 +94,9 @@ export function componentState(files,path,{definitionOnly=false}={}){
  const linkCount=html.split(link).length-1,referenceCount=html.split('xs-table-sort.js').length-1;
  // A missing exact known link is recoverable; duplicated or noncanonical references are not.
  if(sorted&&(referenceCount!==linkCount||linkCount>1||!definitionOnly&&(files['xs-table-sort.js']!==tableSortScript||linkCount!==1))||!sorted&&referenceCount)return {ok:false,blocks:[],present:true};
+ const wizard=out.some(b=>b.kind==='wizard'),wizardSrc=posix.relative(posix.dirname(path),'xs-wizard.js'),wizardLink='<script src="'+wizardSrc+'" defer></script>';
+ const wizardRefs=html.split('xs-wizard.js').length-1,wizardLinks=html.split(wizardLink).length-1;
+ if(wizard&&(wizardRefs!==1||wizardLinks!==1||files['xs-wizard.js']!==wizardScript)||!wizard&&wizardRefs)return {ok:false,blocks:[],present:true};
  if(out.some(b=>b.kind==='contact')&&disabledWebsiteFeature(html,'contact'))return {ok:false,blocks:[],present:true};
  return {ok:true,blocks:out,present:true,...(definitionOnly&&sorted?{runtimeLinked:files['xs-table-sort.js']===tableSortScript&&linkCount===1}:{} )};
 }
@@ -110,6 +118,13 @@ export function synthesizeComponents(project,plans,language='en'){
   files[path]=html.replace('</main>',()=>render(p,lang,'xs-component-'+n)+'</main>');
   if(!files['design.css'].includes('/* XSUS native components */'))files['design.css']+=componentCss;
   if(p.kind==='choice'&&!files['design.css'].includes(choiceCss))files['design.css']+=choiceCss;
+  if(p.kind==='wizard'){
+   if(Object.hasOwn(files,'xs-wizard.js')&&files['xs-wizard.js']!==wizardScript)return clarify(language,'target');
+   const link='<script src="'+posix.relative(posix.dirname(path),'xs-wizard.js')+'" defer></script>';
+   if(!files[path].includes(link))files[path]=files[path].replace('</body>',()=>link+'</body>');
+   if(!files['design.css'].includes(wizardCss))files['design.css']+=wizardCss;
+   files['xs-wizard.js']=wizardScript;
+  }
   if(!componentState(files,path).ok)return clarify(language,'target');
   operations.push({kind:'add-'+p.kind+'-component',path});
  }

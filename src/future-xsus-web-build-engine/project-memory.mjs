@@ -51,7 +51,7 @@ export function componentAnalysis(files){
   // calculator's saved memory remains readable and the user can repair it.
   if(state.blocks.some(b=>b.sortable)&&!state.runtimeLinked)complete=false;
   for(const b of state.blocks){total++;if(components.length>=30){complete=false;continue}
-   components.push({path,kind:b.kind,title:b.title,...(b.kind==='table'?{sortable:!!b.sortable,rows:b.rows.length,columns:b.columns.length}:b.kind==='faq'?{exclusive:!!b.exclusive,questions:b.items.length}:b.kind==='choice'?{options:b.items.length}:{})});
+   components.push({path,kind:b.kind,title:b.title,...(b.kind==='table'?{sortable:!!b.sortable,rows:b.rows.length,columns:b.columns.length}:b.kind==='faq'?{exclusive:!!b.exclusive,questions:b.items.length}:b.kind==='choice'?{options:b.items.length}:b.kind==='wizard'?{steps:b.steps.length}:{})});
   }
  }
  return {version:1,total,complete,components};

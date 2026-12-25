@@ -26,7 +26,7 @@ export function createInteractiveBehaviorPlan(files,path){
  const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
  if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
- const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable})=>({kind,id,title,items,columns,rows,exclusive,sortable,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
+ const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
  const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
  return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords};
@@ -58,7 +58,7 @@ function combinedProbe(plan,calcProbe,filterProbe){
 // Four checks per component. No form is submitted and no content is returned.
 export function browserComponentProbe(records){
  let passed=0,failed=0,measured=0,kind='',index=0;const failures=[];
- const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],choice:['choice-content','choice-initial','choice-switch','choice-reset'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
+ const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],choice:['choice-content','choice-initial','choice-switch','choice-reset'],wizard:['wizard-content','wizard-validation','wizard-summary','wizard-reset'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
  const check=fn=>{measured++;const code=codes[kind]?.[index++];let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else{failed++;if(code)failures.push(code)}};
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const r of records){
@@ -95,6 +95,19 @@ export function browserComponentProbe(records){
    check(()=>state(0));
    check(()=>{let ok=true;for(let i=1;i<radios.length;i++){radios[i].click();ok=state(i)&&ok}return ok});
    check(()=>{radios[0].click();return state(0)&&choices.every(c=>c.scrollWidth<=c.clientWidth+2)});
+  }else if(r.kind==='wizard'){
+   const steps=box?[...box.querySelectorAll('[data-xs-wizard-step]')]:[],radio=steps.map(s=>[...s.querySelectorAll('input[type="radio"]')]),progress=box?.querySelector('[data-xs-wizard-progress]'),summary=box?.querySelector('[data-xs-wizard-summary]'),results=box?.querySelector('[data-xs-wizard-results]'),prev=box?.querySelector('[data-xs-wizard-nav="previous"]'),next=box?.querySelector('[data-xs-wizard-nav="next"]'),reset=box?.querySelector('[data-xs-wizard-nav="reset"]');
+   const visible=e=>!!e&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility==='visible'&&getComputedStyle(e).opacity!=='0'&&(!e.checkVisibility||e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}));
+   const shown=i=>steps.every((s,j)=>visible(s)===(i===j))&&progress?.textContent===String(Math.min(i+1,steps.length))&&visible(summary)===(i===steps.length)&&visible(reset)&&visible(prev)&&visible(next)===(i!==steps.length)&&(i===steps.length||radio[i].every(r=>visible(r.closest('label'))&&visible(r)));
+   const initial=()=>shown(0)&&prev.disabled&&next.disabled&&radio.flat().every(r=>!r.checked)&&results.children.length===0;
+   check(()=>equal(steps.map((s,i)=>({label:s.querySelector('h3')?.textContent,options:radio[i].map(r=>r.closest('label').querySelector('.xs-wizard-option-label').textContent)})),r.steps)&&new Set(radio.map(row=>row[0].name)).size===steps.length&&radio.every(row=>row.every(x=>x.name===row[0].name)));
+   check(()=>{if(!initial())return false;next.click();if(!shown(0))return false;radio[0][1].click();if(next.disabled)return false;next.click();if(!shown(1)||prev.disabled||!next.disabled)return false;prev.click();return shown(0)&&radio[0][1].checked&&!next.disabled});
+   check(()=>{let ok=shown(0);for(let i=0;i<steps.length;i++){radio[i][i%2].click();ok=ok&&!next.disabled;next.click();ok=ok&&shown(i+1)}
+    const expected=r.steps.map((s,i)=>s.label+': '+s.options[i%2]);
+    ok=ok&&next.hidden&&equal([...results.children].map(x=>x.textContent),expected);
+    prev.click();const last=steps.length-1,change=(last%2+1)%2;radio[last][change].click();next.click();expected[last]=r.steps[last].label+': '+r.steps[last].options[change];
+    return ok&&shown(steps.length)&&equal([...results.children].map(x=>x.textContent),expected)});
+   check(()=>{reset.click();return initial()});
   }else if(r.kind==='contact'){
    const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
    check(()=>equal(fields.map(f=>f.name),['name','email','message']));

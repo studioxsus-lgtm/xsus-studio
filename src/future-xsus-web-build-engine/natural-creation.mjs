@@ -1,3 +1,4 @@
+import {wizardName,parseWizardSteps} from './wizard-component.mjs';
 import {choiceName,parseChoiceItems} from './choice-component.mjs';
 // Grounded natural creation: no guessing business data, formulas, or endpoints.
 // Quoted titles/labels retain their exact spelling; the action is ordinary prose.
@@ -29,12 +30,13 @@ const rowRE=new RegExp(String.raw`\s*(${q})\s+(?:with|me|avec)\s+(${q})\s*`,'iyu
 const faqPattern=re(start(faq)+String.raw`\s+(?:with (?:the )?question|me pyetjen|avec la question)\s+(?<question>${q})\s+(?:and (?:the )?answer|dhe p[eë]rgjigjen|et la r[eé]ponse)\s+(?<answer>${q})`);
 const contact=String.raw`(?:contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)`;
 const contactPattern=re(start(contact));
+const wizardPattern=re(start(wizardName)+String.raw`\s*:\s*(?<steps>.+?)`);
 const choicePattern=re(start(choiceName)+String.raw`\s+(?:with (?:the )?options|me opsionet|avec les options)\s+(?<options>.+?)`);
 const unnamedContact=re(String.raw`^${verbs}\s+${article}${contact}\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?<page>${ref})`);
 export function creationKind(command){
  const s=normalizeNaturalCommand(command);
- const m=new RegExp(String.raw`^${verbs}\s+${article}(?<kind>${calc}|${tab}|${faq}|${choiceName}|contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)(?![\p{L}\p{N}_])`,'iu').exec(s);
- if(!m)return null;const k=fold(m.groups.kind);return /^(option selector|package selector|zgjedhes|selecteur)/.test(k)?'choice':/^(calculator|kalkulator|calculateur)/.test(k)?'calculator':/faq/.test(k)?'faq':/^(table|tabel)/.test(k)?'table':'contact';
+ const m=new RegExp(String.raw`^${verbs}\s+${article}(?<kind>${calc}|${tab}|${faq}|${choiceName}|${wizardName}|contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)(?![\p{L}\p{N}_])`,'iu').exec(s);
+ if(!m)return null;const k=fold(m.groups.kind);return /^(step-by-step|multi-step|guided selector|udhezues|zgjedhes me hapa|assistant par etapes|selecteur par etapes)/.test(k)?'wizard':/^(option selector|package selector|zgjedhes|selecteur)/.test(k)?'choice':/^(calculator|kalkulator|calculateur)/.test(k)?'calculator':/faq/.test(k)?'faq':/^(table|tabel)/.test(k)?'table':'contact';
 }
 export function parseNaturalCreation(command,language){
  const s=normalizeNaturalCommand(command),kind=creationKind(s);
@@ -43,7 +45,7 @@ export function parseNaturalCreation(command,language){
   const direct=unnamedContact.exec(s);
   if(direct){const path=unquote(direct.groups.page);return label(path,120)?{kind,plan:{kind,title:{en:'Contact us',sq:'Na kontakto',fr:'Contactez-nous'}[language],page:path}}:{kind,invalid:true}}
  }
- const match=(kind==='calculator'?calcPattern:kind==='table'?tablePattern:kind==='faq'?faqPattern:kind==='choice'?choicePattern:contactPattern).exec(s);
+ const match=(kind==='calculator'?calcPattern:kind==='table'?tablePattern:kind==='faq'?faqPattern:kind==='choice'?choicePattern:kind==='wizard'?wizardPattern:contactPattern).exec(s);
  if(!match)return {kind,invalid:true};
  const g=match.groups,title=unquote(g.title),path=unquote(g.page)??'index.html';
  if(!label(title)||!label(path,120)||! /^["“«]/u.test(g.title)&&/^(?:on (?:the )?page|n[eë] faqen|sur la page)(?:\s|$)/iu.test(title))return {kind,invalid:true};
@@ -53,6 +55,7 @@ export function parseNaturalCreation(command,language){
   return {kind,plan:{title,path,inputs:[{key:'input1',label:first},{key:'input2',label:second}],formula:['$input1','$input2',op],result:resultLabel}};
  }
  if(kind==='contact')return {kind,plan:{kind,title,page:path}};
+ if(kind==='wizard'){const steps=parseWizardSteps(g.steps);return steps?{kind,plan:{kind,title,page:path,steps}}:{kind,invalid:true}}
  if(kind==='choice'){const items=parseChoiceItems(g.options);return items?{kind,plan:{kind,title,page:path,items}}:{kind,invalid:true}}
  if(kind==='faq'){
   const question=unquote(g.question),answer=unquote(g.answer);
