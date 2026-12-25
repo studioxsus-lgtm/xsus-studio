@@ -1,3 +1,4 @@
+import {parseNaturalRule,resolveNaturalRule} from './natural-rule-intent.mjs';
 import {parseFunctionalComponentEdit,prepareFunctionalComponentEdits,functionalComponentKinds} from './functional-component-edits.mjs';
 import {assertComponentsPreserved} from './component-synthesis.mjs';
 import {parseNaturalCalculation,resolveNaturalCalculation} from './natural-calculation-intent.mjs';
@@ -44,7 +45,7 @@ function parse(command,language){
  const component=parseFunctionalComponentEdit(command);if(component)return component;
  const filter=parseFilterEdit(command);if(filter)return filter;
  const naturalPage=parseNaturalPageRequest(command,language);if(naturalPage)return naturalPage;
- const calculation=parseCalculationEdit(command)??parseNaturalCalculation(command);if(calculation)return calculation;
+ const calculation=parseCalculationEdit(command)??parseNaturalRule(command)??parseNaturalCalculation(command);if(calculation)return calculation;
  const advanced=parseAdvancedConversation(command)??parseContextualFollowup(command)??parseStructuralEdit(command)??parseAssistantEdit(command);if(advanced)return advanced;
  const targeted=new RegExp('^(?:edit|modify|ndrysho|modifiko|modifier|modifie)\\s+('+htmlPath+')\\s*:\\s*(title|titulli|titre|heading|titulli kryesor|en-tête|texte|text|teksti)\\s*:\\s*(.+)$','isu').exec(command);
  if(targeted){const [,path,key,value]=targeted;const k=fold(key);return {kind:/^(title|titulli|titre)$/.test(k)?'legacy-title':/^(heading|titulli kryesor|en-tete)$/.test(k)?'headline':'text',path,value:plain(value,k==='text'||k==='teksti'||k==='texte'?2000:200)}}
@@ -98,7 +99,7 @@ function parseWithPageContext(command,focus,language){
  return parse(command,language);
 }
 export function isCalculationRuleRequest(prompt,language){
- try{return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.some(c=>parseCalculationEdit(normalizeNaturalCommand(c.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'')))?.kind==='calculation-rule')}catch{return false}
+ try{return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.some(c=>{const command=normalizeNaturalCommand(c.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));return (parseCalculationEdit(command)??parseNaturalRule(command))?.kind==='calculation-rule'})}catch{return false}
 }
 export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
@@ -133,7 +134,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
    applied.push(edit.operations[0]);focus=edit.focus;continue;
   }
   if(filterEditKinds.includes(op.kind)){const edit=applyFilterEdit(files,op,language,focus);assertCalculatorsPreserved(previous,files,siteLanguage);if(hasComponent)assertComponentsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus;continue}
-  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,resolveNaturalCalculation(files,op,language,focus),siteLanguage,focus);assertFiltersPreserved(previous,files,siteLanguage);if(hasComponent)assertComponentsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=validateAssistantFocus(files,edit.focus);continue}
+  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,resolveNaturalRule(files,resolveNaturalCalculation(files,op,language,focus),language,focus),siteLanguage,focus);assertFiltersPreserved(previous,files,siteLanguage);if(hasComponent)assertComponentsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=validateAssistantFocus(files,edit.focus);continue}
   if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);assertFiltersPreserved(previous,files,siteLanguage);if(hasComponent)assertComponentsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,...(edit.path?{path:edit.path}:{})};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
   if(op.requiresFocus)op=bindFollowup(op,focus);
   if(op.preferFocus&&['filter','faq','table','contact'].includes(focus?.kind))throw TypeError('Contextual reference needs a target');

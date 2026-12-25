@@ -74,7 +74,8 @@ function select(files,op,lang,focus){let path=null,name=op.name;if(op.followup){
 function formulaFor(text,keys,language,error){try{return compileCalculationProgram(text,keys)}catch{reject(language,error)}}
 const newField=(key,text)=>'<label>'+esc(text)+'<input type="number" data-xs-number="'+key+'" step="any" min="-1000000000000" max="1000000000000"></label>';
 export function applyCalculationEdit(files,op,language,focus){const r=select(files,op,language,focus);let block=r.block;const fields=r.fields.map(f=>({...f}));let program=null;
- if(op.kind==='calculation-formula'||op.kind==='calculation-rule')program=formulaFor(op.formula,fields.map(f=>f.key),language,'formula');
+ if(op.kind==='calculation-rule'&&op.resolvedProgram!==undefined){if(!isConditionalProgram(op.resolvedProgram)||!programUsesFields(op.resolvedProgram,fields.map(f=>f.key)))reject(language,'formula');program=structuredClone(op.resolvedProgram)}
+ else if(op.kind==='calculation-formula'||op.kind==='calculation-rule')program=formulaFor(op.formula,fields.map(f=>f.key),language,'formula');
  else if(op.kind==='calculation-result-label'){if(!label(op.label))reject(language,'fields');block=block.replace(r.result[0],()=>r.result[0].replace(/<strong>[^<>]+<\/strong>/,()=>'<strong>'+esc(op.label)+'</strong>'))}
  else {if(!field.test(op.key??''))reject(language,'fields');const target=fields.find(f=>f.key===op.key);
   if(op.kind==='calculation-add-input'){if(target||fields.length>=12||!label(op.label))reject(language,'fields');program=formulaFor(op.formula,[...fields.map(f=>f.key),op.key],language,'fields');block=block.replace(r.wrapper[0],()=>r.wrapper[0].replace('</div>',()=>newField(op.key,op.label)+'</div>'))}

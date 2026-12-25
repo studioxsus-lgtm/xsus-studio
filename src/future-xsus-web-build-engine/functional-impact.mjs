@@ -1,3 +1,4 @@
+import {describeBusinessAdjustment} from './natural-rule-intent.mjs';
 // Derived from the exact saved and candidate source, not a model's explanation
 // or the proposed operation labels. Scope: known generated local components and
 // server-declared capabilities; not arbitrary scripts or visitor records.
@@ -38,7 +39,7 @@ function inventory(files){
   for(const r of calculations.records){
    if(!r.runtimeLinked)issue('calculator-runtime');
    const show=r.formula?.show??null;
-   add({kind:'calculator',id:r.id,title:r.title,data:{fields:r.fields,formula:formula(r.formula),condition:condition(r.formula),visibility:show,result:r.result,note:r.note},runtime:'xs-calculation.js',linked:!!r.runtimeLinked});
+   add({kind:'calculator',id:r.id,title:r.title,data:{fields:r.fields,formula:formula(r.formula),condition:condition(r.formula),visibility:show,result:r.result,note:r.note,adjustment:describeBusinessAdjustment(r.formula)},runtime:'xs-calculation.js',linked:!!r.runtimeLinked});
    if(show){
     const from=key(path,'calculator',r.id),to=key(path,show.kind,show.id);
     // Target must be the same-page canonical FAQ or table, not a guessed title.
@@ -66,7 +67,7 @@ export function compareFunctionalImpact(before,after){
  for(const k of allKeys){
   const a=old.records.get(k),b=next.records.get(k);
   const fields=a&&b?aspects(a,b):[a?'removed':'added'];
-  if(fields.length){changed.add(k);changes.push({...ref(b??a),change:!a?'added':!b?'removed':'updated',aspects:fields,...((b??a).kind==='calculator'&&fields.includes('condition')?{conditionChange:{before:a.data.condition,after:b.data.condition}}:{})});review.add((b??a).path)}else unchangedDefinitionCount++;
+  if(fields.length){changed.add(k);changes.push({...ref(b??a),change:!a?'added':!b?'removed':'updated',aspects:fields,...((b??a).kind==='calculator'&&fields.includes('condition')?{conditionChange:{before:a.data.condition,after:b.data.condition}}:{}),...(a&&b&&b.kind==='calculator'&&fields.includes('formula')&&!same(a.data.adjustment,b.data.adjustment)?{adjustmentChange:{before:a.data.adjustment,after:b.data.adjustment}}:{})});review.add((b??a).path)}else unchangedDefinitionCount++;
   // Even an unchanged definition can have changed behavior when it reads a
   // shared interpreter that was upgraded or restored.
   if(a&&b&&b.runtime&&a.runtime===b.runtime&&before[b.runtime]!==after[b.runtime]){
