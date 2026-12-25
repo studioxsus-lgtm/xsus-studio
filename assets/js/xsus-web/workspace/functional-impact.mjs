@@ -1,8 +1,8 @@
 // Treat the server report as structured data, not executable markup. Verify
 // bounded names, actual source references, change counts and runtime paths.
 const limit=80;
-const kinds=['calculator','faq','table','filter','contact'];
-const aspects=new Set(['title','fields','formula','condition','visibility-link','result-label','definition','faq-content','faq-mode','table-columns','table-rows','table-sorting','filter-entries','form-definition','runtime-connection','added','removed']);
+const kinds=['calculator','faq','table','filter','contact','choice'];
+const aspects=new Set(['title','fields','formula','condition','visibility-link','result-label','definition','faq-content','faq-mode','table-columns','table-rows','table-sorting','filter-entries','form-definition','choice-options','runtime-connection','added','removed']);
 const runtime={calculator:'xs-calculation.js',table:'xs-table-sort.js',filter:'xs-filter.js'};
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p);
@@ -50,8 +50,8 @@ export function checkedFunctionalImpact(raw,before,after){
  if(!raw.truncated){const count=kind=>raw.changes.filter(r=>r.change===kind).length;if(raw.beforeCount!==raw.unchangedDefinitionCount+count('removed')+count('updated')||raw.afterCount!==raw.unchangedDefinitionCount+count('added')+count('updated'))invalid()}
  return {version:1,method:'static-functional',complete:raw.complete,truncated:raw.truncated,...Object.fromEntries(countKeys.map(k=>[k,raw[k]])),changes:raw.changes.map(c=>({...copied(c),change:c.change,aspects:[...c.aspects],...(c.conditionChange?{conditionChange:{before:c.conditionChange.before?copyCondition(c.conditionChange.before):null,after:c.conditionChange.after?copyCondition(c.conditionChange.after):null}}:{}),...(c.adjustmentChange?{adjustmentChange:{before:c.adjustmentChange.before?copyAdjustment(c.adjustmentChange.before):null,after:c.adjustmentChange.after?copyAdjustment(c.adjustmentChange.after):null}}:{})})),relationships:raw.relationships.map(r=>({controller:copied(r.controller),target:copied(r.target),effect:r.effect,condition:copyCondition(r.condition),...(r.previousCondition?{previousCondition:copyCondition(r.previousCondition)}:{})})),runtimeEffects:raw.runtimeEffects.map(r=>({...copied(r),runtime:r.runtime})),capabilityChanges:raw.capabilityChanges.map(({path,feature,change})=>({path,feature,change})),reviewPages:[...raw.reviewPages]};
 }
-const names={calculator:'Calculator',faq:'FAQ',table:'Table',filter:'Filter list',contact:'Contact form',booking:'Reservations',catalog:'Catalog'};
-const changes={title:'Title',fields:'Inputs',formula:'Formula',condition:'Condition','visibility-link':'Visibility link','result-label':'Result label',definition:'Definition','faq-content':'FAQ content','faq-mode':'FAQ behavior','table-columns':'Table columns','table-rows':'Table rows','table-sorting':'Table sorting','filter-entries':'Filter entries','form-definition':'Form definition','runtime-connection':'Runtime connection',added:'Added',removed:'Removed'};
+const names={calculator:'Calculator',faq:'FAQ',table:'Table',filter:'Filter list',contact:'Contact form',choice:'Option selector',booking:'Reservations',catalog:'Catalog'};
+const changes={title:'Title',fields:'Inputs',formula:'Formula',condition:'Condition','visibility-link':'Visibility link','result-label':'Result label',definition:'Definition','faq-content':'FAQ content','faq-mode':'FAQ behavior','table-columns':'Table columns','table-rows':'Table rows','table-sorting':'Table sorting','filter-entries':'Filter entries','form-definition':'Form definition','choice-options':'Selector options','runtime-connection':'Runtime connection',added:'Added',removed:'Removed'};
 const relation={attached:'Visibility link added',detached:'Visibility link removed','condition-changed':'Linked condition changed','target-definition-changed':'Controlled component changed'};
 const conditionText=c=>c?(c.conditions?c.conditions.map(x=>conditionText(x)).join(c.mode==='all'?' AND ':' OR '):c.field+' '+c.compare+' '+c.threshold):null;
 export function functionalImpactLines(report,t){

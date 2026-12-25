@@ -1,4 +1,13 @@
 const labels = {
+ 'Option selector':['Zgjedhës opsionesh','Sélecteur d’options'],
+ 'Options':['Opsione','Options'],
+ 'Add option selector':['Shto zgjedhës opsionesh','Ajouter un sélecteur'],
+ 'Add selector option':['Shto opsion','Ajouter une option'],
+ 'Change selector details':['Ndrysho detajet e opsionit','Modifier les détails'],
+ 'Remove selector option':['Hiq opsionin','Supprimer une option'],
+ 'Selector options':['Opsionet e zgjedhësit','Options du sélecteur'],
+ 'Add a package selector "Packages" on page "Home" with options "Basic" with "20 EUR" and "Plus" with "35 EUR".':['Shto një zgjedhës paketash "Paketat" në faqen "Kreu" me opsionet "Bazë" me "20 EUR" dhe "Plus" me "35 EUR".','Ajoutez un sélecteur de forfaits "Forfaits" sur la page "Accueil" avec les options "Base" avec "20 EUR" et "Plus" avec "35 EUR".'],
+
  'Change FAQ behavior':['Ndrysho sjelljen e FAQ','Modifier le comportement de la FAQ'],
  'Change table sorting':['Ndrysho renditjen e tabelës','Modifier le tri du tableau'],
  'Add table row':['Shto rresht në tabelë','Ajouter une ligne'],

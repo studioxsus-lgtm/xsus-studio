@@ -38,3 +38,12 @@ it('accepts only bounded diagnostic codes from component probe',()=>{
  expect(checkedBehaviorMeasurement({...measure,passed:22,failed:1,componentFailures:['unknown']},plan)).toBeNull();
  expect(checkedBehaviorMeasurement({...measure,componentFailures:['table-bounds']},plan)).toBeNull();
 });
+it('accepts a native selector proposal only on declared page, and validates choice behavior receipts',async()=>{
+ const base={'index.html':html,'contact.html':html,'design.css':'body{color:black}'};
+ const candidate={...base,'index.html':html.replace('faq','choice').replace('</section>','<label><input type="radio" name="xs-choice-1" checked> Basic</label></section>'),'design.css':base['design.css']+'.xs-choice-detail{display:none}'};
+ const editor=createSourceEditor(base),build=files=>createRegeneration({editor,propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations:[{kind:'add-choice-component',path:'index.html'}],focus:{kind:'choice',path:'index.html',name:'Packages'}})});
+ const r=build(candidate);expect((await r.prepare('Add selector')).operations[0].kind).toBe('add-choice-component');expect(editor.snapshot().files).toEqual(base);
+ await expect(build({...candidate,'contact.html':candidate['index.html']}).prepare('Add selector')).rejects.toThrow('Invalid component edit proposal');
+ const plan={version:3,calculators:0,filters:0,components:1,caseCount:4,sourceProblems:0,inconclusive:0};
+ expect(checkedBehaviorMeasurement({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:4,passed:3,failed:1,ready:true,componentFailures:['choice-switch']},plan).componentFailures).toEqual(['choice-switch']);
+});

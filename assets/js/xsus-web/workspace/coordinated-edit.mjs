@@ -1,4 +1,4 @@
-import {calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=76';
+import {calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=77';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 // Verify the backend's grouped operations against exact candidate paths.
 // The full operation replay happens independently on the server.
@@ -6,7 +6,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=a=>[...a].sort();
 const pages=f=>sorted(Object.keys(f).filter(p=>p.endsWith('.html')));
 const validPath=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p);
-const allowed=new Set(['page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove']);
+const allowed=new Set(['page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove']);
 export function checkedCoordinatedEdit(raw,before,after,operations){
  if(raw===undefined)return null;const invalid=()=>{throw Error('Invalid coordinated edit proposal')};
  if(!raw||raw.version!==1||!Array.isArray(raw.groups)||!raw.groups.length||raw.groups.length>8||!Array.isArray(operations)||!operations.length||operations.length>8||!same(pages(before),pages(after)))invalid();
