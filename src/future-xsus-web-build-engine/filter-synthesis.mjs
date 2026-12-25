@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {clarificationError} from './requirements-intent.mjs';
+import {resolveAssistantPage} from './assistant-edits.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -18,8 +19,8 @@ const words={
 };
 const clarify=(language,key='question')=>({status:'clarification_required',questions:[words[language][key]]});
 const categories=rows=>[...new Set(rows.map(r=>r.category))];
-function validPlan(p){
- if(!p||!text(p.title,100)||!validPath(p.path)||!Array.isArray(p.rows)||p.rows.length<2||p.rows.length>40||p.rows.some(r=>!text(r.title,120)||!text(r.category,80)||!text(r.body,500)))return false;
+function validPlan(p,{namedPage=false}={}){
+ if(!p||!text(p.title,100)||!(namedPage?text(p.path,200):validPath(p.path))||!Array.isArray(p.rows)||p.rows.length<2||p.rows.length>40||p.rows.some(r=>!text(r.title,120)||!text(r.category,80)||!text(r.body,500)))return false;
  const cats=categories(p.rows);return cats.length>=2&&cats.length<=12&&new Set(cats.map(fold)).size===cats.length&&new Set(p.rows.map(r=>fold(r.title))).size===p.rows.length;
 }
 export function parseFilterLists(prompt,language='en'){
@@ -33,8 +34,8 @@ export function parseFilterLists(prompt,language='en'){
    const cols=r[1].split('|').map(v=>v.trim());if(cols.length!==3)return clarify(language);
    p.rows.push({title:cols[0],category:cols[1],body:cols[2]});
   }
-  const route=page.exec(lines[next]??'');if(route){p.path=route[1];next++}
-  if(!validPlan(p)||plans.length>=4)return clarify(language);
+  const route=page.exec(lines[next]??'');if(route){p.path=route[1].trim().replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/u,(_,a,b,c)=>a??b??c);next++}
+  if(!validPlan(p,{namedPage:true})||plans.length>=4)return clarify(language);
   // No silently discarded malformed rows or unsupported specifications.
   if(next<lines.length&&lines[next].trim()&&!head.test(lines[next])&&!/^(?:Calculator|Kalkulatori?|Calculateur)\s*:/iu.test(lines[next]))return clarify(language);
   plans.push(p);i=next-1;
@@ -96,8 +97,9 @@ export function assertFiltersPreserved(before,after,language,{allowAdd=false,rep
 export function synthesizeFilterSource(project,plans,language='en'){
  if(!plans.length||project.status!=='draft')return project;
  const files={...project.files};
- if(plans.some(p=>!validPlan(p)||!Object.hasOwn(files,p.path)))return clarify(language,'invalidPage');
- for(const p of plans){
+ let resolved;try{resolved=plans.map(p=>({...p,path:resolveAssistantPage(files,p.path)}))}catch{return clarify(language,'invalidPage')}
+ if(resolved.some(p=>!validPlan(p)||!Object.hasOwn(files,p.path)))return clarify(language,'invalidPage');
+ for(const p of resolved){
   const before=filterSourceState(files,p.path);if(!before.ok||before.blocks.length>=4||before.blocks.some(b=>fold(b.title)===fold(p.title))||typeof files['design.css']!=='string')return clarify(language,'invalidPage');
   const html=files[p.path];let n=1;while(html.includes('id="xs-filter-'+n+'"')&&n<100)n++;
   if(n>=100||!html.includes('</main>')||!html.includes('</body>'))return clarify(language,'invalidPage');
@@ -111,7 +113,7 @@ export function synthesizeFilterSource(project,plans,language='en'){
  const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
  if(!validation.valid)return {...project,status:'validation_failed',validation};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
- return {...project,files,manifest,validation};
+ return {...project,files,manifest,validation,filterOperations:resolved.map(p=>({kind:'add-filter-list',path:p.path}))};
 }
 
 // Restore only the known reserved runtime or a missing canonical script link.

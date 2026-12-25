@@ -31,7 +31,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
   if(generated.status!=='draft')throw Error('Draft unavailable');
   assertCalculatorsPreserved(original,generated.files,language);
   assertFiltersPreserved(original,generated.files,language,{allowAdd:true});assertComponentsPreserved(original,generated.files,language);
-  return {files:generated.files,operations:filterRequest.plans.map(p=>({kind:'add-filter-list',path:p.path})),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
+  return {files:generated.files,operations:generated.filterOperations,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
 
  if(isRepairRequest(input.prompt)){

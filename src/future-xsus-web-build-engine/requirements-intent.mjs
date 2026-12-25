@@ -63,7 +63,7 @@ const countWords=[
 ];
 const countByWord=new Map(countWords.flatMap((words,i)=>words.map(w=>[fold(w),i+1])));
 const countPattern='(?:\\d{1,2}|'+countWords.flat().join('|')+')';
-const naturalHeader=new RegExp(String.raw`\b(?:(?:with|containing|including|me|avec|comprenant)\s+(?:(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+)?(?:(${countPattern})\s+)?(?:pages?|faqe|pages du site)|(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+(?:(${countPattern})\s+)?(?:pages?|faqe))\s*:\s*`,'giu');
+const naturalHeader=new RegExp(String.raw`\b(?:(?:with|containing|including|me|avec|comprenant)\s+(?:(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+)?(?:(${countPattern})\s+)?(?:pages?|faqe|pages du site)|(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\s+(?:(${countPattern})\s+)?(?:pages?|faqe)|(${countPattern})\s+(?:pages?|faqe|pages du site))\s*:\s*`,'giu');
 function splitNaturalPageNames(raw,count){
  // Quoted titles may contain conjunctions; unquoted last conjunction is a list
  // separator only when a declared count needs it. Never reinterpret arbitrary prose.
@@ -83,8 +83,8 @@ export function naturalPageList(prompt){
  if(typeof prompt!=='string')return null;
  // Preserve explicit structured templates and their page fields.
  if(/^\s*(?:website pages|pages|faqet|faqet e website-it|pages du site|website structure|website sections|seksionet|struktura|structure du site)\s*:/imu.test(prompt))return null;
- const matches=[...prompt.matchAll(naturalHeader)];if(matches.length!==1)return null;
- const m=matches[0],rawCount=m[1]??m[2],count=rawCount===undefined?null:countByWord.get(fold(rawCount))??Number(rawCount);
+ const matches=[...prompt.replace(quoted,m=>'\u0001'.repeat(m.length)).matchAll(naturalHeader)];if(matches.length!==1)return null;
+ const m=matches[0],rawCount=m[1]??m[2]??m[3],count=rawCount===undefined?null:countByWord.get(fold(rawCount))??Number(rawCount);
  const strict=count!==null||/\b(?:exactly|only|vet[eë]m|sakt[eë]sisht|exactement|seulement)\b/iu.test(m[0]);if(!strict)return null;
  let body=prompt.slice(m.index+m[0].length).split('\n')[0];const mask=body.replace(quoted,blank);
  const stop=mask.search(/[.!?;](?:\s|$)|\s+(?:but|por|mais)\s+|\s+(?:and|dhe|et)\s+(?=(?:no\s|without\s|mos\s|pa\s|sans\s|pas de\s))/iu);if(stop>=0)body=body.slice(0,stop);
