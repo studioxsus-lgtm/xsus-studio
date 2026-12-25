@@ -1,4 +1,4 @@
-import {programState} from './program-source.mjs';
+import {programState,readProgramPage} from './program-source.mjs';
 import {programFields} from './source-synthesis.mjs';
 import {collectionPageState} from './collection-source.mjs';
 import {describeBusinessAdjustment} from './natural-rule-intent.mjs';
@@ -50,8 +50,8 @@ function inventory(files){
     else edges.set(from,{from,to,condition:condition(r.formula)});
    }
   }
-  const programs=programState(files,path);if(!programs.ok)issue('program-definition');
-  for(const r of programs.records){const g=r.graph;add({kind:'program',id:r.id,title:g.title,data:{fields:g.inputs,results:g.outputs.map(({key,label})=>({key,label})),formula:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(({key,program})=>({key,program})),dependencies:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(n=>({key:n.key,dependsOn:programFields(n.program)})),layout:g.layout??null},runtime:'xs-program.js',linked:true})}
+  const programs=readProgramPage(files,path,{definitionOnly:true}),programLinked=programState(files,path).ok;if(!programs.ok)issue('program-definition');else if(programs.records.length&&!programLinked)issue('program-runtime');
+  for(const r of programs.records){const g=r.graph;add({kind:'program',id:r.id,title:g.title,data:{fields:g.inputs,results:g.outputs.map(({key,label})=>({key,label})),formula:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(({key,program})=>({key,program})),dependencies:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(n=>({key:n.key,dependsOn:programFields(n.program)})),layout:g.layout??null},runtime:'xs-program.js',linked:programLinked})}
   const collections=collectionPageState(files[path]);if(!collections.ok)issue('collection-definition');
   for(const r of collections.records)add({kind:'collection',id:'xs-collection-'+r.id,title:r.schema.title,data:{schema:r.schema},runtime:null,linked:true});
   for(const feature of features)if(pageWebsiteFeature(path,files[path],feature))capabilities.set(JSON.stringify([path,feature]),{path,feature});

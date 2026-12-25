@@ -283,7 +283,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
   let quality;
-  if(input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.runtimeUpgraded===true){
+  if(input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }

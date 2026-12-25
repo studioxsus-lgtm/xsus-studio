@@ -63,7 +63,7 @@ export function parseCollectionRequests(prompt,lang){
 function marker(schema,lang){const id=schemaFingerprint(schema);return '<section class="xs-data-collection" data-xs-collection="'+escCollection(JSON.stringify(schema))+'" id="xs-collection-'+id+'"><h2>'+escCollection(schema.title)+'</h2><p>'+escCollection(w[lang][schema.access==='private'?'private':'public'])+'</p></section>'}
 export function collectionPageState(source){
  const html=typeof source==='string'?source:'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)),lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
- const count=[...visible.matchAll(/\bdata-xs-collection\s*=/gi)].length,blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-collection="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)],records=[];
+ const count=Math.max([...visible.matchAll(/\bdata-xs-collection\s*=/gi)].length,[...visible.matchAll(/<section\b[^>]*>/gi)].filter(m=>/\bid="xs-collection-[a-f0-9]{24}"/i.test(m[0])||/\bclass="xs-data-collection(?:[ "])/i.test(m[0])).length),blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-collection="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)],records=[];
  try{if(count!==blocks.length||count>4)throw Error();for(const b of blocks){const schema=JSON.parse(decode(b[1])),id=schemaFingerprint(schema);if(!lang||marker(schema,lang)!==b[0]||records.some(r=>r.id===id))throw Error();records.push({id,schema,block:b[0],index:b.index})}return {ok:true,records,total:count}}catch{return {ok:false,records:[],total:count}}
 }
 export function collectionSourceState(files){

@@ -62,8 +62,8 @@ export function auditWebsitePage(files,path,{rendered=false,sitePrefix=''}={}){
  }
  for(const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi))css.push(m[1]);
  for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!attrs(m[1]).src)scripts.push(m[2]);
- if(!rendered&&html.includes('data-xs-collection=')&&!collectionPageState(html).ok)issues.add('invalid_collection_source');
- if(html.includes('data-xs-program=')&&(rendered?!html.includes(programScript):!programState(files,path).ok))issues.add('invalid_program_source');
+ if(!rendered&&!collectionPageState(html).ok)issues.add('invalid_collection_source');
+ if(rendered?html.includes('data-xs-program=')&&!html.includes(programScript):!programState(files,path).ok)issues.add('invalid_program_source');
  result.stylesheets=css.length;result.scripts=scripts.length;
  for(const s of css)if(!balancedCss(s))issues.add('invalid_css_structure');
  for(const s of scripts)if(!jsValid(s))issues.add('invalid_script_syntax');

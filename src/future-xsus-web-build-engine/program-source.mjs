@@ -143,13 +143,34 @@ export function programMarkup(graph,id,lang){
  const w=words[lang];validateGraph(graph);
  return '<section class="xs-program'+(graph.layout?' xs-program-'+graph.layout:'')+'" data-xs-program="'+escape(JSON.stringify(graph))+'" data-xs-program-empty="'+escape(w.empty)+'" data-xs-program-bad="'+escape(w.bad)+'" aria-labelledby="'+id+'"><h2 id="'+id+'">'+escape(graph.title)+'</h2><div class="xs-program-inputs">'+graph.inputs.map(f=>'<label>'+escape(f.label)+'<input type="number" data-xs-program-input="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('')+'</div><div class="xs-program-results">'+graph.outputs.map(o=>'<article><strong>'+escape(o.label)+'</strong><output aria-live="polite" data-xs-program-output="'+o.key+'">'+escape(w.empty)+'</output></article>').join('')+'</div><p>'+escape(w.note)+'</p></section>';
 }
-function readProgramPage(files,path){
- const html=files[path]??'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)),markers=[...visible.matchAll(/\bdata-xs-program\s*=/gi)].length;
+export function programScriptReferences(files,path){
+ const html=(files[path]??'').replace(/<!--[\s\S]*?-->/g,m=>' '.repeat(m.length));
+ const expected='<script src="'+posix.relative(posix.dirname(path),'xs-program.js')+'" defer></script>';
+ const references=[...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].flatMap(m=>{
+  const opening=m[0].match(/^<script\b[^>]*>/i)?.[0]??'',src=/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(opening);
+  const target=src?posix.normalize(posix.join(posix.dirname(path),src[1]??src[2])):null;
+  if(!target||target.toLowerCase()!=='xs-program.js')return [];
+  return [{raw:m[0],index:m.index,canonical:m[0]===expected,repairable:/^<script src="[^"]+" defer><\/script>$/.test(m[0])}];
+ });
+ return {expected,references,linked:references.length===1&&references[0].canonical};
+}
+export function programStyleReferences(files,path){
+ const html=(files[path]??'').replace(/<!--[\s\S]*?-->|<(script|style|template|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));
+ const expected='<link rel="stylesheet" href="'+posix.relative(posix.dirname(path),'design.css')+'">';
+ const references=[...html.matchAll(/<link\b[^>]*>/gi)].flatMap(m=>{
+  if(!/\brel="stylesheet"/i.test(m[0]))return [];
+  const href=/\bhref="([^"]+)"/i.exec(m[0])?.[1],target=href?posix.normalize(posix.join(posix.dirname(path),href)):null;
+  if(!target||target.toLowerCase()!=='design.css')return [];
+  return [{raw:m[0],index:m.index,canonical:m[0]===expected,repairable:/^<link rel="stylesheet" href="[^"]+">$/.test(m[0]),resolved:target==='design.css'}];
+ });
+ return {expected,references,linked:references.length===1&&references[0].resolved};
+}
+export function readProgramPage(files,path,{definitionOnly=false}={}){
+ const html=files[path]??'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)),markers=Math.max([...visible.matchAll(/\bdata-xs-program\s*=/gi)].length,[...visible.matchAll(/<section\b[^>]*>/gi)].filter(m=>/\baria-labelledby="xs-program-[1-9][0-9]*"/i.test(m[0])||/\bclass="xs-program(?:[ "])/i.test(m[0])).length);
  const blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-program="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)],records=[],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
  try{
   if(markers!==blocks.length||blocks.length>4)throw Error();
-  const src=posix.relative(posix.dirname(path),'xs-program.js');
-  if(markers&&![...html.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].some(m=>m[0]==='<script src="'+src+'" defer></script>'))throw Error();
+  if(markers&&!definitionOnly&&(!programScriptReferences(files,path).linked||!programStyleReferences(files,path).linked))throw Error();
   for(const b of blocks){const graph=JSON.parse(decode(b[1])),id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1];if(!id||!lang||programMarkup(graph,id,lang)!==b[0]||records.some(r=>r.id===id))throw Error();records.push({id,graph,block:b[0],index:b.index})}
   return {ok:true,records,total:markers};
  }catch{return {ok:false,records:[],total:markers}}
@@ -159,7 +180,7 @@ export function programState(files,path){
  if(!local.ok||!local.total)return local;
  const all=Object.keys(files).filter(p=>p.endsWith('.html')).sort().map(p=>readProgramPage(files,p));
  const records=all.flatMap(x=>x.records);
- if(all.some(x=>!x.ok)||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
+ if(all.some(x=>!x.ok)||!files['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
  return local;
 }
 export function synthesizeProgramSource(project,plans,lang){
