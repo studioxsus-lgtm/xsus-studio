@@ -66,7 +66,7 @@ function render(p,lang,id){
  return '<section class="xs-synth-component xs-component-'+p.kind+'" data-xs-component="'+p.kind+'" aria-labelledby="'+id+'"'+(p.kind==='contact'?' data-xs-feature="contact"':'')+'><h2 id="'+id+'">'+esc(p.title)+'</h2>'+content+'</section>';
 }
 const blockRE=/<section class="xs-synth-component xs-component-(faq|table|contact)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"(?: data-xs-feature="contact")?><h2 id="\2">([^<>]+)<\/h2>[\s\S]*?<\/section>/g;
-export function componentState(files,path){
+export function componentState(files,path,{definitionOnly=false}={}){
  const html=files[path];if(typeof html!=='string')return {ok:false,blocks:[],present:false};
  const count=[...html.matchAll(/\bdata-xs-component=/g)].length;if(!count)return html.includes('xs-table-sort.js')||html.includes('data-xs-sort-column=')||html.includes('data-xs-sortable=')?{ok:false,blocks:[],present:true}:{ok:true,blocks:[],present:false};
  const blocks=[...html.matchAll(blockRE)],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
@@ -80,12 +80,14 @@ export function componentState(files,path){
   ids.add(id);titles.add(fold(p.title));out.push({...p,id,html:whole});
  }
  const sorted=out.some(b=>b.sortable),src=posix.relative(posix.dirname(path),'xs-table-sort.js'),link='<script src="'+src+'" defer></script>';
- if(sorted&&(files['xs-table-sort.js']!==tableSortScript||html.split(link).length!==2)||!sorted&&html.includes('xs-table-sort.js'))return {ok:false,blocks:[],present:true};
+ const linkCount=html.split(link).length-1,referenceCount=html.split('xs-table-sort.js').length-1;
+ // A missing exact known link is recoverable; duplicated or noncanonical references are not.
+ if(sorted&&(referenceCount!==linkCount||linkCount>1||!definitionOnly&&(files['xs-table-sort.js']!==tableSortScript||linkCount!==1))||!sorted&&referenceCount)return {ok:false,blocks:[],present:true};
  if(out.some(b=>b.kind==='contact')&&disabledWebsiteFeature(html,'contact'))return {ok:false,blocks:[],present:true};
- return {ok:true,blocks:out,present:true};
+ return {ok:true,blocks:out,present:true,...(definitionOnly&&sorted?{runtimeLinked:files['xs-table-sort.js']===tableSortScript&&linkCount===1}:{} )};
 }
-export function assertComponentsPreserved(before,after,language,{allowAdd=false}={}){
- const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(p=>({p,...componentState(before,p)})).filter(s=>s.present);
+export function assertComponentsPreserved(before,after,language,{allowAdd=false,repairRuntime=false}={}){
+ const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(p=>({p,...componentState(before,p,{definitionOnly:repairRuntime})})).filter(s=>s.present);
  for(const old of previous){const next=componentState(after,old.p);if(!old.ok||!next.ok||old.blocks.some(b=>!next.blocks.some(n=>n.html===b.html))||!allowAdd&&next.blocks.length!==old.blocks.length)throw clarificationError([words[language].target])}
  for(const p of Object.keys(after).filter(p=>p.endsWith('.html'))){const next=componentState(after,p);if(!next.ok||!allowAdd&&next.present&&!previous.some(s=>s.p===p))throw clarificationError([words[language].target])}
 }
@@ -136,4 +138,20 @@ export function replaceComponent(files,path,id,update){
  files[path]=html;
  if(old.sortable&&!p.sortable&&!Object.entries(files).some(([p,v])=>p.endsWith('.html')&&v.includes('data-xs-sortable="1"')))delete files['xs-table-sort.js'];
  return componentState(files,path).ok;
+}
+
+// Restore only a missing reserved runtime or its exact missing reference.
+// The canonical component markup (including every row and question) remains byte-identical.
+export function repairTableSortRuntime(files){
+ const states=Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>({path,...componentState(files,path,{definitionOnly:true})}));
+ if(states.some(s=>!s.ok)||Object.hasOwn(files,'xs-table-sort.js')&&files['xs-table-sort.js']!==tableSortScript)return [];
+ const sorted=states.filter(s=>s.blocks.some(b=>b.sortable));if(!sorted.length)return [];
+ if(sorted.some(s=>files[s.path].split('</body>').length!==2))return [];
+ const changes=[];
+ if(!Object.hasOwn(files,'xs-table-sort.js')){files['xs-table-sort.js']=tableSortScript;changes.push({path:'xs-table-sort.js',code:'repair-table-sort-runtime'})}
+ for(const s of sorted){
+  const html=files[s.path],src=posix.relative(posix.dirname(s.path),'xs-table-sort.js'),link='<script src="'+src+'" defer></script>';
+  if(!html.includes(link)){files[s.path]=html.replace('</body>',()=>link+'</body>');changes.push({path:s.path,code:'repair-table-sort-runtime'})}
+ }
+ return changes;
 }

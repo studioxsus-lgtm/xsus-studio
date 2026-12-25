@@ -31,7 +31,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(isRepairRequest(input.prompt)){
  const result=prepareRepairProposal(original,language,input.focus);
  assertCalculatorsPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-calculation-runtime')});
- assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});assertComponentsPreserved(original,result.files,language);
+ assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});assertComponentsPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-table-sort-runtime')});
  return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  if(!isExplicitReplacement(input.prompt)){

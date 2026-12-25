@@ -101,7 +101,13 @@ export function browserComponentProbe(records){
 function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe){
  let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords);
  parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured,passed:c.passed+f.passed+n.passed,failed:c.failed+f.failed+n.failed,componentFailures:n.failures,ready:true},'*')}
- if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
+ // Load alone can precede the final viewport layout and font metrics in
+ // a newly scaled QA iframe. Take one measurement after layout settles,
+ // with a bounded timer fallback if animation frames are throttled.
+ function schedule(){let scheduled=false;const settle=()=>{if(scheduled)return;scheduled=true;const fallback=setTimeout(run,180);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(fallback);run()}))};
+  const fontDeadline=setTimeout(settle,300);Promise.resolve(document.fonts?.ready).then(()=>{clearTimeout(fontDeadline);settle()},settle);
+ }
+ if(document.readyState==='complete')schedule();else addEventListener('load',schedule,{once:true});
 }
 export function privateInteractiveScript(plan){
  if(plan.summary.version===1)return privateCalculationScript(plan);

@@ -130,3 +130,48 @@ test('persisted exact typed focus survives restart, rejects forged focus and doe
  await runtime.saveVersion('other-session',id,proposed.files,2,proposed.proposalId);
  assert.equal(componentState((await runtime.getVersion('owner',id,3)).files,'index.html').blocks[1].rows[2][1],'9 EUR');
 });
+test('self-repair restores missing sorter script and canonical link without changing component data',async()=>{
+ const {repairWebsite,diagnoseWebsite,prepareRepairProposal}=await import('../automatic-repair.mjs');
+ const original=prepareFunctionalComponentEdits(await generate(),'Enable sorting in table Tickets. Make FAQ Visitor questions open only one question at a time','en').files;
+ const script='<script src="xs-table-sort.js" defer></script>';
+ const corruptions=[['missing file',files=>{delete files['xs-table-sort.js']},'table_sort_runtime_missing'],['missing link',files=>{files['index.html']=files['index.html'].replace(script,'')},'table_sort_reference_missing'],['both',files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace(script,'')},'table_sort_runtime_missing']];
+ for(const [label,damage,code] of corruptions){
+  const files={...original};damage(files);const immutable={...files};assert(diagnoseWebsite(files).findings.some(x=>x.code===code),label);
+  const repaired=repairWebsite(files);assert.equal(repaired.status,'ready',JSON.stringify(repaired.after));assert.deepEqual(repaired.files,original);assert.deepEqual(files,immutable);assert.equal(repaired.after.valid,true);
+  const p=prepareRepairProposal(files,'en',{kind:'table',path:'index.html',name:'Tickets'});assert.deepEqual(p.focus,{kind:'table',path:'index.html',name:'Tickets'});assert(p.operations.some(o=>o.kind==='repair-table-sort-runtime'));assert.equal(p.repairReport.afterCount,0);
+  assert.equal(repairWebsite(repaired.files).status,'clean');
+ }
+ for(const damage of [
+  files=>{files['xs-table-sort.js']='console.log("modified")'},
+  files=>{files['index.html']=files['index.html'].replace(script,script+script)},
+  files=>{files['index.html']=files['index.html'].replace(script,'<script src="xs-table-sort.js" async></script>')},
+  files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace('data-xs-sort-column="0"','data-xs-sort-column="4"')},
+  files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace('</main>','<button>Unknown action</button></main>')}
+ ]){const files={...original};damage(files);const repaired=repairWebsite(files);assert.equal(repaired.status,'unresolved',JSON.stringify(repaired));assert.deepEqual(repaired.files,files);assert.deepEqual(repaired.changes,[])}
+});
+test('authenticated repair replay rejects forged data and persists only accepted exact recovery',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-sort-repair-'));let forged=false;
+ const opts={directory,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generateFromPrompt(input,transport),regenerate:async input=>{const r=await createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision});if(forged)r.files['index.html']=r.files['index.html'].replace('10 EUR','99 EUR');return r}};
+ const runtime=await createPersistentRuntime(opts);t.after(async()=>{await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const created=await runtime.generate('owner',{name:'QA Museum',language:'en',prompt}),id=created.job.id;const f=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,f,0);
+ const req={name:'QA Museum',language:'en',files:f,expectedRevision:1,prompt:'Enable sorting in table Tickets',executionAllowed:false};
+ const enabled=await runtime.proposeVersion('owner',id,req);await runtime.saveVersion('owner',id,enabled.files,1,enabled.proposalId);
+ const broken={...enabled.files};delete broken['xs-table-sort.js'];broken['index.html']=broken['index.html'].replace('<script src="xs-table-sort.js" defer></script>','');
+ await runtime.saveVersion('owner',id,broken,2);
+ const repair={...req,files:broken,expectedRevision:3,prompt:'Check and repair website errors'};
+ forged=true;await assert.rejects(runtime.proposeVersion('owner',id,repair),/Invalid repair proposal/);forged=false;
+ const candidate=await runtime.proposeVersion('owner',id,repair);assert.deepEqual(candidate.files,enabled.files);assert.equal((await runtime.listVersions('owner',id)).revision,3);
+ const saved=await runtime.saveVersion('owner',id,candidate.files,3,candidate.proposalId);assert(saved.memory.lastChange.operations.some(o=>o.kind==='repair-table-sort-runtime'));
+ const preview=await runtime.previewPublication('owner',id,{sourceRevision:4,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false,paths:['index.html']});
+ assert(preview.pages[0].html.includes(tableSortScript));assert.equal(preview.pages[0].behavior.sortCases,4);assert.equal((await runtime.getPublication('owner',id)).published,false);
+});
+test('private component receipt waits for two layout frames and remains fail-closed on missing DOM',async()=>{
+ const {privateInteractiveScript}=await import('../filter-behavior.mjs'),{runInNewContext}=await import('node:vm');
+ const files=await generate(),plan=createInteractiveBehaviorPlan(files,'index.html'),messages=[],frames=[],timers=new Map();let seq=0,resolveFonts;
+ const ready=new Promise(r=>resolveFonts=r);
+ const ctx={document:{readyState:'complete',fonts:{ready},getElementById:()=>null},parent:{postMessage:v=>messages.push(v)},requestAnimationFrame:cb=>frames.push(cb),setTimeout:(cb)=>{timers.set(++seq,cb);return seq},clearTimeout:id=>timers.delete(id)};
+ runInNewContext(privateInteractiveScript(plan),ctx);assert.equal(messages.length,0);assert.equal(frames.length,0);
+ resolveFonts();await new Promise(r=>setImmediate(r));assert.equal(frames.length,1);frames.shift()();assert.equal(messages.length,0);frames.shift()();
+ assert.equal(messages.length,1);assert.equal(messages[0].caseCount,plan.summary.caseCount);assert(messages[0].failed>0);assert(messages[0].componentFailures.includes('table-bounds'));
+ for(const cb of timers.values())cb();assert.equal(messages.length,1);
+});
