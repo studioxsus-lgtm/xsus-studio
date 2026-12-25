@@ -47,3 +47,21 @@ it('accepts a native selector proposal only on declared page, and validates choi
  const plan={version:3,calculators:0,filters:0,components:1,caseCount:4,sourceProblems:0,inconclusive:0};
  expect(checkedBehaviorMeasurement({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:4,passed:3,failed:1,ready:true,componentFailures:['choice-switch']},plan).componentFailures).toEqual(['choice-switch']);
 });
+it('requires exact new business checks and rejects missing or forged receipts',()=>{
+ const business={version:3,calculators:0,filters:0,components:1,businessCases:9,caseCount:13,sourceProblems:0,inconclusive:0};
+ expect(checkedBehaviorPlan(business)).toEqual(business);
+ expect(checkedBehaviorPlan({...business,businessCases:10,caseCount:14})).toBeNull();
+ expect(checkedBehaviorPlan({...business,caseCount:4})).toBeNull();
+ const good={type:'xsus-behavior-v3',behaviorVersion:3,caseCount:13,passed:13,failed:0,ready:true};
+ expect(qualityOutcome(layout,business,checkedBehaviorMeasurement(good,business)).status).toBe('passed');
+ expect(checkedBehaviorMeasurement({...good,caseCount:4,passed:4},business)).toBeNull();
+ const failed={...good,passed:12,failed:1,componentFailures:['business-order-quantity']};
+ expect(qualityOutcome(layout,business,checkedBehaviorMeasurement(failed,business)).issues).toContain('interactive_behavior_failed');
+ expect(checkedBehaviorMeasurement({...failed,componentFailures:['unknown-business']},business)).toBeNull();
+ expect(checkedBehaviorMeasurement({...failed,caseCount:23,passed:22},plan)).toBeNull();
+ const rendered=html.replace('</head>','<meta name="xsus-business-cases" content="9"></head>').replace('data-xs-component="faq"','data-xs-component="wizard"');
+ const r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[{path:'index.html',html:rendered,behavior:business}]};
+ expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior).toEqual(business);
+ expect(()=>checkQualityBatch({...r,pages:[{...r.pages[0],html:html}]},id,input,['index.html'])).toThrow('Missing business workflow quality contract');
+ expect(()=>checkQualityBatch({...r,pages:[{...r.pages[0],behavior:{...business,businessCases:undefined,caseCount:4}}]},id,input,['index.html'])).toThrow('Missing business workflow quality contract');
+});

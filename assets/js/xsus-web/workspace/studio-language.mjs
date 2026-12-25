@@ -1,4 +1,5 @@
 const labels = {
+ "Business workflow checks":["Kontrolle të rrjedhës së biznesit","Contrôles des parcours métier"],
  "Add guide option":["Shto opsion në udhëzues", "Ajouter une option au guide"],
  "Remove guide option":["Hiq opsion nga udhëzuesi", "Supprimer une option du guide"],
  "Rename guide option":["Riemërto opsionin e udhëzuesit", "Renommer une option du guide"],

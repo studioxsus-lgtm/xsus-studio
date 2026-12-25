@@ -1,6 +1,6 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=83';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=83';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=84';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=84';
 const labels={
  'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],
  'Clipped text: text is cut off.':['Tekst i prerë: përmbajtja nuk duket e plotë.','Texte tronqué : le contenu est coupé.'],
@@ -228,7 +228,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();qualityRepairActions.replaceChildren();const repairTargets=[];
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
-   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail);
+   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.businessCases?' · '+t('Business workflow checks')+': '+row.behavior.businessCases:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail);
     const v=row.evidence?.visual;if(v){const line=make('p');line.textContent=t('Contrast checks')+': '+(v.contrastChecked-v.contrastIssues)+'/'+v.contrastChecked+' · '+t('Uncertain contrast')+': '+v.contrastUncertain+' · '+t('Clipped text')+': '+v.clippedText+' · '+t('Small touch targets')+': '+v.smallTargets+'/'+v.targetsChecked+' · '+t('Navigation checks')+': '+(v.navigationChecks-v.navigationFailures)+'/'+v.navigationChecks;li.append(line)}
    }
    const kinds=[];
