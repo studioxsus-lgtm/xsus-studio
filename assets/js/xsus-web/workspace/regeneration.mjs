@@ -1,8 +1,8 @@
-import {checkedProposalPlan} from './proposal-quality.mjs?v=73';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=73';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=74';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=74';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
-import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=73';
+import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=74';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
 export function createRegeneration({editor,propose}={}){
