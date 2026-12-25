@@ -1,3 +1,4 @@
+import {componentState} from './component-synthesis.mjs';
 import {filterSourceState} from './filter-synthesis.mjs';
 import {resolveNavigationOrdinal} from './navigation-context.mjs';
 import {normalizeEditFocus} from './edit-conversation-context.mjs';
@@ -92,7 +93,7 @@ export function resolveAssistantSectionPage(files,op){
 export function validateAssistantFocus(files,raw){
  const focus=normalizeEditFocus(raw);
  if(!Object.hasOwn(files,focus.path))invalid();
- if(focus.kind==='filter'){const state=filterSourceState(files,focus.path);if(!state.ok||state.blocks.filter(b=>fold(b.title)===fold(focus.name)).length!==1)invalid()}else if(focus.kind==='page'){const seo=readSeo(files[focus.path]);if(seo.h1Count!==1||fold(seo.heading)!==fold(focus.name))invalid()}else matchingBlock(files[focus.path],focus.kind==='card'?'card-text':'section-text',focus.name);
+ if(['faq','table','contact'].includes(focus.kind)){const state=componentState(files,focus.path);if(!state.ok||state.blocks.filter(b=>b.kind===focus.kind&&fold(b.title)===fold(focus.name)).length!==1)invalid()}else if(focus.kind==='filter'){const state=filterSourceState(files,focus.path);if(!state.ok||state.blocks.filter(b=>fold(b.title)===fold(focus.name)).length!==1)invalid()}else if(focus.kind==='page'){const seo=readSeo(files[focus.path]);if(seo.h1Count!==1||fold(seo.heading)!==fold(focus.name))invalid()}else matchingBlock(files[focus.path],focus.kind==='card'?'card-text':'section-text',focus.name);
  return focus;
 }
 function replaceNamedText(html,op){

@@ -72,3 +72,61 @@ test('private table probe compares layout widths, not transformed rects, and rej
   data[0].scrollWidth=100;table.offsetWidth=290;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);
  }finally{if(prior===undefined)delete global.document;else global.document=prior}
 });
+test('typed component focus follows multilingual relative references, not other components',async()=>{
+ const original=await generate();
+ const a=edit(original,'Enable sorting in table Tickets');
+ assert.deepEqual(a.focus,{kind:'table',path:'index.html',name:'Tickets'});
+ for(const [language,command] of [
+  ['en','Change cell "Price" in row "Student" of this table to "9 EUR"'],
+  ['sq','Ndrysho qelizën "Price" në rreshtin "Student" e kësaj tabele në "9 EUR"'],
+  ['fr','Modifiez la cellule "Price" dans la ligne "Student" de ce tableau à "9 EUR"']
+ ]){
+  const next=prepareFunctionalComponentEdits(a.files,command,language,{focus:a.focus});
+  assert.deepEqual(next.focus,a.focus);assert.equal(componentState(next.files,'index.html').blocks[1].rows[2][1],'9 EUR');
+  assert.equal(componentState(next.files,'index.html').blocks[0].html,componentState(a.files,'index.html').blocks[0].html);
+  assert.equal(next.files['visits.html'],a.files['visits.html']);
+  assert.throws(()=>prepareFunctionalComponentEdits(a.files,command,language),/Clarification required/);
+  assert.throws(()=>prepareFunctionalComponentEdits(a.files,command,language,{focus:{kind:'faq',path:'index.html',name:'Visitor questions'}}),/Clarification required/);
+ }
+ const b=prepareFunctionalComponentEdits(original,'Enable sorting in table Tickets. Add row "Senior | 7 EUR" to this table. Make FAQ Visitor questions open only one question at a time. Change the answer to question "Where are tickets?" in this FAQ to "At reception."','en');
+ assert.deepEqual(b.focus,{kind:'faq',path:'index.html',name:'Visitor questions'});
+ assert.equal(componentState(b.files,'index.html').blocks[0].items[1][1],'At reception.');
+ assert.deepEqual(componentState(b.files,'index.html').blocks[1].rows.at(-1),['Senior','7 EUR']);
+ for(const [lang,cmd] of [['sq','Lejo disa pyetje të hapura në këtë FAQ'],['fr','Autorisez plusieurs questions ouvertes dans cette FAQ']]){
+  const c=prepareFunctionalComponentEdits(b.files,cmd,lang,{focus:b.focus});assert.equal(componentState(c.files,'index.html').blocks[0].exclusive,false);
+ }
+});
+test('same named component on two pages requires explicit page before contextual followup',async()=>{
+ const {prepareComponentAddition}=await import('../component-synthesis.mjs');
+ const original=await generate();
+ const added=prepareComponentAddition(original,'Comparison table: Tickets\nColumns: Type | Price\nRow: Adult | 20 EUR\nComponent page: Visits','en');
+ assert.deepEqual(added.focus,{kind:'table',path:'visits.html',name:'Tickets'});
+ assert.throws(()=>prepareFunctionalComponentEdits(added.files,'Enable sorting in table Tickets','en'),/Clarification required/);
+ const sorted=prepareFunctionalComponentEdits(added.files,'Enable sorting in table Tickets on page Visits','en');
+ assert.deepEqual(sorted.focus,added.focus);
+ const changed=prepareFunctionalComponentEdits(sorted.files,'Change cell "Price" in row "Adult" of this table to "25 EUR"','en',{focus:sorted.focus});
+ assert.equal(changed.files['index.html'],original['index.html']);
+ assert.equal(componentState(changed.files,'visits.html').blocks[0].rows[0][1],'25 EUR');
+ assert.throws(()=>prepareFunctionalComponentEdits(sorted.files,'Disable sorting in this table on page Home','en',{focus:sorted.focus}),/Clarification required/);
+});
+test('persisted exact typed focus survives restart, rejects forged focus and does not expose row values in inventory',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-component-memory-'));
+ const opts={directory,verifyIdentity:async token=>['owner','other-session'].includes(token)?{id:'owner'}:{id:'another'},generate:input=>generateFromPrompt(input,transport),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision})};
+ let runtime=await createPersistentRuntime(opts);t.after(async()=>{await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const created=await runtime.generate('owner',{name:'QA Museum',language:'en',prompt}),id=created.job.id;const f=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,f,0);
+ const req={name:'QA Museum',language:'en',files:f,expectedRevision:1,prompt:'Enable sorting in table Tickets',executionAllowed:false};
+ const r=await runtime.proposeVersion('owner',id,req);
+ assert.equal((await runtime.getVersion('owner',id,1)).memory.focus,null);
+ const saved=await runtime.saveVersion('owner',id,r.files,1,r.proposalId);
+ assert.deepEqual(saved.memory.focus,r.focus);
+ await runtime.flushTraffic();runtime=await createPersistentRuntime(opts);
+ const v=await runtime.getVersion('other-session',id,2);assert.deepEqual(v.memory.focus,r.focus);
+ assert.deepEqual(v.memory.analysis.components,{version:1,total:2,complete:true,components:[{path:'index.html',kind:'faq',title:'Visitor questions',exclusive:false,questions:2},{path:'index.html',kind:'table',title:'Tickets',sortable:true,rows:3,columns:2}]});
+ assert(!JSON.stringify(v.memory.analysis.components).includes('10 EUR'));
+ const next={...req,files:v.files,expectedRevision:2,prompt:'Change cell "Price" in row "Student" of this table to "9 EUR"'};
+ await assert.rejects(runtime.proposeVersion('other-session',id,{...next,focus:{kind:'faq',path:'index.html',name:'Visitor questions'}}),/Revision conflict/);
+ await assert.rejects(runtime.proposeVersion('attacker',id,next));
+ const proposed=await runtime.proposeVersion('other-session',id,next);assert.deepEqual(proposed.focus,r.focus);
+ await runtime.saveVersion('other-session',id,proposed.files,2,proposed.proposalId);
+ assert.equal(componentState((await runtime.getVersion('owner',id,3)).files,'index.html').blocks[1].rows[2][1],'9 EUR');
+});

@@ -1,5 +1,5 @@
 import {functionalComponentKinds} from './functional-component-edits.mjs';
-import {componentKinds} from './component-synthesis.mjs';
+import {componentKinds,componentState} from './component-synthesis.mjs';
 import {filterEditKinds} from './filter-edits.mjs';
 import {calculationAnalysis,calculationEditKinds} from './calculation-edits.mjs';
 import {analyzeSourceDependencies} from './source-dependencies.mjs';
@@ -42,6 +42,17 @@ export function versionContext(files,kind='manual',{focus=null,operations=[],cha
 export function changedPaths(before,after){return [...new Set([...Object.keys(before),...Object.keys(after)])].filter(p=>before[p]!==after[p]).sort().slice(0,100)}
 const visibleMarkup=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
 const heads=(html,tag)=>[...html.matchAll(new RegExp('<'+tag+'\\b[^>]*>([\\s\\S]*?)<\\/'+tag+'>','gi'))].map(m=>clean(m[1].replace(/<[^>]*>/g,' '))).filter(Boolean);
+// Inventory is derived from canonical source, not visitor records or prompt history.
+export function componentAnalysis(files){
+ const components=[];let total=0,complete=true;
+ for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
+  const state=componentState(files,path);if(!state.ok){complete=false;continue}
+  for(const b of state.blocks){total++;if(components.length>=30){complete=false;continue}
+   components.push({path,kind:b.kind,title:b.title,...(b.kind==='table'?{sortable:!!b.sortable,rows:b.rows.length,columns:b.columns.length}:b.kind==='faq'?{exclusive:!!b.exclusive,questions:b.items.length}:{})});
+  }
+ }
+ return {version:1,total,complete,components};
+}
 export function analyzeProject(files){
  const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort((a,b)=>a==='index.html'?-1:b==='index.html'?1:a.localeCompare(b));
  const base=validateProject(files),audit=base.valid?auditGeneratedWebsite(files):null;
@@ -53,7 +64,7 @@ export function analyzeProject(files){
   return {path,title:clean(seo.heading||seo.title||path),sectionCount,cardCount,linkCount,sections:sectionHeads.slice(0,20),cards:cardHeads.slice(0,20),valid:audit?.pages.find(p=>p.path===path)?.issues.length===0};
  });
  const excluded=['contact','booking','catalog','orders'].filter(k=>paths.some(p=>disabledWebsiteFeature(files[p],k)));
- return {calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
+ return {components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
  return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:analyzeProject(files),publicAccess:false};

@@ -118,7 +118,8 @@ export function prepareComponentAddition(files,prompt,language){
  if(next.status==='clarification_required')throw clarificationError(next.questions);
  if(next.status!=='draft')throw TypeError('Invalid component proposal');
  assertComponentsPreserved(files,next.files,language,{allowAdd:true});
- return {files:next.files,operations:next.componentOperations};
+ const last=request.plans.at(-1),path=next.componentOperations.at(-1).path;
+ return {files:next.files,operations:next.componentOperations,focus:{kind:last.kind,path,name:last.title}};
 }
 
 export function replaceComponent(files,path,id,update){

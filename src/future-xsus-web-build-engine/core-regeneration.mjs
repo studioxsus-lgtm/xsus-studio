@@ -13,7 +13,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
-  const component=prepareComponentAddition(original,input.prompt,language)??prepareFunctionalComponentEdits(original,input.prompt,language);
+  const component=prepareComponentAddition(original,input.prompt,language)??prepareFunctionalComponentEdits(original,input.prompt,language,{focus:input.focus});
   if(component){assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);return {...component,baseRevision:input.revision,removedPaths:Object.keys(original).filter(p=>!Object.hasOwn(component.files,p)),mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false}}
  }
  const filterRequest=parseFilterLists(input.prompt,language);

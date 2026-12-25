@@ -201,8 +201,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const candidate=createSourceEditor(result.files).snapshot().files;
   if(result.mode==='targeted-edit'){
    if(result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
-    const expected=prepareComponentAddition(authoritative,input.prompt,input.language??'en')??prepareFunctionalComponentEdits(authoritative,input.prompt,input.language??'en');
-    if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||result.focus!==undefined||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid component edit proposal');
+    const expected=prepareComponentAddition(authoritative,input.prompt,input.language??'en')??prepareFunctionalComponentEdits(authoritative,input.prompt,input.language??'en',{focus});
+    if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid component edit proposal');
     assertFiltersPreserved(authoritative,candidate,input.language??'en');assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
    }else{
     assertComponentsPreserved(authoritative,candidate,input.language??'en');
