@@ -70,8 +70,15 @@ function editGraph(record,ops){
   if(op.kind==='program-formula')setFormula(resolve(graph.outputs,op.name),op.value);
   else if(op.kind==='program-percent'){
    const target=resolve(graph.outputs,op.name),p=target.program;
-   if(pending.has(target.key)||once.has('percent:'+target.key)||!Array.isArray(p)||p.length<5||p.at(-1)!=='*'||p.at(-2)!=='/'||p.at(-3)!==100||typeof p.at(-4)!=='number'||p.at(-4)<0||p.at(-4)>100||p.filter((n,i)=>typeof n==='number'&&p[i+1]===100&&p[i+2]==='/').length!==1)throw Error('Percentage is ambiguous');
-   once.add('percent:'+target.key);target.program=[...p.slice(0,-4),op.value,100,'/','*'];
+   // A conditional graph may have exactly one explicit percentage in one
+   // branch. Keep both the condition and the other branch byte-identical.
+   // Multiple percentages (even across branches) remain ambiguous.
+   const branches=Array.isArray(p)?[p]:[p?.yes,p?.no];
+   const explicit=branches.flatMap((tokens,branch)=>Array.isArray(tokens)?tokens.flatMap((n,i)=>typeof n==='number'&&tokens[i+1]===100&&tokens[i+2]==='/'?[{branch,index:i}]:[]):[]);
+   const targetBranch=explicit.length===1?branches[explicit[0].branch]:null;
+   if(pending.has(target.key)||once.has('percent:'+target.key)||!targetBranch||targetBranch.length<5||targetBranch.at(-1)!=='*'||explicit[0].index!==targetBranch.length-4||targetBranch.at(-4)<0||targetBranch.at(-4)>100)throw Error('Percentage is ambiguous');
+   const updated=[...targetBranch.slice(0,-4),op.value,100,'/','*'];
+   once.add('percent:'+target.key);target.program=Array.isArray(p)?updated:{...p,[explicit[0].branch===0?'yes':'no']:updated};
   }
   else if(op.kind==='program-add-output'){const node={...create(op.name),program:null};graph.outputs.push(node);setFormula(node,op.value)}
   else if(op.kind==='program-add-input')graph.inputs.push(create(op.name));

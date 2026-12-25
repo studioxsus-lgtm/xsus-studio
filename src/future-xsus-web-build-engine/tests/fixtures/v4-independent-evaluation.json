@@ -1,0 +1,35 @@
+{
+  "sq": {
+    "name": "XSUS QA V4 F6 Shtypshkronja",
+    "prompt": "Krijo website për shtypshkronjë me 2 faqe: Kreu, Porositë. Pa pagesa online.\nMjet interaktiv: Kosto printimi\nFushat: Kopje; Çmimi; Përgatitja\nRezultatet: Totali = Baza plus Përgatitja minus Zbritja; Zbritja = nëse(Kopje >= 100, Baza shumëzuar me 8%, Baza shumëzuar me 0); Baza = Kopje shumëzuar me Çmimi\nKoleksion të dhënash: Porosi printimi\nFushat: Emri = tekst; Email = email; Kopje = numër i plotë 1-500; Letra = zgjedhje(Mate|Shkëlqim)\nAksesi: privat\nRregullat: unik Email; maksimum 5",
+    "inputs": ["Kopje", "Çmimi", "Përgatitja"],
+    "vectors": [[[99,2,10],["208","0","198"]],[[100,2,10],["194","16","200"]],[[150,1.5,12],["219","18","225"]]],
+    "edit": "Ndrysho programin \"Kosto printimi\": Ndrysho përqindjen e \"Zbritja\" në dymbëdhjetë për qind.",
+    "edited": [[100,2,10],["186","24","200"]],
+    "values": {"emri":"QA Shtyp","email":"print-v46@example.invalid","kopje":100,"letra":"Mate"},
+    "invalid": {"kopje":501},
+    "negative": "Krijo website për shtypshkronjë.\nMjet interaktiv: Buxheti\nFushat: Kopje; Çmimi\nRezultatet: A = B plus Kopje; B = A plus Çmimi"
+  },
+  "en": {
+    "name": "XSUS QA V4 F6 Solar",
+    "prompt": "Create a website for a solar installation business with 2 pages: Home, Projects. No online payments.\nInteractive tool: Energy estimate\nFields: Panels; Rating; Sun hours\nResults: Daily output = Panels times Rating times Sun hours divided by 1000; Monthly output = Daily output times 30; Annual output = Daily output times 365\nData collection: Site assessments\nFields: Customer = text; Email = email; Roof area = decimal 1-500; Inspection date? = date\nAccess: private\nRules: unique Email; maximum 5",
+    "inputs": ["Panels","Rating","Sun hours"],
+    "vectors": [[[8,400,5],["16","480","5840"]],[[12,450,4.5],["24.3","729","8869.5"]],[[0,400,5],["0","0","0"]]],
+    "edit": "Edit program \"Energy estimate\": Change formula of \"Monthly output\" to \"Daily output times 31\".",
+    "edited": [[8,400,5],["16","496","5840"]],
+    "values": {"customer":"QA Site","email":"solar-v46@example.invalid","roof_area":45.5,"inspection_date":"2030-03-15"},
+    "invalid": {"roof_area":501},
+    "negative": "Create a solar website.\nInteractive tool: Yield\nFields: Panels; Rating\nResults: Output = Panels times Undefined rate; Total = Output plus Rating"
+  },
+  "fr": {
+    "name": "XSUS QA V4 F6 Location",
+    "prompt": "Créez un site professionnel pour une location de matériel avec 2 pages : Accueil, Matériel. Sans paiement en ligne.\nOutil interactif: Location\nChamps: Jours; Tarif; Livraison\nRésultats: Total = Base plus Livraison moins Remise; Remise = si(Jours >= 7, Base multiplié par 15%, Base multiplié par 0); Base = Jours multiplié par Tarif\nCollection de données: Demandes de location\nChamps: Nom = texte; Email = email; Durée = entier 1-30; Matériel = choix(Sono|Éclairage)\nAccès: privé\nRègles: unique Email; maximum 5",
+    "inputs": ["Jours","Tarif","Livraison"],
+    "vectors": [[[6,40,25],["265","0","240"]],[[7,40,25],["263","42","280"]],[[10,35,18],["315.5","52.5","350"]]],
+    "edit": "Modifiez le programme \"Location\": Modifiez la formule de \"Remise\" en \"si(Jours >= 7, Base multiplié par 20%, Base multiplié par 0)\".",
+    "edited": [[7,40,25],["249","56","280"]],
+    "values": {"nom":"QA Location","email":"rent-v46@example.invalid","duree":7,"materiel":"Sono"},
+    "invalid": {"materiel":"Autre"},
+    "negative": "Créez un site professionnel pour une location.\nCollection de données: Demandes\nChamps: Nom = texte; Email = email\nAccès: administrateur public\nRègles: maximum 5"
+  }
+}

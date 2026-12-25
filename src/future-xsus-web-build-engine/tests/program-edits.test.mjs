@@ -72,3 +72,17 @@ test('server independently replays exact program edit, mandates quality receipt 
  const follow=await rt.proposeVersion('owner',id,{prompt:'Change percentage of "Tax" to fifteen percent',language:'en',expectedRevision:2,files:p.files,executionAllowed:false});assert.equal(follow.operations[0].kind,'program-percent');assert.equal(follow.focus.name,'Quote');assert(follow.qualityVerification.staticPassed);assert.deepEqual(programState(follow.files,'index.html').records[0].graph.outputs.find(o=>o.key==='tax').program,['$subtotal',15,100,'/','*']);
  assert.equal((await rt.getPublication('owner',id)).published,false);
 });
+
+test('conditional percentage edits preserve the exact predicate and other branch; ambiguous rates remain blocked',async()=>{
+ const base='Create a print shop website.\nInteractive tool: Print price\nFields: Copies; Rate\nResults: Base = Copies times Rate; Discount = ';
+ const command='Edit program "Print price": Change percentage of "Discount" to twelve percent.';
+ for(const [expr,side] of [['if(Copies >= 100, Base times 8%, Base times 0)','yes'],['if(Copies >= 100, Base times 0, Base times 8%)','no']]){
+  const files=(await generate(base+expr)).result.project.files,result=prepareProgramEdit(files,command,'en');
+  const before=programState(files,'index.html').records[0].graph.outputs[1].program,after=programState(result.files,'index.html').records[0].graph.outputs[1].program;
+  assert.deepEqual(after,{...before,[side]:['$base',12,100,'/','*']});
+ }
+ for(const expr of ['if(Copies >= 100, Base times 8%, Base times 3%)','if(Copies >= 100, Base times 8% plus Base times 3%, Base times 0)','if(Copies >= 100, Base times 0, Base times 0)']){
+  const files=(await generate(base+expr)).result.project.files,frozen=structuredClone(files);
+  assert.throws(()=>prepareProgramEdit(files,command,'en'),/Clarification required/);assert.deepEqual(files,frozen);
+ }
+});
