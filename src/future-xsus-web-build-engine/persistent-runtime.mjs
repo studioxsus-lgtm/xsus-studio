@@ -1,3 +1,4 @@
+import {isVisualRepairRequest,prepareVisualRepair} from './visual-repair.mjs';
 import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-redesign.mjs';
 import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
@@ -218,7 +219,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(isCreativeRedesignRequest(input.prompt)||result.operations?.some(o=>o.kind==='creative-redesign')){
+  if(isVisualRepairRequest(input.prompt)||result.visualRepair!==undefined||result.operations?.some(o=>o.kind==='visual-repair')){
+   const expected=prepareVisualRepair(authoritative,input.prompt,input.language??'en');
+   if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||JSON.stringify(expected.visualRepair)!==JSON.stringify(result.visualRepair)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid visual repair proposal');
+  }else if(isCreativeRedesignRequest(input.prompt)||result.operations?.some(o=>o.kind==='creative-redesign')){
    const expected=prepareCreativeRedesign(authoritative,input.prompt,input.language??'en',{focus});
    if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid creative redesign proposal');
   }else if(isCoordinatedEditRequest(input.prompt,input.language??'en')||result.coordinatedEdit!==undefined){
@@ -254,7 +258,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
   let quality;
-  if(input.verifyProposal===true||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.runtimeUpgraded===true){
+  if(input.verifyProposal===true||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }

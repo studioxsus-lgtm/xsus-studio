@@ -1,3 +1,4 @@
+import {measureVisualQuality,measureNavigation} from './visual-quality.mjs';
 // Applied to the newly prepared public HTML and its private preview. Keep
 // brand and existing layouts, improve only small-screen control hit areas.
 export const publicationQualityCss=String.raw`
@@ -10,8 +11,8 @@ export const publicationQualityCss=String.raw`
 `;
 // Trusted private-only instrumentation. It never submits forms, follows
 // links, executes user code or sends text, content, form values or identifiers.
-function qualityProbe(){
- let errors=0,last='',scheduled=false;
+function qualityProbe(visualMeasure,navMeasure){
+ let errors=0,last='',scheduled=false,nav=null;
  const visible=element=>{const style=getComputedStyle(element),box=element.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&box.width>0&&box.height>0};
  function report(){
   scheduled=false;if(!document.body)return;
@@ -20,17 +21,17 @@ function qualityProbe(){
   const fields=[...document.querySelectorAll('input:not([type=hidden]),textarea,select')].filter(visible);
   const labels=field=>!!(field.labels&&[...field.labels].some(l=>l.textContent.trim())||field.getAttribute('aria-label')?.trim()||field.getAttribute('aria-labelledby')?.trim().split(/\s+/).every(id=>document.getElementById(id)?.textContent.trim()));
   const controls=[...document.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,header nav a[href],footer nav a[href],a.xs-hero-link,a.xs-brief-button')].filter(visible);
-  const small=controls.filter(e=>{const r=e.getBoundingClientRect();return r.width<24||r.height<24}).length;
+  const visual=visualMeasure();if(!nav&&document.readyState==='complete')nav=navMeasure();const small=visual.smallControls;delete visual.smallControls;
   const data={type:'xsus-layout-v1',qualityVersion:1,ready:document.readyState==='complete',width,scrollWidth,errors,
    images:images.length,brokenImages:images.filter(i=>i.complete&&i.naturalWidth===0).length,pendingImages:images.filter(i=>!i.complete).length,
    fields:fields.length,unlabelledFields:fields.filter(e=>!labels(e)).length,controls:controls.length,smallControls:small,
-   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length};
+   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length,...(nav?{visual:{...visual,...nav}}:{})};
   const key=JSON.stringify(data);if(key!==last){last=key;parent.postMessage(data,'*')}
  }
  function queue(){if(!scheduled){scheduled=true;requestAnimationFrame(report)}}
  addEventListener('error',event=>{if(event instanceof ErrorEvent)errors=Math.min(1000,errors+1);queue()},true);
  addEventListener('unhandledrejection',()=>{errors=Math.min(1000,errors+1);queue()});
  addEventListener('load',()=>{queue();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(queue);observer.observe(document.documentElement);observer.observe(document.body)}}, {once:true});
- addEventListener('resize',queue);if(document.readyState==='complete')queue();
+ addEventListener('resize',()=>{nav=null;queue()});addEventListener('animationend',queue,true);if(document.readyState==='complete')queue();
 }
-export const privateLayoutScript='('+qualityProbe.toString()+')();';
+export const privateLayoutScript='('+qualityProbe.toString()+')('+measureVisualQuality.toString()+','+measureNavigation.toString()+');';
