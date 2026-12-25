@@ -78,6 +78,8 @@ export function assertPreservationRequest(original,files,operations,language){
   // byte-identical; selected page content is unchanged except its body class.
   const withoutBodyClass=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
   valid=added.length===0&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p==='design.css'?files[p].startsWith(original[p]):p===op.path?withoutBodyClass(original[p])===withoutBodyClass(files[p]):original[p]===files[p]));
+ }else if(['title','legacy-title','headline','text','card-text','section-text','calculation-formula','calculation-result-label','calculation-input-label'].includes(op.kind)){
+  valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]));
  }
  if(!valid)throw clarificationError([question[language]]);
 }

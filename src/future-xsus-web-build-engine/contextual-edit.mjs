@@ -1,3 +1,4 @@
+import {splitEditInstructions,clarifyCompoundStep} from './compound-edit-intent.mjs';
 import {extractPreservationRequest,normalizeNaturalCommand,parseNaturalPageRequest,assertPreservationRequest} from './natural-edit-request.mjs';
 import {parseCalculationEdit,applyCalculationEdit,calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {parseAdvancedConversation,applyAdvancedConversation,advancedConversationKinds} from './advanced-conversation.mjs';
@@ -22,18 +23,6 @@ function replaceOne(source,pattern,fn){const matches=[...source.matchAll(pattern
 export function isExplicitReplacement(prompt){
  return /^(?:new website|create (?:a )?new website|replace (?:the )?entire website|rebuild (?:the )?entire website|krijo (?:nje )?website te ri|rikrijo (?:te )?gjithe (?:website|web|faqen)|zevendeso (?:te )?gjithe (?:website|web|faqen)|nouveau site|creer un nouveau site|remplacer (?:tout le|l ensemble du) site)(?:$|[\s:,.])/u.test(fold(prompt.trim()));
 }
-function splitCommands(prompt){
- // A conjunction inside quoted user copy is not an edit separator.
- const parts=[];let start=0,quote=null;
- for(let i=0;i<prompt.length;i++){
-  const c=prompt[i];if(quote){if(c===quote)quote=null;continue}if(c==='"'||c==='“'||c==='«'){quote=c==='"'?'"':c==='“'?'”':'»';continue}
-  const join=/^(?:\s*;\s*|\n+|\s+(?:(?:and|dhe|et)\s+(?:(?:then|pastaj|puis)\s+)?|(?:then|pastaj|puis)\s+)(?=(?:add|shto|ajoute(?:r|z)?|change|ndrysho|modifie(?:r|z)?|edit|modifier|rename|riem[ëe]rto|renomme(?:r|z)?|aktivizo|çaktivizo|caktivizo|enable|disable|active(?:r|z)?|désactive(?:r|z)?|set|vendos|move|place|leviz|lëviz|zhvendos|déplace(?:r|z)?|deplace(?:r|z)?|zhvendose|levize|lëvize|riemertoje|riemërtoje|link|connect|lidhe|lidhi|relie(?:r|z)?|liez|make|bëje|beje|rendez|mettez|mettez-la|hiq|turn off|replace|zevend[eë]so|z[eë]vend[eë]so|remplace(?:r|z)?|duplicate|copy|kopjo|dyfisho|duplique(?:r|z)?|copiez|delete|remove|fshi(?:j|ji)?|supprime(?:r|z)?)\b))/iu.exec(prompt.slice(i));
-  if(join){parts.push(prompt.slice(start,i).trim());start=i+join[0].length;i=start-1}
- }
- if(quote)unsupported();parts.push(prompt.slice(start).trim());
- if(parts.some(p=>!p)||parts.length>8)unsupported();
- return parts;
-}
 const paletteNames=new Map([
  ['blue','ocean'],['blu','ocean'],['kalter','ocean'],['kaltër','ocean'],['bleu','ocean'],['ocean','ocean'],
  ['green','forest'],['gjelber','forest'],['vert','forest'],['forest','forest'],
@@ -46,8 +35,7 @@ const paletteNames=new Map([
 ]);
 function targetPath(raw){return /^(?:home|homepage|home page|index|kryefaqja|kryefaqes|ballina|ballines|accueil|page d.accueil)$/u.test(fold(raw))?'index.html':raw}
 function parse(command,language){
- command=normalizeNaturalCommand(command);
- command=command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,'');
+ command=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
  const naturalPage=parseNaturalPageRequest(command,language);if(naturalPage)return naturalPage;
  const calculation=parseCalculationEdit(command);if(calculation)return calculation;
  const advanced=parseAdvancedConversation(command)??parseContextualFollowup(command)??parseStructuralEdit(command)??parseAssistantEdit(command);if(advanced)return advanced;
@@ -105,18 +93,21 @@ function parseWithPageContext(command,focus,language){
 export function editWebsiteContextually(prompt,original,language,{focus:initialFocus}={}){
  if(!['en','sq','fr'].includes(language))throw TypeError('Invalid language');
  const request=extractPreservationRequest(prompt);
- if(request.ambiguousCopy)assertPreservationRequest(original,original,[],language);
- const commands=splitCommands(request.command);
+ const {commands,structured}=splitEditInstructions(request.command,language);
+ if(request.ambiguousCopy&&/:/u.test(commands.at(-1)))assertPreservationRequest(original,original,[],language);
  const files=structuredClone(original);
  const siteLanguage=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files['index.html'])?.[1]?.toLowerCase()??language;
- const legacy=commands.map(c=>parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)).every(c=>c.kind==='legacy-title');
+ const legacy=commands.map((c,i)=>{try{return parseWithPageContext(c,{path:'__xsus_current_page__.html'},language)}catch(e){if(structured&&e instanceof TypeError&&e.message==='Unsupported contextual edit')clarifyCompoundStep(language,i);throw e}}).every(c=>c.kind==='legacy-title');
  if(!legacy&&!validateProject(original).valid)throw TypeError('Invalid source for contextual edit');
  let focus=initialFocus===undefined||initialFocus===null?null:validateAssistantFocus(files,initialFocus);
  const applied=[];
- for(const command of commands){let op=parseWithPageContext(command,focus,language);
-  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,op,siteLanguage,focus);applied.push({kind:op.kind,path:edit.path});focus=validateAssistantFocus(files,edit.focus);continue}
+ for(const [index,command] of commands.entries()){
+ try{
+ const stepBefore=request.preserve?{...files}:null;
+ let op=parseWithPageContext(command,focus,language);
+  if(calculationEditKinds.includes(op.kind)){const edit=applyCalculationEdit(files,op,siteLanguage,focus);const appliedOp={kind:op.kind,path:edit.path};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=validateAssistantFocus(files,edit.focus);continue}
   const previous={...files};
-  if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);applied.push({kind:op.kind,...(edit.path?{path:edit.path}:{})});focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
+  if(advancedConversationKinds.includes(op.kind)){const edit=applyAdvancedConversation(files,op,siteLanguage,focus);assertCalculatorsPreserved(previous,files,siteLanguage);const appliedOp={kind:op.kind,...(edit.path?{path:edit.path}:{})};if(stepBefore)assertPreservationRequest(stepBefore,files,[appliedOp],siteLanguage);applied.push(appliedOp);focus=edit.focus?validateAssistantFocus(files,edit.focus):null;continue}
   if(op.requiresFocus)op=bindFollowup(op,focus);
   if(op.preferFocus)op=focus?{...op,kind:focus.kind==='page'?'page-style':focus.kind==='card'?'card-style':'section-style',target:focus.path,...(focus.kind==='page'?{}:{section:focus.name})}:{kind:'style',style:'composition-'+op.style};
   if(op.target){op.path=resolveAssistantPage(files,op.target)}
@@ -130,6 +121,7 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
   else if(op.kind==='page-style')stylePage(files,op);
   else textEdit(files,op);
   assertCalculatorsPreserved(previous,files,siteLanguage);
+  if(stepBefore)assertPreservationRequest(stepBefore,files,[op],siteLanguage);
   applied.push(op);
   // Only an exact, uniquely resolved target becomes the next turn's context.
   // An unrelated global/page action clears it rather than guessing what "it" means.
@@ -141,8 +133,8 @@ export function editWebsiteContextually(prompt,original,language,{focus:initialF
    :op.kind==='rename-section'?{kind:'section',path:op.path,name:op.value}
    :['section-text','section-layout','move-section','section-style'].includes(op.kind)?{kind:'section',path:op.path,name:op.section}:null;
   focus=next?validateAssistantFocus(files,next):null;
+ }catch(e){if(structured&&e instanceof TypeError&&['Unsupported contextual edit','Invalid contextual target','Contextual reference needs a target','Page already exists','Color contrast too low'].includes(e.message))clarifyCompoundStep(language,index);throw e}
  }
- if(request.preserve)assertPreservationRequest(original,files,applied,siteLanguage);
  const candidate=createSourceEditor(files).snapshot().files;
  if(!legacy&&!validateProject(candidate).valid)throw TypeError('Invalid contextual result');
  if(applied.some(c=>[...advancedConversationKinds,...calculationEditKinds,'move-section','rename-section','add-card','card-title','section-style','card-style','add-page','gallery','move-page','link-button','button-label','page-style','rename-page','add-section'].includes(c.kind))&&!auditGeneratedWebsite(candidate).valid)throw TypeError('Invalid contextual result');
