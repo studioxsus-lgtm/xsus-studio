@@ -30,13 +30,23 @@ const profiles=[
  en:['A space worth caring for','Explore cleaning information with the needs of your space in mind, from the surfaces involved to the work required.','Plan the cleaning work','Describe the type of space, its size and the areas needing attention; confirm the scope and estimate with the provider.','Tell us about your space','Share the area, access arrangements and preferred timing so the provider can discuss the work.'],
  sq:['Një ambient që meriton kujdes','Njihu me informacionin e pastrimit sipas nevojave të ambientit, nga sipërfaqet te puna që kërkohet.','Planifiko punën e pastrimit','Përshkruaj llojin dhe madhësinë e ambientit dhe zonat që kërkojnë kujdes; konfirmo punën dhe preventivin me ofruesin.','Na trego për ambientin','Jep sipërfaqen, kushtet e aksesit dhe kohën e preferuar që ofruesi të diskutojë punën.'],
  fr:['Un espace qui mérite de l’attention','Découvrez les informations de nettoyage selon les besoins de votre espace, des surfaces aux travaux nécessaires.','Préparez les travaux de nettoyage','Décrivez le type de lieu, sa taille et les zones à traiter ; confirmez le périmètre et le devis auprès du prestataire.','Parlons de votre espace','Précisez la surface, les conditions d’accès et le moment souhaité pour discuter du nettoyage avec le prestataire.']}},
- {id:'architecture',pattern:/\b(?:architecture (?:studio|firm|practice)|architectural (?:studio|firm|practice)|architect\w* studio|studio\w* (?:e |per )?arkitektur\w*|zyr\w* arkitektur\w*|agence d architecture|cabinet d architecture|atelier d architecture)\b/u,
+ {id:'architecture',pattern:/\b(?:architecture (?:studio|firm|practice)|architectural (?:studio|firm|practice)|architect\w* studio|studio\w* (?:e |per )?arkitektur\w*|zyr\w* arkitektur\w*|agence d architecture|cabinet d architecture|atelier d architecture|studio d architecture)\b/u,
  copy:{
  en:['Spaces begin with an idea','Architecture connects the way we live with the spaces around us. Explore the studio’s approach through information about its projects and design process.','From idea to design','Think about the site, the intended use and the needs of the people who will occupy the space; scope and responsibilities are confirmed for each project.','Discuss your project','Share the site, objectives, intended use and constraints when contacting the studio.'],
  sq:['Hapësirat fillojnë me një ide','Arkitektura lidh mënyrën si jetojmë me hapësirat rreth nesh. Njihu me qasjen e studios përmes informacionit mbi projektet dhe procesin e projektimit.','Nga ideja te projektimi','Mendo për vendin, përdorimin dhe nevojat e njerëzve që do të përdorin hapësirën; fushëveprimi dhe përgjegjësitë konfirmohen për çdo projekt.','Diskuto projektin tënd','Trego vendin, qëllimet, përdorimin dhe kufizimet kur kontakton studion.'],
- fr:['Les espaces commencent par une idée','L’architecture relie nos modes de vie aux espaces qui nous entourent. Découvrez l’approche du studio à travers les informations sur ses projets et son processus de conception.','De l’idée à la conception','Réfléchissez au site, à son usage et aux besoins de ses occupants ; le périmètre et les responsabilités sont confirmés pour chaque projet.','Parlons de votre projet','Présentez le site, les objectifs, l’usage prévu et les contraintes lorsque vous contactez le studio.']}}
+ fr:['Les espaces commencent par une idée','L’architecture relie nos modes de vie aux espaces qui nous entourent. Découvrez l’approche du studio à travers les informations sur ses projets et son processus de conception.','De l’idée à la conception','Réfléchissez au site, à son usage et aux besoins de ses occupants ; le périmètre et les responsabilités sont confirmés pour chaque projet.','Parlons de votre projet','Présentez le site, les objectifs, l’usage prévu et les contraintes lorsque vous contactez le studio.']}},
+ {id:'fitness',pattern:/\b(?:fitness studio|fitness club|fitness center|fitness centre|gym|salle de sport|club de fitness|palest\w*|qend\w* fitnes\w*)\b/u,
+ copy:{
+ en:['Find your training rhythm','Build a routine around movement, your goals and the training information available from the studio.','Explore training options','Consider your experience, preferred activities and schedule; confirm classes, access and suitability with the studio.','Discuss your training goals','Ask about the training options, schedules and any requirements before choosing.'],
+ sq:['Gjej ritmin tënd të stërvitjes','Ndërto një rutinë sipas lëvizjes, qëllimeve të tua dhe informacionit të studios.','Zbulo mundësitë e stërvitjes','Mendo për përvojën, aktivitetet dhe orarin tënd; konfirmo mundësitë me studion.','Diskuto qëllimet e stërvitjes','Pyet për mundësitë, oraret dhe kërkesat përpara se të zgjedhësh.'],
+ fr:['Trouvez votre rythme d’entraînement','Construisez une routine autour du mouvement, de vos objectifs et des informations disponibles auprès du studio.','Explorez les options d’entraînement','Tenez compte de votre expérience et de vos disponibilités ; confirmez les modalités auprès du studio.','Parlons de vos objectifs','Renseignez-vous sur les options, horaires et conditions avant de choisir.']}},
+ {id:'photography',pattern:/\b(?:photography studio|wedding photographer|photography portfolio|studio photographique|photographe de mariage|studio fotograf\w*|fotograf\w* dasm\w*)\b/u,
+ copy:{
+ en:['Memories in focus','Discover the photography studio’s approach to capturing people, moments and stories through images.','Explore the photographic approach','Discuss the occasion, lighting, location and preferred visual style; actual portfolio images are supplied by the photographer.','Tell your story','Share the occasion, date and preferences with the photographer before agreeing on a session.'],
+ sq:['Kujtime që marrin formë','Njihu me qasjen e studios fotografike për të ruajtur njerëzit, çastet dhe historitë përmes imazheve.','Zbulo qasjen fotografike','Diskuto rastin, dritën, vendin dhe stilin vizual; fotografitë reale plotësohen nga fotografi.','Trego historinë tënde','Jep rastin, datën dhe preferencat para se të konfirmosh një seancë fotografike.'],
+ fr:['Des souvenirs en images','Découvrez l’approche du studio pour saisir les personnes, les instants et les histoires en images.','Explorez l’approche photographique','Discutez de l’occasion, du lieu, de la lumière et du style ; les images du portfolio sont fournies par le photographe.','Racontez votre histoire','Précisez l’occasion, la date et vos préférences avant de confirmer une séance.']}}
 ];
-const compatible={florist:'retail',bakery:'retail',architecture:'portfolio'};
+const compatible={florist:'retail',bakery:'retail',architecture:'portfolio',photography:'portfolio'};
 const conflicting=/\b(?:restaurant\w*|restorant\w*|museum\w*|muze\w*|musee\w*|hotel\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|klinik\w*|clinique\w*|hair salon|parukeri\w*)\b/u;
 const secondary={
  bike:{en:['About the bicycle workshop','Every ride has different maintenance needs. The workshop’s confirmed approach and background belong here.','Understanding repair costs','The estimate depends on the bicycle, the required work and any parts; ask the workshop to confirm the cost.'],sq:['Rreth servisit të biçikletave','Çdo udhëtim ka nevoja të ndryshme mirëmbajtjeje. Këtu paraqitet qasja dhe historia e konfirmuar e servisit.','Kostoja e riparimit','Preventivi varet nga biçikleta, puna dhe pjesët e nevojshme; kërko konfirmimin e kostos nga servisi.'],fr:['À propos de l’atelier vélo','Chaque trajet implique des besoins d’entretien différents. Découvrez ici l’approche et le parcours confirmés de l’atelier.','Comprendre le coût de la réparation','Le devis dépend du vélo, des travaux et des pièces nécessaires ; demandez à l’atelier de confirmer le coût.']},
@@ -85,7 +95,15 @@ const topics={
   [/\b(?:offices?|zyr\w*|bureaux)\b/u,['offices','zyrat','bureaux']],
   [/\b(?:homes?|apartments?|banes\w*|apartament\w*|logements?|appartements?)\b/u,['homes','banesat','logements']],
   [/\b(?:windows?|dritar\w*|vitres?)\b/u,['windows','dritaret','vitres']]],
+ fitness:[
+  [/\b(?:strength training|stervitj\w* force|musculation)\b/u,['strength training','stërvitje force','musculation']],
+  [/\b(?:group classes|klasa ne grup|cours collectifs)\b/u,['group classes','klasat në grup','cours collectifs']]],
+ photography:[
+  [/\b(?:weddings?|dasm\w*|mariages?)\b/u,['wedding photography','fotografia e dasmave','photographie de mariage']],
+  [/\b(?:portraits?|portret\w*)\b/u,['portraits','portretet','portraits']]],
  architecture:[
+  [/\b(?:studies|etudes|studim\w*)\b/u,['design studies','studimet e projektimit','études']],
+  [/\b(?:design process|conception|projektim\w*)\b/u,['design process','procesi i projektimit','conception']],
   [/\b(?:residential|banim\w*|residentiel\w*)\b/u,['residential spaces','hapësirat e banimit','espaces résidentiels']],
   [/\b(?:renovation\w*|rinovim\w*)\b/u,['renovation','rinovimi','rénovation']],
   [/\b(?:interior design|dizajn interier|amenagement interieur)\b/u,['interior design','dizajni i brendshëm','aménagement intérieur']]]
@@ -102,8 +120,8 @@ function requestedTopics(profile,language,prompt){
 function roleCopy(profile,language,role,prompt=''){
  const c=profile.copy[language];if(!c)return null;
  if(role==='home')return c.slice(0,2);
- if(role==='about')return secondary[profile.id][language].slice(0,2);
- if(role==='prices')return secondary[profile.id][language].slice(2,4);
+ if(role==='about')return secondary[profile.id]?.[language].slice(0,2)??c.slice(0,2);
+ if(role==='prices')return secondary[profile.id]?.[language].slice(2,4)??c.slice(2,4);
  if(['services','products','menu','projects'].includes(role))return [c[2],c[3]+requestedTopics(profile,language,prompt)];
  if(role==='contact')return c.slice(4,6);
  return null;
@@ -137,7 +155,7 @@ export function composeCreativeContent(spec,{prompt,name,language}){
 // empty implicit sections, preserving explicit headings, body, data and actions.
 export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=false}){
  const profile=recognizeCreativeBusiness(prompt);if(!profile)return model;
- const aliases={hero:'home',services:'services',pricing:'prices',about:'about',contact:'contact',catalog:'products'};
+ const aliases={hero:'home',services:'services',pricing:'prices',about:'about',contact:'contact',catalog:'products',projects:'projects',portfolio:'projects',gallery:'projects'};
  let changed=false;
  const pages=model.pages.map(p=>{
   const sections=p.sections.map((s,i)=>{

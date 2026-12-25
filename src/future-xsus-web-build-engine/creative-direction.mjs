@@ -24,7 +24,7 @@ const directions={
  'child-learning':{match:/\b(?:primary school|preschool|kindergarten|childcare center|ecole primaire|ecole maternelle|creche|shkoll\w* fillor\w*|kop\w* femij\w*)\b/,hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:'garden'},
  'legal-advisory':{match:/\b(?:law firm|law office|legal practice|cabinet d.avocats|cabinet juridique|studio ligjor\w*|zyr\w* avokati|zyr\w* ligjor\w*)\b/,hero:'compact',type:'serif',cards:'lines',nav:'compact',motif:'structure',palette:'atelier'},
  'health-practice':{match:/\b(?:dental clinic|medical clinic|physiotherapy clinic|dentist office|clinique dentaire|cabinet medical|clinique medicale|klinik\w* dentar\w*|klinik\w* mjek\w*|fizioterapi\w*)\b/,hero:'split-right',type:'round',cards:'lines',nav:'compact',motif:'arches',palette:'garden'},
- 'coastal-stay':{match:/\b(?:seaside hotel|coastal hotel|beach hotel|beach resort|hotel by the sea|hotel en bord de mer|hotel balneaire|hotel\w* bregdetar\w*|hotel\w* prane detit)\b/,hero:'poster',type:'serif',cards:'editorial',nav:'masthead',motif:'orbital',palette:'coast'},
+ 'coastal-stay':{match:/\b(?:seaside hotel|coastal hotel|beach hotel|beach resort|hotel by the sea|hotel en bord de mer|hotel balneaire|hotel\w* bregdetar\w*|hotel\w* prane detit)\b/,hero:'panorama',type:'serif',cards:'editorial',nav:'masthead',motif:'waves',palette:'coast'},
  'business-stay':{match:/\b(?:business hotel|city hotel|airport hotel|hotel d.affaires|hotel urbain|hotel\w* biznes\w*|hotel\w* urban\w*)\b/,hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'structure',palette:'steel'},
  'cycle-workshop':{hero:'panorama',type:'sans',cards:'lines',nav:'compact',motif:'wheels',palette:'steel'},
  'automotive-workshop':{hero:'split-right',type:'mono',cards:'tiles',nav:'compact',motif:'gauges',palette:'midnight'},
@@ -193,6 +193,11 @@ body.xs-creative[class*="xs-creative-identity-"]:is(.xs-creative-hero-split-left
 body.xs-creative[class*="xs-creative-identity-"]:is(.xs-creative-hero-split-left,.xs-creative-hero-split-right) :is(.xs-hero-copy,.xs-flex-hero-copy){grid-column:1;grid-row:1}
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-hero-split-left :is(.xs-hero-art,.xs-brief-art){grid-column:1}
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-hero-split-left :is(.xs-hero-copy,.xs-flex-hero-copy){grid-column:2}
+@media(min-width:761px){
+ body.xs-creative[class*="xs-creative-identity-"].xs-creative-hero-split-left:not([class*="xs-redesign-layout-"]):not(.xs-creative-motif-none) main>section:is([data-section-kind=hero],.xs-brief-hero):has(:is(.xs-hero-art,.xs-brief-art)) :is(.xs-hero-art,.xs-brief-art){grid-column:1;grid-row:1}
+ body.xs-creative[class*="xs-creative-identity-"].xs-creative-hero-split-left:not([class*="xs-redesign-layout-"]):not(.xs-creative-motif-none) main>section:is([data-section-kind=hero],.xs-brief-hero):has(:is(.xs-hero-art,.xs-brief-art)) :is(.xs-hero-copy,.xs-flex-hero-copy){grid-column:2;grid-row:1}
+}
+
 body.xs-creative[class*="xs-creative-identity-"]:is(.xs-creative-hero-split-left,.xs-creative-hero-split-right) :is(.xs-hero-art,.xs-brief-art):after{display:none}
 body.xs-creative[class*="xs-creative-identity-"]:is(.xs-creative-hero-split-left,.xs-creative-hero-split-right) :is(.xs-hero-actions,.xs-brief-actions){justify-content:flex-start}
 body.xs-creative[class*="xs-creative-identity-"]:is(.xs-creative-hero-poster,.xs-creative-hero-feature-strip) main>section:is([data-section-kind=hero],.xs-brief-hero):has(:is(.xs-hero-art,.xs-brief-art)){display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;text-align:center;width:100%;max-width:1320px;min-height:clamp(29rem,51vw,48rem);padding:clamp(2rem,8vw,7rem);border-radius:0;border:1px solid var(--accent);background:var(--surface)}

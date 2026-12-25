@@ -12,7 +12,9 @@ export function measureVisualQuality(){
   for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(s.backgroundImage!=='none')return null;const c=color(s.backgroundColor);if(!c)return null;if(c[3]===1)return c;if(c[3]!==0)return null}
   return null;
  }
- const list=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,li,dt,dd,summary,button,a,label,small,strong,em,td,th,caption,output')].filter(e=>visible(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
+ // The compiler's accessible, screen-reader-only heading is intentionally clipped.
+ const screenReaderOnly=e=>{const s=win.getComputedStyle(e),r=rect(e);return ['absolute','fixed'].includes(s.position)&&r.width<=1&&r.height<=1&&s.overflowX==='hidden'&&s.overflowY==='hidden'&&s.clipPath==='inset(50%)'&&s.whiteSpace==='nowrap'};
+ const list=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,li,dt,dd,summary,button,a,label,small,strong,em,td,th,caption,output')].filter(e=>visible(e)&&!screenReaderOnly(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
  let contrastChecked=0,contrastIssues=0,contrastUncertain=0,clippedText=0;
  const limit=2000;
  for(const el of list.slice(0,limit)){

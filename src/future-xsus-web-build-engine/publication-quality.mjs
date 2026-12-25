@@ -3,8 +3,9 @@ import {measureVisualQuality,measureNavigation} from './visual-quality.mjs';
 // brand and existing layouts, improve only small-screen control hit areas.
 export const publicationQualityCss=String.raw`
 /* XSUS publication usability */
-@media(max-width:760px){
- body>header nav a,body>footer nav a,.xs-flex-section-nav a{min-height:44px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+body>header nav a,body>footer nav a,.xs-flex-section-nav a{min-width:24px;min-height:24px;display:inline-flex;align-items:center;box-sizing:border-box}
+@media(max-width:768px){
+ body>header nav a,body>footer nav a,.xs-flex-section-nav a{min-width:44px!important;min-height:44px!important;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
  body>header summary,main summary,main button,main input:not([type=hidden]),main select,main textarea{min-height:44px;box-sizing:border-box;max-width:100%}
  main :is(.xs-hero-link,.xs-brief-button,.xs-brief-image-button){min-height:44px;max-width:100%;overflow-wrap:anywhere}
 }

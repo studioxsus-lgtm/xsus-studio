@@ -17,8 +17,9 @@ test('computed visual measurements distinguish contrast, clipping, and actual la
  const background={color:'rgb(17, 17, 17)',backgroundColor:'rgb(255, 255, 255)',backgroundImage:'none',opacity:'1',filter:'none',mixBlendMode:'normal',visibility:'visible',display:'block',fontSize:'16px',fontWeight:'400',overflowX:'visible',overflowY:'visible'};
  const el=(over={},r={width:100,height:30},extra={})=>({style:{...background,...over},parentElement:null,getBoundingClientRect:()=>r,childNodes:[{nodeType:3,textContent:'text'}],clientWidth:100,clientHeight:30,scrollWidth:100,scrollHeight:30,matches:()=>false,...extra});
  const good=el(),bad=el({color:'rgb(230, 230, 230)'}),uncertain=el({backgroundImage:'linear-gradient(red, blue)'}),clip=el({overflowY:'hidden'},undefined,{scrollHeight:60});
+ const accessibleHeading=el({position:'absolute',overflowX:'hidden',overflowY:'hidden',clipPath:'inset(50%)',whiteSpace:'nowrap'}, {width:1,height:1},{clientWidth:1,clientHeight:1,scrollWidth:100,scrollHeight:40});
  const label=el({}, {width:120,height:60}),radio=el({}, {width:15,height:15},{matches:()=>true,labels:[label]}),button=el({}, {width:20,height:30});
- const document={documentElement:{clientWidth:390},defaultView:{getComputedStyle:e=>e.style},querySelectorAll:s=>s.startsWith('h1')?[good,bad,uncertain,clip]:[radio,button]};
+ const document={documentElement:{clientWidth:390},defaultView:{getComputedStyle:e=>e.style},querySelectorAll:s=>s.startsWith('h1')?[good,bad,uncertain,clip,accessibleHeading]:[radio,button]};
  const v=runInNewContext('('+measureVisualQuality.toString()+')()', {document});
  assert.equal(v.contrastChecked,3);assert.equal(v.contrastIssues,1);assert.equal(v.contrastUncertain,1);assert.equal(v.clippedText,1);assert.equal(v.smallTargets,1);assert.equal(v.smallControls,1);assert.equal(v.targetsChecked,2);
 });
