@@ -1,5 +1,5 @@
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=60';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=61';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=39';
 const labels={
  'Full website quality check':['Kontrolli i plotë i cilësisë','Contrôle qualité complet du site'],
@@ -210,12 +210,12 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  function renderQuality(){
   if(!qualityRequired)return;
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0);
-  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t(rows.some(x=>x.behavior?.filters)?'Functional tests passed':'Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
+  qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t(rows.some(x=>x.behavior?.filters||x.behavior?.components)?'Functional tests passed':'Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Some small controls need visual review.'):''):t('Run the browser quality check for this saved version before publishing.');
   qualityStatus.className=r?.status==='complete'?(r.passed?'studio-pub-ready':'studio-pub-error'):r&&r.status!=='running'?'studio-pub-warning':'';
   qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
-   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t(row.behavior.filters?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
+   for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail)}qualityRows.append(li);
   }
  }
  async function preflight(){

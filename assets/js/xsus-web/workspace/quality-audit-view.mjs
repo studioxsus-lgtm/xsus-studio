@@ -14,7 +14,10 @@ export function checkedBehaviorPlan(raw){
 }
 export function checkedBehaviorMeasurement(data,expected){
  if(!expected||!data||data.type!=='xsus-behavior-v'+expected.version||data.behaviorVersion!==expected.version||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
- return {caseCount:data.caseCount,passed:data.passed,failed:data.failed};
+ const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','contact-fields','contact-validation','contact-route','contact-disabled']);
+ const failures=data.componentFailures;
+ if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4)||failures.some(code=>!allowed.has(code))))return null;
+ return {caseCount:data.caseCount,passed:data.passed,failed:data.failed,...(failures?{componentFailures:[...failures]}:{})};
 }
 export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasurement=null){
  if(!evidence||!evidence.ready||evidence.pendingImages)return {status:'unavailable',issues:['measurement_unavailable'],warnings:[]};

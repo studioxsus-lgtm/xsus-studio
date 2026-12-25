@@ -1,6 +1,6 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=60';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
-import {mountPublication} from './publication-view.mjs?v=60';
+import {mountPublication} from './publication-view.mjs?v=61';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=44';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';

@@ -33,3 +33,8 @@ describe('component functional quality',()=>{
   for(const candidate of [{...proposed,'xs-brief.js':'evil()'},{...proposed,'contact.html':html.replace('faq','table')},{...proposed,'design.css':'body{color:red}'}])await expect(build(candidate).prepare('Comparison table')).rejects.toThrow('Invalid component edit proposal');
  });
 });
+it('accepts only bounded diagnostic codes from component probe',()=>{
+ expect(checkedBehaviorMeasurement({...measure,passed:22,failed:1,componentFailures:['table-bounds']},plan).componentFailures).toEqual(['table-bounds']);
+ expect(checkedBehaviorMeasurement({...measure,passed:22,failed:1,componentFailures:['unknown']},plan)).toBeNull();
+ expect(checkedBehaviorMeasurement({...measure,componentFailures:['table-bounds']},plan)).toBeNull();
+});
