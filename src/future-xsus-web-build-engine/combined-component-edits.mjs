@@ -8,7 +8,7 @@ import {editWebsiteContextually} from './contextual-edit.mjs';
 // untrusted operation labels returned by a regeneration provider.
 export function isCombinedComponentEdit(prompt,language){
  const {command}=extractPreservationRequest(prompt);
- if(!/(?<![\p{L}\p{N}_])(?:FAQ|tabel[eë]n|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(command))return false;
+ if(!/(?<![\p{L}\p{N}_])(?:FAQ|tabel[eë]n|tabel[eë]s|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(command))return false;
  let commands;try{commands=splitEditInstructions(command,language).commands}catch{return false}
  const parsed=commands.map(parseFunctionalComponentEdit);
  return parsed.some(Boolean)&&parsed.some(p=>!p);

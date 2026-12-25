@@ -175,3 +175,9 @@ test('private component receipt waits for two layout frames and remains fail-clo
  assert.equal(messages.length,1);assert.equal(messages[0].caseCount,plan.summary.caseCount);assert(messages[0].failed>0);assert(messages[0].componentFailures.includes('table-bounds'));
  for(const cb of timers.values())cb();assert.equal(messages.length,1);
 });
+test('Albanian possessive named table target is recognized independently of saved focus',async()=>{
+ const original=await generate(),cmd='Ndrysho qelizën "Price" në rreshtin "Adult" e tabelës Tickets në "13 EUR". Mos ndrysho asgjë tjetër.';
+ const r=edit(original,cmd,'sq');assert.equal(componentState(r.files,'index.html').blocks.find(b=>b.kind==='table').rows[0][1],'13 EUR');
+ const mixed=await createCoreRegeneration({transport,name:'QA Museum',language:'sq'})({files:original,prompt:'Ndrysho qelizën "Price" në rreshtin "Adult" e tabelës Tickets në "13 EUR". Ndrysho titullin kryesor e faqes index.html në "Vizitat".',executionAllowed:false,revision:1});
+ assert.deepEqual(mixed.operations.map(x=>x.kind),['component-table-cell','headline']);
+});

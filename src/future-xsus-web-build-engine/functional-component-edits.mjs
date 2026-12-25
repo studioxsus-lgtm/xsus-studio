@@ -39,7 +39,7 @@ export function parseFunctionalComponentEdit(raw){
 }
 export function prepareFunctionalComponentEdits(original,prompt,lang,{focus:initialFocus}={}){
  const request=extractPreservationRequest(prompt);
- if(!/(?<![\p{L}\p{N}_])(?:FAQ|tabel[eë]n|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(request.command))return null;
+ if(!/(?<![\p{L}\p{N}_])(?:FAQ|tabel[eë]n|tabel[eë]s|tabela|tabel[eë]|tabele|table|tableau)(?![\p{L}\p{N}_])/iu.test(request.command))return null;
  let cmds;try{cmds=splitEditInstructions(request.command,lang).commands}catch(e){throw e}
  const parsed=cmds.map(parseFunctionalComponentEdit);if(!parsed.some(Boolean))return null;
  if(parsed.some(p=>!p))reject(lang);
