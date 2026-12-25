@@ -7,6 +7,8 @@ const labels = {
   'Trusted calculator script connected':['Skripti i verifikuar i kalkulatorit është i lidhur','Script de calculateur vérifié connecté'],
   'Calculator script needs review':['Skripti i kalkulatorit kërkon kontroll','Script de calculateur à vérifier'],
   'Some calculator definitions need review.':['Disa përkufizime të kalkulatorëve kërkojnë kontroll.','Certaines définitions de calculateur doivent être vérifiées.'],
+  'Add interactive filter list':['Shto listën interaktive me filtra','Ajouter une liste filtrable interactive'],
+  'Try search and category filters in the proposal preview before saving. No values are sent.':['Provo kërkimin dhe kategoritë në parapamjen e propozimit para ruajtjes. Nuk dërgohen të dhëna.','Testez la recherche et les catégories dans l’aperçu avant enregistrement. Aucune donnée envoyée.'],
   'Change calculator formula':['Ndrysho formulën e kalkulatorit','Modifier la formule du calculateur'],
   'Rename calculator input':['Riemërto fushën e kalkulatorit','Renommer le champ du calculateur'],
   'Add calculator input':['Shto fushë kalkulatori','Ajouter un champ au calculateur'],
