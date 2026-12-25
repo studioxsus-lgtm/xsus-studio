@@ -1,3 +1,4 @@
+import {prepareFilterEdits} from './filter-edits.mjs';
 import {parseFilterLists,synthesizeFilterSource,assertFiltersPreserved} from './filter-synthesis.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {isRepairRequest,prepareRepairProposal} from './automatic-repair.mjs';
@@ -29,6 +30,11 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  if(!isExplicitReplacement(input.prompt)){
+ const filtered=prepareFilterEdits(original,input.prompt,language,input.focus);
+ if(filtered){
+  assertCalculatorsPreserved(original,filtered.files,language);
+  return {...filtered,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
+ }
  const {files,operations,focus}=editWebsiteContextually(input.prompt.trim(),original,language,{focus:input.focus});
  assertFiltersPreserved(original,files,language);
  return {files,operations,...(focus?{focus}:{}),baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};

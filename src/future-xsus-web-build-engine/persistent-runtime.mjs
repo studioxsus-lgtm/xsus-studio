@@ -1,3 +1,4 @@
+import {prepareFilterEdits,filterEditKinds} from './filter-edits.mjs';
 import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
@@ -194,7 +195,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(result.mode==='targeted-edit')assertFiltersPreserved(authoritative,candidate,input.language??'en',{allowAdd:result.operations?.every(o=>o.kind==='add-filter-list')===true,repairRuntime:result.operations?.some(o=>o.kind==='repair-filter-runtime')===true});
+  if(result.mode==='targeted-edit'){
+   if(result.operations?.some(o=>filterEditKinds.includes(o.kind))){
+    // Recompute the exact authorized list-only candidate against saved bytes
+    // and saved focus. A claimed operation cannot authorize unrelated changes.
+    const expected=prepareFilterEdits(authoritative,input.prompt,input.language??'en',focus);
+    if(!expected||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid filter edit proposal');
+   }else assertFiltersPreserved(authoritative,candidate,input.language??'en',{allowAdd:result.operations?.every(o=>o.kind==='add-filter-list')===true,repairRuntime:result.operations?.some(o=>o.kind==='repair-filter-runtime')===true});
+  }
   const dependencyImpact=compareSourceDependencies(authoritative,candidate);
   if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result});

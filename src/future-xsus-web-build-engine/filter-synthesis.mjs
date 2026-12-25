@@ -76,6 +76,17 @@ export function filterSourceState(files,path,{definitionOnly=false}={}){
  }
  return {ok:true,blocks:result,present:true,runtimeLinked};
 }
+// Replace the exact canonical definition only, keeping the ID and all
+// other bytes (including scripts, CSS and other lists) unchanged.
+export function replaceFilterEntries(files,path,id,rows){
+ const state=filterSourceState(files,path),block=state.blocks.find(b=>b.id===id);
+ const html=files[path],lang=typeof html==='string'?/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1]:null;
+ if(!state.ok||!block||!lang||!validPlan({title:block.title,path,rows}))return null;
+ const replacement=render({title:block.title,path,rows},lang,id);
+ if(replacement===block.html||html.split(block.html).length!==2)return null;
+ const revised=html.replace(block.html,()=>replacement);
+ return filterSourceState({...files,[path]:revised},path).ok?revised:null;
+}
 export function filterAnalysis(files){return Object.keys(files).filter(p=>p.endsWith('.html')).flatMap(path=>{const state=filterSourceState(files,path);return state.ok?state.blocks.map(({id,title,rows})=>({path,id,title,rows,connected:true})):state.present?[{path,connected:false}]:[]})}
 export function assertFiltersPreserved(before,after,language,{allowAdd=false,repairRuntime=false}={}){
  const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(before,path,{definitionOnly:repairRuntime})})).filter(s=>s.present);
