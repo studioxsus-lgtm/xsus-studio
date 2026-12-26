@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM,VirtualConsole} from 'jsdom';
+import {createPersistentRuntime} from '../../persistent-runtime.mjs';
+import {createPersistentGateway} from '../../persistent-gateway.mjs';
+import {createCoreRegeneration} from '../../core-regeneration.mjs';
+import {importArchive} from '../../archive-import.mjs';
+import {programAnalysis} from '../../program-source.mjs';
+import {samples,generate} from '../fixtures/program-transfer-fixtures.mjs';
+import {commands} from '../fixtures/cross-page-program-edit-fixtures.mjs';
+import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
+const transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'Kreu',sections:[{kind:'hero',title:'QA'}]}]}})};
+test('verified atomic AI edit, HTTP navigation, old transfer rejected and private records preserved',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-edit-transfer-')),runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generate(input.prompt,input.language),regenerate:input=>createCoreRegeneration({transport,name:'QA Edit',language:'sq'})({...input,revision:input.expectedRevision})}),{server}=createPersistentGateway({runtime});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const prompt=samples.sq.replace(/^Lidh mjetin me:.*\n/m,'').replace('2 faqe: Kreu, Oferta','3 faqe: Kreu, Oferta, Kontakti')+'\nKoleksion të dhënash: Klientët\nFushat: Emri = tekst; Email = email\nAksesi: privat\nRregullat: unik Email; maksimum 30\nFaqja e koleksionit: Kontakti';
+ const {job}=await runtime.generate('owner',{name:'QA Edit',prompt,language:'sq'}),id=job.id,files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
+ const collection=(await runtime.getCollections('owner',id)).collections[0];await runtime.mutateCollections('owner',id,{action:'create',collectionId:collection.id,sourceRevision:1,expectedRevision:0,requestId:randomUUID(),payload:{values:{emri:'QA owner record',email:'qa-cross-edit@example.invalid'}}});
+ const linkRequest={prompt:'Ndrysho programin "Llogaritja": Lidhe me programin "Përmbledhja" duke kaluar "Totali" me "Vlera", "Orët" me "Kohëzgjatja"',language:'sq',expectedRevision:1,files,executionAllowed:false};
+ const linkProposal=await runtime.proposeVersion('owner',id,linkRequest);
+ assert(linkProposal.qualityVerification.staticPassed);const linkQuality=await runtime.previewProposalQuality('owner',id,{proposalId:linkProposal.proposalId,sourceRevision:1,paths:linkProposal.qualityVerification.pages,files:linkProposal.files});
+ await runtime.saveVersion('owner',id,linkProposal.files,1,linkProposal.proposalId,linkQuality.qualityReceipt);
+ const req={prompt:commands.sq,language:'sq',expectedRevision:2,files:linkProposal.files,executionAllowed:false};
+ const result=await runtime.proposeVersion('owner',id,req);assert(result.qualityVerification.staticPassed);assert.equal(result.files['contact.html'],files['contact.html']);assert.equal(result.functionalImpact.changedCount,2);assert.equal(result.functionalImpact.newIssueCount,0);
+ assert.deepEqual((await runtime.getVersion('owner',id,1)).files,files);
+ await assert.rejects(runtime.saveVersion('owner',id,result.files,2,result.proposalId),/Proposal verification required/);
+ const quality=await runtime.previewProposalQuality('owner',id,{proposalId:result.proposalId,sourceRevision:2,paths:result.qualityVerification.pages,files:result.files});
+ assert(quality.qualityReceipt);
+ function dom(html,url,beforeParse){const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e));const d=new JSDOM(html,{url,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse});t.after(()=>d.window.close());return {d,errors}}
+ for(const page of quality.pages){let resolve;const receipt=new Promise(r=>resolve=r);dom(page.html,'https://example.invalid/',w=>{w.postMessage=data=>{if(data?.type==='xsus-behavior-v1'||data?.type==='xsus-behavior-v3')resolve(data)}});let timer;const report=await Promise.race([receipt,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Missing QA receipt')),3000)})]).finally(()=>clearTimeout(timer));assert.equal(report.failed,0,JSON.stringify(report));assert.equal(report.passed,report.caseCount)}
+ await runtime.saveVersion('owner',id,result.files,2,result.proposalId,quality.qualityReceipt);
+ const saved=await runtime.getVersion('owner',id,3);assert.deepEqual(saved.files,result.files);const records=await runtime.getCollections('owner',id);assert.equal(records.collections[0].records[0].values.email,'qa-cross-edit@example.invalid');assert.equal(records.sourceRevision,3);
+ const old=programAnalysis(linkProposal.files).programs.find(p=>p.link.direction==='send'),next=programAnalysis(saved.files).programs.find(p=>p.link.direction==='send');
+ const base='http://127.0.0.1:'+server.address().port+'/sites/'+id+'/',opts={expectedRelease:null,sourceRevision:3,operationsRevision:0,includeCatalog:false,includeOrders:false,indexable:false};assert((await runtime.checkPublication('owner',id,opts)).ready);
+ await runtime.mutatePublication('owner',id,{...opts,action:'publish',approved:true});
+ const source=await fetch(base+'index.html');assert.equal(source.status,200);const {d,errors}=dom(await source.text(),base+'index.html'),inputs=d.window.document.querySelectorAll('section[data-xs-program] input');
+ const set=(doc,el,v)=>{el.value=String(v);el.dispatchEvent(new doc.window.Event('input',{bubbles:true}))};
+ set(d,inputs[0],3);set(d,inputs[1],20);assert.deepEqual([...d.window.document.querySelectorAll('section[data-xs-program] output')].map(e=>e.textContent),['66','79.2']);
+ const link=d.window.document.querySelector('.xs-program-transfer-go').href;assert(link.includes(next.link.binding));assert(!link.includes(old.link.binding));assert.deepEqual(errors,[]);
+ const target=await fetch(link);assert.equal(target.status,200);const html=await target.text(),current=dom(html,link),fields=current.d.window.document.querySelectorAll('section[data-xs-program] input');assert.equal(fields[0].value,'66');assert.equal(fields[2].value,'3');set(current.d,fields[1],8);assert.deepEqual([...current.d.window.document.querySelectorAll('section[data-xs-program] output')].map(e=>e.textContent),['74','80.18']);assert.deepEqual(current.errors,[]);
+ const stale=dom(html,link.replace(next.link.binding,old.link.binding));assert([...stale.d.window.document.querySelectorAll('section[data-xs-program] input')].every(e=>e.value===''));
+});

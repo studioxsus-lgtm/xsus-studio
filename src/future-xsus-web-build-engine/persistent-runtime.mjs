@@ -231,7 +231,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
  const language=input.language??'en',historical=parseHistoricalEdit(input.prompt,language);
- if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory});
+ if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id});
  if(historical.revision>=history.revision||!history.versions.some(v=>v.revision===historical.revision))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[language]]);
  const previous=await versions.get(token,id,historical.revision);
  return prepareHistoricalEdit({request:historical,current:authoritative,previous:previous.files,language,revision:history.revision});
@@ -245,7 +245,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
   if(isProgramEditRequest(input.prompt,input.language??'en',{files:authoritative,focus})||result.programEdit!==undefined||result.operations?.some(o=>programEditKinds.includes(o.kind))){
-   const expected=prepareProgramEdit(authoritative,input.prompt,input.language??'en',{focus});
+   const expected=prepareProgramEdit(authoritative,input.prompt,input.language??'en',{focus,projectId:id,revision:input.expectedRevision});
    if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.programEdit)!==JSON.stringify(result.programEdit)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid program edit proposal');
   }else if(isVisualRepairRequest(input.prompt)||result.visualRepair!==undefined||result.operations?.some(o=>o.kind==='visual-repair')){
    const expected=prepareVisualRepair(authoritative,input.prompt,input.language??'en');

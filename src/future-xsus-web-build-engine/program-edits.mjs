@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {posix} from 'node:path';
 import {parseBusinessNumber} from './business-number.mjs';
 // Explicit multilingual program edits. Apply the whole transaction to the
 // saved dependency graph, then recompile the actual HTML/CSS/JS. Unknown
@@ -24,12 +26,12 @@ const syntax={
  moveOutput:Q('move (?:the )?result|zhvendos rezultatin|d[eé]place(?:r|z)? le r[eé]sultat','before|para|avant'),
  renameTitle:Q('change (?:the )?program title to|ndrysho titullin e programit n[eë]|modifie(?:r|z)? le titre du programme en')
 };
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout']);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer']);
 const opNames={formula:'program-formula',addOutput:'program-add-output',addInput:'program-add-input',removeOutput:'program-remove-output',removeInput:'program-remove-input',renameOutput:'program-rename-output',renameInput:'program-rename-input',moveOutput:'program-move-output',renameTitle:'program-title'};
 const explain={
- en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result.',
- sq:'Përcakto programin dhe emrat e saktë, p.sh. Ndrysho programin "Oferta": Ndrysho formulën e "TVSH" në "Nëntotali shumëzuar me 10%"; Paraqitja me një kolonë. Për heqje fushash ose rezultatesh jep edhe formulat e varura.',
- fr:'Précisez le programme et les noms exacts, p. ex. Modifiez le programme "Devis": Modifiez la formule de "Taxe" en "Base multiplié par 10%"; Disposition en une colonne. Fournissez aussi les formules dépendantes si vous supprimez un champ ou résultat.'
+ en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result. To link existing tools: Connect to program "Summary" transferring "Total" to "Amount". To edit an existing transfer: Remap transfer "Base" to "Amount".',
+ sq:'Përcakto programin dhe emrat e saktë, p.sh. Ndrysho programin "Oferta": Ndrysho formulën e "TVSH" në "Nëntotali shumëzuar me 10%"; Paraqitja me një kolonë. Për heqje fushash ose rezultatesh jep edhe formulat e varura. Për krijimin e lidhjes: Lidhe me programin "Përmbledhja" duke kaluar "Totali" me "Vlera". Për lidhjen ekzistuese: Rilidh fushat "Baza" me "Vlera".',
+ fr:'Précisez le programme et les noms exacts, p. ex. Modifiez le programme "Devis": Modifiez la formule de "Taxe" en "Base multiplié par 10%"; Disposition en une colonne. Fournissez aussi les formules dépendantes si vous supprimez un champ ou résultat. Reliez au programme "Résumé" en transférant "Total" vers "Montant". Remappez le transfert "Base" vers "Montant".'
 };
 const reject=language=>{throw clarificationError([explain[language]])};
 const labelOk=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=100&&!/[<>\u0000-\u001f]/u.test(s);
@@ -39,6 +41,20 @@ function clauses(value){
  if(quote)throw Error('Unclosed quote');const end=normalized.slice(start).trim();if(end)out.push(end);return out;
 }
 function parseOperation(text){
+ // Relative changes scale the existing expression, not a guessed replacement
+ // formula. The original dependency graph and conditional predicates remain.
+ const relative=/^(increase|decrease|rrit|ul|zbrit|augmente(?:r|z)?|diminue(?:r|z)?)\s+(?:the result|rezultatin|le r[eé]sultat)\s+(?:"([^"]+)"|([^"\n]+?))\s+(?:by|me|de)\s+(.+?)\s*(?:%|percent|p[eë]r qind|pour cent)[.!]?$/iu.exec(text);
+ if(relative){const value=parseBusinessNumber(relative[4]);if(!Number.isFinite(value)||value<=0||value>100)throw Error('Invalid relative adjustment');return {kind:'program-relative',name:(relative[2]??relative[3]).trim(),value:/^(?:increase|rrit|augmente)/iu.test(relative[1])?value:-value}}
+ const link=/^(?:remap (?:the )?transfer|rilidh fushat|remappe(?:r|z)? le transfert)\s+(.+?)\s*[.!]?$/iu.exec(text);
+ const createLink=/^(?:connect to (?:the )?program|lidhe me programin|relie(?:r|z)? au programme)\s+"([^"]+)"\s+(?:transferring|duke kaluar|en transf[eé]rant)\s+(.+?)\s*[.!]?$/iu.exec(text);
+ if(link||createLink){
+  // Quoted names permit spaces, punctuation and localized field names.
+  const part=/^"([^"]+)"\s+(?:to|me|vers)\s+"([^"]+)"$/iu;
+  const mapping=(link?link[1]:createLink[2]).split(/,\s*(?=")/u).map(piece=>{const m=part.exec(piece.trim());if(!m)throw Error('Invalid transfer field mapping');return {from:m[1].trim(),to:m[2].trim()}});
+  if(!mapping.length||mapping.length>4)throw Error('Too many field mappings');
+  return {kind:link?'program-link-map':'program-link-create',mapping,...(createLink?{target:createLink[1].trim()}:{})};
+ }
+ if(/^(?:remove (?:the )?cross-page link|hiq lidhjen nd[eë]rmjet faqeve|supprime(?:r|z)? le lien interpage)[.!]?$/iu.test(text))return {kind:'program-unlink'};
  const percent=/^(?:change (?:the )?percentage of|ndrysho p[eë]rqindjen e|modifie(?:r|z)? le pourcentage de)\s+"([^"]+)"\s+(?:to|n[eë]|en|à)\s+(.+?)\s*(?:%|percent|p[eë]r qind|pour cent)[.!]?$/iu.exec(text);
  if(percent){const value=parseBusinessNumber(percent[2]);if(!Number.isFinite(value)||value<0||value>100)throw Error('Invalid percentage');return {kind:'program-percent',name:percent[1].trim(),value}}
  let m;for(const [kind,re] of Object.entries(syntax)){m=re.exec(text);if(m)return {kind:opNames[kind],name:m[1].trim(),...(m[2]?{value:m[2].trim()}: {})}}
@@ -61,13 +77,21 @@ function select(entries,files,name,pageName){
  let path=null;if(pageName)path=resolveAssistantPage(files,pageName);
  const found=entries.filter(r=>fold(r.graph.title)===fold(name)&&(!path||r.path===path));if(found.length!==1)throw Error('Ambiguous program');return found[0];
 }
-function editGraph(record,ops){
+function editGraph(record,ops,{deferLink=false}={}){
  const graph=structuredClone(record.graph),pending=new Map(),initialKeys=new Set([...graph.inputs,...graph.outputs].map(n=>n.key));
+ if(deferLink)delete graph.link;
  function resolve(list,raw){const match=list.filter(n=>fold(n.label)===fold(raw)||n.key===fold(raw));if(match.length!==1)throw Error('Unknown or ambiguous field');return match[0]}
  function create(label){const key=programIdentifier(label);if(!labelOk(label)||!key||key.length>24||initialKeys.has(key)||[...graph.inputs,...graph.outputs].some(n=>n.key===key)||! /^[a-z][a-z0-9_]{0,23}$/.test(key))throw Error('Invalid new field');initialKeys.add(key);return {key,label}}
  const once=new Set();const setFormula=(target,expression)=>{if(!expression||pending.has(target.key)||once.has('percent:'+target.key))throw Error('Repeated output formula');pending.set(target.key,expression)};
  for(const op of ops){
   if(op.kind==='program-formula')setFormula(resolve(graph.outputs,op.name),op.value);
+  else if(op.kind==='program-relative'){
+   const target=resolve(graph.outputs,op.name),p=target.program;
+   if(pending.has(target.key)||once.has('percent:'+target.key))throw Error('Repeated output formula');
+   const scale=tokens=>[...tokens,100,Math.abs(op.value),op.value>0?'+':'-',100,'/','*'];
+   target.program=Array.isArray(p)?scale(p):{...p,yes:scale(p.yes),no:scale(p.no)};
+   once.add('percent:'+target.key);
+  }
   else if(op.kind==='program-percent'){
    const target=resolve(graph.outputs,op.name),p=target.program;
    // A conditional graph may have exactly one explicit percentage in one
@@ -92,9 +116,9 @@ function editGraph(record,ops){
  // Compile against the FINAL node set, allowing forward references and
  // coordinated rewrites. The graph verifier rejects cycles and dangling fields.
  const nodes=[...graph.inputs,...graph.outputs];for(const out of graph.outputs)if(pending.has(out.key))out.program=compileProgramExpression(pending.get(out.key),nodes);
- programOrder(graph);if(JSON.stringify(graph)===JSON.stringify(record.graph))throw Error('No changes');return graph;
+ programOrder(graph);if(!deferLink&&JSON.stringify(graph)===JSON.stringify(record.graph))throw Error('No changes');return graph;
 }
-export function prepareProgramEdit(files,prompt,language,{focus}={}){
+export function prepareProgramEdit(files,prompt,language,{focus,projectId,revision}={}){
  if(!isProgramEditRequest(prompt,language,{files,focus}))return null;
  try{
   const entries=inventory(files),parts=clauses(prompt);if(!parts.length)throw Error('Missing edit');
@@ -104,7 +128,38 @@ export function prepareProgramEdit(files,prompt,language,{focus}={}){
    else {if(!current){if(!focusedProgram(files,focus))throw Error('Missing target');current={record:select(entries,files,focus.name,focus.path),ops:[]};groups.push(current)}const op=parseOperation(part);if(!op)throw Error('Unsupported edit');current.ops.push(op)}
   }
   if(!groups.length||groups.some(g=>!g.ops.length)||groups.length>4||new Set(groups.map(g=>g.record.id)).size!==groups.length||groups.reduce((n,g)=>n+g.ops.length,0)>8)throw Error('Edit scope too large');
-  const changes=groups.map(g=>({id:g.record.id,graph:editGraph(g.record,g.ops)}));
+  // The mapped pair is one transaction. Explicitly modifying its source
+  // link authorizes the reciprocal peer block, not unrelated source or fields.
+  const edits=groups.flatMap(g=>g.ops.filter(o=>['program-link-map','program-link-create','program-unlink'].includes(o.kind)).map(op=>({g,op})));
+  const touched=new Set();
+  for(const {g,op} of edits){
+   const l=g.record.graph.link,creating=op.kind==='program-link-create',peer=creating?select(entries,files,op.target):entries.find(r=>r.id===l?.peer);
+   if(!peer||peer.path===g.record.path||touched.has(g.record.id)||touched.has(peer.id))throw Error('Specify two distinct and unambiguous linked pages');
+   if(creating){if(l||peer.graph.link||typeof projectId!=='string'||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(projectId)||!Number.isSafeInteger(revision)||revision<0)throw Error('Creation requires unlinked tools in a saved project')}
+   else if(l?.direction!=='send'||peer.graph.link?.direction!=='receive')throw Error('Specify the sending program of an existing cross-page pair');
+   op.peerId=peer.id;op.peerPath=peer.path;
+   touched.add(g.record.id);touched.add(peer.id);
+   let peerGroup=groups.find(x=>x.record.id===peer.id);
+   if(!peerGroup){peerGroup={record:peer,ops:[]};groups.unshift(peerGroup)}
+   peerGroup.ops.push({kind:'program-link-peer'}); // derived, never parsed as a user command
+  }
+  if(groups.length>4||groups.reduce((n,g)=>n+g.ops.length,0)>8)throw Error('Edit scope too large');
+  const changes=groups.map(g=>({id:g.record.id,graph:editGraph(g.record,g.ops.filter(o=>!['program-link-map','program-link-create','program-unlink','program-link-peer'].includes(o.kind)),{deferLink:touched.has(g.record.id)})}));
+  const byId=new Map(changes.map(c=>[c.id,c.graph]));
+  const resolveKey=(nodes,name)=>{const a=nodes.filter(n=>fold(n.label)===fold(name)||n.key===fold(name));if(a.length!==1)throw Error('Unknown transfer field');return a[0].key};
+  for(const {g,op} of edits){
+   const old=g.record.graph.link,source=byId.get(g.record.id),target=byId.get(op.peerId);
+   if(op.kind==='program-unlink')continue;
+   const mapping=op.mapping.map(m=>({from:resolveKey([...source.inputs,...source.outputs],m.from),to:resolveKey(target.inputs,m.to)}));
+   if(new Set(mapping.map(m=>m.to)).size!==mapping.length||old&&JSON.stringify(mapping)===JSON.stringify(old.mapping))throw Error('Duplicate or unchanged transfer');
+   // Replay requires determinism. The old random, project-scoped binding
+   // seeds the new token, invalidating links created before this change.
+   const seed=old?.binding??JSON.stringify([projectId,revision,g.record.id,op.peerId]);
+   const h=createHash('sha256').update(seed+'\n'+JSON.stringify(mapping)).digest('hex').slice(0,32);
+   const binding=h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+   source.link={direction:'send',binding,peer:op.peerId,path:posix.relative(posix.dirname(g.record.path),op.peerPath),mapping};target.link={direction:'receive',binding,peer:g.record.id,mapping};
+  }
+  for(const c of changes){programOrder(c.graph);if(JSON.stringify(c.graph)===JSON.stringify(entries.find(r=>r.id===c.id).graph))throw Error('No changes')}
   const candidate=recompileProgramSource(files,changes);
   assertCalculatorsPreserved(files,candidate,language,{programEditIds:changes.map(c=>c.id)});assertFiltersPreserved(files,candidate,language);assertComponentsPreserved(files,candidate,language);
   const scope=new Set([...groups.map(g=>g.record.path),'xs-program.js','design.css']);

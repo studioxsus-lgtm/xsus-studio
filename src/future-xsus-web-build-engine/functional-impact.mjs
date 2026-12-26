@@ -51,7 +51,7 @@ function inventory(files){
    }
   }
   const programs=readProgramPage(files,path,{definitionOnly:true}),programLinked=programState(files,path).ok;if(!programs.ok)issue('program-definition');else if(programs.records.length&&!programLinked)issue('program-runtime');
-  for(const r of programs.records){const g=r.graph;add({kind:'program',id:r.id,title:g.title,data:{fields:g.inputs,results:g.outputs.map(({key,label})=>({key,label})),formula:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(({key,program})=>({key,program})),dependencies:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(n=>({key:n.key,dependsOn:programFields(n.program)})),layout:g.layout??null},runtime:'xs-program.js',linked:programLinked})}
+  for(const r of programs.records){const g=r.graph;add({kind:'program',id:r.id,title:g.title,data:{fields:g.inputs,results:g.outputs.map(({key,label})=>({key,label})),formula:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(({key,program})=>({key,program})),dependencies:[...g.outputs].sort((a,b)=>a.key.localeCompare(b.key)).map(n=>({key:n.key,dependsOn:programFields(n.program)})),layout:g.layout??null,transfer:g.link?{direction:g.link.direction,peer:g.link.peer,mapping:g.link.mapping}:null},runtime:'xs-program.js',linked:programLinked})}
   const collections=collectionPageState(files[path]);if(!collections.ok)issue('collection-definition');
   for(const r of collections.records)add({kind:'collection',id:'xs-collection-'+r.id,title:r.schema.title,data:{schema:r.schema},runtime:null,linked:true});
   for(const feature of features)if(pageWebsiteFeature(path,files[path],feature))capabilities.set(JSON.stringify([path,feature]),{path,feature});
@@ -59,7 +59,7 @@ function inventory(files){
  // A malformed source cannot claim complete dependency coverage.
  return {records,edges,issues,capabilities};
 }
-const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
+const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout'],['transfer','program-transfer']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
 function aspects(a,b){
  const changes=[];
  if(a.title!==b.title)changes.push('title');
