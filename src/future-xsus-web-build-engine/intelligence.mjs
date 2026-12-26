@@ -1,3 +1,4 @@
+import {parseAnimationPreference,resolveAnimationPlan,applyAnimationIntelligence} from './animation-intelligence.mjs';
 import {parseComponentDesignPreference,resolveComponentVisualPlan,applyComponentIntelligence} from './component-intelligence.mjs';
 import {resolveImageIntelligence,applyImageIntelligence} from './image-intelligence.mjs';
 import {resolveTypographyIntelligence,applyTypographyIntelligence} from './typography-intelligence.mjs';
@@ -30,11 +31,14 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const componentPreference=parseComponentDesignPreference(prompt,language);
  if(componentPreference.status==='clarification_required')return {...componentPreference,executable:false,publicationAuthorized:false};
  prompt=componentPreference.prompt;
+ const motionPreference=parseAnimationPreference(prompt,language);
+ if(motionPreference.status==='clarification_required')return {...motionPreference,executable:false,publicationAuthorized:false};
+ prompt=motionPreference.prompt;
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
  const {collections,programs}=declarations;prompt=declarations.basePrompt;
@@ -116,12 +120,15 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(programs.plans.length){const generated=synthesizeProgramSource(result.project,programs.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
+ const animationPlan=resolveAnimationPlan(motionPreference,{seed:animationSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector});
+ const motion=applyAnimationIntelligence(result.project,animationPlan);result.project=motion.project;
+ if(motionPreference.explicit&&!motion.applied&&animationPlan.status==='selected')return {status:'clarification_required',questions:[{en:'The requested motion could not be safely applied. Please simplify the website structure.',sq:'Animacionet e kërkuara nuk mund të zbatoheshin në mënyrë të sigurt. Thjeshto strukturën e website-it.',fr:'Les animations demandées ne peuvent pas être appliquées en toute sécurité. Simplifiez la structure du site.'}[language]],executable:false,publicationAuthorized:false};
  const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
  const image=resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language});
  const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
  const componentPlan=resolveComponentVisualPlan(componentPreference,{seed:componentSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,direction:creativeDirection?.cards});
  const componentVisual=applyComponentIntelligence(result.project,componentPlan);result.project=componentVisual.project;
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...visualBusiness,colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...visualBusiness,animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

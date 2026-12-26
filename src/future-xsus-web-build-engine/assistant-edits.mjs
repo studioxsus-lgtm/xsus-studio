@@ -1,3 +1,4 @@
+import {setIntelligentMotion} from './animation-intelligence.mjs';
 import {clearRedesignAxes} from './creative-redesign-css.mjs';
 import {componentState} from './component-synthesis.mjs';
 import {filterSourceState} from './filter-synthesis.mjs';
@@ -244,7 +245,7 @@ export function applyAssistantEdit(files,op){
  if(op.kind==='style'){
   if(!Object.hasOwn(files,'design.css'))invalid();
   if(op.style.startsWith('composition-')){files['design.css']=withComposition(files['design.css'],op.style.slice(12));applyCreativeComposition(files,op.style.slice(12));clearOriginalComposition(files);return}
-  if(op.style==='motion-on'||op.style==='motion-off'){for(const path of Object.keys(files).filter(p=>p.endsWith('.html')))files[path]=clearRedesignAxes(files[path],['motion']);files['design.css']=withMotion(files['design.css'],op.style==='motion-on');return}
+  if(op.style==='motion-on'||op.style==='motion-off'){for(const path of Object.keys(files).filter(p=>p.endsWith('.html')))files[path]=clearRedesignAxes(files[path],['motion']);if(!setIntelligentMotion(files,op.style==='motion-on'))files['design.css']=withMotion(files['design.css'],op.style==='motion-on');return}
   if(!Object.hasOwn(styles,op.style))invalid();
   const {key,css}=styles[op.style],marker=new RegExp('\\n?/\\* XSUS assistant '+key+' start \\*/[\\s\\S]*?/\\* XSUS assistant '+key+' end \\*/\\n?','g');
   const source=files['design.css'];const before=source.replace(marker,'');
