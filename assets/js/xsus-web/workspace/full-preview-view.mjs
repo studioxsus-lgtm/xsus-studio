@@ -1,5 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=89';
-import {createBrowserPreview} from './browser-preview.mjs?v=86';
+import {createBrowserPreview} from './browser-preview.mjs?v=91';
 
 const widths=Object.freeze({desktop:1280,tablet:768,mobile:390});
 // Preserve the simulated CSS viewport on narrow screens by scaling its outer frame, not its logical width.
@@ -49,7 +49,7 @@ export function mountFullPreview({document,onClose=()=>{}}){
   open({files,initialPage='index.html',initialDevice='desktop'}){
    if(disposed||dialog.open||typeof dialog.showModal!=='function')throw Error('Full screen preview unavailable');
    try{
-    view=createBrowserPreview({document,container:stage,files});active=true;
+    view=createBrowserPreview({document,container:stage,files,onNavigate(path){page.value=path;fit()}});active=true;
     for(const path of view.initial.pages){const option=make('option');option.value=path;option.textContent=path;page.append(option)}
     page.value=view.initial.pages.includes(initialPage)?initialPage:'index.html';device.value=Object.hasOwn(widths,initialDevice)?initialDevice:'desktop';
     view.select(page.value);view.resize(device.value);size.textContent=widths[device.value]+' px';translate();dialog.showModal();closeButton.focus();fit();

@@ -1,4 +1,4 @@
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=86';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=91';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
 export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout']);

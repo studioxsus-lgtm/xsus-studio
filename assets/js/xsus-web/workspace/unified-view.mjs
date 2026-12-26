@@ -1,18 +1,18 @@
 import {mountCollections} from './collections-view.mjs?v=90';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=89';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=89';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=91';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=91';
 import {functionalImpactLines} from './functional-impact.mjs?v=89';
 import {studioText,localizeStudio} from './studio-language.mjs?v=89';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
-import {mountPublication} from './publication-view.mjs?v=89';
+import {mountPublication} from './publication-view.mjs?v=91';
 import {mountSeoView} from './seo-view.mjs?v=44';
-import {mountVisualEditor} from './visual-editor-view.mjs?v=86';
+import {mountVisualEditor} from './visual-editor-view.mjs?v=91';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
-import {createBrowserPreview} from './browser-preview.mjs?v=86';
+import {createBrowserPreview} from './browser-preview.mjs?v=91';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=89';
+import {mountWorkspaceView} from './workspace-view.mjs?v=91';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -115,7 +115,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   try{const pages=Object.keys(s.proposal.files).filter(p=>/\.html$/.test(p)).sort();
    const changedPaths=new Set(s.proposal.changes.filter(c=>c.operation!=='remove').map(c=>c.path));
    const first=s.proposal.operations?.find(o=>pages.includes(o.path)&&changedPaths.has(o.path))?.path??s.proposal.changes.find(c=>c.operation==='add'&&c.path.endsWith('.html'))?.path??s.proposal.changes.find(c=>c.operation==='update'&&c.path.endsWith('.html'))?.path??'index.html';
-   proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files,initialPage:first,initialDevice:document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop',calculatorPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind==='add-calculator'||o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))===true,filterPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))===true,componentPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind.startsWith('component-')||o.kind==='add-wizard-component'||o.kind==='repair-table-sort-runtime'))===true});
+   proposalView=createBrowserPreview({document,container:proposalSurface,files:s.proposal.files,onNavigate(path){proposalPages.value=path},initialPage:first,initialDevice:document.defaultView.matchMedia?.('(max-width:640px)').matches?'mobile':'desktop',calculatorPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind==='add-calculator'||o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))===true,filterPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))===true,componentPreview:!!s.proposal.qualityVerification||s.proposal.operations?.some(o=>(o.kind.startsWith('component-')||o.kind==='add-wizard-component'||o.kind==='repair-table-sort-runtime'))===true});
    proposalPages.replaceChildren(...proposalView.initial.pages.map(p=>{const o=make('option',p);o.value=p;return o}));proposalPages.value=first;proposalSurface.querySelector('iframe').title=t('Proposal preview');
   }catch{proposalSurface.textContent=t('Preview unavailable')}
  }

@@ -1,3 +1,4 @@
+import {transferScript} from './program-transfer-preview.mjs?v=91';
 // Exact mirror of the trusted XSUS program runtime and numeric source emitter.
 function runPrograms(compiled){
  const limit=1e12,checked=n=>{if(!Number.isFinite(n)||Math.abs(n)>limit)throw Error();return n};
@@ -54,7 +55,7 @@ export function compileProgramArtifact(records){
  const bodies=records.map(({id,graph})=>{
   return JSON.stringify(id)+':{'+graph.outputs.map(n=>JSON.stringify(n.key)+':(values,check)=>check('+emitNode(n.program)+')').join(',\n')+'}';
  });
- return '('+runPrograms.toString()+')({\n'+bodies.join(',\n')+'\n});';
+ return '('+runPrograms.toString()+')({\n'+bodies.join(',\n')+'\n});'+(records.some(r=>r.graph.link)?'\n'+transferScript:'');
 }
 
 // Only the checked interpreter is executed in the sandbox; never project JS.

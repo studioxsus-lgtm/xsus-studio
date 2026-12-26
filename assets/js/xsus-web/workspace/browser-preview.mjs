@@ -1,10 +1,11 @@
-import {programScript,validProgramArtifact} from './program-preview-runtime.mjs?v=86';
+import {previewTransferScript,previewTransferRoute} from './program-transfer-preview.mjs?v=91';
+import {programScript,validProgramArtifact} from './program-preview-runtime.mjs?v=91';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=80';
 import {validCoverImage} from './embedded-image.mjs?v=11';
-export function createBrowserPreview({document,container,files,onSelect,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
+export function createBrowserPreview({document,container,files,onSelect,onNavigate,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -13,10 +14,17 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  frame.setAttribute('sandbox',typeof onSelect==='function'?'allow-scripts':'');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('title','Website preview');
  frame.style.maxWidth='100%';frame.style.height='720px';frame.style.border='0';
  if(!pages.includes(initialPage)||!Object.hasOwn(widths,initialDevice))throw TypeError('Invalid initial preview');
- let page=initialPage,device=initialDevice,disposed=false,channel=null;
+ let page=initialPage,device=initialDevice,disposed=false,channel=null,transferHash='',trustedRoute=false;
  const win=document.defaultView;
- const receive=event=>{if(typeof onSelect!=='function'||disposed||event.source!==frame.contentWindow||event.origin!=='null'||event.data?.type!=='xsus-visual-select'||event.data.channel!==channel||!Number.isSafeInteger(event.data.id)||event.data.id<0)return;onSelect(event.data.id)};
- if(typeof onSelect==='function')win.addEventListener('message',receive);
+ const receive=event=>{
+  if(disposed||event.source!==frame.contentWindow||event.origin!=='null'||event.data?.channel!==channel)return;
+  if(typeof onSelect==='function'&&event.data?.type==='xsus-visual-select'&&Number.isSafeInteger(event.data.id)&&event.data.id>=0){onSelect(event.data.id);return}
+  if(!trustedRoute||typeof onNavigate!=='function'||event.data?.type!=='xsus-program-transfer-v1')return;
+  const target=previewTransferRoute(document,files,page,event.data.hash);
+  if(!target||!pages.includes(target.path))return;
+  page=target.path;transferHash=target.hash;render();onNavigate(page);
+ };
+ win.addEventListener('message',receive);
  function render(){
  if(disposed)throw Error('Preview disposed');
  const html=files[page];if(typeof html!=='string'||html.length>250000)throw TypeError('Invalid page source');
@@ -30,6 +38,7 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  const trustedFilter=filterPreview===true&&typeof onSelect!=='function'&&files['xs-filter.js']===filterScript&&parsed.querySelector('[data-xs-filter="1"]')!==null;
  const trustedTable=componentPreview===true&&typeof onSelect!=='function'&&files['xs-table-sort.js']===tableSortScript&&parsed.querySelector('table[data-xs-sortable="1"]')!==null;
  const trustedProgram=typeof onSelect!=='function'&&parsed.querySelector('section[data-xs-program]')!==null&&validProgramArtifact(document,files);
+ trustedRoute=trustedProgram&&typeof onNavigate==='function'&&parsed.querySelector('.xs-program-transfer')!==null;
  const trustedWizard=typeof onSelect!=='function'&&files['xs-wizard.js']===wizardScript&&parsed.querySelector('[data-xs-component="wizard"]')!==null;
  frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedProgram?'allow-scripts':'');
  const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
@@ -42,12 +51,12 @@ export function createBrowserPreview({document,container,files,onSelect,initialP
  }
  if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=files['xs-calculation.js'];parsed.body.append(script)}
  if(trustedFilter){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=filterScript;parsed.body.append(script)}
- if(trustedProgram){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=programScript;parsed.body.append(script)}
+ if(trustedProgram){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=programScript;parsed.body.append(script);if(trustedRoute){const transfer=parsed.createElement('script');transfer.setAttribute('nonce',channel);transfer.textContent=previewTransferScript(channel,transferHash);parsed.body.append(transfer)}}
  if(trustedWizard){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=wizardScript;parsed.body.append(script)}
  if(trustedTable){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=tableSortScript;parsed.body.append(script)}
  frame.style.width=widths[device]+'px';frame.srcdoc='<!doctype html>'+parsed.documentElement.outerHTML;
  return {page,device,width:widths[device],pages:[...pages],interactive:trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedProgram};
  }
  const initial=render();container.append(frame);
- return Object.freeze({initial,select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
+ return Object.freeze({initial,select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }

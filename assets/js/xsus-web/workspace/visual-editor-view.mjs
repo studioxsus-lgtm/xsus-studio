@@ -1,5 +1,5 @@
 import {inspectVisualPage,editVisualElement,addVisualSection,visualPreviewFiles,visualStyleOptions,internalTarget} from './visual-editor.mjs?v=42';
-import {createBrowserPreview} from './browser-preview.mjs?v=86';
+import {createBrowserPreview} from './browser-preview.mjs?v=91';
 const L={
  'Visual editor':['Editori vizual','Éditeur visuel'],
  'Click an element in the preview or choose it below. Changes remain private until you save. Use Design and photos to rename the website or replace a photo.':['Shtyp një element në parapamje ose zgjidhe më poshtë. Ndryshimet mbeten private derisa t’i ruash. Për emrin e website-it ose zëvendësimin e fotos, përdor Dizajni dhe fotot.','Cliquez sur un élément de l’aperçu ou sélectionnez-le ci-dessous. Les modifications restent privées jusqu’à l’enregistrement. Pour renommer le site ou remplacer une photo, utilisez Design et photos.'],
