@@ -1,4 +1,4 @@
-import {checkedCollections} from './collections-view.mjs?v=95';
+import {checkedCollections} from './collections-view.mjs?v=96';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
@@ -31,6 +31,7 @@ const copy={
  update:['Update record','Përditëso regjistrin','Modifier l’enregistrement'],
  edit:['Edit record','Modifiko regjistrin','Modifier'],
  cancel:['Cancel','Anulo','Annuler'],approve:['Approve','Mirato','Approuver'],reject:['Reject','Refuzo','Refuser'],
+ cancelled:['Cancelled','Anuluar','Annulé'],available:['Available capacity','Kapaciteti i disponueshëm','Capacité disponible'],capacity:['Insufficient capacity; request remains pending.','Kapacitet i pamjaftueshëm; kërkesa mbetet në pritje.','Capacité insuffisante ; la demande reste en attente.'],
  pending:['Pending','Në pritje','En attente'],approved:['Approved','Miratuar','Approuvé'],rejected:['Rejected','Refuzuar','Refusé'],
  empty:['No records yet','Nuk ka ende të dhëna','Aucune donnée'],
  choose:['Choose','Zgjidh','Choisir'],refresh:['Refresh portal','Rifresko portalin','Actualiser le portail'],
@@ -65,7 +66,7 @@ export function mountProjectAccess({document,container,app,accountId}){
  function setNotice(key){notice=key;status.textContent=t(key)}
  async function run(fn,success){if(busy||disposed)return;const turn=++epoch;busy=true;setNotice('wait');controls();for(const x of body.querySelectorAll('button,input,select'))x.disabled=true;
   try{const result=await fn();if(turn!==epoch||disposed)return;success(result);setNotice('saved')}
-  catch(e){if(turn!==epoch||disposed)return;data=null;editing=null;setNotice(e?.code==='Business rule rejected'?'rule':e?.status===409?'conflict':e?.status===400?'invalid':'unavailable')}
+  catch(e){if(turn!==epoch||disposed)return;if(e?.code!=='Insufficient collection capacity'){data=null;editing=null}setNotice(e?.code==='Business rule rejected'?'rule':e?.code==='Insufficient collection capacity'?'capacity':e?.status===409?'conflict':e?.status===400?'invalid':'unavailable')}
   finally{if(turn===epoch&&!disposed){busy=false;render()}}
  }
  async function openOwner(){const s=app.workspace.snapshot();if(!s.id||s.revision<1||s.busy||s.dirty||s.proposal){setNotice('selectProject');return}clear();id=s.id;mode='owner';await run(()=>app.access.get(id),r=>{data=checkedAccess(r);if(data.sourceRevision!==s.revision)throw Error('Revision conflict');notice=''})}
@@ -94,13 +95,14 @@ export function mountProjectAccess({document,container,app,accountId}){
    const form=make('form');form.className='studio-ops-form';const fields=[];let blocked=false;
    for(const f of c.schema.fields.filter(f=>!['computed','lookup'].includes(f.type))){
     const el=make(['choice','reference'].includes(f.type)?'select':'input');el.name=f.key;el.required=f.required;
-    if(el.tagName==='SELECT'){const initial=make('option',t('choose'));initial.value='';el.append(initial);const opts=f.type==='choice'?f.options.map(x=>[x,x]):(related(f)?.records??[]).filter(r=>r.status==='approved').map(r=>[r.id,r.values[f.display]]);for(const [v,caption] of opts){const o=make('option',caption);o.value=v;el.append(o)}if(f.required&&!opts.length)blocked=true}
+    if(el.tagName==='SELECT'){const initial=make('option',t('choose'));initial.value='';el.append(initial);const opts=f.type==='choice'?f.options.map(x=>[x,x]):(related(f)?.records??[]).filter(r=>r.status==='approved').map(r=>[r.id,r.values[f.display]+(c.schema.allocations?.find(a=>a.via===f.key)&&r.availability?.[c.schema.allocations.find(a=>a.via===f.key).capacity]?' · '+t('available')+': '+r.availability[c.schema.allocations.find(a=>a.via===f.key).capacity].available:'')]);for(const [v,caption] of opts){const o=make('option',caption);o.value=v;el.append(o)}if(f.required&&!opts.length)blocked=true}
     else{el.type=['integer','decimal'].includes(f.type)?'number':f.type;if(el.type==='number'){el.min=f.min;el.max=f.max;el.step=f.type==='integer'?'1':'any'}else el.maxLength=200}
     el.value=target?.values[f.key]??'';fields.push([f.key,el]);form.append(label(f.label,el));
    }
    const save=make('button',t(target?'update':'create'));save.type='submit';save.disabled=busy||blocked;form.append(save);if(target)form.append(button('cancel',()=>{editing=null;render()}));
    form.addEventListener('submit',e=>{e.preventDefault();if(busy||blocked||!form.checkValidity())return;const values=Object.fromEntries(fields.map(([key,el])=>[key,el.value]));submit(c.id,target?'update':'create',target?{id:target.id,values}:{values})});section.append(form);
    for(const r of c.records){const row=make('article');row.className='studio-ops-record';row.append(make('strong',t(r.status)));for(const f of c.schema.fields){const value=f.type==='reference'?related(f)?.records.find(x=>x.id===r.values[f.key])?.values[f.display]:r.values[f.key];row.append(make('p',f.label+': '+(value??'')))}
+    for(const [k,v] of Object.entries(r.availability??{}))row.append(make('p',(c.schema.fields.find(f=>f.key===k)?.label??k)+' · '+t('available')+': '+v.available+' / '+v.total));
     if(data.role==='employee'&&r.status==='pending')row.append(button('edit',()=>{editing={collectionId:c.id,recordId:r.id};render()}),button('approve',()=>submit(c.id,'review',{id:r.id,status:'approved'})),button('reject',()=>submit(c.id,'review',{id:r.id,status:'rejected'})));
     section.append(row)
    }
