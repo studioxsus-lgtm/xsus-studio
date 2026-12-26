@@ -1,4 +1,4 @@
-import {programEditKinds} from './program-edit-contract.mjs?v=91';
+import {programEditKinds} from './program-edit-contract.mjs?v=92';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\u0000-\u001f]/u.test(s);

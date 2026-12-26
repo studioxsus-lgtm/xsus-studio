@@ -1,5 +1,5 @@
 import {compileProgramArtifact} from './program-preview-runtime.mjs?v=91';
-import {programLayoutCss} from './program-edit-contract.mjs?v=91';
+import {programLayoutCss} from './program-edit-contract.mjs?v=92';
 export const generatedRepairCodes=['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition'];
 // Exact mirror of the known base program stylesheet; no raw source JS is run.
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';

@@ -1,7 +1,7 @@
 import {compileProgramArtifact} from './program-preview-runtime.mjs?v=91';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout']);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer']);
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
@@ -29,6 +29,29 @@ export function checkedProgramEdit(raw,before,after,operations,focus){
   const old=scan(before),next=scan(after),ids=new Set(raw.targets.map(t=>t.id));
   if(old.length!==next.length||Object.keys(before).length!==Object.keys(after).length||Object.keys(before).some(p=>!Object.hasOwn(after,p)))throw Error();
   for(const r of old){const n=next.find(x=>x.id===r.id&&x.path===r.path);if(!n||!ids.has(r.id)&&r.block!==n.block||ids.has(r.id)&&JSON.stringify(r.graph)===JSON.stringify(n.graph))throw Error()}
+  // Link edits must cover both halves of an existing reciprocal pair. The
+  // server additionally replays the exact user's command before accepting.
+  const linkKinds=['program-link-map','program-link-create','program-unlink','program-link-peer'],linkOps=operations.filter(o=>linkKinds.includes(o.kind)),linkChanges=[];
+  for(const r of old){
+   const n=next.find(x=>x.id===r.id),a=r.graph.link,b=n.graph.link;
+   if(JSON.stringify(a)===JSON.stringify(b))continue;
+   if(!ids.has(r.id))throw Error();
+   if(!a){
+    const peer=old.find(x=>x.id===b?.peer),peerNext=next.find(x=>x.id===b?.peer),q=peerNext?.graph.link;
+    if(!b||!peer||peer.graph.link||peer.path===r.path||!ids.has(peer.id)||!q||q.peer!==r.id||q.direction===b.direction||q.binding!==b.binding||JSON.stringify(q.mapping)!==JSON.stringify(b.mapping)||!['send','receive'].includes(b.direction))throw Error();
+    if(b.direction==='send')linkChanges.push({kind:'program-link-create',path:r.path},{kind:'program-link-peer',path:peer.path});
+    continue;
+   }
+   const peerOld=old.find(x=>x.id===a.peer),peerNext=next.find(x=>x.id===a.peer),p=peerOld?.graph.link,q=peerNext?.graph.link;
+   if(!p||!ids.has(peerOld.id)||p.peer!==r.id||p.direction===a.direction||p.binding!==a.binding||JSON.stringify(p.mapping)!==JSON.stringify(a.mapping))throw Error();
+   if(a.direction==='send'){
+    const kind=b?'program-link-map':'program-unlink';
+    if(b&&(!q||b.direction!=='send'||q.direction!=='receive'||b.peer!==a.peer||q.peer!==r.id||b.path!==a.path||b.binding===a.binding||q.binding!==b.binding||JSON.stringify(b.mapping)!==JSON.stringify(q.mapping)||JSON.stringify(b.mapping)===JSON.stringify(a.mapping))||!b&&q)throw Error();
+    linkChanges.push({kind,path:r.path},{kind:'program-link-peer',path:peerOld.path});
+   }
+  }
+  const linkSignature=xs=>xs.map(({kind,path})=>kind+'|'+path).sort();
+  if(JSON.stringify(linkSignature(linkOps))!==JSON.stringify(linkSignature(linkChanges)))throw Error();
   for(const t of raw.targets){const n=next.find(x=>x.id===t.id&&x.path===t.path);if(!n||n.graph.title!==t.title)throw Error()}
   const paths=new Set(raw.targets.map(t=>t.path));
   for(const path of paths){
