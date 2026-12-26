@@ -1,3 +1,4 @@
+import {parseDepthPreference,resolveDepthPlan,applyDepthIntelligence} from './depth-intelligence.mjs';
 import {parseAnimationPreference,resolveAnimationPlan,applyAnimationIntelligence} from './animation-intelligence.mjs';
 import {parseComponentDesignPreference,resolveComponentVisualPlan,applyComponentIntelligence} from './component-intelligence.mjs';
 import {resolveImageIntelligence,applyImageIntelligence} from './image-intelligence.mjs';
@@ -31,7 +32,7 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const componentPreference=parseComponentDesignPreference(prompt,language);
  if(componentPreference.status==='clarification_required')return {...componentPreference,executable:false,publicationAuthorized:false};
@@ -39,6 +40,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const motionPreference=parseAnimationPreference(prompt,language);
  if(motionPreference.status==='clarification_required')return {...motionPreference,executable:false,publicationAuthorized:false};
  prompt=motionPreference.prompt;
+ const depthPreference=parseDepthPreference(prompt,language);
+ if(depthPreference.status==='clarification_required')return {...depthPreference,executable:false,publicationAuthorized:false};
+ prompt=depthPreference.prompt;
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
  const {collections,programs}=declarations;prompt=declarations.basePrompt;
@@ -128,7 +132,10 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
  const componentPlan=resolveComponentVisualPlan(componentPreference,{seed:componentSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,direction:creativeDirection?.cards});
  const componentVisual=applyComponentIntelligence(result.project,componentPlan);result.project=componentVisual.project;
+ const depthPlan=resolveDepthPlan(depthPreference,{seed:depthSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,confidence:visualBusiness.confidence});
+ const depth=applyDepthIntelligence(result.project,depthPlan,language);result.project=depth.project;
+ if(depthPreference.explicit&&depthPlan.status==='selected'&&!depth.applied)return {status:'clarification_required',questions:[{en:'The abstract 3D scene could not be safely added. Simplify the website or select 3D style: none.',sq:'Skena abstrakte 3D nuk mund të shtohej në mënyrë të sigurt. Thjeshto website-in ose zgjidh stilin 3D: asnjë.',fr:'La scène 3D abstraite ne peut pas être ajoutée en toute sécurité. Simplifiez le site ou choisissez style 3D : aucun.'}[language]],executable:false,publicationAuthorized:false};
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...visualBusiness,animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...visualBusiness,depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
