@@ -1,4 +1,4 @@
-import {mountCollectionQA} from './collection-qa-view.mjs?v=98';
+import {mountCollectionQA} from './collection-qa-view.mjs?v=99';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
 const labels={

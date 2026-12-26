@@ -26,3 +26,12 @@ it('missing runtime can be recompiled without history, but only with required qu
  const proposal={reviewRequired:true,executable:false,contextualEditing:true,files:good,operations:[{kind:'repair-generated-code',path:'xs-program.js'}],repairReport,proposalId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',qualityVerification};
  const r=createRegeneration({editor:createSourceEditor(before),propose:async()=>proposal});const p=await r.prepare('Check and repair website errors');expect(p.changes).toEqual([{path:'xs-program.js',operation:'add'}]);expect(p.repairReport.historyRevision).toBeUndefined();
 });
+it('restores a damaged collection ID only when the rest of the block matches exactly',async()=>{
+ const damaged={...good,'index.html':good['index.html'].replace(' id="'+collection+'"',' id="xs-collection-000000000000000000000000"')};
+ const repairReport={method:'static',beforeCount:1,afterCount:0,truncated:false,historyRevision:1,generatedRecovery:true,fixes:[{path:'index.html',code:'repair-collection-identity',componentId:collection}]};
+ expect(checkedGeneratedRepair(repairReport,damaged,good)).toBe(true);
+ expect(()=>checkedGeneratedRepair(repairReport,damaged,{...good,'index.html':good['index.html'].replace('Requests</h2>','Changed</h2>')})).toThrow('Invalid generated repair evidence');
+ const result={reviewRequired:true,executable:false,contextualEditing:true,files:good,operations:[{kind:'repair-generated-code',path:'index.html'}],repairReport,proposalId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',qualityVerification};
+ const r=createRegeneration({editor:createSourceEditor(damaged),propose:async()=>result});
+ expect((await r.prepare('Check and repair website errors')).repairReport.fixes[0].code).toBe('repair-collection-identity');
+});

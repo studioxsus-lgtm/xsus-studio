@@ -1,6 +1,7 @@
+import {checkedCollectionRepairVerification,needsCollectionRepairVerification} from './collection-repair-qa.mjs?v=99';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {createWebClient} from './browser-client.mjs?v=98';
-import {createWorkspaceController} from './workspace-controller.mjs?v=92';
+import {createWorkspaceController} from './workspace-controller.mjs?v=99';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
@@ -13,6 +14,10 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
  const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(requireProposalVerification?{verifyProposal:true}:{}),...(state.memory?.focusManaged?{focus:state.focus??null}:input.focus?{focus:input.focus}:{})});
  if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
  if(requireProposalVerification&&(result.qualityVerification?.required!==true||result.qualityVerification.sourceRevision!==state.revision))throw Object.assign(Error('Proposal verification unavailable'),{code:'Proposal verification unavailable'});
+ if(result.collectionRepairVerification!==undefined||requireProposalVerification&&needsCollectionRepairVerification(result,input.files)){
+  if(!result.repairReport||!result.qualityVerification?.required)throw Error('Invalid collection repair verification');
+  checkedCollectionRepairVerification(result.collectionRepairVerification,state.id,state.revision);
+ }
  if(result.mode==='targeted-edit'){
   const removed=Object.keys(input.files).filter(p=>!Object.hasOwn(result.files??{},p));
   const authorizedRuntimeRemoval=removed.length===1&&removed[0]==='xs-table-sort.js'&&input.files[removed[0]]===tableSortScript&&result.operations?.some(o=>o.kind==='component-table-sort')&&JSON.stringify(result.removedPaths)===JSON.stringify(removed)&&!Object.values(result.files??{}).some(v=>typeof v==='string'&&/<script\b[^>]*\bsrc="(?:[^"]*\/)?xs-table-sort\.js"/i.test(v));
