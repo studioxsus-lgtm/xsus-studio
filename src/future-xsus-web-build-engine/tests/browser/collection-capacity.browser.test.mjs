@@ -1,0 +1,62 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../../intelligence.mjs';
+import {createPersistentRuntime} from '../../persistent-runtime.mjs';
+import {createPersistentGateway} from '../../persistent-gateway.mjs';
+import {collectionSourceState} from '../../collection-source.mjs';
+import {importArchive} from '../../archive-import.mjs';
+import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
+import {cases} from '../fixtures/v6-capacity-fixtures.mjs';
+const transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
+for(const [language,c] of Object.entries(cases))test('real HTTP atomic shared capacity, stock, reservations, release, concurrency and restart '+language,async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-ops-v6-')),accounts=Object.fromEntries(['owner','employee','client','other'].map(x=>[x,randomUUID()])),config={directory,verifyIdentity:async token=>accounts[token]?{id:accounts[token]}:null,generate:input=>generateFromPrompt(input,transport)},runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime,maxBodyBytes:1048576});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(token,path,body)=>fetch(base+path,{headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+ const json=async(token,path,body,status=200)=>{const r=await call(token,path,body);assert.equal(r.status,status,await r.clone().text());return r.json()};
+ const {job}=await json('owner','/projects',{name:'QA operations',language,prompt:c.prompt},201),id=job.id,ep='/projects/'+id+'/collections',access='/projects/'+id+'/access',portal='/projects/'+id+'/portal';
+ await runtime.saveVersion('owner',id,importArchive((await runtime.download('owner',id)).archive).files,0);
+ let data=await json('owner',ep);assert.equal(data.collections.length,4);const collection=title=>data.collections.find(r=>r.schema.title===title);
+ const input=(title,action,payload,requestId=randomUUID(),revision=data.revision)=>({action,collectionId:collection(title).id,payload,sourceRevision:1,expectedRevision:revision,requestId});
+ async function mutate(title,action,payload){data=await json('owner',ep,input(title,action,payload));return collection(title).records.at(-1)?.id}
+ async function rejected(title,action,payload,status,code){const before=structuredClone(data);const error=await json('owner',ep,input(title,action,payload),status);assert.equal(error.error,code);assert.deepEqual(await json('owner',ep),Object.fromEntries(Object.entries(before).filter(([k])=>k!=='replayed')))}
+ const product=await mutate(c.product,'create',{values:{[c.code]:'QA-STOCK',[c.stock]:10,[c.price]:12.5}});
+ const slot=await mutate(c.slot,'create',{values:{[c.code]:'QA-SLOT',[c.capacity]:5}});
+ await mutate(c.product,'review',{id:product,status:'approved'});await mutate(c.slot,'review',{id:slot,status:'approved'});
+ const balance=(title,field)=>collection(title).records[0].availability[field];const check=(stock,seat)=>{assert.deepEqual(balance(c.product,c.stock),{total:10,used:10-stock,available:stock});assert.deepEqual(balance(c.slot,c.capacity),{total:5,used:5-seat,available:seat})};
+ check(10,5);
+ const order=await mutate(c.order,'create',{values:{[c.p]:product,[c.q]:4}});assert.equal(collection(c.order).records[0].values[c.total],50);check(10,5);
+ await mutate(c.order,'review',{id:order,status:'approved'});check(6,5);
+ const reserve=await mutate(c.reservation,'create',{values:{[c.p]:product,[c.s]:slot,[c.people]:6}});
+ await rejected(c.reservation,'review',{id:reserve,status:'approved'},409,'Insufficient collection capacity');check(6,5);assert.equal(collection(c.reservation).records[0].status,'pending');
+ await mutate(c.reservation,'update',{id:reserve,values:{[c.p]:product,[c.s]:slot,[c.people]:3}});await mutate(c.reservation,'review',{id:reserve,status:'approved'});check(3,2);
+ const order2=await mutate(c.order,'create',{values:{[c.p]:product,[c.q]:3}}),order3=await mutate(c.order,'create',{values:{[c.p]:product,[c.q]:3}});
+ const a=input(c.order,'review',{id:order2,status:'approved'}),b=input(c.order,'review',{id:order3,status:'approved'});
+ const attempts=await Promise.all([call('owner',ep,a),call('owner',ep,b)]);assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);data=await json('owner',ep);check(0,2);
+ const pending=collection(c.order).records.find(r=>r.status==='pending').id;await rejected(c.order,'review',{id:pending,status:'approved'},409,'Insufficient collection capacity');
+ await rejected(c.order,'delete',{id:order,approved:true},409,'Invalid collection transition');
+ await mutate(c.order,'cancel',{id:order,approved:true});check(4,2);assert.equal(collection(c.order).records.find(r=>r.id===order).status,'cancelled');
+ await mutate(c.order,'review',{id:pending,status:'approved'});check(1,2);
+ const cancelInput=input(c.reservation,'cancel',{id:reserve,approved:true});data=await json('owner',ep,cancelInput);check(4,5);const replay=await json('owner',ep,cancelInput);assert.equal(replay.replayed,true);assert.equal(replay.revision,data.revision);
+ await rejected(c.reservation,'cancel',{id:reserve,approved:true},409,'Invalid collection transition');
+ const staffIds=data.collections.map(x=>x.id);
+ let admin=await json('owner',access);admin=await json('owner',access,{action:'grant',accountId:accounts.employee,role:'employee',collectionIds:staffIds,expectedRevision:admin.revision,sourceRevision:1,approved:true});
+ const staff=await json('employee',portal);assert.equal(staff.collections.find(x=>x.id===collection(c.product).id).records[0].availability[c.stock].available,4);
+ const employeeCancel={...input(c.order,'cancel',{id:pending,approved:true}),accessRevision:staff.accessRevision};assert.equal((await call('employee',portal,employeeCancel)).status,404);assert.equal((await call('other',ep)).status,404);
+ assert.equal((await call('owner',access,{action:'grant',accountId:accounts.client,role:'client',collectionIds:[collection(c.order).id],expectedRevision:admin.revision,sourceRevision:1,approved:true})).status,400);
+ const saved=await runtime.getVersion('owner',id,1);await runtime.saveVersion('owner',id,saved.files,1);
+ const restarted=await createPersistentRuntime(config),after=await restarted.getCollections('owner',id);assert.deepEqual(after.collections,data.collections);assert.equal(after.sourceRevision,2);await restarted.flushTraffic();
+ const opts={expectedRelease:null,sourceRevision:2,operationsRevision:0,includeCatalog:false,includeOrders:false,indexable:false};assert((await runtime.checkPublication('owner',id,opts)).ready);
+ const release=await runtime.mutatePublication('owner',id,{...opts,action:'publish',approved:true});const publicPage=await fetch(base+'/sites/'+id+'/index.html');assert.equal(publicPage.status,200);const html=await publicPage.text();assert(!html.includes(product)&&!html.includes(slot)&&!html.includes('QA-STOCK')&&!html.includes('data-xs-collection='));await runtime.mutatePublication('owner',id,{...opts,action:'unpublish',expectedRelease:release.release});
+ if(language==='en'){
+  const files={...saved.files},record=collectionSourceState(files).records.find(r=>r.schema.title===c.order);
+  files[record.path]=files[record.path].replace(record.block,'');
+  await runtime.saveVersion('owner',id,files,2);const archived=await json('owner',ep);assert.equal(archived.sourceRevision,3);
+  assert.equal(archived.collections.find(x=>x.id===record.id).active,false);
+  assert.equal(archived.collections.find(x=>x.schema.title===c.product).records[0].availability[c.stock].available,4);
+  const canceled=await json('owner',ep,{action:'cancel',collectionId:record.id,payload:{id:pending,approved:true},sourceRevision:3,expectedRevision:archived.revision,requestId:randomUUID()});
+  assert.equal(canceled.collections.find(x=>x.schema.title===c.product).records[0].availability[c.stock].available,7);
+  const restored=await runtime.restoreVersion('owner',id,1,3);assert.equal(restored.revision,4);const afterRestore=await json('owner',ep);
+  assert.equal(afterRestore.collections.find(x=>x.id===record.id).active,true);
+  assert.equal(afterRestore.collections.find(x=>x.schema.title===c.product).records[0].availability[c.stock].available,7);
+ }
+});

@@ -1,3 +1,4 @@
+import {capacityLedger} from './collection-capacity.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
@@ -33,9 +34,10 @@ function verifyState(s){
  let total=0;
  for(const c of s.collections){
   checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
-  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor','member'].includes(r.origin)||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
+  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&c.schema.version!==5||!['owner','visitor','member'].includes(r.origin)||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
  for(const c of s.collections)for(const r of c.records)verifyReferences(s,c.schema,r.values);
+ capacityLedger(s);
  if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
  return s;
 }
@@ -49,8 +51,8 @@ export function createCollectionStore({directory,clock=Date.now}={}){
   verifyState(s);const raw=JSON.stringify({state:s,sha256:hash(JSON.stringify(s))});if(Buffer.byteLength(raw)>maxBytes)throw Error('Collection quota exceeded');
   await mkdir(resolve(path,'..'),{recursive:true,mode:0o700});const temp=path+'.'+randomUUID()+'.tmp';let file;try{file=await open(temp,'wx',0o600);await file.writeFile(raw);await file.sync();await file.close();file=null;await rename(temp,path)}finally{await file?.close();await rm(temp,{force:true})}
  }
- function view(s,active){const available=new Map(active.map(checkSchema).map(({id,schema,path})=>[id,{id,schema,path,active:true,records:[]}]));
-  for(const c of s.collections){const current=available.get(c.id);available.set(c.id,{id:c.id,schema:c.schema,path:current?.path??null,active:!!current,records:structuredClone(c.records)})}
+ function view(s,active){const balance=capacityLedger(s,active),available=new Map(active.map(checkSchema).map(({id,schema,path})=>[id,{id,schema,path,active:true,records:[]}]));
+  for(const c of s.collections){const current=available.get(c.id);available.set(c.id,{id:c.id,schema:c.schema,path:current?.path??null,active:!!current,records:c.records.map(r=>{const availability=balance(c.id,r);return {...structuredClone(r),...(availability?{availability}:{})}})})}
   return {version:1,revision:s.revision,collections:[...available.values()]};
  }
  function find(s,active,id,create=false){const current=active.find(c=>c.id===id);let row=s.collections.find(c=>c.id===id);
@@ -68,7 +70,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
   async get(owner,project,active){const path=location(owner,project);return serial(path,async()=>view(await read(path),active))},
   mutate(owner,project,active,input,member=null){
    const path=location(owner,project);return serial(path,async()=>{
-    if(!input||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.collectionId!=='string'||!['create','update','review','delete'].includes(input.action))throw TypeError('Invalid collection request');
+    if(!input||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.collectionId!=='string'||!['create','update','review','delete','cancel'].includes(input.action))throw TypeError('Invalid collection request');
     const {action,collectionId,requestId,expectedRevision,payload}=input,digest=hash(JSON.stringify(member?[member.accountId,action,collectionId,payload]:[action,collectionId,payload]));const s=await read(path);
     if(member&&(!uuid(member.accountId)||!['employee','client'].includes(member.role)||!member.collectionIds.includes(collectionId)||!active.some(c=>c.id===collectionId)||!(member.role==='client'?['create']:['create','update','review']).includes(action)))throw Error('Not found');
     if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
@@ -78,8 +80,9 @@ export function createCollectionStore({directory,clock=Date.now}={}){
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
      if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
-     if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');r.status=payload.status;r.updatedAt=new Date(clock()).toISOString()}
-     if(action==='delete'){if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
+     if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');if(payload.status==='approved'&&row.schema.version===5){if(!current)throw Error('Invalid collection transition');verifyReferences(s,row.schema,r.values,active)}r.status=payload.status;r.updatedAt=new Date(clock()).toISOString();if(r.status==='approved')capacityLedger(s,active)}
+     if(action==='cancel'){if(row.schema.version!==5||r.status!=='approved'||!exact(payload,['id','approved'])||payload.approved!==true)throw Error('Invalid collection transition');if(referenced(s,row.id,r.id))throw Error('Related record in use');r.status='cancelled';r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='delete'){if(row.schema.version===5&&['approved','cancelled'].includes(r.status))throw Error('Invalid collection transition');if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
     }
     remember(s,requestId,digest);await write(path,s);return {...view(s,active),replayed:false};
    })
