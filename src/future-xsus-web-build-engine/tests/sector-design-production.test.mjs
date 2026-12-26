@@ -26,7 +26,15 @@ function adapters(route,palette='studio'){
 for(const [profile,palette,route,...prompts] of profiles)for(const [i,prompt] of prompts.entries())test(profile+' production dark upstream '+['sq','en','fr'][i],async()=>{
  const out=await generateFromPrompt({name:'QA project',prompt,language:['sq','en','fr'][i]},adapters(route));
  assert.equal(out.status,'draft');
- assert.deepEqual(out.result.plan.design,{palette,layout:'split',density:'compact',motion:false,visualProfile:profile});
+ const {creativeDirection,...baseDesign}=out.result.plan.design;
+ assert.deepEqual(baseDesign,{palette,layout:'split',density:'compact',motion:false,visualProfile:profile});
+ if(profile==='restaurant'){
+  // V7 neutral restaurant presentation: the original exact palette, reviewed
+  // split card layout, motion, routes and content still remain authoritative.
+  assert.deepEqual(creativeDirection,{id:'restaurant-general',hero:'split-left',type:'round',cards:'inherit',nav:'masthead',motif:'frames',palette:null,goal:null,actions:true});
+  assert.equal(out.visualIntelligence.confidence,'sector-only');
+ }else assert.equal(creativeDirection,undefined);
+
  assert.deepEqual(out.result.plan.pages.map(p=>p.path),['index.html',route,'contact.html']);
  const {files,validation}=out.result.project;
  assert.equal(validation.valid,true);

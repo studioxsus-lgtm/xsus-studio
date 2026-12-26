@@ -73,7 +73,7 @@ export function planOriginalComposition(prompt,pages,design={},flexible=null){
  const result=Object.create(null);
  if(globalLayout)return {version:1,pages:result};
  for(const p of source){
-  const sections=p.sections.map((s,i)=>choose(s,p,i,mode,sectionDesign,heroLocked));
+  const sections=p.sections.map((s,i)=>choose(s,p,i,mode,sectionDesign,heroLocked||design.visualHeroLocked===true));
   if(sections.some(Boolean))result[p.path]=sections;
  }
  return {version:1,pages:result};

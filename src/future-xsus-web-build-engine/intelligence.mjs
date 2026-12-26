@@ -10,6 +10,8 @@ import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-polic
 import {planOriginalComposition} from './original-composition.mjs';
 import {planSiteArchitecture} from './site-architecture.mjs';
 import {resolveCreativeDirection} from './creative-direction.mjs';
+import {analyzeVisualBusiness} from './visual-intelligence.mjs';
+import {restaurantVisualDirections} from './visual-intelligence-css.mjs';
 import {normalizeProjectIdentity} from './project-identity.mjs';
 import {generateCustomWebsite,compileCustomWebsite} from './universal.mjs';
 import {createBrandTokens} from './brand.mjs';
@@ -76,7 +78,7 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null});
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
- const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,design,flexible);
+ const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&restaurantVisualDirections.includes(creativeDirection.id)&&creativeDirection.hero!=='inherit'},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
  const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
@@ -89,5 +91,6 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  if(programs.plans.length){const generated=synthesizeProgramSource(result.project,programs.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- return {status:result.project.status,result,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ const visualIntelligence={...analyzeVisualBusiness(request.prompt),appliedDirection:creativeDirection?.id??null,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

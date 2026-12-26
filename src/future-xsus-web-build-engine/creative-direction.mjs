@@ -1,3 +1,5 @@
+import {analyzeVisualBusiness} from './visual-intelligence.mjs';
+import {restaurantVisualDirections,restaurantVisualCss} from './visual-intelligence-css.mjs';
 import {clearRedesignAxes} from './creative-redesign-css.mjs';
 // Composable visual grammar. Business category, positioning and explicit
 // creative constraints select independent layout/type/rhythm/motif axes.
@@ -12,6 +14,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const directions={
  'fine-dining':{match:/\b(?:fine dining|haute cuisine|gastronomique|gastronomik\w*|restaurant (?:haut de gamme|luxury)|restorant\w* (?:luksoz\w*|gustator\w*))\b/,hero:'poster',type:'serif',cards:'lines',nav:'masthead',motif:'orbital',palette:'espresso'},
  'family-dining':{match:/\b(?:family restaurant|family[- ]friendly restaurant|restorant\w* familjar\w*|restaurant familial|pizzeria familiale|family pizzeria)\b/,hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:'harvest'},
+ 'quick-service':{hero:'feature-strip',type:'sans',cards:'tiles',nav:'compact',motif:'momentum',palette:'steel'},
+ 'neighborhood-bistro':{hero:'rail',type:'serif',cards:'editorial',nav:'compact',motif:'grain',palette:'atelier'},
+ 'restaurant-general':{hero:'split-left',type:'round',cards:'lines',nav:'masthead',motif:'frames',palette:null},
  'bakery-cafe':{match:/\b(?:artisan bakery|bakery|coffee shop|specialty coffee|patisserie|boulangerie|cafe artisanal|furre buke|pasticeri\w*|kafene\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'grain',palette:'harvest'},
  'fashion-editorial':{match:/\b(?:fashion boutique|clothing boutique|clothing store|fashion store|boutique de mode|boutique de vetements|dyqan\w* (?:mode|veshjesh|rrobash))\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:'atelier'},
  'technology-retail':{match:/\b(?:electronics store|technology store|electronics shop|computer shop|magasin d.electronique|boutique informatique|dyqan\w* elektronik\w*|dyqan\w* kompjuter\w*)\b/,hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'circuit',palette:'midnight'},
@@ -99,8 +104,15 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  const legacyId=classify(industry||scope);
  // Keep legacy ambiguity policy: a competing explicit old direction must not
  // be overridden by a sector-specific identity inferred from a new rule.
- const id=semanticId&&(!legacyId||legacyId===semanticId)?semanticId:legacyId;
- const newBusiness=businessRhythmIds.has(id);
+ const visualAnalysis=analyzeVisualBusiness(prompt,{industry});
+ const priorId=semanticId&&(!legacyId||legacyId===semanticId)?semanticId:legacyId;
+ // Preserve explicit legacy classifications and abstain on conflicting
+ // restaurant briefs. New semantic inference may select a direction only
+ // when the bounded business evidence supports it.
+ const restaurantIds=restaurantVisualDirections;
+ const inferred=visualAnalysis.positioning&&Object.hasOwn(directions,visualAnalysis.positioning)?visualAnalysis.positioning:null;
+ const id=priorId??inferred;
+ const newBusiness=businessRhythmIds.has(id),businessAware=newBusiness||restaurantIds.includes(id)&&visualAnalysis.sector==='restaurant';
  // An explicit creative field can guide an otherwise unclassified project.
  const natural=naturalCreativeIntent(prompt);
  const explicitStyle=value(source,'style'),explicitAudience=value(source,'audience'),explicitGoal=value(source,'goal');
@@ -108,7 +120,7 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  const family=/\b(?:children|families|femij\w*|familj\w*|enfants|familles)\b/.exec(audience);
  const familyAudience=family&&!rejectNegation(audience,family);
  let tone=requestedTone(style);
- if(newBusiness&&!tone&&!explicitStyle){
+ if(businessAware&&!tone&&!explicitStyle){
   // Generic 'modern' does not erase the business composition. An explicitly
   // requested advanced style still controls the corresponding axes.
   tone={minimal:'minimal',editorial:'editorial',elegant:'elegant'}[design.advancedStyle]??null;
@@ -128,8 +140,8 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  // Existing flexible compiler understands exact user style, typography and hero
  // choices. Do not silently override them if the requested style was ambiguous.
  if(explicitStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit';result.nav='inherit';result.cards='inherit'}
- if(flexible&&design.advancedStyle&&!tone&&(!newBusiness||design.advancedStyle!=='showcase')){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
- if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero&&(!newBusiness||design.advancedStyle!=='showcase')){result.hero='inherit';result.type='inherit'}
+ if(flexible&&design.advancedStyle&&!tone&&(!businessAware||design.advancedStyle!=='showcase')){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
+ if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero&&(!businessAware||design.advancedStyle!=='showcase')){result.hero='inherit';result.type='inherit'}
  if(/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:decorative\s+|dekorativ\w*\s+)?(?:graphics|illustrations?|abstract art|artwork|imazhe|ilustrim\w*|grafik\w*|illustration\w*|graphique\w*)\b/.test(scope)||/\b(?:text only|vetem tekst|texte uniquement)\b/.test(scope))result.motif='none';
  // Never substitute a preset for an explicitly selected color scheme.
  if(theme||declarations.colors.test(source)||/\b(?:colou?rs?|palette|ngjyr\w*|couleurs?|theme|tema)\b/.test(scope)||/#[a-f0-9]{6}\b/.test(scope))result.palette=null;
@@ -269,7 +281,7 @@ body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(2){inset:25% -5% 25% 45%}
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(3){inset:35% 5% 35% 55%;background:color-mix(in srgb,var(--accent) 25%,var(--surface))}
 `;
-export function creativeCss(p){creativeClasses(p);return common+motifs+(businessRhythmIds.has(p.id)||newHeroLayouts.includes(p.hero)||newMotifs.includes(p.motif)?creativeLayoutsCss:'')}
+export function creativeCss(p){creativeClasses(p);return common+motifs+(businessRhythmIds.has(p.id)||newHeroLayouts.includes(p.hero)||newMotifs.includes(p.motif)?creativeLayoutsCss:'')+(restaurantVisualDirections.includes(p.id)?restaurantVisualCss:'')}
 
 // An explicit later style edit replaces presentation axes, never the owner's content.
 export function applyCreativeComposition(files,style){
