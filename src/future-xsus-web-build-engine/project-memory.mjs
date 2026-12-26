@@ -88,7 +88,7 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
   prune();if(!result||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||result.baseRevision!==revision||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal');
   const files=createSourceEditor(result.files).snapshot().files,context=versionContext(files,result.mode,{focus:result.focus??null,operations:result.operations??[],changedPaths:changedPaths(before,files),restoredFrom:result.restoredFrom??null});
   while(pending.size>=max)pending.delete(pending.keys().next().value);
-  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs,...(quality?{quality:{ready:quality.staticPassed,paths:[...quality.pages],rendered:new Set(),receipt:null}}:{})});return id;
+  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs,...(quality?{quality:{ready:quality.staticPassed,paths:[...quality.pages],rendered:new Set(),receipt:null,comparison:quality.comparison==='saved-source'}}:{})});return id;
  },
  get(id,{owner,projectId,revision,files}){
   prune();const p=pending.get(id);if(!p||p.owner!==owner||p.projectId!==projectId||p.revision!==revision)throw Error('Proposal expired');
@@ -99,6 +99,7 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
   this.get(id,scope);const p=pending.get(id);if(!p.quality?.ready)throw Error('Proposal quality blocked');
   return [...p.quality.paths];
  },
+ requiresDesignComparison(id,scope){this.get(id,scope);return pending.get(id).quality?.comparison===true},
  markQualityRendered(id,scope,paths){
   this.get(id,scope);const q=pending.get(id).quality;if(!q?.ready||paths.some(path=>!q.paths.includes(path)))throw Error('Proposal quality blocked');
   for(const path of paths)q.rendered.add(path);

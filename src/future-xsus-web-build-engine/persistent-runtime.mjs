@@ -307,8 +307,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const files=createSourceEditor(input.files).snapshot().files,scope={owner:job.owner,projectId:id,revision:history.revision,files};
   const expected=proposals.qualityPreview(input.proposalId,scope);if(input.paths.some(p=>!expected.includes(p)))throw TypeError('Invalid proposal preview');
   const result=proposalQualityPreview(job.owner,id,files,history.revision,input.paths,publicationOrigin);
+  let baseline;
+  if(proposals.requiresDesignComparison(input.proposalId,scope)){
+   if(history.revision<1||input.paths.length>2)throw TypeError('Invalid design comparison request');
+   const saved=(await versions.get(token,id,history.revision)).files;
+   const before=proposalQualityPreview(job.owner,id,saved,history.revision,input.paths,publicationOrigin);
+   if([...before.pages,...result.pages].reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
+   baseline=before.pages;
+  }
   const receipt=proposals.markQualityRendered(input.proposalId,scope,input.paths);
-  return {...result,proposalId:input.proposalId,...(receipt?{qualityReceipt:receipt}:{})};
+  return {...result,proposalId:input.proposalId,...(baseline?{comparison:'saved-source',baseline}:{}),...(receipt?{qualityReceipt:receipt}:{})};
  })},
  async proposeVersion(token,id,input){
  const job=await owned(token,id);
@@ -406,6 +414,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   let quality;
   if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
+   if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality});

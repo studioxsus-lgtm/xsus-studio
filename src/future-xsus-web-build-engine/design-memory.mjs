@@ -68,7 +68,7 @@ export function analyzeDesignMemory(files){
 export function inheritDesignForPage(files,home){
  const memory=analyzeDesignMemory(files),shared=new Set(memory.common);
  const classes=bodyClasses(home).filter(c=>{
-  if(!/^[a-zA-Z0-9_-]+$/.test(c)||['xs-flex-with-hero','xs-professional-home'].includes(c)||/^xs-(?:ve-|(?:creative-)?page-)/.test(c))return false;
+  if(!/^[a-zA-Z0-9_-]+$/.test(c)||['xs-flex-with-hero','xs-professional-home'].includes(c)||/^xs-(?:ve-|vrepair-|(?:creative-)?page-)/.test(c))return false;
   return !axis.test(c)||shared.has(c)
  });
  const linked=!!trustedTypefaceStylesheet(files['xsus-typefaces.css'])&&pathsOf(files).some(path=>linksFont(files[path],path));
