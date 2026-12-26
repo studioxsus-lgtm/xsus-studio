@@ -56,7 +56,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  // external calls; bounded alternatives already represent valid axes.
  async suggestVisualRefinements(owner,id,baseline,alternatives){await chain;
   const r=records.find(p=>p.id===id&&p.owner===owner&&p.status==='running');
-  if(!r||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>1500)return [];
+  if(!r||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>2400)return [];
   const peers=comparable(records,r),initial=rankVisual(baseline,peers);if(!initial[0])return [];
   const candidates=[];
   for(const a of alternatives){if(!universalAxes(a?.axes)||!validVisualProfile(a?.profile)||reserved(records,r,a.axes))continue;const score=rankVisual(a.profile,peers);if(better(score,initial))candidates.push({axes:a.axes,score})}

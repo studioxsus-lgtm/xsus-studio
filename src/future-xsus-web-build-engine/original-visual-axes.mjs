@@ -1,3 +1,4 @@
+import {extraFormalModes} from './extended-sector-recipes.mjs';
 import {sectorHeroModes,sectorNavModes,sectorHeroAffinities,specificHeroModes,sharedSectorModes} from './sector-visual-recipes.mjs';
 // V7.18.1 vocabulary for the actual compositions implemented by
 // original-visual-composition.mjs. Related arrangements remain similar.
@@ -8,7 +9,7 @@ export const originalHeroes=Object.freeze([...legacyOriginalHeroes,...sectorHero
 export const originalNavs=Object.freeze([...legacyOriginalNavs,...sectorNavModes]);
 export function familyVisualVocabulary(family){
  const specific=specificHeroModes(family);
- return {heroes:specific.length?[...legacyOriginalHeroes,...specific,...sharedSectorModes]:legacyOriginalHeroes,navs:specific.length?originalNavs:legacyOriginalNavs,specific};
+ return {heroes:specific.length?[...legacyOriginalHeroes,...specific,...sharedSectorModes,...extraFormalModes(family)]:legacyOriginalHeroes,navs:specific.length?originalNavs:legacyOriginalNavs,specific};
 }
 export const originalHeroGroups=Object.freeze([
  ['folio','frame','inset-left','picture-rail','split-left'],['split-feature','panel','inset-right','split-right','rail'],

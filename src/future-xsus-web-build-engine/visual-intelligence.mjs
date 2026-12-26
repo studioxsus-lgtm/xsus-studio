@@ -1,7 +1,7 @@
 // V7 phase 1: evidence-bound visual business understanding. The output is
 // presentation advice only. It never grants business capabilities or changes
 // any content, money, inventory, customer data or accepted business rule.
-import {inferPresentationProfile} from './adaptive-design.mjs';
+import {inferPresentationProfile,presentationSectorConflict} from './adaptive-design.mjs';
 import {naturalCreativeIntent} from './natural-intent.mjs';
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const boundary=/^\s*(?:website structure|website sections|sections|pages|website pages|seksionet|struktura(?: e website-it)?|faqet(?: e website-it)?|structure du site|sections du site|pages du site|heading|headline|text|title|item|card|button|titulli|teksti|artikull|karte|buton|titre|texte|element|carte|bouton)\s*:/im;
@@ -38,7 +38,9 @@ export function analyzeVisualBusiness(prompt,{industry=''}={}){
  const audience=Object.entries(audienceRules).filter(([,re])=>evidence(audienceText,re)).map(([id])=>id);
  // A boutique hotel is lodging, not a simultaneous retail claim. Preserve
  // ambiguity if an independent shop/restaurant sector is also present.
- let sector=inferPresentationProfile(subject.replace(/\b(?:boutique hotel|hotel boutique)\b/gu,'hotel'));
+ const normalizedSubject=subject.replace(/\b(?:boutique hotel|hotel boutique)\b/gu,'hotel');
+ if(presentationSectorConflict(normalizedSubject))return {version:1,sector:null,positioning:null,confidence:'ambiguous',signals:[],audience};
+ let sector=inferPresentationProfile(normalizedSubject);
  // Quick-service may be stated without the word "restaurant"; only the explicit
  // service model, not an item in a menu, permits this visual-only classification.
  if(!sector&&evidence(subject,segmentRules['quick-service'].explicit)&&!restaurant.test(subject))sector='restaurant';

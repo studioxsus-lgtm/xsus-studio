@@ -41,7 +41,7 @@ const directions={...genericDirections,
  fitness:{match:/\b(?:fitness studio|fitness club|fitness center|fitness centre|gym|salle de sport|club de fitness|palest\w*|qend(?:er|r)\w* fitnes\w*)\b/,hero:'feature-strip',type:'sans',cards:'tiles',nav:'compact',motif:'momentum',palette:'midnight'},
  'community-culture':{match:/\b(?:cultural cent(?:er|re)|community cent(?:er|re)|cultural association|centre culturel|centre communautaire|association culturelle|qend(?:er|r)\w* kulturor\w*|shoqat\w* kulturor\w*)\b/,hero:'poster',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:'espresso'},
  'child-learning':{match:/\b(?:primary school|preschool|kindergarten|childcare center|ecole primaire|ecole maternelle|creche|shkoll\w* fillor\w*|kop\w* femij\w*)\b/,hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:'garden'},
- 'legal-advisory':{match:/\b(?:law firm|law office|legal practice|cabinet d.avocats|cabinet juridique|studio ligjor\w*|zyr\w* avokati|zyr\w* ligjor\w*)\b/,hero:'compact',type:'serif',cards:'lines',nav:'compact',motif:'structure',palette:'atelier'},
+ 'legal-advisory':{match:/\b(?:law firm|law office|legal practice|legal advisory firm|legal consultancy|legal consulting firm|lawyer(?: office)?|cabinet d.avocats|cabinet juridique|cabinet de conseil juridique|conseil juridique|studio ligjor\w*|zyr\w* avokati|zyr\w* ligjor\w*)\b/,hero:'compact',type:'serif',cards:'lines',nav:'compact',motif:'structure',palette:'atelier'},
  'health-practice':{match:/\b(?:dental clinic|medical clinic|physiotherapy clinic|dentist office|clinique dentaire|cabinet medical|clinique medicale|klinik\w* dentar\w*|klinik\w* mjek\w*|fizioterapi\w*)\b/,hero:'split-right',type:'round',cards:'lines',nav:'compact',motif:'arches',palette:'garden'},
  'coastal-stay':{match:/\b(?:seaside hotel|coastal hotel|beach hotel|beach resort|hotel by the sea|hotel en bord de mer|hotel balneaire|hotel\w* bregdetar\w*|hotel\w* prane detit)\b/,hero:'panorama',type:'serif',cards:'editorial',nav:'masthead',motif:'waves',palette:'coast'},
  'business-stay':{match:/\b(?:business hotel|city hotel|airport hotel|hotel d.affaires|hotel urbain|hotel\w* biznes\w*|hotel\w* urban\w*)\b/,hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'structure',palette:'steel'},
@@ -129,9 +129,9 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  // when no old niche direction exists. Keep conflicting/quoted copy out
  // of the inference; this is presentation advice, not a feature grant.
  const general=diversityEligibility&&visualAnalysis.confidence==='sector-only'?genericBySector[visualAnalysis.sector]??null:null;
- const serviceMatch=/\b(?:professional services|local service business|service company|business services|sh[eë]rbime profesionale|kompani sh[eë]rbimesh|services professionnels|entreprise de services)\b/u.exec(industry||scope);
+ const serviceMatch=/\b(?:professional services|accounting firm|accountancy firm|accounting practice|cabinet comptable|cabinet d.expertise comptable|studio kontabiliteti|zyr\w* kontabiliteti|local service business|service company|business services|sh[eë]rbime profesionale|kompani sh[eë]rbimesh|services professionnels|entreprise de services)\b/u.exec(industry||scope);
  const explicitService=diversityEligibility&&visualAnalysis.confidence==='unclassified'&&serviceMatch&&!rejectNegation(industry||scope,serviceMatch)?'service-general':null;
- const id=priorId??inferred??general??explicitService;
+ const id=visualAnalysis.confidence==='ambiguous'?null:priorId??inferred??general??explicitService;
  const newBusiness=businessRhythmIds.has(id)||Object.hasOwn(genericDirections,id),businessAware=newBusiness||restaurantIds.includes(id)&&visualAnalysis.sector==='restaurant';
  // An explicit creative field can guide an otherwise unclassified project.
  const natural=naturalCreativeIntent(prompt);

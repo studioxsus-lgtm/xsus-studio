@@ -18,7 +18,7 @@ const sectors=[
  ['retail',/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|(?:clothing|fashion|apparel|electronics|technology) (?:shop|store)|magasin\w*)\b/u],
  ['portfolio',/\b(?:portofol\w*|portfolio\w*|photographer\w*|fotograf\w*|photographe\w*)\b/u],
  ['clinic',/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*)\b/u],
- ['professional',/\b(?:avokat\w*|law firm|cabinet d.avocats|consulting|konsulenc\w*)\b/u],
+ ['professional',/\b(?:avokat\w*|law firm|law office|legal practice|legal advisory firm|legal consultancy|lawyer(?: office)?|cabinet d.avocats|cabinet juridique|cabinet de conseil juridique|studio ligjor\w*|accounting firm|accountancy firm|cabinet comptable|studio kontabiliteti|consulting|konsulenc\w*)\b/u],
  ['education',/\b(?:shkoll\w*|school\w*|ecole\w*|universitet\w*|universit\w*|academy\w*|akademi\w*)\b/u]
 ];
 const extraSectors=[

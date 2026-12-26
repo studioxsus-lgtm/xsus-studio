@@ -1,3 +1,4 @@
+import {extendedHeroModes,extendedSpecificModes,extendedSpatialAffinities,formalSpatialAffinities,extendedRecipes,extendedZoneFlows} from './extended-sector-recipes.mjs';
 // V7.18.3: distinct whole-site layouts derived from sector needs.
 // Each layout places real approved copy, art, and links into CSS grid cells.
 // A missing description or CTA remains missing; no business data is fabricated.
@@ -8,13 +9,13 @@ const shop=['shop-window','shop-showroom','shop-product-wall','shop-category-ind
 // They are appropriate for the three product/visitor sectors and retain
 // their sector-specific image, copy, colors and interior rhythm.
 export const sharedSectorModes=Object.freeze(['editorial-cross','picture-caption','title-ribbon','central-island','side-caption','lower-label','folio-step','headline-shelf','two-panel-rail','vertical-poster']);
-export const sectorHeroModes=Object.freeze([...museum,...bakery,...shop,...sharedSectorModes]);
+export const sectorHeroModes=Object.freeze([...museum,...bakery,...shop,...sharedSectorModes,...extendedHeroModes]);
 export const sectorNavModes=Object.freeze(['section-index','discovery-rail']);
 export function specificHeroModes(family){
  if(['museum-general','community-culture'].includes(family))return museum;
  if(family==='bakery-cafe')return bakery;
  if(['retail-general','fashion-editorial','technology-retail','floral-studio'].includes(family))return shop;
- return [];
+ return extendedSpecificModes(family);
 }
 // These are related spatial families, not different simply because of names.
 // Similarity uses the existing 85 threshold and same weights.
@@ -25,14 +26,14 @@ export const sectorHeroAffinities=Object.freeze([
  ['lower-label','museum-archive','bakery-market','shop-collection','stagger','essay','reverse-story','corner-stage'],
  ['folio-step','headline-shelf','museum-exhibit-index','bakery-window','shop-category-index'],
  ['title-ribbon','museum-visit-hall','bakery-tasting','shop-catalogue'],
- ['central-island','two-panel-rail']
+ ['central-island','two-panel-rail'],...extendedSpatialAffinities,...formalSpatialAffinities
 ]);
 export const sectorNavAffinities=Object.freeze([['section-index','bar-band'],['discovery-rail','stacked-rail','split-grid']]);
 // The last six layouts feature a split copy: title and body/actions occupy
 // different grid cells separated by the actual photograph. That gives a
 // distinct editorial rhythm compared with the V7.18.2 single copy block.
 const g=(columns,copy,art,ratio,max,pad,align,surface,radius,extra,inner,flow)=>({columns,copy,art,ratio,max,pad,align,surface,radius,extra,inner,flow});
-export const zoneFlows=Object.freeze({
+export const zoneFlows=Object.freeze({...extendedZoneFlows,
  'editorial-cross':{heading:'1/7 / 1/2',art:'7/13 / 1/4',body:'1/7 / 2/3',actions:'1/7 / 3/4',ratio:'4/5'},
  'picture-caption':{heading:'1/7 / 2/3',art:'1/13 / 1/2',body:'7/13 / 2/3',actions:'7/13 / 3/4',ratio:'3/1'},
  'title-ribbon':{heading:'1/13 / 1/2',art:'3/11 / 2/3',body:'1/8 / 3/4',actions:'8/13 / 3/4',ratio:'5/2'},
@@ -47,7 +48,7 @@ export const zoneFlows=Object.freeze({
 // Each of these grids has independent content zones on wide viewports.
 // The compact blueprint supplies normal-flow mobile fallback.
 const z=(key,max,surface,inner,extra)=>{const a=zoneFlows[key];return g('repeat(12,minmax(0,1fr))',a.heading,a.art,a.ratio,max,'clamp(.85rem,2.4vw,2.2rem)','start',surface,'.25rem',extra,inner,key)};
-export const sectorRecipes=Object.freeze({
+export const sectorRecipes=Object.freeze({...extendedRecipes,
  'editorial-cross':z('editorial-cross','1310px','var(--surface)','split','border:1px solid var(--accent)'),
  'picture-caption':z('picture-caption','1440px','transparent','wide','border-bottom:5px solid var(--accent)'),
  'title-ribbon':z('title-ribbon','1180px','var(--surface)','center','border-block:3px double var(--accent)'),

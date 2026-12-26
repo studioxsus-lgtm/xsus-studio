@@ -18,7 +18,9 @@ import {scoreDesignView, summarizeDesignQuality, designTarget} from '../design-q
 import {collectionSourceState} from '../collection-source.mjs';
 import {websiteFeatures} from '../website-operations.mjs';
 import {validateProject} from '../quality.mjs';
-import {universalSectors} from './fixtures/v7-universal-sector-fixtures.mjs';
+import {universalSectors as standard} from './fixtures/v7-universal-sector-fixtures.mjs';
+import {universalSectors as independent} from './fixtures/v7184-independent-fixtures.mjs';
+const universalSectors=process.env.XSUS_AUDIT_INDEPENDENT==='1'?independent:standard;
 import {evaluateProductionBenchmark} from './v7-production-verification-gate.mjs';
 const sector=process.argv[4]??'restaurant';assert(Object.hasOwn(universalSectors,sector));const {cases:visualCases,transport:visualTransport}=universalSectors[sector];
 const count=Number(process.argv[2]??100); assert(Number.isSafeInteger(count)&&count>0&&count<=100);
@@ -77,7 +79,7 @@ async function renderPublic(w,url,key,path){
 function universalGate(r){
  if(sector==='restaurant')return evaluateProductionBenchmark(r);
  const complete=r.generatedSame===100&&r.localeControls===2&&r.sourceContractsPreserved===100&&r.errors===0;
- const checks={sampleSize:complete,sourceContracts:r.sourceContractsPreserved===100,composition:r.originalProjects===102&&r.reservationAxes===100&&r.renderedHomeGeometry===100&&(!['museum','bakery','online-shop'].includes(sector)||r.specializedProjects>0),diversity:r.sourceProfiles===100&&r.pairs===4950&&r.similarPairs===0,quality:r.siteTargets===102&&r.minScore>=85,previews:r.privateViews===3*r.pages&&r.responsivePassed===r.privateViews&&r.accessibilityPassed===r.privateViews,functions:r.functions===r.expectedFunctions&&r.failedFunctionViews===0,backend:r.checksReady===102&&r.backendPassed>=102,release:r.publicHead===r.pages&&r.publicViews===306&&r.publicViewsPassed===306&&r.unpublished===102,runIntegrity:r.errors===0};
+ const checks={sampleSize:complete,sourceContracts:r.sourceContractsPreserved===100,composition:r.originalProjects===102&&r.reservationAxes===100&&r.renderedHomeGeometry===100&&r.specializedProjects>0,diversity:r.sourceProfiles===100&&r.pairs===4950&&r.similarPairs===0,quality:r.siteTargets===102&&r.minScore>=85,previews:r.privateViews===3*r.pages&&r.responsivePassed===r.privateViews&&r.accessibilityPassed===r.privateViews,functions:r.functions===r.expectedFunctions&&r.failedFunctionViews===0,backend:r.checksReady===102&&r.backendPassed>=102,release:r.publicHead===r.pages&&r.publicViews===306&&r.publicViewsPassed===306&&r.unpublished===102,runIntegrity:r.errors===0};
  return {version:1,sector,checks,ready:Object.values(checks).every(Boolean),blocked:Object.keys(checks).filter(k=>!checks[k])};}
 function report(){
  const same=projects.filter(p=>p.group==='identical'),rows=projects.flatMap(p=>p.rows??[]),pub=projects.flatMap(p=>p.public??[]);

@@ -10,7 +10,7 @@ const sectors={
  restaurant:/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|piceri\w*|bistro\w*|brasserie\w*)\b/u,
  retail:/\b(?:dyqan\w*|butik\w*|boutique\w*|e-commerce|ecommerce|online shop|online store|(?:clothing|fashion|apparel|electronics|technology) (?:shop|store)|magasin\w*)\b/u,
  portfolio:/\b(?:portofol\w*|portfolio\w*|photographer\w*|fotograf\w*|photographe\w*)\b/u,
- professional:/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*|avokat\w*|law firm|cabinet d.avocats|consulting|konsulenc\w*|conseil professionnel)\b/u,
+ professional:/\b(?:klinik\w*|clinic\w*|clinique\w*|dentist\w*|dentiste\w*|avokat\w*|law firm|law office|legal practice|legal advisory firm|legal consultancy|legal consulting firm|lawyer(?: office)?|cabinet d.avocats|cabinet juridique|cabinet de conseil juridique|conseil juridique|studio ligjor\w*|accounting firm|accountancy firm|accounting practice|cabinet comptable|cabinet d.expertise comptable|studio kontabiliteti|zyr\w* kontabiliteti|consulting|konsulenc\w*|conseil professionnel)\b/u,
  education:/\b(?:shkoll\w*|school\w*|ecole\w*|universitet\w*|universit\w*|akademi\w*|academy\w*|academie\w*)\b/u
 };
 const visualOnly={
@@ -41,13 +41,19 @@ export function inferVisualProfile(prompt){
  if(typeof prompt!=='string')throw TypeError('Invalid design request');
  const normalized=fold(prompt);
  // Abstain on negation and competing sectors rather than choosing an arbitrary profile.
- if(/\b(?:not|without|no|mos|jo|pa|sans|pas de|pas un|pas une)\s+(?:\w+\s+){0,2}(?:museum|muze\w*|musee|restaurant\w*|restorant\w*|shop|store|dyqan\w*|boutique\w*|portfolio\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*)\b/u.test(normalized))return null;
+ if(/\b(?:not|without|no|mos|jo|pa|sans|pas de|pas un|pas une)\s+(?:\w+\s+){0,2}(?:museum|muze\w*|musee|restaurant\w*|restorant\w*|shop|store|dyqan\w*|boutique\w*|portfolio\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|law firm|law office|legal advisory firm|legal practice|lawyer\w*|accounting firm|cabinet juridique|cabinet comptable|studio ligjor\w*|studio kontabiliteti)\b/u.test(normalized))return null;
  const matched=Object.entries(sectors).filter(([,rule])=>rule.test(normalized));
  if(matched.length!==1)return null;
  return matched[0][0];
 }
 // Keep the existing semantic classifier stable: these extra visual-only sectors
 // must not imply capabilities, add pages, or change content-grounding decisions.
+// Identify genuinely competing business sectors; appointments can describe a
+// capability of a professional practice, not a second business.
+export function presentationSectorConflict(prompt){
+ const normalized=fold(prompt),semantic=Object.entries(sectors).filter(([,rule])=>rule.test(normalized)),extra=Object.entries(visualOnly).filter(([,rule])=>rule.test(normalized));
+ return semantic.length>1||semantic.length===1&&extra.some(([k])=>k==='hospitality')||semantic.length===0&&extra.length>1;
+}
 export function inferPresentationProfile(prompt){
  const normalized=fold(prompt);
  const old=inferVisualProfile(prompt);
