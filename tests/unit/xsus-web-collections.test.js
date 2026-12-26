@@ -64,3 +64,19 @@ it('disabled required reference fields explain missing approved records',async()
  const view=mountCollections({document,container,app:{workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>data,mutate}}});await delay();
  const region=container.querySelector('[data-collection-id="'+ordersId+'"]');expect(region.textContent).toContain('Approve a related record first');expect(region.querySelector('button[type=submit]').disabled).toBe(true);region.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));expect(mutate).not.toHaveBeenCalled();view.dispose();
 });
+it('displays server-calculated fields as read-only results and retains invalid input on business rejection',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='sq';const container=document.createElement('div');document.body.append(container);
+ const business={version:3,title:'Ofertat',access:'private',fields:[{key:'quantity',label:'Sasia',type:'integer',required:true,min:1,max:100},{key:'budget',label:'Buxheti',type:'decimal',required:true,min:1,max:1000},{key:'total',label:'Totali',type:'computed',required:true,program:['$quantity',20,'*']}],unique:[],limit:30,constraints:[{mode:'all',predicates:[{left:'total',compare:'<=',right:{kind:'field',value:'budget'}}]}]};
+ const data=(rev=0,records=[])=>({...response(rev),collections:[{id,schema:business,path:'index.html',active:true,records}]});
+ let state=data(),writes=[];const app={workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>structuredClone(state),mutate:async(p,input)=>{writes.push(input);if(Number(input.payload.values.budget)<200)throw Object.assign(Error('rejected'),{code:'Business rule rejected'});state=data(1,[{...row,origin:'owner',values:{quantity:10,budget:200,total:200}}]);return {...structuredClone(state),replayed:false}}}};
+ const view=mountCollections({document,container,app});await delay();const root=container.querySelector('.studio-collections');
+ expect(root.textContent).toContain('Llogaritet në server: Totali');expect(root.textContent).toContain('Totali <= Buxheti');expect(root.querySelector('[name=total]')).toBeNull();
+ root.querySelector('[name=quantity]').value='10';root.querySelector('[name=budget]').value='199';root.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await delay();
+ expect(root.textContent).toContain('Rregulli i biznesit nuk u plotësua');expect(root.querySelector('[name=quantity]').value).toBe('10');expect(root.querySelector('[name=budget]').value).toBe('199');expect(writes[0].expectedRevision).toBe(0);
+ root.querySelector('[name=budget]').value='200';root.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await delay();expect(writes[1].payload.values).toEqual({quantity:'10',budget:'200'});expect(root.textContent).toContain('Totali: 200');expect(root.querySelector('[name=total]')).toBeNull();
+ const forged=data(1,[{...row,values:{quantity:10,budget:200,total:'200'}}]);expect(()=>checkedCollections(forged,1)).toThrow('Invalid collection response');view.dispose();
+});
+it('propagates the server business constraint error without substituting a generic failure',async()=>{
+ const client=createWebClient({baseUrl:'https://example.invalid/',getToken:async()=> 'owner-token',fetchImpl:async()=>new Response(JSON.stringify({error:'Business rule rejected'}),{status:422,headers:{'Content-Type':'application/json'}})});
+ await expect(client.mutateCollections(project,{action:'create'})).rejects.toMatchObject({status:422,code:'Business rule rejected'});
+});

@@ -32,20 +32,29 @@ const labels={
  'Related record in use':['Regjistri është i lidhur me regjistra të tjerë.','Le dossier est lié à d’autres dossiers.'],
  'Approve a related record first':['Mirato fillimisht një regjistër për lidhjen.','Approuvez d’abord un dossier à lier.'],
  'Linked records':['Regjistra të lidhur','Dossiers liés'],
+ 'Calculated on server':['Llogaritet në server','Calculé sur le serveur'],
+ 'Business constraints':['Kushtet e biznesit','Conditions métier'],
+ 'Business rule rejected':['Rregulli i biznesit nuk u plotësua. Kontrollo kushtet dhe vlerat.','La règle métier n’est pas satisfaite. Vérifiez les conditions et les valeurs.'],
+ 'AND':['DHE','ET'],'OR':['OSE','OU'],
  'Loading records…':['Duke ngarkuar regjistrat…','Chargement des dossiers…']
 };
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(x);
 const text=x=>typeof x==='string'&&x.length>0&&x.length<=200&&!/[\u0000-\u001f]/u.test(x);
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 function validSchema(s){
- return [1,2].includes(s?.version)&&text(s.title)&&['private','requests'].includes(s.access)&&Number.isSafeInteger(s.limit)&&s.limit>=1&&s.limit<=250&&Array.isArray(s.unique)&&s.unique.length<=3&&Array.isArray(s.fields)&&s.fields.length>=1&&s.fields.length<=8&&new Set(s.fields.map(f=>f.key)).size===s.fields.length&&s.fields.every(f=>key(f.key)&&text(f.label)&&typeof f.required==='boolean'&&['text','email','date','integer','decimal','choice','reference'].includes(f.type)&&(!['integer','decimal'].includes(f.type)||Number.isFinite(f.min)&&Number.isFinite(f.max)&&f.min<=f.max)&& (f.type!=='choice'||Array.isArray(f.options)&&f.options.length>=2&&f.options.length<=12&&f.options.every(text)))&&s.fields.every(f=>f.type!=='reference'||s.version===2&&s.access==='private'&&/^[a-f0-9]{24}$/.test(f.target)&&key(f.display))&&((s.version===2)===s.fields.some(f=>f.type==='reference'))&&s.unique.every(k=>s.fields.some(f=>f.key===k));
+ return [1,2,3].includes(s?.version)&&text(s.title)&&['private','requests'].includes(s.access)&&Number.isSafeInteger(s.limit)&&s.limit>=1&&s.limit<=250&&Array.isArray(s.unique)&&s.unique.length<=3&&Array.isArray(s.fields)&&s.fields.length>=1&&s.fields.length<=8&&new Set(s.fields.map(f=>f.key)).size===s.fields.length&&s.fields.every(f=>key(f.key)&&text(f.label)&&typeof f.required==='boolean'&&['text','email','date','integer','decimal','choice','reference','computed'].includes(f.type)&&(!['integer','decimal'].includes(f.type)||Number.isFinite(f.min)&&Number.isFinite(f.max)&&f.min<=f.max)&& (f.type!=='choice'||Array.isArray(f.options)&&f.options.length>=2&&f.options.length<=12&&f.options.every(text)))&&s.fields.every(f=>f.type!=='reference'||[2,3].includes(s.version)&&s.access==='private'&&/^[a-f0-9]{24}$/.test(f.target)&&key(f.display))&&(s.version===3?validBusinessSchema(s):(s.version===2)===s.fields.some(f=>f.type==='reference')&&!s.fields.some(f=>f.type==='computed'))&&s.unique.every(k=>s.fields.some(f=>f.key===k&&f.type!=='computed'));
+}
+function validBusinessSchema(s){
+ const numeric=k=>s.fields.some(f=>f.key===k&&f.required&&['integer','decimal','computed'].includes(f.type)),number=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e12;
+ return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed'))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>c&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&c.predicates.every(p=>p&&numeric(p.left)&&['>=','>','<=','<','==','!='].includes(p.compare)&&p.right&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&numeric(p.right.value))))
+
 }
 export function checkedCollections(raw,revision){
  if(!raw||raw.version!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
  let count=0;for(const c of raw.collections){
   if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
   count+=c.records.length;
-  for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['visitor','owner'].includes(r.origin)||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid collection response')}
+  for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['visitor','owner'].includes(r.origin)||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(f.type==='computed'?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid collection response')}
  }
  if(count>500)throw Error('Invalid collection response');
  for(const c of raw.collections)for(const f of c.schema.fields.filter(f=>f.type==='reference')){
@@ -62,7 +71,7 @@ export function mountCollections({document,container,app}){
  const root=make('details');root.className='studio-operations studio-collections';root.hidden=true;
  const summary=make('summary','Data collections'),note=make('p','Private records on the server. Public requests are accepted only after publication.'),refresh=make('button','Refresh records'),status=make('p'),regions=make('div');
  refresh.type='button';status.setAttribute('role','status');regions.className='studio-ops-regions';root.append(summary,note,refresh,status,regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
- let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null;
+ let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null,rejectedDraft=null;
  const snapshot=()=>app.workspace.snapshot();
  const locked=()=>{const s=snapshot();return busy||s.dirty||s.busy||!!s.proposal};
  function visibleMarker(s){return Object.values(s.source?.files??{}).some(v=>typeof v==='string'&&v.includes('data-xs-collection='))}
@@ -77,10 +86,14 @@ export function mountCollections({document,container,app}){
    const section=make('section');section.className='studio-ops-region';section.dataset.collectionId=c.id;
    const h=make('h3');h.textContent=c.schema.title;section.append(h,make('p',c.active?(c.schema.access==='requests'?'Public request form':'Owner only'):'Archived schema (existing records retained)'));
    const details=make('p');details.textContent=t('Maximum records')+': '+c.records.length+' / '+c.schema.limit+(c.schema.unique.length?' · '+t('Unique fields')+': '+c.schema.fields.filter(f=>c.schema.unique.includes(f.key)).map(f=>f.label).join(', '):'');section.append(details);
+   if(c.schema.version===3){const label=k=>c.schema.fields.find(f=>f.key===k)?.label??k;
+    const calculated=c.schema.fields.filter(f=>f.type==='computed');if(calculated.length){const p=make('p');p.textContent=t('Calculated on server')+': '+calculated.map(f=>f.label).join(', ');section.append(p)}
+    if(c.schema.constraints.length){const title=make('strong','Business constraints'),list=make('ul');for(const rule of c.schema.constraints){const row=make('li');row.textContent=rule.predicates.map(p=>label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value)).join(' '+t(rule.mode==='any'?'OR':'AND')+' ');list.append(row)}section.append(title,list)}
+   }
    const target=editing?.collectionId===c.id?c.records.find(r=>r.id===editing.recordId):null;
    if(c.active){
     const form=make('form');form.className='studio-ops-form';const controls=new Map();let blockedReference=false;
-    for(const f of c.schema.fields){const label=make('label'),caption=make('span');caption.textContent=f.label;const el=make(['choice','reference'].includes(f.type)?'select':'input');el.name=f.key;el.required=f.required;el.disabled=locked();
+    for(const f of c.schema.fields.filter(f=>f.type!=='computed')){const label=make('label'),caption=make('span');caption.textContent=f.label;const el=make(['choice','reference'].includes(f.type)?'select':'input');el.name=f.key;el.required=f.required;el.disabled=locked();
      if(f.type==='choice'){const blank=make('option','Choose');blank.value='';el.append(blank);for(const x of f.options){const o=make('option');o.textContent=x;o.value=x;el.append(o)}}
      else if(f.type==='reference'){
       const collection=related(f),approved=collection?.active?collection.records.filter(r=>r.status==='approved'):[];
@@ -89,9 +102,9 @@ export function mountCollections({document,container,app}){
       if(!approved.length){label.append(make('p','Approve a related record first'));if(f.required)blockedReference=true}
      }
      else{el.type=['integer','decimal'].includes(f.type)?'number':f.type;if(['integer','decimal'].includes(f.type)){el.min=String(f.min);el.max=String(f.max);el.step=f.type==='integer'?'1':'any'}else if(['text','email'].includes(f.type))el.maxLength=200}
-     el.value=target?.values[f.key]??'';controls.set(f.key,el);label.append(caption,el);form.append(label)
+     el.value=(rejectedDraft?.collectionId===c.id&&rejectedDraft.recordId===(target?.id??null)?rejectedDraft.values[f.key]:target?.values[f.key])??'';controls.set(f.key,el);label.append(caption,el);form.append(label)
     }
-    const save=make('button',target?'Update record':'Add record');save.type='submit';save.disabled=locked()||blockedReference;form.append(save);if(target)form.append(btn('Cancel edit',()=>{editing=null;render()}));
+    const save=make('button',target?'Update record':'Add record');save.type='submit';save.disabled=locked()||blockedReference;form.append(save);if(target)form.append(btn('Cancel edit',()=>{editing=null;rejectedDraft=null;render()}));
     form.addEventListener('submit',e=>{e.preventDefault();if(locked()||blockedReference||!form.checkValidity())return;const values=Object.fromEntries([...controls].map(([k,el])=>[k,el.value]));void mutate(c.id,target?'update':'create',target?{id:target.id,values}:{values})});section.append(form);
    }
    const rows=make('div');rows.className='studio-ops-rows';
@@ -99,7 +112,7 @@ export function mountCollections({document,container,app}){
     const item=make('article');item.className='studio-ops-record';
     const title=make('strong');title.textContent=t(r.status[0].toUpperCase()+r.status.slice(1))+' · '+t(r.origin==='visitor'?'Visitor':'Owner');item.append(title);
     for(const f of c.schema.fields){const p=make('p');p.textContent=f.label+': '+(f.type==='reference'?labelFor(f,r.values[f.key]):r.values[f.key]??'');item.append(p)}
-    if(r.status==='pending'){if(c.active)item.append(btn('Edit record',()=>{editing={collectionId:c.id,recordId:r.id};render()}));item.append(btn('Approve request',()=>void mutate(c.id,'review',{id:r.id,status:'approved'})),btn('Reject request',()=>void mutate(c.id,'review',{id:r.id,status:'rejected'})))}
+    if(r.status==='pending'){if(c.active)item.append(btn('Edit record',()=>{editing={collectionId:c.id,recordId:r.id};rejectedDraft=null;render()}));item.append(btn('Approve request',()=>void mutate(c.id,'review',{id:r.id,status:'approved'})),btn('Reject request',()=>void mutate(c.id,'review',{id:r.id,status:'rejected'})))}
     const count=linkedCount(c,r);if(count){const p=make('p');p.textContent=t('Linked records')+': '+count;item.append(p)}
     const remove=btn('Delete record',()=>{if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(c.id,'delete',{id:r.id,approved:true})},count>0);if(count)remove.title=t('Related record in use');item.append(remove);rows.append(item);
    }
@@ -114,12 +127,12 @@ export function mountCollections({document,container,app}){
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  async function mutate(collectionId,action,payload){
-  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;statusCopy='';render();
-  try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;statusCopy='Saved on server'}
-  catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;data=null;editing=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
+  try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;rejectedDraft=null;statusCopy='Saved on server'}
+  catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;if(error?.code==='Business rule rejected'){statusCopy=error.code;return}data=null;editing=null;rejectedDraft=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
- function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
+ function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;rejectedDraft=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
  refresh.addEventListener('click',()=>{if(!locked())void load()});const off=app.workspace.subscribe(changed);changed();
  return Object.freeze({translate:render,dispose(){disposed=true;epoch++;off?.();root.remove()}});
 }
