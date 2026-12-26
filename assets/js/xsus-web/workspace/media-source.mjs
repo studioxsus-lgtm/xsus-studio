@@ -1,6 +1,6 @@
 import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs?v=38';
 import {validCoverImage} from './embedded-image.mjs?v=11';
-import {coverSource,removeCover,hasCover} from './visual-identity.mjs?v=37';
+import {coverSource,removeCover,hasCover} from './visual-identity.mjs?v=102';
 export const MEDIA_MAX_ITEMS=12,MEDIA_MAX_DATA=65000;
 const idOk=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

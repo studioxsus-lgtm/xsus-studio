@@ -64,3 +64,12 @@ it('creates the first preview document directly at the selected page and device'
  expect(view.initial.page).toBe('archive.html');expect(view.initial.width).toBe(390);
  expect(host.querySelector('iframe').srcdoc).toContain('ARCHIVE');expect(host.querySelector('iframe').srcdoc).not.toContain('HOME');view.dispose()
 });
+it('recognizes, replaces and removes an AI stock cover and its disclosure without leaving stale dimensions',()=>{
+ const stock='<figure class="xs-owner-cover xs-ai-stock"><img src="'+jpeg+'" alt="AI stock" width="720" height="480" loading="eager" decoding="async" fetchpriority="high"><figcaption>AI-generated illustration · not a photo of this business</figcaption></figure>';
+ for(const inline of [false,true]){
+  const original=files['index.html'];const inserted=inline?original.replace(' aria-hidden="true"','').replace('<span></span></div>','<span></span>'+stock+'</div>'):original.replace('</section>','</section>'+stock);
+  const generated={...files,'index.html':inserted};expect(hasCover(generated,'index.html')).toBe(true);
+  const replaced=coverSource(generated,'index.html',jpeg,'Owner photo');expect(replaced['index.html']).not.toContain('xs-ai-stock');expect(replaced['index.html']).not.toContain('AI-generated illustration');expect(replaced['index.html']).not.toContain('width="720"');expect(replaced['index.html']).toContain('alt="Owner photo"');expect((replaced['index.html'].match(/xs-owner-cover/g)||[]).length).toBe(1);
+  expect(removeCover(generated,'index.html')['index.html']).toBe(original);expect(removeCover(replaced,'index.html')['index.html']).toBe(original);expect(replaced['contact.html']).toBe(files['contact.html']);
+ }
+});

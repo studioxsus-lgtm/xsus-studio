@@ -1,5 +1,5 @@
 import {defaultSchedule,validZone,validSchedule,validUtcMinute,localDisplay,weekDay,hourLabel,scheduleDisplay,timeZones} from './booking-time-view.mjs?v=36';
-import {checkMediaResponse} from './media-source.mjs?v=38';
+import {checkMediaResponse} from './media-source.mjs?v=102';
 import {mountWebsiteStatistics} from './statistics-view.mjs?v=28';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
