@@ -1,3 +1,4 @@
+import {workflowSource,workflowPayload} from './collection-workflow.mjs';
 import {capacityLedger} from './collection-capacity.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
@@ -34,9 +35,16 @@ function verifyState(s){
  let total=0;
  for(const c of s.collections){
   checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
-  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&c.schema.version!==5||!['owner','visitor','member'].includes(r.origin)||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
+  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&!c.schema.allocations?.length||!['owner','visitor','member','workflow'].includes(r.origin)||(r.origin==='workflow')!==!!c.schema.workflow||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
- for(const c of s.collections)for(const r of c.records)verifyReferences(s,c.schema,r.values);
+ for(const c of s.collections)for(const r of c.records){
+  verifyReferences(s,c.schema,r.values);
+  if(c.schema.workflow){
+   const source=s.collections.find(x=>x.id===workflowSource(c.schema)),origin=source?.records.find(x=>x.id===r.values[c.schema.workflow.via]);
+   const expected=validateCollectionValues(c.schema,workflowPayload(c.schema,source?.schema,origin),{lookup:linkedLookup(s,c.schema)});
+   if(JSON.stringify(expected)!==JSON.stringify(r.values))throw Error('Invalid collection storage')
+  }
+ }
  capacityLedger(s);
  if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
  return s;
@@ -62,6 +70,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
  function replay(s,requestId,digest){const prior=s.receipts.find(x=>x.id===requestId);if(prior&&prior.digest!==digest)throw Error('Request ID conflict');return !!prior}
  function remember(s,requestId,digest){s.revision++;s.receipts=[...s.receipts,{id:requestId,digest}].slice(-maxReceipts)}
  function add(s,row,values,origin,actor,actorRole){
+  if((origin==='workflow')!==!!row.schema.workflow)throw Error('Invalid collection transition');
   if(row.records.length>=row.schema.limit||s.collections.reduce((n,c)=>n+c.records.length,0)>=maxRecords)throw Error('Collection quota exceeded');
   if(uniqueConflict(row.schema,row.records,values))throw Error('Duplicate collection value');
   const now=new Date(clock()).toISOString();row.records.push({id:randomUUID(),values,status:'pending',origin,...(actor?{actor,actorRole}:{}),createdAt:now,updatedAt:now});
@@ -76,13 +85,27 @@ export function createCollectionStore({directory,clock=Date.now}={}){
     if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
     if(s.revision!==expectedRevision)throw Error('Revision conflict');
     const {row,current}=find(s,active,collectionId,action==='create');
-    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,member?'member':'owner',member?.accountId,member?.role)}
+    if(action==='create'){if(row.schema.workflow)throw Error('Invalid collection transition');if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,member?'member':'owner',member?.accountId,member?.role)}
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
-     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
-     if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');if(payload.status==='approved'&&row.schema.version===5){if(!current)throw Error('Invalid collection transition');verifyReferences(s,row.schema,r.values,active)}r.status=payload.status;r.updatedAt=new Date(clock()).toISOString();if(r.status==='approved')capacityLedger(s,active)}
-     if(action==='cancel'){if(row.schema.version!==5||r.status!=='approved'||!exact(payload,['id','approved'])||payload.approved!==true)throw Error('Invalid collection transition');if(referenced(s,row.id,r.id))throw Error('Related record in use');r.status='cancelled';r.updatedAt=new Date(clock()).toISOString()}
-     if(action==='delete'){if(row.schema.version===5&&['approved','cancelled'].includes(r.status))throw Error('Invalid collection transition');if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
+     if(action==='update'){if(row.schema.workflow||!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='review'){
+      if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');
+      const successors=payload.status==='approved'?active.filter(c=>workflowSource(c.schema)===row.id):[];
+      if(payload.status==='approved'&&(row.schema.allocations?.length||row.schema.workflow||successors.length)){if(!current)throw Error('Invalid collection transition');verifyReferences(s,row.schema,r.values,active)}
+      // An employee cannot acquire write permissions to an ungranted stage as a side effect.
+      if(member&&successors.some(c=>!member.collectionIds.includes(c.id)))throw Error('Not found');
+      r.status=payload.status;r.updatedAt=new Date(clock()).toISOString();
+      if(r.status==='approved'){
+       capacityLedger(s,active);
+       for(const destination of successors){
+        const {row:target}=find(s,active,destination.id,true),values=validateCollectionValues(target.schema,workflowPayload(target.schema,row.schema,r),{lookup:linkedLookup(s,target.schema,active)});
+        verifyReferences(s,target.schema,values,active);add(s,target,values,'workflow');
+       }
+      }
+     }
+     if(action==='cancel'){if(!row.schema.allocations?.length||r.status!=='approved'||!exact(payload,['id','approved'])||payload.approved!==true)throw Error('Invalid collection transition');if(referenced(s,row.id,r.id))throw Error('Related record in use');r.status='cancelled';r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='delete'){if(row.schema.workflow||row.schema.allocations?.length&&['approved','cancelled'].includes(r.status))throw Error('Invalid collection transition');if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
     }
     remember(s,requestId,digest);await write(path,s);return {...view(s,active),replayed:false};
    })
