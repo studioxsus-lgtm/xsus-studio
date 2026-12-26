@@ -41,7 +41,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  trustedRoute=trustedProgram&&typeof onNavigate==='function'&&parsed.querySelector('.xs-program-transfer')!==null;
  const trustedWizard=typeof onSelect!=='function'&&files['xs-wizard.js']===wizardScript&&parsed.querySelector('[data-xs-component="wizard"]')!==null;
  frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedProgram?'allow-scripts':'');
- const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+ const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";
  if(typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedProgram){channel=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');policy.content+="; script-src 'nonce-"+channel+"'";}
  parsed.head.prepend(policy);
  const style=parsed.createElement('style');style.textContent=css.replace(/<\/style/gi,'');parsed.head.append(style);

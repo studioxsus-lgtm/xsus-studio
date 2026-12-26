@@ -8,12 +8,12 @@ import {studioText,localizeStudio} from './studio-language.mjs?v=99';
 import {mountWebsiteOperations} from './operations-view.mjs?v=38';
 import {mountPublication} from './publication-view.mjs?v=100';
 import {mountSeoView} from './seo-view.mjs?v=44';
-import {mountVisualEditor} from './visual-editor-view.mjs?v=91';
+import {mountVisualEditor} from './visual-editor-view.mjs?v=101';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
-import {createBrowserPreview} from './browser-preview.mjs?v=91';
+import {createBrowserPreview} from './browser-preview.mjs?v=101';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=99';
+import {mountWorkspaceView} from './workspace-view.mjs?v=101';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
