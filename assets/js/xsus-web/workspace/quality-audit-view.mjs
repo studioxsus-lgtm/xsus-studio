@@ -1,3 +1,4 @@
+import {checkedDesignMeasurement} from './design-quality-score.mjs?v=107';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=99';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
@@ -7,7 +8,8 @@ const counts=['width','scrollWidth','errors','images','brokenImages','pendingIma
 export function checkedQualityMeasurement(data,width){
  if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
  const visual=data.visual===undefined?null:checkedVisualMeasurement(data.visual);if(data.visual!==undefined&&!visual)return null;
- return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{})};
+ const design=data.design===undefined?null:checkedDesignMeasurement(data.design);if(data.design!==undefined&&(!design||!visual))return null;
+ return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{}),...(design?{design}:{})};
 }
 export function checkedBehaviorPlan(raw){
  if(!raw||![1,2,3].includes(raw.version)||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.inconclusive>raw.calculators+(raw.programs??0))return null;

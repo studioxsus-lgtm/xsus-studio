@@ -3,7 +3,7 @@ import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-co
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=92';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=99';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=107';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=92';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';

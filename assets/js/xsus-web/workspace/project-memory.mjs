@@ -1,5 +1,5 @@
-import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=106';
-import {checkedDesignMemory} from './design-memory-view.mjs?v=106';
+import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=107';
+import {checkedDesignMemory} from './design-memory-view.mjs?v=107';
 import {programEditKinds} from './program-edit-contract.mjs?v=92';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);

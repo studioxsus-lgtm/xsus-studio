@@ -301,3 +301,5 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 .studio-memory-palette>div{display:flex;align-items:center;gap:.45rem;min-width:0;overflow-wrap:anywhere;font-size:.85rem}
 .studio-memory-swatch{display:inline-block;width:2rem;height:2rem;border:1px solid #64748b;border-radius:.4rem;flex:none}
 .studio-design-memory li{overflow-wrap:anywhere}
+.studio-design-quality{padding:.75rem;margin:.75rem 0;border:1px solid rgba(126,199,231,.24);border-radius:.7rem}
+.studio-design-quality h3{margin:.1rem 0 .45rem}
