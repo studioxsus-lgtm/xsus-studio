@@ -2,12 +2,13 @@ import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {validVisualAxes,chooseDiverseAxes,diversityFamily} from './design-diversity.mjs';
 import {randomUUID} from 'node:crypto';
+import {validVisualProfile,similarityReport} from './similarity-metric.mjs';
 export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}){
  if(typeof directory!=='string'||!directory||!Number.isInteger(maxJobs)||maxJobs<1||maxJobs>10000||typeof clock!=='function')throw TypeError('Invalid registry configuration');
  const root=resolve(directory),path=join(root,'jobs.json');await mkdir(root,{recursive:true,mode:0o700});
  let records=[];try{records=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const validVisual=v=>v&&typeof v.family==='string'&&/^[a-z][a-z-]{1,39}$/.test(v.family)&&validVisualAxes(v.axes);
- const publicRecord=r=>{const {visualIdentity,...safe}=r;return safe};
+ const publicRecord=r=>{const {visualIdentity,visualProfile,visualRevision,...safe}=r;return safe};
  const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
  const states=['queued','running','completed','failed','cancelled','interrupted','trashed'];
  // Only these records reserve a project slot. Failed attempts never contain
@@ -32,12 +33,34 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  selectVisual(owner,id,family,base){return mutate(next=>{
   const r=next.find(x=>x.id===id&&x.owner===owner);
   if(!r||r.status!=='running'||r.visualIdentity||family!==diversityFamily(base.id))throw Error('Invalid visual reservation');
-  const history=next.filter(x=>x.id!==id&&x.owner===owner&&['running','completed','trashed'].includes(x.status)&&validVisual(x.visualIdentity)&&x.visualIdentity.family===family).map(x=>x.visualIdentity.axes);
+  const peers=next.filter(x=>x.id!==id&&x.owner===owner&&['running','completed','trashed'].includes(x.status)&&validVisual(x.visualIdentity)&&x.visualIdentity.family===family);
+  const history=peers.map(x=>x.visualIdentity.axes);
+  for(const p of peers){
+   if(!validVisualProfile(p.visualProfile))continue;
+   const a=p.visualProfile.home.axes,inner=p.visualProfile.inner.map(q=>q.axes[2]),cards=['lines','tiles','editorial'].sort((x,y)=>inner.filter(v=>v===y).length-inner.filter(v=>v===x).length).find(v=>inner.includes(v));
+   const observed=[a[0],a[1],a[2]==='none'?(cards??a[2]):a[2],a[3],a[5]],current=[...p.visualIdentity.axes];
+   for(let i=0;i<observed.length;i++){const candidate=current.map((v,j)=>j===i?observed[i]:v);if(validVisualAxes(candidate))current[i]=observed[i]}
+   if(!history.some(h=>h.join('|')===current.join('|')))history.push(current)
+  }
   const axes=chooseDiverseAxes(base,{seed:r.id,history});
   if(!validVisualAxes(axes))throw Error('Invalid visual reservation');
   r.visualIdentity={family,axes};return axes
  })},
- transition(owner,id,revision,status,artifactId=null,visualIdentity=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');if(status==='completed'&&validVisual(visualIdentity))r.visualIdentity=visualIdentity;else delete r.visualIdentity;Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return publicRecord(r)})},
+ transition(owner,id,revision,status,artifactId=null,visualIdentity=null,visualProfile=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');if(status==='completed'&&validVisual(visualIdentity))r.visualIdentity=visualIdentity;else delete r.visualIdentity;if(status==='completed'&&validVisualProfile(visualProfile)){r.visualProfile=visualProfile;r.visualRevision=0}else{delete r.visualProfile;delete r.visualRevision}Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return publicRecord(r)})},
+ // The source profiles are private, bounded and contain no project text or names.
+ async legacyVisualProjects(owner,id,limit=4){await chain;return records.filter(r=>r.owner===owner&&r.status==='completed'&&r.id!==id&&!validVisualProfile(r.visualProfile)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,Math.min(4,limit)).map(r=>r.id)},
+ rememberVisualProfiles(owner,entries){return mutate(next=>{
+  for(const entry of entries.slice(0,5)){
+   const r=next.find(x=>x.owner===owner&&x.id===entry.id&&x.status==='completed');
+   if(!r||!Number.isSafeInteger(entry.revision)||entry.revision<0||!validVisualProfile(entry.profile))continue;
+   if(!Number.isSafeInteger(r.visualRevision)||entry.revision>=r.visualRevision){r.visualProfile=entry.profile;r.visualRevision=entry.revision}
+  }
+  return true
+ })},
+ async compareVisual(owner,id,profile){await chain;const r=records.find(x=>x.owner===owner&&x.id===id&&x.status==='completed');if(!r)throw Error('Not found');
+  const peers=records.filter(x=>x.owner===owner&&x.id!==id&&x.status==='completed'),indexed=peers.filter(x=>validVisualProfile(x.visualProfile));
+  return similarityReport(profile,indexed.map(x=>x.visualProfile),peers.length-indexed.length)
+ },
  manage(owner,id,input){return mutate(next=>{
   const r=next.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');
   if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision!==r.revision)throw Error('Revision conflict');

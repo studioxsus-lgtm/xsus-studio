@@ -1,5 +1,6 @@
 import {parseDesignMemoryRequest,prepareHistoricalDesign} from './design-memory.mjs';
 import {actualVisualIdentity} from './design-diversity.mjs';
+import {visualProfile} from './similarity-metric.mjs';
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
 import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
@@ -51,7 +52,23 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
  const proposals=createProposalReceipts();
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
- async function versionView(token,id,revision){const v=await versions.get(token,id,revision),{context,origin,...entry}=v;return {...entry,memory:view(id,v)}}
+ // Compare the exact saved source with compact profiles from the same owner.
+ // Incremental indexing bounds IO for pre-V7.14 projects; report coverage honestly.
+ async function visualView(job,v,{indexLegacy=false,remember=false}={}){
+  const memory=view(job.id,v),profile=visualProfile(v.files);if(!profile)return memory;
+  try{
+   const entries=remember?[{id:job.id,revision:v.revision,profile}]:[];
+   if(indexLegacy)for(const id of await registry.legacyVisualProjects(job.owner,job.id)){
+    try{const source=await versions.currentForOwner(job.owner,id),p=visualProfile(source.files);if(p)entries.push({id,revision:source.revision,profile:p})}catch{}
+   }
+   if(entries.length)await registry.rememberVisualProfiles(job.owner,entries);
+   const report=await registry.compareVisual(job.owner,job.id,profile);
+   if(report)memory.analysis.visualSimilarity=report;
+  }catch{} // A failed optional visual index cannot prevent owner source recovery.
+  return memory
+ }
+ async function versionView(token,job,revision){const v=await versions.get(token,job.id,revision),{context,origin,...entry}=v;return {...entry,memory:await visualView(job,v,{indexLegacy:true})}}
+
  const access=createProjectAccess({directory:join(directory,'access')});
  const collections=createCollectionStore({directory:join(directory,'collections')});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
@@ -126,7 +143,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
  artifact=await storage.save(token,result.result.project);
- try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
+ try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
  }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--}
  },
@@ -153,7 +170,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  })},
  async download(token,id){const job=await owned(token,id);return storage.read(token,job.artifactId)},
  async listVersions(token,id){await owned(token,id);return versions.list(token,id)},
- async getVersion(token,id,revision){await owned(token,id);return versionView(token,id,revision)},
+ async getVersion(token,id,revision){const job=await owned(token,id);return versionView(token,job,revision)},
  saveVersion(token,id,files,expected,proposalId,qualityReceipt){return serialProject(id,async()=>{
   const job=await owned(token,id),history=await versions.list(token,id);
   if(history.revision!==expected)throw Error('Revision conflict');
@@ -162,13 +179,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(qualityReceipt!==undefined&&(!proposalId||typeof qualityReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(qualityReceipt)))throw Error('Proposal verification required');
   const context=proposalId!==undefined?proposals.forSave(proposalId,scope,qualityReceipt):proposals.match(scope);
   const result=await versions.save(token,id,files,expected,context??undefined);proposals.clearProject(job.owner,id);
-  return {...result,memory:view(id,await versions.get(token,id,result.revision))}
+  return {...result,memory:await visualView(job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}
  })},
- restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{const job=await owned(token,id),result=await versions.restore(token,id,revision,expected);proposals.clearProject(job.owner,id);return {...result,memory:view(id,await versions.get(token,id,result.revision))}})},
+ restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{const job=await owned(token,id),result=await versions.restore(token,id,revision,expected);proposals.clearProject(job.owner,id);return {...result,memory:await visualView(job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}})},
  clearProjectFocus(token,id,expected){return serialProject(id,async()=>{
   const job=await owned(token,id);if(!Number.isSafeInteger(expected)||expected<1)throw TypeError('Invalid revision');
   const result=await versions.clearFocus(token,id,expected);proposals.clearProject(job.owner,id);
-  return {...result,memory:view(id,await versions.get(token,id,expected))}
+  return {...result,memory:await visualView(job,await versions.get(token,id,expected))}
  })},
  getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
  mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);if(input?.action==='remove'&&(await operations.get(job.owner,id)).catalog.some(item=>item.photoId===input.id))throw Error('Catalog image in use');return media.mutate(job.owner,id,input)})},

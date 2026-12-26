@@ -1,6 +1,7 @@
 // V7 phase 2: bounded, compatible composition search. No business content,
 // capability, theme, user data or external assets are generated here.
 import {createHash} from 'node:crypto';
+import {axisSimilarity} from './similarity-metric.mjs';
 export const diversityKeys=Object.freeze(['hero','type','cards','nav','motif']);
 const groups={
  'fine-dining':[['poster','rail','panorama','gallery-wall','split-left'],['serif','sans'],['lines','editorial','tiles'],['masthead','compact'],['orbital','frames','grain','arches']],
@@ -37,7 +38,7 @@ export function designCandidates(base){
  let rows=[[]];for(const choices of values)rows=rows.flatMap(row=>choices.map(v=>[...row,v]));
  return rows.filter(validVisualAxes);
 }
-const distance=(a,b)=>a.reduce((n,x,i)=>n+(x!==b[i]?1:0),0);
+const distance=(a,b)=>100-axisSimilarity(a,b);
 export function chooseDiverseAxes(base,{seed='',history=[]}={}){
  const candidates=designCandidates(base);if(!candidates.length)return designAxes(base);
  const prior=history.filter(validVisualAxes),used=new Set(prior.map(x=>x.join('|')));
@@ -47,7 +48,7 @@ export function chooseDiverseAxes(base,{seed='',history=[]}={}){
  let best=null,rank=null;
  for(const axes of candidates){
   const key=axes.join('|'),distances=prior.map(p=>distance(axes,p));
-  const score=[used.has(key)?0:1,distances.length?Math.min(...distances):5,distances.reduce((a,b)=>a+b,0),createHash('sha256').update(String(seed)+'\0'+key).digest().readUInt32BE(0)];
+  const score=[used.has(key)?0:1,distances.length?Math.min(...distances):100,distances.reduce((a,b)=>a+b,0),createHash('sha256').update(String(seed)+'\0'+key).digest().readUInt32BE(0)];
   if(!rank||score.some((v,i)=>v>rank[i]&&score.slice(0,i).every((x,j)=>x===rank[j]))){best=axes;rank=score}
  }
  return best;
