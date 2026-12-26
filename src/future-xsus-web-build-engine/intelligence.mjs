@@ -1,3 +1,4 @@
+import {applyDynamicLayout} from './dynamic-layout.mjs';
 import {synthesizeCollections} from './collection-source.mjs';
 import {synthesizeProgramSource} from './program-source.mjs';
 import {parseGenerationDeclarations} from './natural-program-intent.mjs';
@@ -96,7 +97,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(businessIntent.steps.length){const compiled=compileBusinessIntent(result.project,businessIntent,requirements,language,{strictStructure:!!flexible||!!brief});if(compiled.questions)return {status:'clarification_required',questions:compiled.questions,executable:false,publicationAuthorized:false};result.project=compiled;}
  if(programs.plans.length){const generated=synthesizeProgramSource(result.project,programs.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
+ const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...analyzeVisualBusiness(request.prompt),appliedDirection:creativeDirection?.id??null,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...analyzeVisualBusiness(request.prompt),appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
