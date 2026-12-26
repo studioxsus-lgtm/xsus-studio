@@ -1,10 +1,13 @@
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
+import {validVisualAxes,chooseDiverseAxes,diversityFamily} from './design-diversity.mjs';
 import {randomUUID} from 'node:crypto';
 export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}){
  if(typeof directory!=='string'||!directory||!Number.isInteger(maxJobs)||maxJobs<1||maxJobs>10000||typeof clock!=='function')throw TypeError('Invalid registry configuration');
  const root=resolve(directory),path=join(root,'jobs.json');await mkdir(root,{recursive:true,mode:0o700});
  let records=[];try{records=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+ const validVisual=v=>v&&typeof v.family==='string'&&/^[a-z][a-z-]{1,39}$/.test(v.family)&&validVisualAxes(v.axes);
+ const publicRecord=r=>{const {visualIdentity,...safe}=r;return safe};
  const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
  const states=['queued','running','completed','failed','cancelled','interrupted','trashed'];
  // Only these records reserve a project slot. Failed attempts never contain
@@ -24,7 +27,17 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  return Object.freeze({
  diagnostics,
  create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
- transition(owner,id,revision,status,artifactId=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return r})},
+ // Atomic reservation: concurrent requests for the same owner see running
+ // reservations as well as completed projects. Failed jobs do not reserve.
+ selectVisual(owner,id,family,base){return mutate(next=>{
+  const r=next.find(x=>x.id===id&&x.owner===owner);
+  if(!r||r.status!=='running'||r.visualIdentity||family!==diversityFamily(base.id))throw Error('Invalid visual reservation');
+  const history=next.filter(x=>x.id!==id&&x.owner===owner&&['running','completed','trashed'].includes(x.status)&&validVisual(x.visualIdentity)&&x.visualIdentity.family===family).map(x=>x.visualIdentity.axes);
+  const axes=chooseDiverseAxes(base,{seed:r.id,history});
+  if(!validVisualAxes(axes))throw Error('Invalid visual reservation');
+  r.visualIdentity={family,axes};return axes
+ })},
+ transition(owner,id,revision,status,artifactId=null,visualIdentity=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');if(status==='completed'&&validVisual(visualIdentity))r.visualIdentity=visualIdentity;else delete r.visualIdentity;Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return publicRecord(r)})},
  manage(owner,id,input){return mutate(next=>{
   const r=next.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');
   if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision!==r.revision)throw Error('Revision conflict');
@@ -32,10 +45,10 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
   else if(input.action==='trash'&&r.status==='completed'&&input.approved===true){r.status='trashed';r.trashedAt=clock()}
   else if(input.action==='restore'&&r.status==='trashed'&&input.approved===true){r.status='completed';delete r.trashedAt}
   else throw Error('Invalid project transition');
-  r.revision++;r.updatedAt=clock();return r
+  r.revision++;r.updatedAt=clock();return publicRecord(r)
  })},
  async isCompleted(id){await chain;return records.some(r=>r.id===id&&r.status==='completed')},
- async get(owner,id){await chain;const r=records.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');return structuredClone(r)},
- async list(owner){await chain;return structuredClone(records.filter(r=>r.owner===owner))}
+ async get(owner,id){await chain;const r=records.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');return structuredClone(publicRecord(r))},
+ async list(owner){await chain;return structuredClone(records.filter(r=>r.owner===owner).map(publicRecord))}
  });
 }

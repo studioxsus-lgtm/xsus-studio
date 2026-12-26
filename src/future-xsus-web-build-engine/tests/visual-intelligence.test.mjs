@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {chooseDiverseAxes} from '../design-diversity.mjs';
 import {generateFromPrompt} from '../intelligence.mjs';
 import {analyzeVisualBusiness,compareVisualStructure,visualStructureSignature} from '../visual-intelligence.mjs';
 import {resolveCreativeDirection} from '../creative-direction.mjs';
@@ -27,9 +28,9 @@ test('explicit colors, typography, layout, style and graphical exclusions remain
  const s=resolveCreativeDirection('Create a neighborhood bistro.\nDESIGN STYLE: minimal');assert.equal(s.hero,'compact');assert.equal(s.type,'sans');
 });
 test('12 real generated restaurant projects use relevant presentation and preserve V6 backend rules',async()=>{
- const outputs=[];
+ const outputs=[],history=[];
  for(const c of visualCases){
-  const r=await generateFromPrompt(c,visualTransport);
+  const r=await generateFromPrompt({...c,selectVisualVariant:(_,base)=>{const axes=chooseDiverseAxes(base,{seed:c.name,history});history.push(axes);return axes}},visualTransport);
   assert.equal(r.status,'draft',JSON.stringify(r.questions));assert.equal(r.visualIntelligence.appliedDirection,c.positioning,c.name);
   const files=r.result.project.files;
   assert(validateProject(files).valid);assert.equal(Object.keys(files).filter(p=>p.endsWith('.html')).length,3);
@@ -40,7 +41,8 @@ test('12 real generated restaurant projects use relevant presentation and preser
   outputs.push({files,c,proof});
  }
  const groups=new Map();for(const o of outputs){const set=groups.get(o.c.positioning)??new Set();set.add(JSON.stringify(visualStructureSignature(o.files).axes));groups.set(o.c.positioning,set)}
- assert.equal(groups.size,4);assert.deepEqual([...groups.values()].map(s=>s.size),[1,1,1,1]); // diversity within each group is Phase 2, not falsely claimed here
- const representative=[...groups.values()].map(s=>[...s][0]);assert.equal(new Set(representative).size,4);
+ assert.equal(groups.size,4);assert.deepEqual([...groups.values()].map(s=>s.size),[3,3,3,3]);
+ assert.equal(new Set(outputs.map(o=>JSON.stringify(visualStructureSignature(o.files).axes))).size,12);
+ for(let i=0;i<outputs.length;i++)for(let j=i+1;j<outputs.length;j++)assert(!compareVisualStructure(outputs[i].files,outputs[j].files).close,outputs[i].c.name+' / '+outputs[j].c.name);
  const original=outputs[0].files,recolor={...original,'design.css':original['design.css'].replace(/--bg:#[a-f0-9]{6}/i,'--bg:#000000')};assert.notEqual(recolor['design.css'],original['design.css']);assert(compareVisualStructure(original,recolor).close);
 });

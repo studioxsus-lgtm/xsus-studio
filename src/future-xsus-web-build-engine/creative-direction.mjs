@@ -1,3 +1,4 @@
+import {diversityFamily} from './design-diversity.mjs';
 import {analyzeVisualBusiness} from './visual-intelligence.mjs';
 import {restaurantVisualDirections,restaurantVisualCss} from './visual-intelligence-css.mjs';
 import {clearRedesignAxes} from './creative-redesign-css.mjs';
@@ -97,7 +98,7 @@ export function creativeFlexibleAction(p,model,page){
   const candidates=model.pages.filter(q=>q.path!==page.path&&q.sections.some(s=>eligible(s,role)));if(candidates.length===1)return {href:candidates[0].path,label:candidates[0].title}}
  return null;
 }
-export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme=null}={}){
+export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme=null,diversityEligibility=false}={}){
  const source=preamble(prompt),scope=opening(prompt),industry=value(source,'industry');
  const sector=recognizeCreativeBusiness(industry?'Create a website for '+industry:prompt);
  const semanticId=sector?newBusinessDirections[sector.id]:null;
@@ -150,6 +151,12 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  if(newBusiness)result.rhythm=!explicitStyle&&!tone&&!explicitHero&&!explicitType&&design.layout!=='split'&&design.layout!=='stack';
  if(design.motion===true&&newBusiness)result.motion=true;
  result.actions=!/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:hero\s+)?(?:buttons?|cta|butona?\w*|boutons?)\b/.test(scope);
+ // The diversity planner is opt-in at the trusted production generation boundary.
+ // Ambiguous or explicitly specified visual choices are never randomized.
+ if(diversityEligibility){
+  const explicitVisual=!!(explicitStyle||natural.style||explicitHero||explicitType||tone||design.layout==='stack'||design.layout==='split'||result.motif==='none'||result.hero==='inherit'||result.type==='inherit'||result.cards==='inherit'||result.nav==='inherit'||visualAnalysis.confidence==='ambiguous'||/\b(?:font|typograph\w*|tipograf\w*|police|layout|kompozim\w*|mise en page|two columns|dy kolona|deux colonnes|centered|centred|full.screen|monospace|serif|minimal\w*|cinematic|cinematique|kinematograf\w*|editorial\w*)\b/.test(scope));
+  Object.defineProperty(result,'diversityEligible',{value:!!id&&!explicitVisual&&!!diversityFamily(id),enumerable:false});
+ }
  return result;
 }
 export function creativeClasses(p){

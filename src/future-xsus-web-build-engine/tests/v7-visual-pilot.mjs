@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve,join,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
+import {chooseDiverseAxes} from '../design-diversity.mjs';
 import {generateFromPrompt} from '../intelligence.mjs';
 import {collectionSourceState} from '../collection-source.mjs';
 import {websiteFeatures} from '../website-operations.mjs';
@@ -14,11 +15,11 @@ import {createPersistentRuntime} from '../persistent-runtime.mjs';
 import {visualCases,visualTransport} from './fixtures/v7-visual-intelligence-fixtures.mjs';
 const dest=resolve(process.argv[2]??'/tmp/xsus-v7-pilot');
 const baseline=process.argv[3]?await import(pathToFileURL(join(resolve(process.argv[3]),'intelligence.mjs'))):null;
-const result=[],current=[];
+const result=[],current=[],history=[];
 const contract=files=>({pages:Object.keys(files).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(files),schema:collectionSourceState(files).records.map(({id,schema,path})=>({id,schema,path}))});
 async function save(files,sub){for(const [path,data] of Object.entries(files)){const target=join(dest,sub,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,data)}}
 for(let i=0;i<visualCases.length;i++){
- const c=visualCases[i],r=await generateFromPrompt(c,visualTransport);assert.equal(r.status,'draft');const files=r.result.project.files;
+ const c=visualCases[i],r=await generateFromPrompt({...c,selectVisualVariant:(_,base)=>{const axes=chooseDiverseAxes(base,{seed:c.name,history});history.push(axes);return axes}},visualTransport);assert.equal(r.status,'draft');const files=r.result.project.files;
  const output=String(i+1).padStart(2,'0')+'-'+c.positioning+'-'+c.language;await save(files,'v7/'+output);current.push(files);
  const qa=await runCollectionQA({files,projectId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sourceRevision:1,createRuntime:createPersistentRuntime});assert.equal(qa.status,'passed');
  const entry={output,name:c.name,language:c.language,positioning:c.positioning,analysis:r.visualIntelligence,signature:visualStructureSignature(files),qa:qa.counts};

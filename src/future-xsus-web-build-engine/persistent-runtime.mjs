@@ -1,3 +1,4 @@
+import {actualVisualIdentity} from './design-diversity.mjs';
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
 import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
@@ -118,13 +119,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
- const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en'}, {signal:controller.signal})).finally(()=>{pending--});
+ const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('Generation timeout'));controller.abort()},generationTimeoutMs)});
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
  artifact=await storage.save(token,result.result.project);
- try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id)}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
+ try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
  }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--}
  },

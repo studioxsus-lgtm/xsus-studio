@@ -24,8 +24,9 @@ try{
       const body=document.body,root=document.documentElement,hero=document.querySelector('main>section[data-section-kind="hero"],main>.xs-brief-hero'),heading=hero?.querySelector('h2'),art=hero?.querySelector('.xs-hero-art,.xs-brief-art'),nav=document.querySelector('header nav');
       const styles=e=>e?getComputedStyle(e):null,rect=e=>e?{x:Math.round(e.getBoundingClientRect().x),y:Math.round(e.getBoundingClientRect().y),width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}:null;
       const h=styles(heading),s=styles(hero),a=styles(art),n=styles(nav);
+      const cards=document.querySelector('main>section[data-section-kind=features] .items,main>section .xs-flex-cards'),card=cards?.querySelector('article');
       const links=[...document.querySelectorAll('header nav a[href]')].map(e=>e.getAttribute('href'));
-      return {viewport:root.clientWidth,scrollWidth:Math.max(root.scrollWidth,body.scrollWidth),main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,links,hero:hero?{grid:s.gridTemplateColumns,align:s.textAlign,headingFont:h?.fontFamily,weight:h?.fontWeight,heroRect:rect(hero),titleRect:rect(heading),artDisplay:a?.display,artRect:rect(art),navDirection:n?.flexDirection}:null};
+      return {viewport:root.clientWidth,scrollWidth:Math.max(root.scrollWidth,body.scrollWidth),main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,links,cards:cards?{grid:styles(cards).gridTemplateColumns,columns:styles(cards).gridTemplateColumns.split(' ').length,count:cards.querySelectorAll('article').length,firstLayout:styles(card)?.display,firstBorder:styles(card)?.borderBottomWidth}:null,hero:hero?{grid:s.gridTemplateColumns,align:s.textAlign,headingFont:h?.fontFamily,weight:h?.fontWeight,heroRect:rect(hero),titleRect:rect(heading),artDisplay:a?.display,artRect:rect(art),navDirection:styles(document.querySelector('header'))?.flexDirection,artPosition:a?.position,artBackground:a?.backgroundImage,artRadius:a?.borderRadius}:null};
      });
      results.push({version,project:entry.output,width,file,...state,errors:[...errors],pass:state.scrollWidth<=state.viewport+1&&state.main===1&&state.h1===1&&errors.length===0});
      if(file==='index.html'){const folder=join(root,'screenshots',version,entry.output);await fs.mkdir(folder,{recursive:true});await page.screenshot({path:join(folder,width+'.png'),fullPage:false,animations:'disabled'});}
@@ -39,12 +40,23 @@ try{
 // produce distinct class names. Locale variants share the intended treatment.
 const desktop=results.filter(r=>r.version==='v7'&&r.file==='index.html'&&r.width===1280);
 for(const row of desktop){
- const position=report.projectsDetail.find(x=>x.output===row.project).positioning,h=row.hero;
+ const axes=report.projectsDetail.find(x=>x.output===row.project).analysis.appliedAxes,h=row.hero;
  assert(h,row.project);
- if(position==='family-dining'){assert.match(h.headingFont,/ui-rounded|system-ui/);assert.equal(h.weight,'700');assert(h.artRect.x>h.titleRect.x)}
- if(position==='fine-dining'){assert.match(h.headingFont,/Georgia/);assert.equal(h.align,'center')}
- if(position==='quick-service'){assert.match(h.headingFont,/system-ui/);assert.equal(h.weight,'800');assert.equal(h.align,'left')}
- if(position==='neighborhood-bistro'){assert.match(h.headingFont,/Georgia/);assert(h.artRect.x>h.titleRect.x)}
+ const weights={round:'700',sans:'800',serif:'500',mono:'650'};
+ const fonts={round:/ui-rounded|system-ui/,sans:/system-ui/,serif:/Georgia/,mono:/monospace/};
+ assert.match(h.headingFont,fonts[axes.type],row.project);assert.equal(h.weight,weights[axes.type],row.project);
+ assert.equal(h.navDirection,axes.nav==='compact'?'row':'column',row.project);
+ if(['split-right','rail','gallery-wall'].includes(axes.hero))assert(h.artRect.x>h.titleRect.x,row.project);
+ if(axes.hero==='split-left')assert(h.artRect.x<h.titleRect.x,row.project);
+ if(axes.hero==='poster')assert.equal(h.align,'center',row.project);
+ if(axes.hero==='feature-strip')assert.equal(h.align,'left',row.project);
+ if(axes.hero==='panorama')assert(h.artRect.y>h.titleRect.y,row.project);
+}
+for(const row of results.filter(r=>r.version==='v7'&&r.width===1280&&r.file==='menu.html')){
+ const axis=report.projectsDetail.find(x=>x.output===row.project).analysis.appliedAxes.cards;
+ assert(row.cards&&row.cards.count>=2,row.project);
+ if(axis==='tiles')assert(row.cards.columns>=2,row.project+' cards '+axis);else assert.equal(row.cards.columns,axis==='lines'?1:2,row.project+' cards '+axis);
+ if(axis==='lines')assert.equal(row.cards.firstLayout,'grid',row.project);
 }
 const v7=results.filter(r=>r.version==='v7'),v6=results.filter(r=>r.version==='v6');
 await fs.writeFile(root+'/render-report.json',JSON.stringify({results,summary:{v7Passed:v7.filter(x=>x.pass).length,v7Total:v7.length,v6Passed:v6.filter(x=>x.pass).length,v6Total:v6.length}},null,2));

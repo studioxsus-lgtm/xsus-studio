@@ -9,6 +9,7 @@ import {analyzeWebsiteIntent,clarificationQuestions} from './requirements-intent
 import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-policy.mjs';
 import {planOriginalComposition} from './original-composition.mjs';
 import {planSiteArchitecture} from './site-architecture.mjs';
+import {diversityKeys,diversityFamily,validVisualAxes} from './design-diversity.mjs';
 import {resolveCreativeDirection} from './creative-direction.mjs';
 import {analyzeVisualBusiness} from './visual-intelligence.mjs';
 import {restaurantVisualDirections} from './visual-intelligence-css.mjs';
@@ -24,7 +25,7 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en'},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
@@ -76,9 +77,14 @@ export async function generateFromPrompt({prompt,name,language='en'},{interpret,
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?composeCreativeFlexible(compileFlexibleBrief(flex,grounded.name,legacy),{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
- const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null});
+ const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
+ if(creativeDirection?.diversityEligible){
+  const axes=await selectVisualVariant(diversityFamily(creativeDirection.id),{...creativeDirection});
+  if(!validVisualAxes(axes))throw Error('Invalid visual diversity selection');
+  for(let i=0;i<diversityKeys.length;i++)creativeDirection[diversityKeys[i]]=axes[i];
+ }
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
- const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&restaurantVisualDirections.includes(creativeDirection.id)&&creativeDirection.hero!=='inherit'},flexible);
+ const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
  const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};

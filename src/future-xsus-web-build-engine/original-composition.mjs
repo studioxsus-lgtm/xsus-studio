@@ -51,6 +51,9 @@ function choose(s,p,i,mode,design,lockedHero){
  if(kind==='faq')return 'question-list';
  if(kind==='cta'||actionRoles.has(role))return count?'equal-grid':'action-band';
  if(count){
+  // Diverse presentation owns ordinary short static cards. Keep long,
+  // unequal, research and functional panels under the established policy.
+  if(design.visualCardsLocked&&!long&&!unequal&&mode!=='research'&&count>1)return null;
   if(catalogRoles.has(role))return long?'index-grid':'equal-grid';
   if(mode==='research'||long)return 'index-grid';
   if(count===1)return 'reading';

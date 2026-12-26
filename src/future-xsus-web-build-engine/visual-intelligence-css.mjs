@@ -12,15 +12,18 @@ export const restaurantVisualCss=String.raw`
 /* XSUS V7 visual priority: typography and actual hero placement */
 ${type} ${typeTarget}{font-family:var(--creative-title);font-weight:var(--creative-weight)}
 @media(min-width:761px){
- ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-rail) ${section} ${copy}{grid-column:1;grid-row:1}
- ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-rail) ${section} ${art}{grid-column:2;grid-row:1}
+ ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-rail,.xs-creative-hero-gallery-wall) ${section} ${copy}{grid-column:1;grid-row:1}
+ ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-rail,.xs-creative-hero-gallery-wall) ${section} ${art}{grid-column:2;grid-row:1}
  ${hero}.xs-creative-hero-split-left ${section} ${copy}{grid-column:2;grid-row:1}
  ${hero}.xs-creative-hero-split-left ${section} ${art}{grid-column:1;grid-row:1}
+ ${hero}.xs-creative-hero-panorama ${section} ${copy}{grid-column:1;grid-row:1}
+ ${hero}.xs-creative-hero-panorama ${section} ${art}{grid-column:1;grid-row:2}
+ ${root}.xs-creative-nav-masthead:not([class*="xs-redesign-nav-"])>header{flex-direction:column;justify-content:center;text-align:center;align-items:center}
  ${root}.xs-creative-nav-compact:not([class*="xs-redesign-nav-"])>header{flex-direction:row;justify-content:space-between;text-align:left;align-items:center}
 }
 @media(max-width:760px){
- ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail) ${section}{grid-template-columns:minmax(0,1fr);min-height:0}
- ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail) ${section} ${copy}{grid-column:1;grid-row:1}
- ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail) ${section} ${art}{grid-column:1;grid-row:2}
+ ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail,.xs-creative-hero-gallery-wall,.xs-creative-hero-panorama) ${section}{grid-template-columns:minmax(0,1fr);min-height:0}
+ ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail,.xs-creative-hero-gallery-wall,.xs-creative-hero-panorama) ${section} ${copy}{grid-column:1;grid-row:1}
+ ${hero}:is(.xs-creative-hero-split-right,.xs-creative-hero-split-left,.xs-creative-hero-rail,.xs-creative-hero-gallery-wall,.xs-creative-hero-panorama) ${section} ${art}{grid-column:1;grid-row:2}
 }
 `;
