@@ -4,9 +4,9 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
-import {gunzipSync} from 'node:zlib';
+import {gunzipSync,brotliDecompressSync} from 'node:zlib';
 import {createPersistentRuntime} from '../persistent-runtime.mjs';
-import {createPersistentGateway,acceptsGzip} from '../persistent-gateway.mjs';
+import {createPersistentGateway,acceptsGzip,preferredPublicEncoding} from '../persistent-gateway.mjs';
 import {generateUnifiedProject} from '../pipeline.mjs';
 import {readSeo,auditWebsiteSeo,writeSeo, optimizeWebsiteSeo} from '../seo.mjs';
 import {importArchive} from '../archive-import.mjs';
@@ -56,3 +56,16 @@ test('cover dimensions, eager above fold and lazy on other pages, no user suppli
  assert.match(home,/width="16" height="16" decoding="async" loading="eager" fetchpriority="high"/);assert.match(menu,/width="16" height="16" decoding="async" loading="lazy"/);assert.doesNotMatch(home,/width="9999"/)
 });
 test('gzip negotiation respects disabled gzip and malformed quality',()=>{assert.equal(acceptsGzip('br, gzip'),true);assert.equal(acceptsGzip('br, *;q=0.5'),true);assert.equal(acceptsGzip('gzip;q=0, *;q=1'),false);assert.equal(acceptsGzip('gzip;q=bogus'),false)});
+
+test('Brotli negotiation is exact and public responses decode to identical source without changing release or cache policy',async t=>{
+ const f=await fixture(t);const pub=await(await f.publish({indexable:false})).json();
+ const identity=await f.raw(f.site+'index.html',{'Accept-Encoding':'identity'}),br=await f.raw(f.site+'index.html',{'Accept-Encoding':'gzip, br'});
+ assert.equal(br.status,200);assert.equal(br.headers['content-encoding'],'br');assert.equal(br.headers['cache-control'],'no-store');assert.equal(br.headers['x-xsus-release'],pub.release);assert.equal(br.headers.vary,'Accept-Encoding');
+ assert.deepEqual(brotliDecompressSync(br.body),identity.body);assert(br.body.length<identity.body.length);
+ const head=await f.raw(f.site+'index.html',{'Accept-Encoding':'br'},'HEAD');assert.equal(head.body.length,0);assert.equal(head.headers['content-length'],br.headers['content-length']);assert.equal(head.headers['content-encoding'],'br');
+ assert.equal((await f.raw(f.site+'index.html',{'Accept-Encoding':'br;q=0,gzip;q=1'})).headers['content-encoding'],'gzip');
+ assert.equal((await f.raw(f.site+'index.html',{'Accept-Encoding':'br;q=0,gzip;q=0'})).headers['content-encoding'],undefined);
+ assert.equal(preferredPublicEncoding('br;q=0.4,gzip;q=0.9'),'gzip');assert.equal(preferredPublicEncoding('br;q=bogus,gzip;q=0'),null);assert.equal(preferredPublicEncoding('br;q=0,*;q=1'),'gzip');
+ const content=identity.body.toString();assert.match(content,/class="xsus-skip-link" href="#xsus-main-content"/);assert.match(content,/<main id="xsus-main-content" tabindex="-1">/);assert.match(content,/:focus-visible/);assert.match(content,/prefers-reduced-motion:reduce/);
+ await f.publish({action:'unpublish',expectedRelease:pub.release});assert.equal((await f.raw(f.site+'index.html',{'Accept-Encoding':'br'})).status,404);
+});

@@ -10,6 +10,7 @@ import {createCalculationBehaviorPlan} from './calculation-behavior.mjs';
 import {createInteractiveBehaviorPlan,privateInteractiveScript} from './filter-behavior.mjs';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript,trustedCalculationRuntime,validCalculationProgram,programUsesFields,isConditionalProgram} from './source-synthesis.mjs';
 import {publicationQualityCss,privateLayoutScript} from './publication-quality.mjs';
+import {enhancePublishedAccessibility,publicationAccessibilityCss} from './publication-accessibility.mjs';
 export {privateLayoutScript} from './publication-quality.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
 import {auditWebsitePage} from './quality-audit.mjs';
@@ -111,6 +112,7 @@ function safePage(source,path,files,id){
  if(skip||stack.length||!output.includes('</head>')||!output.includes('</main>')||!output.includes('</body>'))fail();
  if(!style.includes('html{-webkit-text-size-adjust:100%'))style+=mobileCss;
  if(!style.includes('/* XSUS publication usability */'))style+=publicationQualityCss;
+ style+=publicationAccessibilityCss;output=enhancePublishedAccessibility(output,lang);
  output=output.replace('</head>',()=>'<style>'+style+'\n.xsus-public-form{padding:1.5rem}.xsus-public-form label{display:block;margin:.75rem 0}.xsus-public-form input,.xsus-public-form textarea,.xsus-public-form select{display:block;max-width:100%;width:30rem;padding:.65rem;font:inherit}.xsus-public-form button{padding:.75rem 1.2rem;font:inherit;cursor:pointer}.xsus-public-form input[type=hidden]{display:none}.xsus-public-form select{min-height:44px}.xsus-public-form input[type=checkbox]{width:auto;display:inline-block;vertical-align:middle}.xsus-public-form input[name^=qty-]{width:8rem;max-width:100%}.xsus-public-form output{font-weight:bold}</style>\n</head>');
  const existing=readSeo(source),suggested=suggestSeo(source);
  const metadata={title:existing.description&&existing.title?existing.title.slice(0,120):suggested.title,description:existing.description?existing.description.slice(0,250):suggested.description};
@@ -170,7 +172,7 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
 // A srcdoc document inherits its parent's base URL; a bare fragment can otherwise
 // load the authenticated portal into the iframe. Keep every click inside the reviewed
 // snapshot. Cross-page navigation remains the private preview's page selector.
-export const privateNavigationScript="document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;e.preventDefault();const href=a.getAttribute('href');if(href?.startsWith('#')&&href.length>1&&!a.hasAttribute('data-xs-pledge'))document.getElementById(href.slice(1))?.scrollIntoView({block:'start'})},true);document.addEventListener('auxclick',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()},true);";
+export const privateNavigationScript="document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a)return;e.preventDefault();const href=a.getAttribute('href');if(href?.startsWith('#')&&href.length>1&&!a.hasAttribute('data-xs-pledge')){const target=document.getElementById(href.slice(1));if(a.classList?.contains('xsus-skip-link')&&target?.tagName==='MAIN')target.focus?.({preventScroll:true});target?.scrollIntoView({block:'start'})}},true);document.addEventListener('auxclick',e=>{if(e.target.closest?.('a[href]'))e.preventDefault()},true);";
 // Same reviewed renderer, with no public navigation, submissions or indexing.
 // This script runs only in the sandboxed private preview. It reports geometry,
 // never visitor data or source. The host verifies the exact iframe sender.

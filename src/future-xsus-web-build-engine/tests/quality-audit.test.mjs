@@ -34,8 +34,9 @@ test('publication check and final publication reject duplicate IDs and malformed
  const id=(await runtime.generate('owner',{name:'QA',prompt:'Build QA'})).job.id,url='http://127.0.0.1:'+server.address().port+'/projects/'+id+'/publication';
  const request=(sourceRevision=0)=>({sourceRevision,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});
  const call=(suffix,body)=>fetch(url+suffix,{method:'POST',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify(body)});
- let r=await(await call('/check',request())).json();assert(r.ready);assert(r.pages.every(p=>p.technical.links===2&&p.technical.issues.length===0));
- const preview=await(await call('/preview',{...request(),path:'index.html'})).json();const hash=createHash('sha256').update(privateLayoutScript).digest('base64');assert(preview.html.includes(privateLayoutScript));assert(preview.html.includes('sha256-'+hash));assert(!publicCsp.includes(hash));assert.equal(preview.submissionsEnabled,false);
+ let r=await(await call('/check',request())).json();assert(r.ready);// Public render adds one trusted keyboard skip anchor targeting main.
+ assert(r.pages.every(p=>p.technical.links===3&&p.technical.issues.length===0));
+ const preview=await(await call('/preview',{...request(),path:'index.html'})).json();const hash=createHash('sha256').update(privateLayoutScript).digest('base64');assert(preview.html.includes(privateLayoutScript));assert.match(preview.html,/class="xsus-skip-link" href="#xsus-main-content"/);assert(preview.html.includes('sha256-'+hash));assert(!publicCsp.includes(hash));assert.equal(preview.submissionsEnabled,false);
  const broken=files();broken['index.html']=broken['index.html'].replace('</main>','<p id="duplicate">One</p><p id="duplicate">Two</p></main>');
  await runtime.saveVersion('owner',id,broken,0);r=await(await call('/check',request(1))).json();assert(!r.ready);assert(r.pages.find(p=>p.path==='index.html').technical.issues.includes('duplicate_id'));assert.equal((await call('',{...request(1),action:'publish',approved:true})).status,400);
  const badCss=files();badCss['design.css']+='a{';await runtime.saveVersion('owner',id,badCss,1);r=await(await call('/check',request(2))).json();assert(!r.ready);assert(r.pages.every(p=>p.technical.issues.includes('invalid_css_structure')));

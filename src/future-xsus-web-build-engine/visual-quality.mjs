@@ -1,26 +1,32 @@
 // Fixed private-browser diagnostics. Inspect actual rendered elements without
 // uploading text, identifiers, screenshots, field values or visitor records.
-// Computed-color contrast is intentionally restricted to known opaque colors.
+// Contrast handles bounded sRGB and known solid alpha layers; images and gradients remain uncertain.
 export function measureVisualQuality(){
  const doc=document,win=doc.defaultView,root=doc.documentElement;
  const visible=e=>{const s=win.getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&(!e.checkVisibility||e.checkVisibility({checkVisibilityCSS:true}))};
  const rect=e=>e.getBoundingClientRect();
- const color=v=>{const m=/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\s*\)$/.exec(v);return m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:null};
+ const color=v=>{
+  const rgb=/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\s*\)$/.exec(v),srgb=/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)$/.exec(v);
+  const m=rgb??srgb;if(!m)return null;const scale=rgb?1:255,c=[+m[1]*scale,+m[2]*scale,+m[3]*scale,m[4]===undefined?1:+m[4]];
+  return c.every((x,i)=>Number.isFinite(x)&&x>=0&&x<=(i===3?1:255))?c:null
+ };
+ const blend=(front,back)=>{const a=front[3]+back[3]*(1-front[3]);return a?[...front.slice(0,3).map((v,i)=>(v*front[3]+back[i]*back[3]*(1-front[3]))/a),a]:[0,0,0,0]};
  const lum=a=>a.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
  function background(e){
-  for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(Number(s.opacity)!==1||s.filter!=='none'||s.mixBlendMode!=='normal')return null}
-  for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(s.backgroundImage!=='none')return null;const c=color(s.backgroundColor);if(!c)return null;if(c[3]===1)return c;if(c[3]!==0)return null}
+  for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(Number(s.opacity)!==1||s.filter!=='none'||s.mixBlendMode!=='normal'||s.backdropFilter&&s.backdropFilter!=='none')return null}
+  let front=[0,0,0,0];for(let n=e;n;n=n.parentElement){const s=win.getComputedStyle(n);if(s.backgroundImage!=='none')return null;const c=color(s.backgroundColor);if(!c)return null;front=blend(front,c);if(front[3]>=1-1e-10)return [front[0],front[1],front[2],1]}
   return null;
  }
  // The compiler's accessible, screen-reader-only heading is intentionally clipped.
  const screenReaderOnly=e=>{const s=win.getComputedStyle(e),r=rect(e);return ['absolute','fixed'].includes(s.position)&&r.width<=1&&r.height<=1&&s.overflowX==='hidden'&&s.overflowY==='hidden'&&s.clipPath==='inset(50%)'&&s.whiteSpace==='nowrap'};
  const list=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,li,dt,dd,summary,button,a,label,small,strong,em,td,th,caption,output')].filter(e=>visible(e)&&!screenReaderOnly(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
- let contrastChecked=0,contrastIssues=0,contrastUncertain=0,clippedText=0;
+ let contrastChecked=0,contrastIssues=0,contrastUncertain=0,clippedText=0,disabledTextExcluded=0;
  const limit=2000;
  for(const el of list.slice(0,limit)){
   const s=win.getComputedStyle(el),fg=color(s.color),bg=background(el);
-  if(!fg||fg[3]!==1||!bg||Number(s.opacity)!==1){contrastUncertain++}
-  else {const x=lum(fg),y=lum(bg),large=parseFloat(s.fontSize)>=24||parseFloat(s.fontSize)>=18.66&&parseInt(s.fontWeight)>=700;contrastChecked++;if((Math.max(x,y)+.05)/(Math.min(x,y)+.05)<(large?3:4.5)-.02)contrastIssues++}
+  if(el.matches?.(':disabled')||el.closest?.('button:disabled,fieldset:disabled'))disabledTextExcluded++;
+  else if(!fg||!bg||Number(s.opacity)!==1){contrastUncertain++}
+  else {const x=lum(blend(fg,bg)),y=lum(bg),large=parseFloat(s.fontSize)>=24||parseFloat(s.fontSize)>=18.66&&parseInt(s.fontWeight)>=700;contrastChecked++;if((Math.max(x,y)+.05)/(Math.min(x,y)+.05)<(large?3:4.5)-.02)contrastIssues++}
   if((['hidden','clip'].includes(s.overflowX)&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+2)||(['hidden','clip'].includes(s.overflowY)&&el.clientHeight>0&&el.scrollHeight>el.clientHeight+2))clippedText++;
  }
  const controls=[...doc.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,header nav a[href],footer nav a[href],a.xs-hero-link,a.xs-brief-button')].filter(visible);
@@ -29,7 +35,7 @@ export function measureVisualQuality(){
   const r=rect(e);return r.width>=min&&r.height>=min;
  }
  const threshold=root.clientWidth<=768?44:24;
- return {version:1,contrastChecked,contrastIssues,contrastUncertain,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,truncated:list.length>limit};
+ return {version:1,contrastChecked,contrastIssues,contrastUncertain,disabledTextExcluded,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,truncated:list.length>limit};
 }
 // Only native disclosures in the reviewed header are tested. Clicks never
 // follow links. Restore the original open state after the real toggle test.

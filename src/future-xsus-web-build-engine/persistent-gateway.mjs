@@ -2,10 +2,20 @@ import {clarificationQuestions} from './requirements-intent.mjs';
 import {MEDIA_MAX_BODY} from './media-library.mjs';
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {gzip} from 'node:zlib';
+import {gzip,brotliCompress,constants as zlibConstants} from 'node:zlib';
 import {promisify} from 'node:util';
-const zip=promisify(gzip);
-export function acceptsGzip(value){if(typeof value!=='string')return false;let wildcard=null,explicit=null;for(const item of value.split(',')){const [name,...params]=item.trim().toLowerCase().split(';');let q=1;for(const p of params){const m=/^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/.exec(p);if(!m){q=0;break}q=Number(m[1])}if(name.trim()==='gzip')explicit=q;if(name.trim()==='*')wildcard=q}return (explicit??wildcard??0)>0}
+const zip=promisify(gzip),brotli=promisify(brotliCompress);
+function encodingQuality(value,codec){if(typeof value!=='string')return 0;let wildcard=null,explicit=null;for(const item of value.split(',')){const [name,...params]=item.trim().toLowerCase().split(';');let q=1;for(const p of params){const m=/^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/.exec(p);if(!m){q=0;break}q=Number(m[1])}if(name.trim()===codec)explicit=q;if(name.trim()==='*')wildcard=q}return explicit??wildcard??0}
+export function acceptsGzip(value){return encodingQuality(value,'gzip')>0}
+export function preferredPublicEncoding(value){const br=encodingQuality(value,'br'),gz=encodingQuality(value,'gzip');return br>0&&br>=gz?'br':gz>0?'gzip':null}
+export async function encodePublicBody(plain,acceptEncoding){
+ const encoding=plain.length>=1024?preferredPublicEncoding(acceptEncoding):null;
+ if(!encoding)return {body:plain,encoding:null};
+ // Moderate quality to bound compute on the existing service. No cache of
+ // private or live records; the same exact rendered bytes are always encoded.
+ const body=encoding==='br'?await brotli(plain,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:4}}):await zip(plain,{level:4});
+ return {body,encoding};
+}
 import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
@@ -52,10 +62,9 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body)
  }
  const publicResponse=async(value,type,{receipt=false,status=200,onSuccess,servedRelease}={})=>{
-  const plain=Buffer.from(value),compressed=plain.length>=1024&&acceptsGzip(req.headers['accept-encoding']);
-  const body=compressed?await zip(plain,{level:4}):plain;
+  const plain=Buffer.from(value),{body,encoding}=await encodePublicBody(plain,req.headers['accept-encoding']);
   if(res.destroyed||res.writableEnded)return;
-  res.writeHead(status,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':servedRelease&&origin&&origins.has(origin)?'Accept-Encoding, Origin':'Accept-Encoding',...(servedRelease?{'X-XSUS-Release':servedRelease,...(origin&&origins.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Expose-Headers':'X-XSUS-Release'}:{})}:{}),...(compressed?{'Content-Encoding':'gzip'}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
+  res.writeHead(status,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':servedRelease&&origin&&origins.has(origin)?'Accept-Encoding, Origin':'Accept-Encoding',...(servedRelease?{'X-XSUS-Release':servedRelease,...(origin&&origins.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Expose-Headers':'X-XSUS-Release'}:{})}:{}),...(encoding?{'Content-Encoding':encoding}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY'}:{}),'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...(receipt?{'X-Robots-Tag':'noindex, nofollow'}:{})});
   if(req.method==='GET'&&status===200&&!receipt&&typeof onSuccess==='function'){
    // Count a completed 200 HTML response, not a request attempt, preview, HEAD or receipt.
    // Keep the existing admission slot until the bounded write settles; logging failure
