@@ -1,4 +1,5 @@
 import {measureVisualQuality,measureNavigation} from './visual-quality.mjs';
+import {measureDesignQuality} from './design-quality-measurement.mjs';
 // Applied to the newly prepared public HTML and its private preview. Keep
 // brand and existing layouts, improve only small-screen control hit areas.
 export const publicationQualityCss=String.raw`
@@ -12,7 +13,7 @@ body>header nav a,body>footer nav a,.xs-flex-section-nav a{min-width:24px;min-he
 `;
 // Trusted private-only instrumentation. It never submits forms, follows
 // links, executes user code or sends text, content, form values or identifiers.
-function qualityProbe(visualMeasure,navMeasure){
+function qualityProbe(visualMeasure,navMeasure,designMeasure){
  let errors=0,last='',scheduled=false,nav=null;
  const visible=element=>{const style=getComputedStyle(element),box=element.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&box.width>0&&box.height>0};
  function report(){
@@ -23,10 +24,11 @@ function qualityProbe(visualMeasure,navMeasure){
   const labels=field=>!!(field.labels&&[...field.labels].some(l=>l.textContent.trim())||field.getAttribute('aria-label')?.trim()||field.getAttribute('aria-labelledby')?.trim().split(/\s+/).every(id=>document.getElementById(id)?.textContent.trim()));
   const controls=[...document.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,header nav a[href],footer nav a[href],a.xs-hero-link,a.xs-brief-button')].filter(visible);
   const visual=visualMeasure();if(!nav&&document.readyState==='complete')nav=navMeasure();const small=visual.smallControls;delete visual.smallControls;
+  let design; if(nav){try{design=designMeasure()}catch{}} // Optional design evidence never changes existing functional verification.
   const data={type:'xsus-layout-v1',qualityVersion:1,ready:document.readyState==='complete'&&document.fonts?.status!=='loading',width,scrollWidth,errors,
    images:images.length,brokenImages:images.filter(i=>i.complete&&i.naturalWidth===0).length,pendingImages:images.filter(i=>!i.complete).length,
    fields:fields.length,unlabelledFields:fields.filter(e=>!labels(e)).length,controls:controls.length,smallControls:small,
-   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length,...(nav?{visual:{...visual,...nav}}:{})};
+   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length,...(nav?{visual:{...visual,...nav}}:{}),...(design?{design}:{})};
   const key=JSON.stringify(data);if(key!==last){last=key;parent.postMessage(data,'*')}
  }
  function queue(){if(!scheduled){scheduled=true;requestAnimationFrame(report)}}
@@ -37,4 +39,4 @@ function qualityProbe(visualMeasure,navMeasure){
  if(document.fonts){document.fonts.addEventListener?.('loadingdone',queue);document.fonts.addEventListener?.('loadingerror',()=>{errors=Math.min(1000,errors+1);queue()});Promise.resolve(document.fonts.ready).then(queue,queue)}
  if(document.readyState==='complete')queue();
 }
-export const privateLayoutScript='('+qualityProbe.toString()+')('+measureVisualQuality.toString()+','+measureNavigation.toString()+');';
+export const privateLayoutScript='('+qualityProbe.toString()+')('+measureVisualQuality.toString()+','+measureNavigation.toString()+','+measureDesignQuality.toString()+');';
