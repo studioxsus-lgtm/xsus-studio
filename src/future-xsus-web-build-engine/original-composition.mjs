@@ -2,6 +2,7 @@
 // page model, never arbitrary HTML/CSS and never an external model. Independent
 // choices are made for each section; no routes, text or functionality are added.
 // Existing explicit layouts, typography, palette and owner media take priority.
+import {clearComponentPresentation} from './component-visual-marker.mjs';
 import {clearTypographyPresentation} from './typography-intelligence.mjs';
 import {clearDynamicLayout} from './dynamic-layout.mjs';
 import {naturalCreativeIntent} from './natural-intent.mjs';
@@ -100,7 +101,7 @@ export function applyOriginalComposition(html,path,plan){
 }
 export function clearOriginalComposition(files){
  for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){
-  files[path]=clearTypographyPresentation(clearDynamicLayout(files[path])).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
+  files[path]=clearComponentPresentation(clearTypographyPresentation(clearDynamicLayout(files[path]))).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
  }
 }
 // Layout variants are composable across the same reviewed page. Each selector

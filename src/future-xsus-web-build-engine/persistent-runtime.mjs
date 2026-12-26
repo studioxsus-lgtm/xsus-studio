@@ -119,7 +119,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
- const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
+ const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,componentSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('Generation timeout'));controller.abort()},generationTimeoutMs)});
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);

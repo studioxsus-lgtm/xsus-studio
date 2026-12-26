@@ -1,0 +1,1 @@
+export function clearComponentPresentation(html){return html.replace(/<body\b[^>]*>/i,tag=>tag.replace(/\s+class="([^"]*)"/i,(_,v)=>{const rest=v.split(/\s+/).filter(c=>c!=='xs-component-intelligent'&&!/^xs-ci-(?:editorial|cards|compact|panel|soft)$/.test(c));return rest.length?' class="'+rest.join(' ')+'"':''}))}
