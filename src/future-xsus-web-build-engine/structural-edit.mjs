@@ -1,3 +1,4 @@
+import {inheritDesignForPage} from './design-memory.mjs';
 import {clearRedesignAxes} from './creative-redesign-css.mjs';
 import {posix} from 'node:path';
 import {compositionForName} from './advanced-composition.mjs';
@@ -71,12 +72,12 @@ export function addStructuralPage(files,op,language){
  });
  const header=cloneShell(one(files['index.html'],/<header\b[^>]*>[\s\S]*?<\/header>/gi)[0]);
  const foot=[...files['index.html'].matchAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi)];if(foot.length>1)invalid();
- const oldBody=one(home,/<body\b[^>]*>/gi)[0],classes=(attr(oldBody,'class')??'').split(/\s+/).filter(c=>/^[a-zA-Z0-9_-]+$/.test(c)&&!['xs-flex-with-hero','xs-professional-home'].includes(c)&&!c.startsWith('xs-assistant-page-')&&!c.startsWith('xs-ve-'));
+ const oldBody=one(home,/<body\b[^>]*>/gi)[0],{classes,fontLink}=inheritDesignForPage(files,home);
  // Content-only page; no invented bookings/catalog/payments or copied forms.
  // Preserve the flexible marker so a route name cannot activate a feature.
  const open='<body'+(classes.length?' class="'+classes.join(' ')+'"':'') + ' data-xs-flex'+(attr(oldBody,'data-xs-disabled-features')?' data-xs-disabled-features="'+esc(attr(oldBody,'data-xs-disabled-features'))+'"':'')+'>';
  const sectionClass=classes.includes('xs-structured-brief')?' class="xs-brief-section xs-brief-custom"':'';
- files[path]='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><link rel="stylesheet" href="design.css"></head>'+open+header+'<main><h1>'+esc(title)+'</h1><section id="information"'+sectionClass+' aria-labelledby="section-0" data-section-kind="features"><h2 id="section-0">'+esc(title)+'</h2><p>'+esc(body)+'</p></section></main>'+(foot[0]?cloneShell(foot[0][0]):'')+'</body></html>';
+ files[path]='<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><link rel="stylesheet" href="design.css">'+fontLink+'</head>'+open+header+'<main><h1>'+esc(title)+'</h1><section id="information"'+sectionClass+' aria-labelledby="section-0" data-section-kind="features"><h2 id="section-0">'+esc(title)+'</h2><p>'+esc(body)+'</p></section></main>'+(foot[0]?cloneShell(foot[0][0]):'')+'</body></html>';
  return path;
 }
 export function movePageNavigation(files,op){

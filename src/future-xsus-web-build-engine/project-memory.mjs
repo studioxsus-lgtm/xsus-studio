@@ -1,3 +1,4 @@
+import {analyzeDesignMemory} from './design-memory.mjs';
 import {programEditKinds} from './program-edits.mjs';
 import {programAnalysis} from './program-source.mjs';
 import {businessIntentAnalysis} from './business-intent.mjs';
@@ -71,7 +72,7 @@ export function analyzeProject(files){
  });
  const excluded=['contact','booking','catalog','orders'].filter(k=>paths.some(p=>disabledWebsiteFeature(files[p],k)));
  const businessFlow=businessIntentAnalysis(files),programs=programAnalysis(files);
- return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
+ return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),designMemory:analyzeDesignMemory(files),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
  return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:analyzeProject(files),publicAccess:false};

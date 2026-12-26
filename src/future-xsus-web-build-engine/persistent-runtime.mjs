@@ -1,3 +1,4 @@
+import {parseDesignMemoryRequest,prepareHistoricalDesign} from './design-memory.mjs';
 import {actualVisualIdentity} from './design-diversity.mjs';
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
@@ -305,10 +306,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(input.focus!==undefined){const suppliedFocus=input.focus===null?null:validateAssistantFocus(authoritative,input.focus);if(savedContext&&JSON.stringify(focus)!==JSON.stringify(suppliedFocus))throw Error('Revision conflict');if(!savedContext)focus=suppliedFocus}
  const supplied=createSourceEditor(input.files).snapshot().files;
  if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
+ const designRequest=parseDesignMemoryRequest(input.prompt,input.language??'en');
+ if(designRequest&&(designRequest.revision>=history.revision||!history.versions.some(v=>v.revision===designRequest.revision)))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[input.language??'en']]);
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
- const language=input.language??'en',historical=parseHistoricalEdit(input.prompt,language);
+ const language=input.language??'en';if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
+ const historical=parseHistoricalEdit(input.prompt,language);
  if(!historical){
   try{return await regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id})}
   catch(e){
@@ -332,7 +336,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(isProgramEditRequest(input.prompt,input.language??'en',{files:authoritative,focus})||result.programEdit!==undefined||result.operations?.some(o=>programEditKinds.includes(o.kind))){
+  if(designRequest||result.designRestore!==undefined){
+   if(!designRequest)throw TypeError('Invalid design memory proposal');
+   const previous=await versions.get(token,id,designRequest.revision),expected=prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language:input.language??'en',revision:history.revision});
+   if(result.mode!=='targeted-edit'||result.contextualEditing!==true||result.restoredFrom!==expected.restoredFrom||JSON.stringify(result.designRestore)!==JSON.stringify(expected.designRestore)||JSON.stringify(result.operations)!==JSON.stringify(expected.operations)||JSON.stringify(result.focus)!==JSON.stringify(expected.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid design memory proposal');
+   assertComponentsPreserved(authoritative,candidate,input.language??'en');assertFiltersPreserved(authoritative,candidate,input.language??'en');assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
+  }else if(isProgramEditRequest(input.prompt,input.language??'en',{files:authoritative,focus})||result.programEdit!==undefined||result.operations?.some(o=>programEditKinds.includes(o.kind))){
    const expected=prepareProgramEdit(authoritative,input.prompt,input.language??'en',{focus,projectId:id,revision:input.expectedRevision});
    if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.programEdit)!==JSON.stringify(result.programEdit)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid program edit proposal');
   }else if(isVisualRepairRequest(input.prompt)||result.visualRepair!==undefined||result.operations?.some(o=>o.kind==='visual-repair')){
@@ -378,7 +387,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
   let quality;
-  if(collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
+  if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }

@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../intelligence.mjs';
+import {analyzeDesignMemory,inheritDesignForPage,parseDesignMemoryRequest,prepareHistoricalDesign} from '../design-memory.mjs';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createCoreRegeneration} from '../core-regeneration.mjs';
+import {importArchive} from '../archive-import.mjs';
+import {componentTransport,componentVisualCases} from './fixtures/v7-component-intelligence-fixtures.mjs';
+import {inspectPublicationSource} from '../publication.mjs';
+import {createInteractiveBehaviorPlan} from '../filter-behavior.mjs';
+import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
+const c=componentVisualCases[0],req={name:c.name,prompt:c.prompt,language:'en'},seeds={colorSeed:'a',typographySeed:'a',imageSeed:'a',componentSeed:'a',animationSeed:'a',depthSeed:'a',brandSeed:'a'};
+const create=()=>generateFromPrompt({...req,...seeds},componentTransport);
+const regenerate=(name=req.name,language='en')=>createCoreRegeneration({transport:componentTransport,name,language});
+const request=(files,revision,prompt,language='en')=>({name:req.name,language,files,expectedRevision:revision,prompt,executionAllowed:false});
+test('saved source inventory contains known palette, paired actual typefaces, brand and per-page preferences, not image or prompt data',async()=>{
+ const p=(await create()).result.project.files,m=analyzeDesignMemory(p);
+ assert.equal(m.source,'saved-source');assert.equal(m.pageCount,2);assert(m.complete);assert(m.palette);assert(m.brand);assert(m.typography.heading);assert(m.typography.body);assert(m.typography.bundled);assert.equal(m.typography.linkedPages,2);
+ assert(m.common.includes('xs-typography-intelligent'));assert(m.pages[0].illustration);assert(m.pages[0].depth);
+ assert(!JSON.stringify(m).includes('data:image'));assert(!JSON.stringify(m).includes('data:font'));
+ const missing={...p,'visits.html':p['visits.html'].replace('<link rel="stylesheet" href="xsus-typefaces.css">','')};assert.equal(analyzeDesignMemory(missing).complete,false);assert.equal(analyzeDesignMemory(missing).typography.linkedPages,1);
+ const manual={...p,'visits.html':p['visits.html'].replace('<h1>','<h1 class="xs-ve-size-large xs-ve-tone-accent-text">')};assert.equal(analyzeDesignMemory(manual).pages.find(x=>x.path==='visits.html').manualOverrides,2);
+});
+test('new page inherits trusted typography, shared style and brand; does not copy home-only overrides',async()=>{
+ const original=(await create()).result.project.files;
+ const redraw=await regenerate()({files:original,revision:1,executionAllowed:false,prompt:'Redesign only page "Home" with dark theme and centered navigation'});
+ const next=await regenerate()({files:redraw.files,revision:2,executionAllowed:false,prompt:'Add page "Exhibitions": "The collection is open for visitors."'});
+ const html=next.files['exhibitions.html'];assert(html.includes('href="xsus-typefaces.css"'));assert(html.includes('xs-typography-intelligent'));assert(!html.includes('xs-redesign-theme-dark'));assert(!html.includes('xs-redesign-nav-centered'));assert(!html.includes('xs-page-home'));
+ assert.equal(next.files['design.css'],redraw.files['design.css']);assert.equal(next.files['xsus-typefaces.css'],redraw.files['xsus-typefaces.css']);assert(inspectPublicationSource(next.files,'exhibitions.html').ok);
+ assert.deepEqual(createInteractiveBehaviorPlan(next.files,'visits.html').summary,createInteractiveBehaviorPlan(original,'visits.html').summary);
+ const global=await regenerate()({files:original,revision:1,executionAllowed:false,prompt:'Redesign the whole website with dark theme and centered navigation'});
+ const added=await regenerate()({files:global.files,revision:2,executionAllowed:false,prompt:'Add page "Exhibitions": "The collection is open for visitors."'});
+ assert(added.files['exhibitions.html'].includes('xs-redesign-theme-dark'));assert(added.files['exhibitions.html'].includes('xs-redesign-nav-centered'));
+ assert.equal(analyzeDesignMemory(added.files).typography.linkedPages,3);
+});
+test('localized recall requests, ambiguity and no interference with prior text restore',()=>{
+ for(const [lang,p] of [['en','Restore the colors from version 1'],['sq','Rikthe ngjyrat nga versioni 1'],['fr','Restaurez les couleurs de la version 1']])assert.deepEqual(parseDesignMemoryRequest(p,lang),{kind:'palette',revision:1});
+ for(const [lang,p] of [['en','Restore the design of page "Visits" from version 2'],['sq','Rikthe dizajnin e faqes "Visits" nga versioni 2'],['fr','Restaurez le design de la page "Visits" de la version 2']])assert.deepEqual(parseDesignMemoryRequest(p,lang),{kind:'page',target:'Visits',revision:2});
+ assert.equal(parseDesignMemoryRequest('Restore the heading on page Design from version 1'),null);
+ assert.throws(()=>parseDesignMemoryRequest('Restore the design from version 1'),/Clarification/);
+});
+test('palette and page preferences restore exact old visual choices without reverting newer content, CSS blocks, or V6 runtime',async()=>{
+ const before=(await create()).result.project.files;
+ const recolor=await regenerate()({files:before,revision:1,executionAllowed:false,prompt:'Change the colors to blue'});
+ const updated=await regenerate()({files:recolor.files,revision:2,executionAllowed:false,prompt:'Add a section "New exhibition" on page "Home": "Later content."'});
+ const page=await regenerate()({files:updated.files,revision:3,executionAllowed:false,prompt:'Redesign only page "Home" with dark theme and centered navigation'});
+ const palette=prepareHistoricalDesign({request:{kind:'palette',revision:1},current:page.files,previous:before,language:'en',revision:4});
+ assert.deepEqual(analyzeDesignMemory(palette.files).palette,analyzeDesignMemory(before).palette);
+ assert(palette.files['index.html'].includes('Later content.'));assert(!palette.files['index.html'].includes('xs-redesign-theme-dark'));assert(palette.files['index.html'].includes('xs-redesign-nav-centered'));
+ assert.equal(palette.files['visits.html'],page.files['visits.html']);assert.equal(palette.files['xs-wizard.js'],page.files['xs-wizard.js']);
+ const restored=prepareHistoricalDesign({request:{kind:'page',target:'Home',revision:1},current:palette.files,previous:before,language:'en',revision:5});
+ assert(!restored.files['index.html'].includes('xs-redesign-nav-centered'));assert(restored.files['index.html'].includes('Later content.'));assert.equal(restored.files['design.css'],palette.files['design.css']);assert.equal(restored.files['visits.html'],palette.files['visits.html']);
+ assert.throws(()=>prepareHistoricalDesign({request:{kind:'palette',revision:1},current:before,previous:before,language:'en',revision:1}),/Clarification/);
+});
+test('real private version memory, revision-scoped restore receipt, restart, other owner denial and backend verification',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xs-v713-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const config={directory,verifyIdentity:async token=>({id:token==='second-session'?'owner':token}),generate:input=>generateFromPrompt(input,componentTransport),regenerate:input=>regenerate(input.name,input.language)({...input,revision:input.expectedRevision})};
+ const runtime=await createPersistentRuntime(config),g=await runtime.generate('owner',req),id=g.job.id,files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
+ const v1=await runtime.getVersion('second-session',id,1);assert(v1.memory.analysis.designMemory.complete);
+ const recolor=await runtime.proposeVersion('owner',id,request(files,1,'Change the colors to blue'));await runtime.saveVersion('owner',id,recolor.files,1,recolor.proposalId);
+ const newPage=await runtime.proposeVersion('owner',id,request(recolor.files,2,'Add page "Exhibitions": "Later content."'));await runtime.saveVersion('owner',id,newPage.files,2,newPage.proposalId);
+ const v3=await runtime.getVersion('owner',id,3);assert.equal(v3.memory.analysis.designMemory.typography.linkedPages,3);
+ const restore=await runtime.proposeVersion('owner',id,request(v3.files,3,'Restore the colors from version 1'));assert.equal(restore.restoredFrom,1);assert(restore.qualityVerification.required);
+ await assert.rejects(runtime.saveVersion('owner',id,restore.files,3,restore.proposalId),/verification required/i);
+ await assert.rejects(runtime.getVersion('other',id,1),/Not found/);
+ let receipt;for(const path of restore.qualityVerification.pages){const result=await runtime.previewProposalQuality('owner',id,{proposalId:restore.proposalId,files:restore.files,sourceRevision:3,paths:[path]});if(result.qualityReceipt)receipt=result.qualityReceipt}
+ assert(receipt);await runtime.saveVersion('owner',id,restore.files,3,restore.proposalId,receipt);
+ const restarted=await createPersistentRuntime(config),v4=await restarted.getVersion('second-session',id,4);
+ assert.deepEqual(v4.memory.analysis.designMemory.palette,v1.memory.analysis.designMemory.palette);assert.equal(v4.memory.lastChange.restoredFrom,1);assert(v4.files['exhibitions.html'].includes('Later content.'));
+ assert.equal(v4.files['visits.html'],v3.files['visits.html']);assert.equal(v4.memory.analysis.designMemory.typography.linkedPages,3);
+ const p=await restarted.checkPublication('owner',id,{sourceRevision:4,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});assert(p.ready);assert.equal(p.backendVerification.status,'passed');assert.equal((await restarted.getPublication('owner',id)).published,false);
+});
