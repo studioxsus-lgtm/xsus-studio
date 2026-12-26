@@ -9,7 +9,11 @@ export function acceptsGzip(value){if(typeof value!=='string')return false;let w
 import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{}}={}){
+export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{}}={}){
+ // Source-bearing authenticated requests need room for bounded local font CSS.
+ // A caller-supplied limit is respected exactly; production already sets 1 MiB.
+ // Generation and non-source routes retain the 64 KiB default.
+ const sourceBodyBytes=maxBodyBytes===undefined?262144:maxBodyBytes;maxBodyBytes??=65536;
  if(typeof onGenerationFailure!=='function')throw TypeError('Invalid diagnostic listener');
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
@@ -223,7 +227,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(typeof runtime.proposeVersion!=='function')return send(503,{error:'Regeneration unavailable'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>sourceBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(proposalMatch[2]){if(typeof runtime.previewProposalQuality!=='function')return send(503,{error:'Proposal quality unavailable'});return send(200,await runtime.previewProposalQuality(token,proposalMatch[1],input))}
  return send(200,await runtime.proposeVersion(token,proposalMatch[1],input));
@@ -234,7 +238,7 @@ export function createPersistentGateway({runtime,maxBodyBytes=65536,admission=cr
  if(req.method==='GET'&&!restore)return send(200,number?await runtime.getVersion(token,project,Number(number)):await runtime.listVersions(token,project));
  if(req.method!=='POST'||(number&&!restore))return send(405,{error:'Method not allowed'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
+ const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>(restore?maxBodyBytes:sourceBodyBytes)){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid revision');
  return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision,input.proposalId,input.qualityReceipt));

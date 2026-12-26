@@ -1,3 +1,4 @@
+import {resolveTypographyIntelligence,applyTypographyIntelligence} from './typography-intelligence.mjs';
 import {resolveColorIntelligence} from './color-intelligence.mjs';
 import {applyDynamicLayout} from './dynamic-layout.mjs';
 import {synthesizeCollections} from './collection-source.mjs';
@@ -27,7 +28,7 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
@@ -91,6 +92,11 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   const text=color.reason==='contrast'?{en:'The requested colors do not provide readable contrast. Please choose a contrasting background, text and accent, or specify just the brand accent.',sq:'Ngjyrat e kërkuara nuk kanë kontrast të lexueshëm. Zgjidh sfond, tekst dhe theks me kontrast ose përcakto vetëm ngjyrën e markës.',fr:'Les couleurs demandées ne sont pas suffisamment contrastées. Choisissez un fond, un texte et un accent contrastés, ou indiquez seulement la couleur de marque.'}:{en:'Specify the intended background, text and accent colors, or one brand color.',sq:'Përcakto ngjyrën e sfondit, tekstit dhe theksit ose vetëm ngjyrën e markës.',fr:'Précisez le fond, le texte et l’accent ou une seule couleur de marque.'};
   return {status:'clarification_required',questions:[text[language]],executable:false,publicationAuthorized:false};
  }
+ const typography=resolveTypographyIntelligence(request.prompt,{positioning:creativeDirection?.id??visualBusiness.positioning,profile:design.visualProfile,creativeType:creativeDirection?.type,seed:typographySeed});
+ if(typography.status==='clarification_required'){
+  const message={en:'Choose a supported font (serif, sans-serif, rounded, monospace, Lora, Playfair Display, Inter, Nunito, Space Grotesk, DM Sans, DM Mono, Georgia or Arial) for the headings and/or body text.',sq:'Zgjidh një font të mbështetur (serif, sans-serif, rounded, monospace, Lora, Playfair Display, Inter, Nunito, Space Grotesk, DM Sans, DM Mono, Georgia ose Arial) për titujt dhe/ose tekstin.',fr:'Choisissez une police prise en charge (serif, sans-serif, arrondie, monospace, Lora, Playfair Display, Inter, Nunito, Space Grotesk, DM Sans, DM Mono, Georgia ou Arial) pour les titres et/ou le texte.'};
+  return {status:'clarification_required',questions:[message[language]],executable:false,publicationAuthorized:false};
+ }
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
@@ -105,7 +111,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(programs.plans.length){const generated=synthesizeProgramSource(result.project,programs.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
+ const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...visualBusiness,colorIntelligence:color,appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...visualBusiness,colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

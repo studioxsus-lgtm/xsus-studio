@@ -16,7 +16,7 @@ export function createBrowserPreview({document,container,files}={}){
  for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
- const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";parsed.head.prepend(policy);
+ const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";parsed.head.prepend(policy);
  const style=parsed.createElement('style');style.textContent=css.replace(/<\/style/gi,'');parsed.head.append(style);
  frame.style.width=widths[device]+'px';frame.srcdoc='<!doctype html>'+parsed.documentElement.outerHTML;
  return {page,device,width:widths[device],pages:[...pages],interactive:false};

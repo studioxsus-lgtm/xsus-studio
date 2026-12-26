@@ -28,3 +28,17 @@ test('real HTTP distinguishes transient capacity, registry capacity and disk pre
  }
  assert.equal(events.length,7);assert.doesNotMatch(JSON.stringify(events),/PRIVATE_/);
 });
+test('source-bearing endpoints accept bounded embedded font payloads without relaxing generation or explicit limits',async t=>{
+ const runtime={async generate(){return {}},async get(){},async list(){return []},async download(){},async proposeVersion(token){if(token!=='owner')throw Error('Unauthorized');return {}},async previewProposalQuality(token){if(token!=='owner')throw Error('Unauthorized');return {}},async listVersions(){return []},async saveVersion(token){if(token!=='owner')throw Error('Unauthorized');return {}}};
+ const files={'xsus-typefaces.css':'x'.repeat(80000)},body={files,name:'Test',expectedRevision:0};
+ for(const options of [{}, {maxBodyBytes:65536}]){
+  const g=createPersistentGateway({runtime,...options});await new Promise(r=>g.server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{g.server.close(r);g.server.closeAllConnections()}));const base='http://127.0.0.1:'+g.server.address().port;
+  const post=(path,input=body,token='owner')=>fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json','Connection':'close',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(input)});
+  for(const path of ['/regenerate','/regenerate/quality','/versions']){
+   assert.equal((await post('/projects/'+id+path)).status,options.maxBodyBytes?413:path==='/versions'?201:200);
+   assert.equal((await post('/projects/'+id+path,body,null)).status,401);
+   assert.equal((await post('/projects/'+id+path,{...body,files:{x:'z'.repeat(270000)}})).status,413);
+  }
+  assert.equal((await post('/projects')).status,413);
+ }
+});

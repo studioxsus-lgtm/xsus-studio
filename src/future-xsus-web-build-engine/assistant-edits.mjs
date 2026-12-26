@@ -199,7 +199,7 @@ function renamePage(files,op){
  }
 }
 const styles={
- 'large-text':{key:'text',css:'main p,main .item p,main label{font-size:clamp(1.1rem,2vw,1.3rem);line-height:1.7}'},
+ 'large-text':{key:'text',css:'main p,main .item p,main label{font-size:clamp(1.1rem,2vw,1.3rem)!important;line-height:1.7!important}'},
  'regular-text':{key:'text',css:''},
  'round-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body.xs-creative :is(.xs-hero-link,.xs-brief-button),body .xs-hero-link,main button,.xsus-public-form button{border-radius:2rem}'},
  'square-buttons':{key:'button',css:'body.xs-professional-home .xs-hero-link,body.xs-creative :is(.xs-hero-link,.xs-brief-button),body .xs-hero-link,main button,.xsus-public-form button{border-radius:.2rem}'}
