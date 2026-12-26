@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -30,6 +30,7 @@ try{
   for(const [path,data] of Object.entries(files))await save(join(root,'raw',key,path),data);
   // Check real rendering of the public-safe source without any public release.
   for(const path of paths){const p=await runtime.previewPublication('owner',id,{...opts,path});assert.equal(p.publicAccess,false);assert.equal(p.submissionsEnabled,false);await save(join(root,'preview',key,path),p.html)}
+  if(i===0){const batch=await runtime.previewPublication('owner',id,{...opts,paths});for(const page of batch.pages)await save(join(root,'quality',key,page.path),page.html)}
   assert.equal((await runtime.getPublication('owner',id)).published,false);
   rows.push({key,name:c.name,paths,language:c.language,style:meta.applied?meta.style:'none',camera:meta.camera,solids:meta.solids,backend:proof.backendVerification.counts?.passed??0});
  }
@@ -90,5 +91,17 @@ try {
  results.push({mode:'touch',key:row.key,path,width,height,overflow:0,small:[],depthClips:0,interactions});
  }finally{await context.close()}
  }
- console.log(JSON.stringify({views:results.length,interactions:results.reduce((n,r)=>n+r.interactions,0),overflow:results.filter(x=>x.overflow>2).length,small:results.filter(x=>x.width<=900&&x.small.length).length,depthClips:results.filter(x=>x.depthClips).length,examples:results.filter(x=>x.overflow>2||x.depthClips).slice(0,12)}));
+ // The exact private publication receipt must accept reachable local table
+ // scrolling without accepting document overflow or clipped table cells.
+ const receiptChecks=[];
+ for(const width of [390,768,1280]){
+  const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
+  try{
+   await page.setContent('<iframe sandbox="allow-scripts" style="border:0;width:'+width+'px;height:850px;transform:scale(.85);transform-origin:top left"></iframe>');
+   const html=await readFile(join(root,'quality','0-en','visits.html'),'utf8');
+   const receipt=await page.evaluate(html=>new Promise((resolve,reject)=>{const f=document.querySelector('iframe');const timer=setTimeout(()=>reject(Error('missing receipt')),15000);const listener=e=>{if(e.source!==f.contentWindow||e.data?.type!=='xsus-behavior-v3')return;window.removeEventListener('message',listener);clearTimeout(timer);resolve(e.data)};window.addEventListener('message',listener);f.srcdoc=html}),html);
+   assert.equal(receipt.failed,0,JSON.stringify({width,receipt}));assert.equal(receipt.passed,receipt.caseCount);assert(receipt.caseCount>=4);receiptChecks.push({width,passed:receipt.passed});
+  }finally{await context.close()}
+ }
+ console.log(JSON.stringify({receiptChecks,views:results.length,interactions:results.reduce((n,r)=>n+r.interactions,0),overflow:results.filter(x=>x.overflow>2).length,small:results.filter(x=>x.width<=900&&x.small.length).length,depthClips:results.filter(x=>x.depthClips).length,examples:results.filter(x=>x.overflow>2||x.depthClips).slice(0,12)}));
 }finally{await save(join(root,'render-report.json'),JSON.stringify(results,null,2));await browser.close()}

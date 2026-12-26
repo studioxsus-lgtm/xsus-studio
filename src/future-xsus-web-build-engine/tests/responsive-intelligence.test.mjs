@@ -50,3 +50,23 @@ test('private saved project survives restart with responsive CSS and backend ver
  const preview=await runtime.previewPublication('owner',id,{...opts,path:'index.html'});assert(preview.html.includes('orientation:landscape'));assert.equal(preview.publicAccess,false);assert.equal(preview.submissionsEnabled,false);
  const reopened=await createPersistentRuntime(config);assert.deepEqual(importArchive((await reopened.download('owner',id)).archive).files,files);assert.equal((await reopened.getPublication('owner',id)).published,false);
 });
+test('private behavior probe accepts a measured local scroll only when both table edges are reachable; clipping fails',async()=>{
+ const {browserComponentProbe}=await import('../filter-behavior.mjs');
+ const columns=['Category','Price','Access','Availability','Description'],row=['Family','20 EUR','Open','Morning','Guided visit'];
+ const cells=values=>values.map(textContent=>({textContent,clientWidth:100,scrollWidth:100}));
+ const headers=cells(columns),data=cells(row);
+ const table={offsetWidth:560,querySelector:s=>s==='caption'?{textContent:'Tickets'}:null,querySelectorAll:s=>s==='thead th[scope="col"]'?headers:s==='tbody tr'?[{querySelectorAll:()=>data}]:[...headers,...data],getBoundingClientRect:()=>({left:10-box.scrollLeft,right:570-box.scrollLeft})};
+ let overflowX='auto',movable=true,position=10;
+ const box={clientWidth:350,offsetWidth:350,scrollWidth:580,querySelector:()=>table,getBoundingClientRect:()=>({left:0,right:350}),get scrollLeft(){return position},set scrollLeft(v){if(movable)position=v}};
+ const oldDoc=global.document,oldCss=global.getComputedStyle,root={clientWidth:375,scrollWidth:375};
+ global.document={documentElement:root,getElementById:()=>({closest:()=>box})};global.getComputedStyle=()=>({overflowX});
+ const records=[{kind:'table',id:'xs-component-1',title:'Tickets',columns,rows:[row]}];
+ try{
+  assert.deepEqual(browserComponentProbe(records),{passed:4,failed:0,measured:4,failures:[]});assert.equal(box.scrollLeft,10);
+  overflowX='hidden';assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);overflowX='auto';
+  movable=false;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);movable=true;
+  root.scrollWidth=600;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);root.scrollWidth=375;
+  data[0].scrollWidth=140;assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);data[0].scrollWidth=100;
+  table.getBoundingClientRect=()=>({left:10-box.scrollLeft,right:650-box.scrollLeft});assert.deepEqual(browserComponentProbe(records).failures,['table-bounds']);
+ }finally{if(oldDoc===undefined)delete global.document;else global.document=oldDoc;if(oldCss===undefined)delete global.getComputedStyle;else global.getComputedStyle=oldCss}
+});

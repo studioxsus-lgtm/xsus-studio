@@ -38,3 +38,9 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_MODULE=/path/to/@sparti
 
 This is bounded responsive layout intelligence, not a claim that every possible
 user-authored stylesheet or physical device has been verified.
+
+The private publication behavior receipt checks actual local scroll reachability:
+both ends must physically move into the table section, every cell must stay
+readable, and document overflow or hidden/clipped scroll containers still fail.
+The same native table receipt passed at 390, 768 and 1280 CSS pixels in a
+sandboxed, visually scaled Chromium iframe, with the original scroll restored.

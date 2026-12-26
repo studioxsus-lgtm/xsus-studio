@@ -84,7 +84,24 @@ export function browserComponentProbe(records){
    // layout-space quantities to each other (offset/client/scroll widths),
    // never a potentially transformed bounding rectangle to scrollWidth.
    // The independent document geometry check still detects page overflow.
-   check(()=>table.offsetWidth>0&&table.offsetWidth<=box.clientWidth+2&&[...table.querySelectorAll('th,td')].every(cell=>cell.clientWidth>0&&cell.scrollWidth<=cell.clientWidth+2));
+   check(()=>{
+    if(!table||table.offsetWidth<=0||![...table.querySelectorAll('th,td')].every(cell=>cell.clientWidth>0&&cell.scrollWidth<=cell.clientWidth+2))return false;
+    if(table.offsetWidth<=box.clientWidth+2)return true;
+    // V7.10: a wide native comparison table may intentionally scroll inside
+    // its own section. Reject clipping or page overflow and actually move
+    // the scroller to both ends, checking that the full table is reachable.
+    const root=document.documentElement;
+    if(r.columns.length<4||!root||root.clientWidth>760||root.scrollWidth>root.clientWidth+2||
+       box.clientWidth<=0||box.offsetWidth>root.clientWidth+2||box.scrollWidth<table.offsetWidth||
+       !['auto','scroll'].includes(getComputedStyle(box).overflowX))return false;
+    const initial=box.scrollLeft,range=box.scrollWidth-box.clientWidth;
+    if(range<=2)return false;
+    try{
+     box.scrollLeft=0;const start=box.getBoundingClientRect(),first=table.getBoundingClientRect(),atStart=box.scrollLeft;
+     box.scrollLeft=range;const end=box.getBoundingClientRect(),last=table.getBoundingClientRect(),atEnd=box.scrollLeft;
+     return atStart<=2&&atEnd>=range-2&&first.left>=start.left-2&&first.left<=start.right&&last.right<=end.right+2&&last.right>=end.left&&last.left<first.left;
+    }finally{box.scrollLeft=initial}
+   });
    if(r.sortable){const body=table?.querySelector('tbody'),original=body?[...body.rows]:[],buttons=table?[...table.querySelectorAll('thead button[data-xs-sort-column]')]:[];
     for(const c of r.sortCases??[]){measured++;let ok=false;try{const button=buttons[c.column];button.click();ok=body.rows.length===c.indices.length&&[...body.rows].every((row,i)=>row===original[c.indices[i]])&&button.closest('th').getAttribute('aria-sort')===(c.asc?'ascending':'descending')&&buttons.every((b,i)=>i===c.column||b.closest('th').getAttribute('aria-sort')==='none')}catch{}if(ok)passed++;else{failed++;failures.push('table-sort')}}
     try{body.replaceChildren(...original);buttons.forEach(b=>b.closest('th').setAttribute('aria-sort','none'))}catch{}
