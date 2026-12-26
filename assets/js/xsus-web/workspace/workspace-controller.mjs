@@ -1,5 +1,5 @@
 import {proposalQualityPassed} from './proposal-quality.mjs?v=109';
-import {checkedProjectMemory} from './project-memory.mjs?v=109';
+import {checkedProjectMemory} from './project-memory.mjs?v=110';
 import {createSourceEditor} from './source-editor.mjs';
 import {createRegeneration} from './regeneration.mjs?v=109';
 export function createWorkspaceController({versions,propose}={}){

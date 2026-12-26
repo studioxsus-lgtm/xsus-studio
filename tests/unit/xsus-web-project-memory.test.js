@@ -133,3 +133,15 @@ it('displays bounded own-project visual similarity in SQ, with no peer identifie
  await workspace.open(id);const panel=container.querySelector('.studio-visual-similarity');
  expect(panel.textContent).toContain('Ngjashmëria vizuale');expect(panel.textContent).toContain('96/100');expect(panel.textContent).toContain('U identifikua një dizajn i ngjashëm');expect(panel.textContent).not.toContain('private name');v.dispose()
 });
+it('displays the V8 goal plan in the private project memory without claiming activation',async()=>{
+ const memory=makeMemory(1);memory.origin.businessGoals=['reservations'];
+ memory.analysis.businessIntelligence={version:1,sourceReady:true,configurationVerified:false,publicationAuthorized:false,paymentsEnabled:false,goals:[{goal:'reservations',actor:'visitor',operation:'booking.request',ownerActions:['booking.configure','booking.status'],requiredConfiguration:['opening-hours','time-zone','capacity'],routes:['visits.html'],sourceReady:true,privateRecords:['secret']}]};
+ const checked=checkedProjectMemory(memory,{id,revision:1,files});expect(checked.analysis.businessIntelligence.goals[0]).not.toHaveProperty('privateRecords');
+ for(const edit of [m=>m.analysis.businessIntelligence.paymentsEnabled=true,m=>m.analysis.businessIntelligence.goals[0].actor='employee',m=>m.analysis.businessIntelligence.goals[0].routes=['missing.html'],m=>m.origin.businessGoals=['orders'],m=>m.analysis.businessIntelligence.configurationVerified=true]){
+  const invalid=structuredClone(memory);edit(invalid);expect(()=>checkedProjectMemory(invalid,{id,revision:1,files})).toThrow('Invalid business intelligence');
+ }
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='en';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:1}),get:async()=>({files,memory}),save:async()=>{}},propose:async()=>draft});
+ const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
+ const panel=document.querySelector('.studio-project-memory');expect(panel.textContent).toContain('Business intelligence · 1');expect(panel.textContent).toContain('Accept reservation requests');expect(panel.textContent).toContain('Online payments are inactive');expect(panel.textContent).not.toContain('secret');view.dispose();
+});
