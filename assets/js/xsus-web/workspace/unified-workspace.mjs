@@ -1,5 +1,5 @@
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {createWebClient} from './browser-client.mjs?v=97';
+import {createWebClient} from './browser-client.mjs?v=98';
 import {createWorkspaceController} from './workspace-controller.mjs?v=92';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
@@ -42,7 +42,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
  media:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getMedia(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Revision conflict');return client.mutateMedia(id,input)}}),
  analytics:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getAnalytics(id)}}),
  access:Object.freeze({get:client.getAccess,mutate:client.mutateAccess,portal:client.getPortal,submit:client.mutatePortal}),
- collections:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getCollections(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateCollections(id,input)}}),
+ collections:Object.freeze({test(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.testCollections(id,input)},get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getCollections(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateCollections(id,input)}}),
  operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
  manageProject(id,input){return run(async check=>{

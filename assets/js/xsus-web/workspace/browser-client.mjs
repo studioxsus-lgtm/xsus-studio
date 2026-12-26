@@ -41,6 +41,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  mutateAccess:(id,input)=>request('/projects/'+projectId(id)+'/access',{method:'POST',body:input}),
  getPortal:id=>request('/projects/'+projectId(id)+'/portal'),
  mutatePortal:(id,input)=>request('/projects/'+projectId(id)+'/portal',{method:'POST',body:input}),
+ testCollections:(id,input)=>request('/projects/'+projectId(id)+'/collection-tests',{method:'POST',body:input}),
  getCollections:id=>request('/projects/'+projectId(id)+'/collections'),
  mutateCollections:(id,input)=>request('/projects/'+projectId(id)+'/collections',{method:'POST',body:input}),
  getOperations:id=>request('/projects/'+projectId(id)+'/operations'),

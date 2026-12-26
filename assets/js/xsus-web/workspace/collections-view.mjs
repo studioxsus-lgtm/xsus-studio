@@ -1,3 +1,4 @@
+import {mountCollectionQA} from './collection-qa-view.mjs?v=98';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
 const labels={
@@ -100,7 +101,7 @@ export function mountCollections({document,container,app,onOpenPage}){
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy)e.textContent=t(copy);return e};
  const root=make('details');root.className='studio-operations studio-collections';root.hidden=true;
  const summary=make('summary','Data collections'),note=make('p','Private records on the server. Public requests are accepted only after publication.'),refresh=make('button','Refresh records'),status=make('p'),regions=make('div');
- refresh.type='button';status.setAttribute('role','status');regions.className='studio-ops-regions';root.append(summary,note,refresh,status,regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
+ refresh.type='button';status.setAttribute('role','status');regions.className='studio-ops-regions';root.append(summary,note,refresh,status);const qa=mountCollectionQA({document,container:root,app});root.append(regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null,rejectedDraft=null;
  const snapshot=()=>app.workspace.snapshot();
  const locked=()=>{const s=snapshot();return busy||s.dirty||s.busy||!!s.proposal};
@@ -174,5 +175,5 @@ export function mountCollections({document,container,app,onOpenPage}){
  }
  function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;rejectedDraft=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
  refresh.addEventListener('click',()=>{if(!locked())void load()});const off=app.workspace.subscribe(changed);changed();
- return Object.freeze({translate:render,dispose(){disposed=true;epoch++;off?.();root.remove()}});
+ return Object.freeze({translate(){render();qa.translate()},dispose(){disposed=true;epoch++;off?.();qa.dispose();root.remove()}});
 }

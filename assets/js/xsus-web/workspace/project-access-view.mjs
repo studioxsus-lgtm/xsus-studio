@@ -1,4 +1,4 @@
-import {checkedCollections} from './collections-view.mjs?v=97';
+import {checkedCollections} from './collections-view.mjs?v=98';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
