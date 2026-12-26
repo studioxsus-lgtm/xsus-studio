@@ -35,3 +35,32 @@ it('collection client uses only authenticated real endpoint with no cross-origin
  const fetchImpl=vi.fn(async()=>new Response(JSON.stringify(response()),{status:200,headers:{'Content-Type':'application/json'}})),client=createWebClient({baseUrl:'https://example.invalid/',getToken:async()=> 'owner-token',fetchImpl});await client.getCollections(project);await client.mutateCollections(project,{action:'create'});
  expect(fetchImpl.mock.calls.map(([url,options])=>[url.pathname,options.method,options.headers.Authorization,options.credentials])).toEqual([['/projects/'+project+'/collections','GET','Bearer owner-token','omit'],['/projects/'+project+'/collections','POST','Bearer owner-token','omit']]);
 });
+const ordersId='111111111111111111111111',productsId='222222222222222222222222',approvedId='cccccccc-cccc-4ccc-8ccc-cccccccccccc',orderId='dddddddd-dddd-4ddd-8ddd-dddddddddddd',pendingId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+const customers={...schema,title:'Customers',access:'private'},products={version:1,title:'Products',access:'private',fields:[{key:'code',label:'Code',type:'text',required:true}],unique:['code'],limit:20},orders={version:2,title:'Orders',access:'private',fields:[{key:'customer',label:'Customer',type:'reference',required:true,target:id,display:'name'},{key:'product',label:'Product',type:'reference',required:true,target:productsId,display:'code'},{key:'quantity',label:'Quantity',type:'integer',required:true,min:1,max:10}],unique:[],limit:20};
+const productRow={...row,id:approvedId,values:{code:'PIZZA-1'},status:'approved',origin:'owner'},clientRow={...row,status:'approved',origin:'owner'},pendingRow={...row,id:pendingId,values:{name:'Pending customer',people:2},origin:'owner'},linkedOrder={...row,id:orderId,values:{customer:rowId,product:approvedId,quantity:3},origin:'owner'};
+const joined=(revision=0,records=[])=>({...response(revision),collections:[{id:ordersId,schema:orders,path:'index.html',active:true,records},{id,schema:customers,path:'index.html',active:true,records:[clientRow,pendingRow]},{id:productsId,schema:products,path:'index.html',active:true,records:[productRow]}]});
+it('reference fields use approved labels and UUIDs; linked targets cannot be deleted from owner panel',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='en';const container=document.createElement('div');document.body.append(container);
+ let s={id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'<section data-xs-collection="{}"></section>'}}},data=joined(),writes=[];
+ const app={workspace:{snapshot:()=>s,subscribe:()=>()=>{}},collections:{get:async()=>structuredClone(data),mutate:async(p,input)=>{writes.push(input);data=joined(1,[linkedOrder]);return {...structuredClone(data),replayed:false}}}};
+ const view=mountCollections({document,container,app});await delay();const region=container.querySelector('[data-collection-id="'+ordersId+'"]');
+ const customer=region.querySelector('select[name=customer]'),product=region.querySelector('select[name=product]');expect([...customer.options].map(x=>[x.value,x.textContent])).toEqual([['','Choose'],[rowId,'Alice']]);expect([...product.options].map(x=>x.textContent)).toEqual(['Choose','PIZZA-1']);
+ customer.value=rowId;product.value=approvedId;region.querySelector('[name=quantity]').value='3';region.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await delay();
+ expect(writes[0]).toMatchObject({action:'create',collectionId:ordersId,payload:{values:{customer:rowId,product:approvedId,quantity:'3'}}});
+ const saved=container.querySelector('[data-collection-id="'+ordersId+'"]');expect(saved.textContent).toContain('Customer: Alice');expect(saved.textContent).toContain('Product: PIZZA-1');expect(saved.textContent).not.toContain(rowId);
+ const clients=container.querySelector('[data-collection-id="'+id+'"]'),linked=[...clients.querySelectorAll('article')].find(x=>x.textContent.includes('Alice'));
+ expect(linked.textContent).toContain('Linked records: 1');expect([...linked.querySelectorAll('button')].find(x=>x.textContent==='Delete record').disabled).toBe(true);
+ view.dispose();
+});
+it('only accepts reference records pointing to an approved row in the declared collection',()=>{
+ expect(checkedCollections(joined(1,[linkedOrder]),1).collections[0].records).toHaveLength(1);
+ for(const invalid of [{...linkedOrder,values:{...linkedOrder.values,customer:pendingId}},{...linkedOrder,values:{...linkedOrder.values,customer:approvedId}},{...linkedOrder,values:{...linkedOrder.values,customer:'Alice'}}])expect(()=>checkedCollections(joined(1,[invalid]),1)).toThrow('Invalid collection response');
+ const missing=joined();missing.collections.splice(1,1);expect(()=>checkedCollections(missing,1)).toThrow('Invalid collection response');
+ const publicSource=joined();publicSource.collections[0]={...publicSource.collections[0],schema:{...orders,access:'requests'}};expect(()=>checkedCollections(publicSource,1)).toThrow('Invalid collection response');
+});
+it('disabled required reference fields explain missing approved records',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='en';const container=document.createElement('div');document.body.append(container);
+ const data=joined();data.collections[1].records=[pendingRow];const mutate=vi.fn();
+ const view=mountCollections({document,container,app:{workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>data,mutate}}});await delay();
+ const region=container.querySelector('[data-collection-id="'+ordersId+'"]');expect(region.textContent).toContain('Approve a related record first');expect(region.querySelector('button[type=submit]').disabled).toBe(true);region.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));expect(mutate).not.toHaveBeenCalled();view.dispose();
+});

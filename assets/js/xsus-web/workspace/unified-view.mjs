@@ -1,4 +1,4 @@
-import {mountCollections} from './collections-view.mjs?v=87';
+import {mountCollections} from './collections-view.mjs?v=90';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
 import {mountQualityAudit} from './quality-audit-view.mjs?v=89';
 import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=89';

@@ -28,13 +28,17 @@ const labels={
  'Collection quota exceeded':['Është arritur kufiri i regjistrave.','La limite des dossiers est atteinte.'],
  'Revision conflict':['Të dhënat kanë ndryshuar. Rifresko regjistrat.','Les données ont changé. Actualisez les dossiers.'],
  'Invalid collection transition':['Ky ndryshim nuk lejohet për gjendjen aktuale.','Cette modification est interdite dans l’état actuel.'],
+ 'Related record unavailable':['Regjistri i lidhur nuk është i disponueshëm ose i miratuar.','Le dossier lié est indisponible ou non approuvé.'],
+ 'Related record in use':['Regjistri është i lidhur me regjistra të tjerë.','Le dossier est lié à d’autres dossiers.'],
+ 'Approve a related record first':['Mirato fillimisht një regjistër për lidhjen.','Approuvez d’abord un dossier à lier.'],
+ 'Linked records':['Regjistra të lidhur','Dossiers liés'],
  'Loading records…':['Duke ngarkuar regjistrat…','Chargement des dossiers…']
 };
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(x);
 const text=x=>typeof x==='string'&&x.length>0&&x.length<=200&&!/[\u0000-\u001f]/u.test(x);
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 function validSchema(s){
- return s?.version===1&&text(s.title)&&['private','requests'].includes(s.access)&&Number.isSafeInteger(s.limit)&&s.limit>=1&&s.limit<=250&&Array.isArray(s.unique)&&s.unique.length<=3&&Array.isArray(s.fields)&&s.fields.length>=1&&s.fields.length<=8&&new Set(s.fields.map(f=>f.key)).size===s.fields.length&&s.fields.every(f=>key(f.key)&&text(f.label)&&typeof f.required==='boolean'&&['text','email','date','integer','decimal','choice'].includes(f.type)&&(!['integer','decimal'].includes(f.type)||Number.isFinite(f.min)&&Number.isFinite(f.max)&&f.min<=f.max)&& (f.type!=='choice'||Array.isArray(f.options)&&f.options.length>=2&&f.options.length<=12&&f.options.every(text)))&&s.unique.every(k=>s.fields.some(f=>f.key===k));
+ return [1,2].includes(s?.version)&&text(s.title)&&['private','requests'].includes(s.access)&&Number.isSafeInteger(s.limit)&&s.limit>=1&&s.limit<=250&&Array.isArray(s.unique)&&s.unique.length<=3&&Array.isArray(s.fields)&&s.fields.length>=1&&s.fields.length<=8&&new Set(s.fields.map(f=>f.key)).size===s.fields.length&&s.fields.every(f=>key(f.key)&&text(f.label)&&typeof f.required==='boolean'&&['text','email','date','integer','decimal','choice','reference'].includes(f.type)&&(!['integer','decimal'].includes(f.type)||Number.isFinite(f.min)&&Number.isFinite(f.max)&&f.min<=f.max)&& (f.type!=='choice'||Array.isArray(f.options)&&f.options.length>=2&&f.options.length<=12&&f.options.every(text)))&&s.fields.every(f=>f.type!=='reference'||s.version===2&&s.access==='private'&&/^[a-f0-9]{24}$/.test(f.target)&&key(f.display))&&((s.version===2)===s.fields.some(f=>f.type==='reference'))&&s.unique.every(k=>s.fields.some(f=>f.key===k));
 }
 export function checkedCollections(raw,revision){
  if(!raw||raw.version!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
@@ -43,7 +47,13 @@ export function checkedCollections(raw,revision){
   count+=c.records.length;
   for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['visitor','owner'].includes(r.origin)||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid collection response')}
  }
- if(count>500)throw Error('Invalid collection response');return raw;
+ if(count>500)throw Error('Invalid collection response');
+ for(const c of raw.collections)for(const f of c.schema.fields.filter(f=>f.type==='reference')){
+  const target=raw.collections.find(x=>x.id===f.target),display=target?.schema.fields.find(x=>x.key===f.display);
+  if(c.active&&(!target?.active||!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(f.display))||f.target===c.id)throw Error('Invalid collection response');
+  for(const r of c.records){const v=r.values[f.key];if(v===null&&!f.required)continue;if(!uuid(v)||!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(f.display)||!target.records.some(x=>x.id===v&&x.status==='approved'))throw Error('Invalid collection response')}
+ }
+ return raw;
 }
 export function mountCollections({document,container,app}){
  if(!app?.collections)return {dispose(){},translate(){}};
@@ -57,6 +67,9 @@ export function mountCollections({document,container,app}){
  const locked=()=>{const s=snapshot();return busy||s.dirty||s.busy||!!s.proposal};
  function visibleMarker(s){return Object.values(s.source?.files??{}).some(v=>typeof v==='string'&&v.includes('data-xs-collection='))}
  function btn(copy,fn,disabled=false){const e=make('button',copy);e.type='button';e.disabled=disabled||locked();e.addEventListener('click',fn);return e}
+ function related(f){return data?.collections.find(c=>c.id===f.target)}
+ function labelFor(f,id){return related(f)?.records.find(r=>r.id===id)?.values[f.display]??''}
+ function linkedCount(c,r){return (data?.collections??[]).reduce((n,x)=>n+x.records.filter(record=>x.schema.fields.some(f=>f.type==='reference'&&f.target===c.id&&record.values[f.key]===r.id)).length,0)}
  function render(){
   if(disposed)return;summary.textContent=t('Data collections');note.textContent=t('Private records on the server. Public requests are accepted only after publication.');refresh.textContent=t('Refresh records');refresh.disabled=locked();status.textContent=statusCopy?t(statusCopy):'';
   root.hidden=!(knownMarker||knownRecords||data?.collections.length);regions.replaceChildren();if(!data)return;
@@ -66,22 +79,29 @@ export function mountCollections({document,container,app}){
    const details=make('p');details.textContent=t('Maximum records')+': '+c.records.length+' / '+c.schema.limit+(c.schema.unique.length?' · '+t('Unique fields')+': '+c.schema.fields.filter(f=>c.schema.unique.includes(f.key)).map(f=>f.label).join(', '):'');section.append(details);
    const target=editing?.collectionId===c.id?c.records.find(r=>r.id===editing.recordId):null;
    if(c.active){
-    const form=make('form');form.className='studio-ops-form';const controls=new Map();
-    for(const f of c.schema.fields){const label=make('label'),caption=make('span');caption.textContent=f.label;const el=make(f.type==='choice'?'select':'input');el.name=f.key;el.required=f.required;el.disabled=locked();
+    const form=make('form');form.className='studio-ops-form';const controls=new Map();let blockedReference=false;
+    for(const f of c.schema.fields){const label=make('label'),caption=make('span');caption.textContent=f.label;const el=make(['choice','reference'].includes(f.type)?'select':'input');el.name=f.key;el.required=f.required;el.disabled=locked();
      if(f.type==='choice'){const blank=make('option','Choose');blank.value='';el.append(blank);for(const x of f.options){const o=make('option');o.textContent=x;o.value=x;el.append(o)}}
+     else if(f.type==='reference'){
+      const collection=related(f),approved=collection?.active?collection.records.filter(r=>r.status==='approved'):[];
+      const blank=make('option','Choose');blank.value='';el.append(blank);
+      for(const row of approved){const o=make('option');o.textContent=row.values[f.display];o.value=row.id;el.append(o)}
+      if(!approved.length){label.append(make('p','Approve a related record first'));if(f.required)blockedReference=true}
+     }
      else{el.type=['integer','decimal'].includes(f.type)?'number':f.type;if(['integer','decimal'].includes(f.type)){el.min=String(f.min);el.max=String(f.max);el.step=f.type==='integer'?'1':'any'}else if(['text','email'].includes(f.type))el.maxLength=200}
      el.value=target?.values[f.key]??'';controls.set(f.key,el);label.append(caption,el);form.append(label)
     }
-    const save=make('button',target?'Update record':'Add record');save.type='submit';save.disabled=locked();form.append(save);if(target)form.append(btn('Cancel edit',()=>{editing=null;render()}));
-    form.addEventListener('submit',e=>{e.preventDefault();if(locked()||!form.checkValidity())return;const values=Object.fromEntries([...controls].map(([k,el])=>[k,el.value]));void mutate(c.id,target?'update':'create',target?{id:target.id,values}:{values})});section.append(form);
+    const save=make('button',target?'Update record':'Add record');save.type='submit';save.disabled=locked()||blockedReference;form.append(save);if(target)form.append(btn('Cancel edit',()=>{editing=null;render()}));
+    form.addEventListener('submit',e=>{e.preventDefault();if(locked()||blockedReference||!form.checkValidity())return;const values=Object.fromEntries([...controls].map(([k,el])=>[k,el.value]));void mutate(c.id,target?'update':'create',target?{id:target.id,values}:{values})});section.append(form);
    }
    const rows=make('div');rows.className='studio-ops-rows';
    for(const r of [...c.records].reverse()){
     const item=make('article');item.className='studio-ops-record';
     const title=make('strong');title.textContent=t(r.status[0].toUpperCase()+r.status.slice(1))+' · '+t(r.origin==='visitor'?'Visitor':'Owner');item.append(title);
-    for(const f of c.schema.fields){const p=make('p');p.textContent=f.label+': '+(r.values[f.key]??'');item.append(p)}
+    for(const f of c.schema.fields){const p=make('p');p.textContent=f.label+': '+(f.type==='reference'?labelFor(f,r.values[f.key]):r.values[f.key]??'');item.append(p)}
     if(r.status==='pending'){if(c.active)item.append(btn('Edit record',()=>{editing={collectionId:c.id,recordId:r.id};render()}));item.append(btn('Approve request',()=>void mutate(c.id,'review',{id:r.id,status:'approved'})),btn('Reject request',()=>void mutate(c.id,'review',{id:r.id,status:'rejected'})))}
-    item.append(btn('Delete record',()=>{if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(c.id,'delete',{id:r.id,approved:true})}));rows.append(item);
+    const count=linkedCount(c,r);if(count){const p=make('p');p.textContent=t('Linked records')+': '+count;item.append(p)}
+    const remove=btn('Delete record',()=>{if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(c.id,'delete',{id:r.id,approved:true})},count>0);if(count)remove.title=t('Related record in use');item.append(remove);rows.append(item);
    }
    if(!c.records.length)rows.append(make('p','No records yet'));section.append(rows);regions.append(section);
   }
@@ -96,7 +116,7 @@ export function mountCollections({document,container,app}){
  async function mutate(collectionId,action,payload){
   const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;statusCopy='';render();
   try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;statusCopy='Saved on server'}
-  catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;data=null;editing=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
+  catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;data=null;editing=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
