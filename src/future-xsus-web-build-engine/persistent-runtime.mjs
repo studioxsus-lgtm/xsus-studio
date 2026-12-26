@@ -1,3 +1,5 @@
+import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals} from './business-intelligence.mjs';
+import {parseBusinessIntent} from './business-intent.mjs';
 import {projectOriginalAlternatives,recomposeOriginalVisualDraft} from './original-visual-composition.mjs';
 import {parseDesignMemoryRequest,prepareHistoricalDesign} from './design-memory.mjs';
 import {actualVisualIdentity} from './design-diversity.mjs';
@@ -124,9 +126,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const declarations=parseGenerationDeclarations(input.prompt,input.language??'en');if(declarations.questions)throw clarificationError(declarations.questions);
- const requirementPrompt=declarations.hasNatural?declarations.basePrompt:input.prompt;
- const requirements=analyzeWebsiteIntent(requirementPrompt,input.language??'en');if(requirements.questions.length)throw clarificationError(requirements.questions);
+ const language=input.language??'en',businessGoals=parseBusinessGoals(input.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
+ const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
+ const requirementPrompt=declarations.hasNatural?declarations.basePrompt:businessGoals.basePrompt;
+ const flow=businessGoals.goals.length?parseBusinessIntent(requirementPrompt,language):null;
+ if(flow?.questions)throw clarificationError(flow.questions);
+ const requirements=applyBusinessGoals(analyzeWebsiteIntent(requirementPrompt,language),businessGoals.goals,language,{orderedActions:flow?.steps?.map(s=>s.action)??[]});if(requirements.questions.length)throw clarificationError(requirements.questions);
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
  let job,artifact;
  const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
@@ -158,6 +163,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  artifact=await storage.save(token,result.result.project);
  try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};

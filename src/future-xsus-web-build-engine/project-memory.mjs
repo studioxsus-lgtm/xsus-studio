@@ -1,3 +1,4 @@
+import {normalizeBusinessGoals,businessGoalAnalysis} from './business-intelligence.mjs';
 import {analyzeDesignMemory} from './design-memory.mjs';
 import {programEditKinds} from './program-edits.mjs';
 import {programAnalysis} from './program-source.mjs';
@@ -30,11 +31,11 @@ const checkedFocus=(files,focus)=>focus?validateAssistantFocus(files,focus):null
 export function requirementSummary(requirements,language){
  const list=v=>uniq((v??[]).filter(k=>keys.has(k)),keys.size);
  const names=(requirements.pageList?.names??[]).filter(n=>typeof n==='string').map(clean).filter(Boolean).slice(0,30);
- return {language,required:list(requirements.required),excluded:list(requirements.excluded),informationalOnly:list(requirements.informationalOnly),conditions:list(requirements.conditions),declaredPages:names,declaredCount:Number.isSafeInteger(requirements.pageList?.count)?requirements.pageList.count:null};
+ return {language,required:list(requirements.required),excluded:list(requirements.excluded),informationalOnly:list(requirements.informationalOnly),conditions:list(requirements.conditions),declaredPages:names,declaredCount:Number.isSafeInteger(requirements.pageList?.count)?requirements.pageList.count:null,...(requirements.businessGoals?.length?{businessGoals:normalizeBusinessGoals(requirements.businessGoals)}:{})};
 }
 export function normalizeOrigin(origin){
  if(!origin||typeof origin!=='object'||!['en','sq','fr'].includes(origin.language)||!['required','excluded','informationalOnly','conditions'].every(k=>Array.isArray(origin[k])&&origin[k].length<=keys.size&&origin[k].every(x=>keys.has(x)))||!Array.isArray(origin.declaredPages)||origin.declaredPages.length>30||origin.declaredPages.some(x=>typeof x!=='string'||!x.trim()||x.length>200)||!(origin.declaredCount===null||Number.isSafeInteger(origin.declaredCount)&&origin.declaredCount>=1&&origin.declaredCount<=30))throw Error('Invalid project memory');
- return {language:origin.language,required:[...origin.required],excluded:[...origin.excluded],informationalOnly:[...origin.informationalOnly],conditions:[...origin.conditions],declaredPages:[...origin.declaredPages],declaredCount:origin.declaredCount};
+ return {language:origin.language,required:[...origin.required],excluded:[...origin.excluded],informationalOnly:[...origin.informationalOnly],conditions:[...origin.conditions],declaredPages:[...origin.declaredPages],declaredCount:origin.declaredCount,...(origin.businessGoals!==undefined?{businessGoals:normalizeBusinessGoals(origin.businessGoals)}:{})};
 }
 export function normalizeVersionContext(context,files){
  if(!context||typeof context!=='object'||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(context.kind)||!Array.isArray(context.operations)||context.operations.length>8||context.operations.some(o=>!o||!kinds.has(o.kind)||o.path!==undefined&&(!pathOk(o.path)||!Object.hasOwn(files,o.path)))||!Array.isArray(context.changedPaths)||context.changedPaths.length>100||context.changedPaths.some(p=>!pathOk(p))||!(context.restoredFrom===null||Number.isSafeInteger(context.restoredFrom)&&context.restoredFrom>0))throw Error('Invalid project memory');
@@ -75,7 +76,7 @@ export function analyzeProject(files){
  return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),designMemory:analyzeDesignMemory(files),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
- return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:analyzeProject(files),publicAccess:false};
+ return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:{...analyzeProject(files),...(origin?.businessGoals?{businessIntelligence:businessGoalAnalysis(files,origin.businessGoals)}:{})},publicAccess:false};
 }
 // Pending proposals belong to a user, project, exact revision and exact candidate.
 // They are intentionally transient; only accepted version metadata persists on disk.

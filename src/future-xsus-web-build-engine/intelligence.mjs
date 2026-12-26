@@ -1,3 +1,4 @@
+import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals,businessGoalAnalysis,businessReviewPrompt} from './business-intelligence.mjs';
 import {applyOriginalVisualComposition,originalCompositionEnabled} from './original-visual-composition.mjs';
 import {parseBrandPreference,resolveBrandIdentity,applyBrandIdentity} from './brand-identity.mjs';
 import {applyResponsiveIntelligence} from './responsive-intelligence.mjs';
@@ -37,6 +38,9 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const businessGoals=parseBusinessGoals(prompt,language);
+ if(businessGoals.questions)return {status:'clarification_required',questions:businessGoals.questions,executable:false,publicationAuthorized:false};
+ prompt=businessGoals.basePrompt;
  const componentPreference=parseComponentDesignPreference(prompt,language);
  if(componentPreference.status==='clarification_required')return {...componentPreference,executable:false,publicationAuthorized:false};
  prompt=componentPreference.prompt;
@@ -65,7 +69,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   if(!synthesis.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the calculator.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas kalkulatorit.',fr:'Décrivez aussi le site et ses pages, en plus du calculateur.'}[language]],executable:false,publicationAuthorized:false};
   prompt=synthesis.basePrompt;
  }
- const requirements=analyzeWebsiteIntent(prompt,language);
+ const requirements=applyBusinessGoals(analyzeWebsiteIntent(prompt,language),businessGoals.goals,language,{orderedActions:businessIntent.steps.map(s=>s.action)});
  const inlineTheme=requirements.pageList?parseInlineTheme(prompt):null;
  if(inlineTheme&&!validInlineTheme(inlineTheme)){
   const question={en:'Please choose three colors in background, text and accent order with sufficient contrast.',sq:'Zgjidh tri ngjyra sipas radhës: sfondi, teksti dhe theksi, me kontrast të mjaftueshëm.',fr:'Choisissez trois couleurs dans l’ordre fond, texte et accent, avec un contraste suffisant.'}[language];
@@ -77,7 +81,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
  let brief=useFlex?null:legacy;
  const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
- const intent=await interpret(structuredClone(request));
+ const coreRequest={...request,prompt:businessReviewPrompt(request.prompt,businessGoals.goals,language)};
+ if(coreRequest.prompt.length>12000)return {status:'clarification_required',questions:[{en:'Please shorten the business brief.',sq:'Shkurto përshkrimin e biznesit.',fr:'Raccourcissez la description de l’entreprise.'}[language]],executable:false,publicationAuthorized:false};
+ const intent=await interpret(structuredClone(coreRequest));
  if(!intent||intent.contractVersion!=='1.0.0'||!['ready','clarification_required'].includes(intent.status))throw Error('Invalid interpretation');
  if(intent.status==='clarification_required'){
  return {status:'clarification_required',questions:clarificationQuestions(intent),executable:false,publicationAuthorized:false};
@@ -146,7 +152,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const identity=applyBrandIdentity(result.project,brandPlan);result.project=identity.project;
  if(brandPreference.explicit&&brandPlan.status==='selected'&&!identity.applied)return {status:'clarification_required',questions:[{en:'The requested brand identity could not safely be applied to every page. Simplify the website or select brand identity: none.',sq:'Identiteti i kërkuar nuk mund të zbatohej në mënyrë të sigurt në çdo faqe. Thjeshto website-in ose zgjidh identiteti i markës: asnjë.',fr:'L’identité demandée ne peut pas être appliquée en toute sécurité à toutes les pages. Simplifiez le site ou choisissez identité de marque : aucun.'}[language]],executable:false,publicationAuthorized:false};
  const originalVisual=applyOriginalVisualComposition(result.project,creativeDirection,{language,prompt:request.prompt});result.project=originalVisual.project;
+ const businessGoalConflict=validateBusinessGoals(result.project.files,businessGoals.goals,language,requirements);
+ if(businessGoalConflict)return {status:'clarification_required',questions:businessGoalConflict.questions,executable:false,publicationAuthorized:false};
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  const visualIntelligence={...visualBusiness,originalVisualComposition:{applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})},brandIdentity:{...brandPlan,applied:identity.applied,pages:identity.pages??[]},responsiveIntelligence:{applied:responsive.applied,...responsive.plan},depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,originalVisual.fallbackAxes?.[k]??creativeDirection[k]])):null};
- return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ return {status:result.project.status,result,visualIntelligence,...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
