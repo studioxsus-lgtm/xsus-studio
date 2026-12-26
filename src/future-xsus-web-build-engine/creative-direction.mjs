@@ -1,3 +1,5 @@
+import {originalCreativeBaseCss} from './original-visual-base.mjs';
+import {originalHeroes,originalCards,originalNavs} from './original-visual-axes.mjs';
 import {diversityFamily} from './design-diversity.mjs';
 import {analyzeVisualBusiness} from './visual-intelligence.mjs';
 import {restaurantVisualDirections,restaurantVisualCss} from './visual-intelligence-css.mjs';
@@ -39,7 +41,7 @@ const directions={
  'photo-portfolio':{match:/\b(?:wedding photographer|photography portfolio|photography studio|photographe de mariage|studio photographique|fotograf\w* dasm\w*|studio fotograf\w*)\b/,hero:'split-left',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:'atelier'}
 };
 export const creativeDirections=Object.freeze(Object.keys(directions));
-const axes={hero:['poster','split-left','split-right','feature-strip','compact','inherit',...newHeroLayouts],type:['serif','sans','round','mono','inherit'],cards:['lines','tiles','editorial','inherit'],nav:['masthead','compact','inherit'],motif:['orbital','arches','frames','circuit','structure','momentum','none',...newMotifs]};
+const axes={hero:['poster','split-left','split-right','feature-strip','compact','inherit',...newHeroLayouts,...originalHeroes],type:['serif','sans','round','mono','inherit'],cards:['lines','tiles','editorial','inherit',...originalCards],nav:['masthead','compact','inherit',...originalNavs],motif:['orbital','arches','frames','circuit','structure','momentum','none',...newMotifs]};
 const extraPalettes=['espresso','harvest','atelier','midnight','steel','garden','coast'];
 const declarations={
  industry:/^(?:industry|business type|sector|activity|sektori|lloji i biznesit|aktiviteti|secteur|type d.activite)\s*:\s*(.+)$/im,
@@ -288,7 +290,7 @@ body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(2){inset:25% -5% 25% 45%}
 body.xs-creative[class*="xs-creative-identity-"].xs-creative-motif-momentum :is(.xs-hero-art,.xs-brief-art):not(:has(.xs-owner-cover)) span:nth-child(3){inset:35% 5% 35% 55%;background:color-mix(in srgb,var(--accent) 25%,var(--surface))}
 `;
-export function creativeCss(p){creativeClasses(p);return common+motifs+(businessRhythmIds.has(p.id)||newHeroLayouts.includes(p.hero)||newMotifs.includes(p.motif)?creativeLayoutsCss:'')+(restaurantVisualDirections.includes(p.id)?restaurantVisualCss:'')}
+export function creativeCss(p){creativeClasses(p);if(originalHeroes.includes(p.hero))return originalCreativeBaseCss;return common+motifs+(businessRhythmIds.has(p.id)||newHeroLayouts.includes(p.hero)||newMotifs.includes(p.motif)?creativeLayoutsCss:'')+(restaurantVisualDirections.includes(p.id)?restaurantVisualCss:'')}
 
 // An explicit later style edit replaces presentation axes, never the owner's content.
 export function applyCreativeComposition(files,style){

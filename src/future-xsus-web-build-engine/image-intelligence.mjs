@@ -1,3 +1,4 @@
+import {originalHeroes} from './original-visual-axes.mjs';
 // V7.6: bounded, local illustrative photography, never an actual business claim.
 import {createHash} from 'node:crypto';
 import {coverImageDimensions} from './embedded-image.mjs';
@@ -40,7 +41,7 @@ for(const a of catalog.values()){
 }
 export const stockImageIds=Object.freeze([...catalog.keys()]);
 export const stockImageInfo=id=>{const a=catalog.get(id);return a?{id:a.id,width:a.width,height:a.height,bytes:a.bytes,sha256:a.sha256,origin:a.source}:null};
-export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en'}={}){
+export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en',originalComposition=false}={}){
  if(typeof prompt!=='string'||!['en','sq','fr'].includes(language))throw TypeError('Invalid image brief');
  if(typeof seed!=='string'||!seed)return {status:'retain',reason:'disabled'};
  const scope=scopeOf(prompt);
@@ -60,6 +61,12 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // A bakery storefront is a closer match than generic shelves.
  if(id==='shop'&&bake.test(scope))id='bakery';
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
+ // The generic family brief permits either a welcoming dining-room
+ // illustration or pizza/tableware. Explicit cuisine requests keep the
+ // grounded existing asset. No stock photo is claimed to be the business.
+ if(originalComposition&&id==='family-dining'&&!/\b(?:pizza|pizzeri\w*|piceri\w*|picat|italian\w*|italien\w*|italiane)\b/u.test(scope)){
+  id=['family-dining','neighborhood-bistro'][createHash('sha256').update('xs-stock:'+seed).digest()[0]%2];
+ }
  const a=stockImageInfo(id);
  return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language]};
 }
@@ -73,7 +80,7 @@ main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock img{height:1
 main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock figcaption{position:absolute;inset:auto 0 0;z-index:3}
 @media(max-width:640px){main .xs-ai-stock img{max-height:310px}main .xs-ai-stock figcaption{padding:.5rem .65rem}}
 `;
-const art=/<div class="(?:xs-hero-art xs-art-[a-z]+|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
+const art=/<div class="(?:xs-hero-art(?: xs-art-[a-z]+)?|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
 const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function applyImageIntelligence(project,plan){
@@ -86,7 +93,7 @@ export function applyImageIntelligence(project,plan){
  // Integrate into a non-overlay hero when possible; poster, compact,
  // centered or hidden-art layouts retain their composition and get an
  // adjacent editorial image instead of obscuring headlines/disclosure.
- const split= !body.includes('xs-creative-motif-none')&&(/\bxs-creative-hero-(?:split-left|split-right|gallery-wall|panorama|rail)\b/.test(body)||! /\bxs-creative-hero-(?!inherit\b)/.test(body)&&/\b(?:xs-hero-split|xs-hero-compact|xs-professional-home)\b/.test(body));
+ const split= !body.includes('xs-creative-motif-none')&&((/\bxs-creative-hero-(?:split-left|split-right|gallery-wall|panorama|rail)\b/.test(body)||originalHeroes.some(h=>body.split(/\s+/).includes('xs-creative-hero-'+h)))||! /\bxs-creative-hero-(?!inherit\b)/.test(body)&&/\b(?:xs-hero-split|xs-hero-compact|xs-professional-home)\b/.test(body));
  let placement='editorial',html;
  if(split&&art.test(match[0])){
   const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));

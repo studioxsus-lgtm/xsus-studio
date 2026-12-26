@@ -1,16 +1,26 @@
+import {originalHeroes,originalCards,originalNavs,originalHeroGroups,originalCardGroups} from './original-visual-axes.mjs';
 // V7.14: visual similarity, not a quality score. Ignore names, text, media
 // identifiers, project IDs, languages and brand signatures. Structural variation
 // counts far more than recoloring or changing a decorative motif.
-const heroGroups=[['split-left','split-right','split'],['poster','panorama','full'],['gallery-wall','feature-strip'],['rail','compact']];
-const cardGroups=[['lines','editorial','stack'],['tiles','grid','split']];
+const heroGroups=[['split-left','split-right','split'],['poster','panorama','full'],['gallery-wall','feature-strip'],['rail','compact'],...originalHeroGroups];
+const cardGroups=[['lines','editorial','stack'],['tiles','grid','split'],...originalCardGroups];
 export const similarityThreshold=85;
 const affinity=(a,b,groups=[])=>a===b?1:groups.some(g=>g.includes(a)&&g.includes(b))?.45:0;
 export function axisSimilarity(a,b){
  return Math.round(100*(.48*affinity(a[0],b[0],heroGroups)+.12*affinity(a[1],b[1])+ .24*affinity(a[2],b[2],cardGroups)+.13*affinity(a[3],b[3])+.03*affinity(a[4],b[4])));
 }
+// Conservative selection estimate for a restaurant whose menu has cards
+// but whose home and reservations do not. It deliberately holds other
+// structure, font files, colors, and density constant. This is a ranking
+// heuristic only; release audit still compares real saved profiles.
+export function estimateRestaurantSimilarity(a,b){
+ const hero=affinity(a[0],b[0],heroGroups),cards=affinity(a[2],b[2],cardGroups),nav=affinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
+ const layout=.38*hero+.14*nav+.48-.03*(1-cards);
+ return Math.round(100*(.68*layout+.18+.09*(.5+.5*type)+.04+.01*motif));
+}
 const cssToken=(cls,css,prefix,allowed)=>{const values=cls.filter(c=>c.startsWith(prefix)).map(c=>c.slice(prefix.length)).filter(v=>allowed.includes(v)&&css.includes('.'+prefix+v));return values.length===1?values[0]:null};
 const visible=s=>String(s??'').replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,' ');
-const values={hero:['poster','split-left','split-right','feature-strip','compact','panorama','gallery-wall','rail','split','full','centered','stack','minimal','inherit','none','standard'],type:['serif','sans','round','rounded','mono','inherit','standard'],cards:['lines','tiles','editorial','stack','grid','split','inherit','standard','none'],nav:['masthead','compact','centered','standard'],density:['spacious','compact','comfortable','standard'],motif:['orbital','arches','frames','circuit','structure','momentum','none','wheels','gauges','grain','petals','shine','blueprint','waves','standard']};
+const values={hero:['poster','split-left','split-right','feature-strip','compact','panorama','gallery-wall','rail','split','full','centered','stack','minimal','inherit','none','standard',...originalHeroes],type:['serif','sans','round','rounded','mono','inherit','standard'],cards:['lines','tiles','editorial','stack','grid','split','inherit','standard','none',...originalCards],nav:['masthead','compact','centered','standard',...originalNavs],density:['spacious','compact','comfortable','standard'],motif:['orbital','arches','frames','circuit','structure','momentum','none','wheels','gauges','grain','petals','shine','blueprint','waves','standard']};
 const names=['hero','type','cards','nav','density','motif'];
 const bins=n=>Math.min(5,n);
 const count=(html,re)=>bins((html.match(re)??[]).length);

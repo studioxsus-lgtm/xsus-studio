@@ -1,3 +1,4 @@
+import {projectOriginalAlternatives,recomposeOriginalVisualDraft} from './original-visual-composition.mjs';
 import {parseDesignMemoryRequest,prepareHistoricalDesign} from './design-memory.mjs';
 import {actualVisualIdentity} from './design-diversity.mjs';
 import {visualProfile} from './similarity-metric.mjs';
@@ -142,6 +143,21 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
  if(result?.status!=='draft'||result.publicationAuthorized!==false)throw Error('Draft unavailable');
+ // Before any artifact is stored, compare the actual draft and optionally
+ // recompose existing trusted source. At most three local candidates; no
+ // additional Future/Hyper calls, no user data or previously saved edits.
+ if(result.visualIntelligence?.originalVisualComposition?.applied){
+  const original=result.result.project,visual=actualVisualIdentity(original.files),baseline=visualProfile(original.files);
+  if(visual&&baseline){
+   const alternatives=projectOriginalAlternatives(visual,baseline),choices=await registry.suggestVisualRefinements(owner,job.id,baseline,alternatives);
+   for(const axes of choices){
+    const candidate=recomposeOriginalVisualDraft(original,visual.axes,axes);if(!candidate)continue;
+    const profile=visualProfile(candidate.files),id=actualVisualIdentity(candidate.files);
+    if(!profile||JSON.stringify(id?.axes)!==JSON.stringify(axes))continue;
+    if(await registry.confirmVisualRefinement(owner,job.id,visual.axes,baseline,axes,profile)){result.result.project=candidate;break}
+   }
+  }
+ }
  artifact=await storage.save(token,result.result.project);
  try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
