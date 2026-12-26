@@ -33,7 +33,7 @@ function verifyState(s){
  let total=0;
  for(const c of s.collections){
   checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
-  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor'].includes(r.origin)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
+  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor','member'].includes(r.origin)||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
  for(const c of s.collections)for(const r of c.records)verifyReferences(s,c.schema,r.values);
  if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
@@ -59,21 +59,22 @@ export function createCollectionStore({directory,clock=Date.now}={}){
  }
  function replay(s,requestId,digest){const prior=s.receipts.find(x=>x.id===requestId);if(prior&&prior.digest!==digest)throw Error('Request ID conflict');return !!prior}
  function remember(s,requestId,digest){s.revision++;s.receipts=[...s.receipts,{id:requestId,digest}].slice(-maxReceipts)}
- function add(s,row,values,origin){
+ function add(s,row,values,origin,actor,actorRole){
   if(row.records.length>=row.schema.limit||s.collections.reduce((n,c)=>n+c.records.length,0)>=maxRecords)throw Error('Collection quota exceeded');
   if(uniqueConflict(row.schema,row.records,values))throw Error('Duplicate collection value');
-  const now=new Date(clock()).toISOString();row.records.push({id:randomUUID(),values,status:'pending',origin,createdAt:now,updatedAt:now});
+  const now=new Date(clock()).toISOString();row.records.push({id:randomUUID(),values,status:'pending',origin,...(actor?{actor,actorRole}:{}),createdAt:now,updatedAt:now});
  }
  return Object.freeze({
   async get(owner,project,active){const path=location(owner,project);return serial(path,async()=>view(await read(path),active))},
-  mutate(owner,project,active,input){
+  mutate(owner,project,active,input,member=null){
    const path=location(owner,project);return serial(path,async()=>{
     if(!input||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.collectionId!=='string'||!['create','update','review','delete'].includes(input.action))throw TypeError('Invalid collection request');
-    const {action,collectionId,requestId,expectedRevision,payload}=input,digest=hash(JSON.stringify([action,collectionId,payload]));const s=await read(path);
+    const {action,collectionId,requestId,expectedRevision,payload}=input,digest=hash(JSON.stringify(member?[member.accountId,action,collectionId,payload]:[action,collectionId,payload]));const s=await read(path);
+    if(member&&(!uuid(member.accountId)||!['employee','client'].includes(member.role)||!member.collectionIds.includes(collectionId)||!active.some(c=>c.id===collectionId)||!(member.role==='client'?['create']:['create','update','review']).includes(action)))throw Error('Not found');
     if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
     if(s.revision!==expectedRevision)throw Error('Revision conflict');
     const {row,current}=find(s,active,collectionId,action==='create');
-    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,'owner')}
+    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,member?'member':'owner',member?.accountId,member?.role)}
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
      if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}

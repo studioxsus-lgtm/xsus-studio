@@ -1,0 +1,14 @@
+# XSUS Web V6 — project-scoped users and roles
+
+Existing XSUS account authentication verifies the bearer against the configured identity provider. No new identity provider, password store, database, payments or email delivery is introduced.
+
+- Administrator = existing project owner. Only this identity can grant/revoke access; no delegated administrator transfer.
+- Employee = explicitly authorized verified account, scoped to selected private collections. Read, create, update pending records, review. No delete, project source/version/edit/publish/download access, user management or other project access.
+- Client = explicitly authorized verified account. Create requests, read only requests created by that account while acting as client. No staff actions, ownership of member rows supplied by caller, public collection access, global unique fields or linked private records. The server assigns actor and role on creation; employees cannot modify this metadata.
+- Each grant names the account UUID, exact collection fingerprints and current saved source revision. Employees must additionally be granted all referenced private tables. The server rejects stale memberships after any new version, including restore; re-approval is required. Trashed projects are inaccessible (restoring the same project resumes that revision's grants).
+- Member portal is in authenticated XSUS Web Studio; owner shares the project link and grants the member's existing XSUS account ID. The generated public site does not contain login controls or authenticated tokens. Public visitor forms remain unchanged. No invitation email is sent.
+- Grant approval is explicit; role changes/revocation serialize with project changes and record operations. Authorization is checked on every request. Server filters member results and strips account metadata; owner retains full data and created-by audit metadata. Conflict handling requires refreshing when revisions change. Limits: 50 members, 8 explicitly authorized collections per member.
+- Persistence uses the existing Render persistent project disk: checksummed, project-bound, bounded membership file with atomic rename. The runtime has a single writer instance, matching the existing disk-backed project and collection store. New data is not exposed to the public HTML. Existing records remain compatible.
+- Only saved private collections are supported. This is not arbitrary generated public-site authentication, multi-tenant identity provisioning, custom registration, online payments, or automatic stock workflows.
+
+HTTP tests use distinct isolated authenticated test identities and a real local gateway, exercise cross-project and source access denial, client isolation, staff review, spoofed ownership rejection, persistence, version expiry and revocation. Live owner UI and an authenticated second account are separate verification steps.

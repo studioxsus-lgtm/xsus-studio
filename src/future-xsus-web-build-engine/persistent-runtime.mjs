@@ -1,5 +1,6 @@
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
+import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
 import {createCollectionStore} from './collection-store.mjs';
 import {isVisualRepairRequest,prepareVisualRepair} from './visual-repair.mjs';
 import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-redesign.mjs';
@@ -47,6 +48,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const proposals=createProposalReceipts();
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
  async function versionView(token,id,revision){const v=await versions.get(token,id,revision),{context,origin,...entry}=v;return {...entry,memory:view(id,v)}}
+ const access=createProjectAccess({directory:join(directory,'access')});
  const collections=createCollectionStore({directory:join(directory,'collections')});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
  const media=createMediaLibrary({directory:join(directory,'media')});
@@ -64,6 +66,26 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
  async function collectionContext(token,id){const job=await owned(token,id),history=await versions.list(token,id),files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files,state=collectionSourceState(files);return {owner:job.owner,sourceRevision:history.revision,schemas:state.records.map(({id,schema,path})=>({id,schema,path}))}}
+ // Access grants apply to exact saved source revision and exact schema fingerprints.
+ // No owner credentials are reused or returned; only these approved data APIs are available.
+ async function accessView(token,id,input,mutating=false){
+  const c=await collectionContext(token,id);
+  const state=mutating?await access.mutate(id,c.owner,c.sourceRevision,c.schemas,input):await access.read(id,c.owner);
+  return {version:1,role:'administrator',revision:state.revision,sourceRevision:c.sourceRevision,members:state.members,collections:c.schemas.filter(x=>x.schema.access==='private').map(x=>({id:x.id,title:x.schema.title,employee:true,client:eligibleCollections([x],'client').length===1,dependencies:x.schema.fields.filter(f=>f.type==='reference').map(f=>f.target)}))};
+ }
+ async function memberContext(token,id){
+  const accountId=await identity(token),state=await access.read(id);
+  const member=state?.members.find(m=>m.accountId===accountId);if(!member)throw Error('Not found');
+  const job=await registry.get(state.owner,id);if(job.status!=='completed')throw Error('Not found');
+  const saved=await versions.currentForOwner(state.owner,id);if(saved.revision!==member.sourceRevision)throw Error('Not found');
+  const schemas=collectionSourceState(saved.files).records.map(({id,schema,path})=>({id,schema,path}));
+  try{validateGrant(schemas,member.role,member.collectionIds)}catch{throw Error('Not found')}
+  return {owner:state.owner,sourceRevision:saved.revision,accessRevision:state.revision,member,schemas};
+ }
+ function portalView(c,data){
+  const visible=data.collections.filter(x=>x.active&&c.member.collectionIds.includes(x.id)).map(x=>({...x,records:x.records.filter(r=>c.member.role==='employee'||r.actor===c.member.accountId&&r.actorRole==='client').map(({actor,actorRole,...r})=>r)}));
+  return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
+ }
  let active=0,pending=0;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
@@ -141,6 +163,15 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  flushTraffic(){return traffic.flush()},
  async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,{...context.features,...context.communityFeatures},mediaItems);return {...result,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
+ getAccess(token,id){return serialProject(id,()=>accessView(token,id))},
+ mutateAccess(token,id,input){return serialProject(id,()=>accessView(token,id,input,true))},
+ getPortal(token,id){return serialProject(id,async()=>{const c=await memberContext(token,id);return portalView(c,await collections.get(c.owner,id,c.schemas))})},
+ mutatePortal(token,id,input){return serialProject(id,async()=>{
+  const c=await memberContext(token,id);
+  if(!input||Object.keys(input).length!==7||!['action','collectionId','expectedRevision','requestId','sourceRevision','accessRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');
+  if(input.sourceRevision!==c.sourceRevision||input.accessRevision!==c.accessRevision)throw Error('Revision conflict');
+  return portalView(c,await collections.mutate(c.owner,id,c.schemas,input,c.member))
+ })},
  getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false}})},
  mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false}})},
  publicCollect(id,collection,input,cleanLinks=false){return serialProject(id,async()=>{

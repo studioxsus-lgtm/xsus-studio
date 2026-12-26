@@ -8,7 +8,8 @@ const seal=(revision,sha256,context)=>hash(JSON.stringify([revision,sha256,conte
 export function createVersionStore({directory,verifyIdentity,maxVersions=20}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||!Number.isInteger(maxVersions)||maxVersions<1||maxVersions>50)throw TypeError('Invalid version store');
  const root=resolve(directory);
- async function location(token,id){const user=await verifyIdentity(token);if(typeof user?.id!=='string'||!user.id)throw Error('Unauthorized');if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(id))throw TypeError('Invalid project id');return join(root,hash(user.id),id+'.json')}
+ function ownerLocation(owner,id){if(typeof owner!=='string'||!owner||typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(id))throw TypeError('Invalid project id');return join(root,hash(owner),id+'.json')}
+ async function location(token,id){const user=await verifyIdentity(token);if(typeof user?.id!=='string'||!user.id)throw Error('Unauthorized');return ownerLocation(user.id,id)}
  async function read(path){
   let raw;try{raw=await readFile(path,'utf8')}catch(e){if(e.code==='ENOENT')return {revision:0,versions:[]};throw e}
   const data=JSON.parse(raw);if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.versions)||data.versions.length>maxVersions)throw Error('Invalid history');
@@ -31,6 +32,8 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
   return {next:{...data,revision,versions:[...data.versions,entry].slice(-maxVersions)},value:{revision,sha256,publicationAuthorized:false}};
  }
  return Object.freeze({
+ // Internal-only read, called after server-side project membership authorization.
+ async currentForOwner(owner,id){const d=await read(ownerLocation(owner,id));const v=d.versions.at(-1);if(!v||v.revision!==d.revision)throw Error('Not found');return {revision:v.revision,files:v.files}},
  async initialize(token,id,files,origin){const initialDigest=sourceDigest(files),normalized=normalizeOrigin(origin);return locked(await location(token,id),0,data=>{if(data.origin!==undefined)throw Error('Revision conflict');return {next:{...data,origin:normalized,initialDigest,originSha256:hash(JSON.stringify([initialDigest,normalized]))},value:{revision:0}}})},
  async save(token,id,files,expected,context){const copy=createSourceEditor(files).snapshot().files;return locked(await location(token,id),expected,data=>{
   const before=data.versions.at(-1)?.files??{};
