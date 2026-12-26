@@ -1,3 +1,4 @@
+import {resolveColorIntelligence} from './color-intelligence.mjs';
 import {applyDynamicLayout} from './dynamic-layout.mjs';
 import {synthesizeCollections} from './collection-source.mjs';
 import {synthesizeProgramSource} from './program-source.mjs';
@@ -26,7 +27,7 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
@@ -74,7 +75,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
- const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,...reviewedDesign}=spec.design??{};
+ const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  const flexible=useFlex?composeCreativeFlexible(compileFlexibleBrief(flex,grounded.name,legacy),{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
@@ -84,13 +85,19 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   if(!validVisualAxes(axes))throw Error('Invalid visual diversity selection');
   for(let i=0;i<diversityKeys.length;i++)creativeDirection[diversityKeys[i]]=axes[i];
  }
+ const visualBusiness=analyzeVisualBusiness(request.prompt);
+ const color=resolveColorIntelligence(request.prompt,{positioning:creativeDirection?.id??visualBusiness.positioning,profile:design.visualProfile,seed:colorSeed,explicitTheme:inlineTheme??flexible?.theme??brief?.theme??null});
+ if(color.status==='clarification_required'){
+  const text=color.reason==='contrast'?{en:'The requested colors do not provide readable contrast. Please choose a contrasting background, text and accent, or specify just the brand accent.',sq:'Ngjyrat e kërkuara nuk kanë kontrast të lexueshëm. Zgjidh sfond, tekst dhe theks me kontrast ose përcakto vetëm ngjyrën e markës.',fr:'Les couleurs demandées ne sont pas suffisamment contrastées. Choisissez un fond, un texte et un accent contrastés, ou indiquez seulement la couleur de marque.'}:{en:'Specify the intended background, text and accent colors, or one brand color.',sq:'Përcakto ngjyrën e sfondit, tekstit dhe theksit ose vetëm ngjyrën e markës.',fr:'Précisez le fond, le texte et l’accent ou une seule couleur de marque.'};
+  return {status:'clarification_required',questions:[text[language]],executable:false,publicationAuthorized:false};
+ }
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
  const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
 
- const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(siteArchitecture&&Object.keys(siteArchitecture.pages).length?{siteArchitecture}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
+ const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(color.status==='generated'?{colorTheme:color.palette}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(siteArchitecture&&Object.keys(siteArchitecture.pages).length?{siteArchitecture}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
  if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(filters.plans.length){const generated=synthesizeFilterSource(result.project,filters.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  if(components.plans.length){const generated=synthesizeComponents(result.project,components.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
@@ -99,6 +106,6 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...analyzeVisualBusiness(request.prompt),appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...visualBusiness,colorIntelligence:color,appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

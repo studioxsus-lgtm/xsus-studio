@@ -71,11 +71,11 @@ export function structuredHome({name,language,brief,pages}){
  const otherPages=pages.filter(p=>p.path!=='index.html').map(p=>link(p.path,p.title)).join('');
  return '<!doctype html><html lang="'+language+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(name)+'</title><link rel="stylesheet" href="design.css"></head><body class="xs-structured-brief" data-xs-brief data-xs-close="'+esc(c.close)+'" data-xs-image="'+esc(c.image)+'"><header><strong>'+esc(name)+'</strong><details class="xs-brief-nav" open><summary>'+esc(c.navigation)+'</summary><nav aria-label="'+esc(c.navigation)+'">'+nav+'</nav></details></header><main><h1>'+esc(name)+'</h1>'+chunks+'</main><footer><nav aria-label="'+esc(c.navigation)+'">'+nav+otherPages+'</nav><p>© '+new Date().getUTCFullYear()+' '+esc(name)+'. '+esc(c.rights)+'</p></footer><script src="xs-brief.js" defer></script></body></html>';
 }
-export function structuredCss(brief){validateBrief(brief);return structuredFrameworkCss(brief)}
-export function structuredFrameworkCss(brief){
- const theme=brief.theme,brand=theme?'--bg:'+theme.bg+';--fg:'+theme.fg+';--accent:'+theme.accent+';':'';
+export function structuredCss(brief,options){validateBrief(brief);return structuredFrameworkCss(brief,options)}
+export function structuredFrameworkCss(brief,{useRootTheme=false}={}){
+ const theme=brief.theme,brand=theme&&!useRootTheme?'--bg:'+theme.bg+';--fg:'+theme.fg+';--accent:'+theme.accent+';':'';
  return String.raw`
-.xs-structured-brief{${brand}--surface:color-mix(in srgb,var(--bg) 88%,var(--fg));margin:0;color:var(--fg);background:var(--bg);font:1rem/1.65 system-ui,sans-serif}
+.xs-structured-brief{${brand}${useRootTheme?'':'--surface:color-mix(in srgb,var(--bg) 88%,var(--fg));'}margin:0;color:var(--fg);background:var(--bg);font:1rem/1.65 system-ui,sans-serif}
 html:has(.xs-structured-brief){scroll-behavior:smooth}.xs-structured-brief>header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem clamp(1rem,5vw,5rem);background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .xs-structured-brief>header strong{font-family:Georgia,serif;font-weight:500;max-width:25ch;font-size:clamp(1rem,2vw,1.3rem);line-height:1.2;color:var(--accent)}
 .xs-brief-nav{min-width:0}.xs-brief-nav summary{display:none;color:var(--accent);cursor:pointer;padding:.6rem;min-height:44px}.xs-brief-nav nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1.2rem}.xs-structured-brief nav a{color:var(--fg);text-decoration:none;font-size:.88rem}.xs-structured-brief nav a:hover{color:var(--accent);text-decoration:underline}
