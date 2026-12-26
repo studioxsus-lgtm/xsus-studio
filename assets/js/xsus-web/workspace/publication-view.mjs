@@ -1,3 +1,4 @@
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=100';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
 import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=99';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=99';
@@ -149,22 +150,38 @@ const labels={
  'No online payments. Reservation requests require owner confirmation.':['Nuk ka pagesa online. Kërkesat për rezervime duhet të konfirmohen nga pronari.','Aucun paiement en ligne. Les demandes de réservation nécessitent la confirmation du propriétaire.'],
  'Loading publication…':['Po ngarkohet publikimi…','Chargement de la publication…'],
  'Saving publication…':['Po ruhet publikimi…','Enregistrement de la publication…'],
+ 'Backend verification failed or is inconclusive. No publication allowed.':['Verifikimi i backend-it dështoi ose nuk është përfundimtar. Publikimi bllokohet.','La vérification du backend a échoué ou reste non concluante. Publication bloquée.'],
+ 'Backend checks (isolated)':['Kontrollet e backend-it (të izoluara)','Contrôles du backend (isolés)'],
+ 'Backend checks failed':['Kontrollet e backend-it dështuan','Contrôles du backend échoués'],
+ 'Backend checks inconclusive':['Kontrolle të backend-it të papërcaktuara','Contrôles du backend non concluants'],
+ 'Backend checks not applicable':['Kontrolle të backend-it që nuk zbatohen','Contrôles du backend non applicables'],
+ 'No generated collection backend to test.':['Nuk ka koleksione të gjeneruara për testim të backend-it.','Aucune collection générée à tester dans le backend.'],
+ 'Not checked':['Pa kontrolluar','Non vérifié'],
+ 'Verify public website':['Verifiko website-in publik','Vérifier le site public'],
+ 'Checking public routes without signing in…':['Po kontrollohen faqet publike pa identifikim…','Vérification des pages publiques sans connexion…'],
+ 'Public routes verified':['Faqet publike të verifikuara','Pages publiques vérifiées'],
+ 'Published, but public route verification is incomplete. Retry verification.':['Publikuar, por verifikimi i faqeve publike nuk përfundoi. Provo përsëri.','Publié, mais la vérification des pages publiques est incomplète. Réessayez.'],
+ 'Saved release passed server checks. Verify public routes.':['Versioni i publikuar kaloi kontrollet e serverit. Verifiko faqet publike.','La version publiée a passé les contrôles du serveur. Vérifiez les pages publiques.'],
+ 'This publication predates release verification. Publish again to obtain current evidence.':['Ky publikim është më i vjetër se verifikimi i versioneve. Publiko përsëri për prova aktuale.','Cette publication précède la vérification des versions. Republiez pour obtenir des preuves actuelles.'],
  'Publication verified.':['Publikimi u verifikua.','Publication vérifiée.'],
  'Website is no longer public.':['Website-i nuk është më publik.','Le site n’est plus public.'],
  'Data changed. Refresh and review before publishing.':['Të dhënat ndryshuan. Rifresko dhe kontrollo para publikimit.','Les données ont changé. Actualisez et vérifiez avant de publier.'],
  'Publication failed. Check the saved source and refresh.':['Publikimi dështoi. Kontrollo kodin e ruajtur dhe rifresko.','Échec de la publication. Vérifiez la source enregistrée et actualisez.'],
  'Unsupported public source. Review custom markup.':['Kodi publik nuk mbështetet. Kontrollo kodin e personalizuar.','Source publique non prise en charge. Vérifiez le code personnalisé.']
 };
-const issues={invalid_filter_list:'Filter list source needs repair: run Check and propose repairs.',invalid_calculation:'Calculator source needs repair: run Check and propose repairs.',invalid_calculation_source:'Calculator source needs repair: run Check and propose repairs.',technical_check_failed:'Technical check failed',missing_home:'Missing home page',too_many_pages:'Too many pages',page_validation_failed:'Page compatibility check failed',catalog_page_missing:'Catalog page unavailable',orders_need_catalog:'Orders require a public catalog',orders_excluded:'Order requests are excluded by the website instructions',catalog_image_missing:'Catalog image unavailable',catalog_image_limit:'Catalog image size limit',publication_size_limit:'Publication package too large',unsupported_source:'Unsupported markup',missing_link:'Missing internal page link',unsupported_link:'Unsupported link',missing_stylesheet:'Missing stylesheet',unsafe_stylesheet:'Unsupported stylesheet',invalid_image:'Invalid image or description',public_render_failed:'Public rendering failed',metadata_or_viewport_missing:'Some metadata or mobile settings are missing. Review SEO.',booking_capacity_missing:'Reservations remain disabled until capacity is configured.',catalog_empty:'The selected catalog is empty.'};
+const issues={backend_verification_failed:'Backend verification failed or is inconclusive. No publication allowed.',invalid_filter_list:'Filter list source needs repair: run Check and propose repairs.',invalid_calculation:'Calculator source needs repair: run Check and propose repairs.',invalid_calculation_source:'Calculator source needs repair: run Check and propose repairs.',technical_check_failed:'Technical check failed',missing_home:'Missing home page',too_many_pages:'Too many pages',page_validation_failed:'Page compatibility check failed',catalog_page_missing:'Catalog page unavailable',orders_need_catalog:'Orders require a public catalog',orders_excluded:'Order requests are excluded by the website instructions',catalog_image_missing:'Catalog image unavailable',catalog_image_limit:'Catalog image size limit',publication_size_limit:'Publication package too large',unsupported_source:'Unsupported markup',missing_link:'Missing internal page link',unsupported_link:'Unsupported link',missing_stylesheet:'Missing stylesheet',unsafe_stylesheet:'Unsupported stylesheet',invalid_image:'Invalid image or description',public_render_failed:'Public rendering failed',metadata_or_viewport_missing:'Some metadata or mobile settings are missing. Review SEO.',booking_capacity_missing:'Reservations remain disabled until capacity is configured.',catalog_empty:'The selected catalog is empty.'};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const technicalCodes={duplicate_id:'Duplicate or empty element ID',missing_fragment:'Missing section target',inactive_link:'Link without a destination',unwired_control:'Button without a supported action',invalid_css_structure:'Unbalanced CSS structure',invalid_script_syntax:'Invalid JavaScript syntax',missing_script:'Missing script file',missing_link:'Missing internal page link',unsupported_link:'Unsupported link',missing_stylesheet:'Missing stylesheet',unlabelled_field:'Field without a label',viewport_not_verified:'Viewport not verified',responsive_rules_missing:'No responsive width rules found',disabled_controls:'Disabled controls are intentional in drafts or previews.'};
 function validTechnical(a){return a&&['links','controls','disabledControls','stylesheets','scripts'].every(k=>integer(a[k])&&a[k]<=100000)&&a.disabledControls<=a.controls&&typeof a.viewport==='boolean'&&typeof a.responsiveCss==='boolean'&&['issues','warnings'].every(k=>Array.isArray(a[k])&&a[k].length<=20&&new Set(a[k]).size===a[k].length&&a[k].every(c=>Object.hasOwn(technicalCodes,c)))}
 
 const pagePath=p=>typeof p==='string'&&p.length<=220&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p);
-function checkResult(result,id,input){
+function checkResult(result,id,input,requireBackend=false){
  if(!result||result.projectId!==id||result.publicAccess!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||typeof result.ready!=='boolean'||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length>100||new Set(result.pages.map(p=>p.path)).size!==result.pages.length||result.pages.some(p=>!pagePath(p.path)||!['ok','metadata','viewport','metadataAdjusted'].every(k=>typeof p[k]==='boolean')||(p.ok?p.reason!==null:!Object.hasOwn(issues,p.reason)))||!['issues','warnings'].every(k=>Array.isArray(result[k])&&result[k].length<=20&&result[k].every(code=>Object.hasOwn(issues,code)))||!['contact','booking','catalog','orders'].every(k=>typeof result.features?.[k]==='boolean')||!integer(result.catalogItems)||result.catalogItems>100||!integer(result.catalogPhotos)||result.catalogPhotos>result.catalogItems||!(result.publicHtmlBytes===null||integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
  if(result.pages.some(p=>p.technical!==undefined&&(!validTechnical(p.technical)||p.ok&&p.technical.issues.length||p.reason==='technical_check_failed'&&!p.technical.issues.length)))throw Error('Invalid technical check');
  if(result.ready!==(!result.issues.length&&result.pages.length>0&&result.pages.every(p=>p.ok))||result.ready&&(!result.pages.some(p=>p.path==='index.html')||!integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
+ const backend=checkedPublicationBackend(result.backendVerification,id,input.sourceRevision);
+ if(requireBackend&&result.ready&&!backend)throw Error('Publication backend verification unavailable');
+ if(backend&&result.ready&&!['passed','not_applicable'].includes(backend.status)||backend&&result.issues.includes('backend_verification_failed')&&['passed','not_applicable'].includes(backend.status)||result.issues.includes('backend_verification_failed')&&!backend)throw Error('Invalid publication backend verification');
  const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
  return result;
 }
@@ -190,12 +207,14 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const qualityStatus=make('p'),qualityDetails=make('details'),qualityRows=make('ul'),qualityRepairActions=make('div');qualityStatus.setAttribute('role','status');qualityDetails.append(make('summary','Browser results by page'),qualityRows);qualityBox.append(make('h3','Full website quality check'),make('p','Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.'),qualityStatus,qualityButton,qualityRepairActions,qualityDetails);checkBox.append(qualityBox);
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
- liveBox.append(make('h3','3. Website and domain'),link,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
+ const publicVerify=make('button','Verify public website'),publicVerifyStatus=make('p'),publicVerifyRows=make('ul');publicVerify.type='button';publicVerifyStatus.setAttribute('role','status');
+ liveBox.append(make('h3','3. Website and domain'),link,publicVerify,publicVerifyStatus,publicVerifyRows,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let qualityResult=null;
  const qualityAudit=qualityRequired?mountQualityAudit({document,fetchBatch:(id,request)=>app.publication.qualityPreview(id,request),onUpdate:result=>{qualityResult=result;render()}}):null;
  const realPreview=mountPublicationPreview({document,fetchPage:(id,request)=>app.publication.preview(id,request),onClose:()=>{if(!previewButton.disabled)previewButton.focus()}});
+ let publicProof=null,publicResult=null,publicBusy=false,publicError=false;
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
  const signature=JSON.stringify;
@@ -208,6 +227,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   checkStatus.className=r?.ready?'studio-pub-ready':r&&!r.ready||checkError?'studio-pub-error':'';
   if(r){
    const metric=(copy,n)=>{const a=make('div');const strong=make('strong');strong.textContent=n;a.append(make('span',copy),strong);checkMetrics.append(a)};
+   if(r.backendVerification){const b=r.backendVerification;metric('Backend checks (isolated)',String(b.counts.passed));metric('Backend checks failed',String(b.counts.failed));metric('Backend checks inconclusive',String(b.counts.inconclusive));metric('Backend checks not applicable',String(b.counts.notApplicable));if(b.status==='not_applicable')checkIssues.append(make('li','No generated collection backend to test.'));for(const q of b.tests.filter(x=>['failed','inconclusive'].includes(x.status))){const row=make('li');row.className='studio-pub-error';row.textContent=[q.path,q.code,q.reason].filter(Boolean).join(' · ');checkIssues.append(row)}}
    metric('Pages passed',r.pages.filter(p=>p.ok).length+'/'+r.pages.length);metric('Metadata present',r.pages.filter(p=>p.metadata).length+'/'+r.pages.length);metric('Mobile viewport present',r.pages.filter(p=>p.viewport).length+'/'+r.pages.length);if(integer(r.publicHtmlBytes))metric('Rendered HTML total (KiB)',String(Math.ceil(r.publicHtmlBytes/1024)));
    const checked=r.pages.filter(p=>p.technical);
    if(checked.length){for(const [copy,key] of [['Internal links checked','links'],['Buttons checked','controls'],['Stylesheet structures checked','stylesheets'],['Script syntax checked','scripts']])metric(copy,String(checked.reduce((sum,p)=>sum+p.technical[key],0)));metric('Responsive CSS rules',checked.filter(p=>p.technical.responsiveCss).length+'/'+r.pages.length)}
@@ -250,12 +270,12 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  async function preflight(){
   const s=app.workspace.snapshot();if(disposed||busy||checkBusy||!state||!ops||!s.id||s.busy||s.dirty||s.proposal||hasDraft()||isBlocked()||!root.open)return;
   const request=input(s),seq=++checkSeq,gen=epoch;report=null;checkError=false;checkBusy=true;needsCheck=false;approve.checked=false;render();
-  try{if(typeof app.publication.check!=='function')throw Error('Publication check unavailable');const result=checkResult(await app.publication.check(s.id,request),s.id,request);if(!disposed&&gen===epoch&&seq===checkSeq&&signature(input())===signature(request))report={result,ready:result.ready,signature:signature(request)}}
+  try{if(typeof app.publication.check!=='function')throw Error('Publication check unavailable');const result=checkResult(await app.publication.check(s.id,request),s.id,request,typeof app.publication.verifyPublicRelease==='function');if(!disposed&&gen===epoch&&seq===checkSeq&&signature(input())===signature(request))report={result,ready:result.ready,signature:signature(request)}}
   catch{if(!disposed&&gen===epoch&&seq===checkSeq)checkError=true}
   finally{if(!disposed&&gen===epoch&&seq===checkSeq){checkBusy=false;render()}}
  }
  const setStatus=k=>{statusKey=k;status.textContent=t(k)};
- const clear=()=>{invalidate();state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
+ const clear=()=>{invalidate();publicProof=null;publicResult=null;publicBusy=false;publicError=false;state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
  function render(){
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id?s.id+':'+s.revision:null;
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
@@ -279,6 +299,9 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   indexStatus.textContent=state?.published?t(state.indexable===true?'Search indexing permitted; discovery is not guaranteed.':state.indexable===false?'Search indexing not permitted.':'Search indexing not configured for this publication.'):'';
   const expectedSitemap='/sites/'+s.id+'/sitemap.xml';sitemap.hidden=!(state?.published&&state.indexable===true&&state.sitemapPath===expectedSitemap);
   if(!sitemap.hidden)sitemap.href=new URL('sitemap.xml',app.publication.url(s.id,state.path)).href;else sitemap.removeAttribute('href');
+  publicVerify.hidden=!state?.published||typeof app.publication.verifyPublicRelease!=='function';publicVerify.disabled=blocked||publicBusy||!publicProof;publicVerifyStatus.hidden=!state?.published;publicVerifyRows.replaceChildren();
+  publicVerifyStatus.textContent=!state?.published?'':publicBusy?t('Checking public routes without signing in…'):publicResult?(t(publicResult.passed===publicResult.total?'Public routes verified':'Published, but public route verification is incomplete. Retry verification.')+' · '+publicResult.passed+'/'+publicResult.total):publicError?t('Published, but public route verification is incomplete. Retry verification.'):t(publicProof?'Saved release passed server checks. Verify public routes.':'This publication predates release verification. Publish again to obtain current evidence.');
+  if(publicResult)for(const r of publicResult.rows){const li=make('li');li.textContent=r.path+' · '+(r.passed?t('Passed'):r.reason==='not-checked'?t('Not checked'):r.reason);if(!r.passed)li.className='studio-pub-error';publicVerifyRows.append(li)}
   checked();renderQuality();if(root.open&&needsCheck&&state&&ops&&!blocked&&!checkBusy)void preflight();
  }
  async function load(){
@@ -286,10 +309,20 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   try{const [current,data]=await Promise.all([app.publication.get(s.id),app.operations.get(s.id)]);if(disposed||epoch!==generation)return;
    if(typeof current?.published!=='boolean'||(current.published&&(!Number.isSafeInteger(current.sourceRevision)||typeof current.release!=='string'))||!data?.features||!Array.isArray(data.catalog)||(data.bookingTimeZone!==undefined&&!validZone(data.bookingTimeZone))||(data.bookingSchedule!==undefined&&!validSchedule(data.bookingSchedule))||data.sourceRevision!==s.revision||!Number.isSafeInteger(data.revision))throw Error('Invalid publication response');
    if(current.published)app.publication.url(s.id,current.path);
-   state=current;ops=data;catalog.checked=current.features?.catalog===true;orders.checked=current.features?.orders===true;indexing.checked=current.indexable===true;setStatus('');
+   publicProof=checkedReleaseVerification(current,s.id);state=current;ops=data;catalog.checked=current.features?.catalog===true;orders.checked=current.features?.orders===true;indexing.checked=current.indexable===true;setStatus('');
   }catch{if(!disposed&&epoch===generation)setStatus('Publication failed. Check the saved source and refresh.')}
   finally{if(!disposed&&epoch===generation){busy=false;render()}}
  }
+ async function verifyLive(){
+  const s=app.workspace.snapshot();if(disposed||publicBusy||!state?.published||!publicProof||typeof app.publication.verifyPublicRelease!=='function')return;
+  const gen=epoch,current=state,prior=publicResult?.passed<publicResult?.total?publicResult:null;publicBusy=true;publicResult=null;publicError=false;render();
+  try{const result=await app.publication.verifyPublicRelease(s.id,current,prior);if(disposed||gen!==epoch||state?.release!==current.release)return;
+   if(!result||result.projectId!==s.id||result.release!==current.release||result.sourceRevision!==current.sourceRevision||result.total!==publicProof.paths.length||!Array.isArray(result.rows)||result.rows.length!==result.total||new Set(result.rows.map(r=>r.path)).size!==result.total||result.rows.some(r=>!publicProof.paths.includes(r.path)||typeof r.passed!=='boolean'||!r.passed&&typeof r.reason!=='string')||result.passed!==result.rows.filter(r=>r.passed).length)throw Error('Invalid route verification');
+   publicResult=result;setStatus(result.passed===result.total?'Publication verified.':'Published, but public route verification is incomplete. Retry verification.');
+  }catch{if(!disposed&&gen===epoch){publicError=true;setStatus('Published, but public route verification is incomplete. Retry verification.')}}
+  finally{if(!disposed&&gen===epoch){publicBusy=false;render()}}
+ }
+ publicVerify.addEventListener('click',()=>void verifyLive());
  async function mutate(action){
   const s=app.workspace.snapshot();if(disposed||busy||isBlocked()||!state||!s.id||action==='publish'&&(s.busy||s.dirty||s.proposal||hasDraft()||!approve.checked||!ops||!verified()||!qualityVerified()))return;
   const generation=++epoch;busy=true;invalidate();setStatus('Saving publication…');render();
@@ -297,9 +330,9 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
    if(disposed||epoch!==generation)return;
    if(result?.published!==(action==='publish')||typeof result.release!=='string'||action==='publish'&&result.sourceRevision!==s.revision)throw Error('Invalid publication response');
    if(result.published)app.publication.url(s.id,result.path);
-   state=result;approve.checked=false;catalog.checked=result.features?.catalog===true;orders.checked=result.features?.orders===true;indexing.checked=result.indexable===true;setStatus(result.published?'Publication verified.':'Website is no longer public.');
-  }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
-  finally{if(!disposed&&epoch===generation){busy=false;render()}}
+   publicProof=checkedReleaseVerification(result,s.id);publicResult=null;publicError=false;state=result;approve.checked=false;catalog.checked=result.features?.catalog===true;orders.checked=result.features?.orders===true;indexing.checked=result.indexable===true;setStatus(result.published?(typeof app.publication.verifyPublicRelease==='function'?(publicProof?'Saved release passed server checks. Verify public routes.':'This publication predates release verification. Publish again to obtain current evidence.'):'Publication verified.'):'Website is no longer public.');
+  }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Backend publication verification failed'?'Backend verification failed or is inconclusive. No publication allowed.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
+  finally{if(!disposed&&epoch===generation){busy=false;render();if(action==='publish'&&state?.published&&publicProof)void verifyLive()}}
  }
  qualityButton.addEventListener('click',()=>{if(!qualityAudit||qualityButton.disabled||!verified())return;try{approve.checked=false;qualityAudit.start({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Browser check unavailable')}});
  previewButton.addEventListener('click',()=>{if(previewButton.disabled||!verified())return;try{realPreview.open({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Preview unavailable. Refresh publication checks.')}});
