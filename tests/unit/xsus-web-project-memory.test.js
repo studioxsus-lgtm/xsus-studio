@@ -121,3 +121,15 @@ it('historical design proposal requires exact visual-only changes and a quality 
  await expect(setup({...result,files:{...candidate,'visits.html':files['visits.html'].replace('Details.','Deleted')}}).prepare('Restore the colors from version 1')).rejects.toThrow('Invalid design memory proposal');
  await expect(setup({...result,files:{...candidate,'design.css':candidate['design.css']+'body{display:none}'}}).prepare('Restore the colors from version 1')).rejects.toThrow('Invalid design memory proposal')
 });
+it('displays bounded own-project visual similarity in SQ, with no peer identifiers',async()=>{
+ const m=makeMemory(2);m.analysis.visualSimilarity={version:1,method:'saved-source-visual-profile',scope:'own-projects',compared:3,unindexed:2,threshold:85,nearest:96,structural:100,similar:1,publicAccess:false,peerName:'private name'};
+ const checked=checkedProjectMemory(m,{id,revision:2,files});expect(checked.analysis.visualSimilarity.nearest).toBe(96);expect(checked.analysis.visualSimilarity).not.toHaveProperty('peerName');
+ for(const mutate of [x=>x.nearest=101,x=>x.publicAccess=true,x=>x.scope='all-accounts',x=>x.similar=4,x=>x.nearest=21]){
+  const bad=structuredClone(m);mutate(bad.analysis.visualSimilarity);expect(()=>checkedProjectMemory(bad,{id,revision:2,files})).toThrow('Invalid visual similarity report')
+ }
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='sq';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:2}),get:async()=>({files,memory:m}),save:async()=>{}},propose:async()=>draft});
+ const container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace,list:async()=>[]}});
+ await workspace.open(id);const panel=container.querySelector('.studio-visual-similarity');
+ expect(panel.textContent).toContain('Ngjashmëria vizuale');expect(panel.textContent).toContain('96/100');expect(panel.textContent).toContain('U identifikua një dizajn i ngjashëm');expect(panel.textContent).not.toContain('private name');v.dispose()
+});

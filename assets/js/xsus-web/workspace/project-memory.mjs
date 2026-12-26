@@ -1,4 +1,5 @@
-import {checkedDesignMemory} from './design-memory-view.mjs?v=105';
+import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=106';
+import {checkedDesignMemory} from './design-memory-view.mjs?v=106';
 import {programEditKinds} from './program-edit-contract.mjs?v=92';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);
@@ -19,7 +20,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  if(!a||!int(a.pageCount,500)||!int(a.sectionCount)||!int(a.cardCount)||!int(a.linkCount)||!int(a.issueCount)||!Array.isArray(a.pages)||a.pages.length>100||a.pages.length!==Math.min(a.pageCount,100)||new Set(a.pages.map(p=>p.path)).size!==a.pages.length||a.pages.some(p=>!p||!pathOk(p.path)||!p.path.endsWith('.html')||!Object.hasOwn(files,p.path)||!smallText(p.title)||!int(p.sectionCount)||!int(p.cardCount)||!int(p.linkCount)||!Array.isArray(p.sections)||p.sections.length>20||p.sections.some(x=>!smallText(x))||!Array.isArray(p.cards)||p.cards.length>20||p.cards.some(x=>!smallText(x))||typeof p.valid!=='boolean')||!bools(a.features,['contact','booking','catalog'])||!bools(a.community,['events','support'])||typeof a.ordersAllowed!=='boolean'||typeof a.valid!=='boolean'||typeof a.truncated!=='boolean'||!validList(a.excluded))invalid();
  const o=raw.origin;if(o!==null&&(!o||!['en','sq','fr'].includes(o.language)||!['required','excluded','informationalOnly','conditions'].every(k=>validList(o[k]))||!Array.isArray(o.declaredPages)||o.declaredPages.length>30||o.declaredPages.some(x=>!smallText(x))||!(o.declaredCount===null||int(o.declaredCount,30)&&o.declaredCount>=1)))invalid();
  const dependencies=checkedDependencies(a.dependencies,files);
- const analysis={...a};const design=checkedDesignMemory(a.designMemory,files);if(design)analysis.designMemory=design;else delete analysis.designMemory;if(dependencies)analysis.dependencies=dependencies;else delete analysis.dependencies;
+ const analysis={...a};const similarity=checkedVisualSimilarity(a.visualSimilarity);if(similarity)analysis.visualSimilarity=similarity;else delete analysis.visualSimilarity;const design=checkedDesignMemory(a.designMemory,files);if(design)analysis.designMemory=design;else delete analysis.designMemory;if(dependencies)analysis.dependencies=dependencies;else delete analysis.dependencies;
  const flow=a.businessFlow;
  if(flow!==undefined){
   const effects={services:'information',catalogue:'catalogue-review',booking:'owner-confirmation',contact:'owner-inbox',order:'stock-reservation',gallery:'information'};

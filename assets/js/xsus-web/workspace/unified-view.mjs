@@ -1,11 +1,12 @@
-import {designMemoryPanel} from './design-memory-view.mjs?v=105';
+import {visualSimilarityPanel} from './visual-similarity-view.mjs?v=106';
+import {designMemoryPanel} from './design-memory-view.mjs?v=106';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
 import {mountQualityAudit} from './quality-audit-view.mjs?v=103';
 import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=103';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=105';
+import {studioText,localizeStudio} from './studio-language.mjs?v=106';
 import {mountWebsiteOperations} from './operations-view.mjs?v=102';
 import {mountPublication} from './publication-view.mjs?v=103';
 import {mountSeoView} from './seo-view.mjs?v=44';
@@ -134,7 +135,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const excluded=make('p',t('Excluded functions')+': '+(a.excluded.map(k=>t(memoryFeatureNames[k]??k)).join(' · ')||t('None')));
   const change=m.lastChange,changeLabel={generated:'Website generated',manual:'Manual source save','targeted-edit':'Accepted AI changes','replacement-draft':'Accepted website replacement',restore:'Restored version'}[change?.kind];
   const last=make('p',t('Last saved change')+': '+(changeLabel?t(changeLabel)+(change?.restoredFrom?' '+change.restoredFrom:'')+(change?.operations.length?' · '+change.operations.map(o=>t(operationLabels[o.kind]??'Proposed change')).join(', '):''):t('No recorded change')));
-  const nodes=[summary,check,features,excluded,last,list];const design=designMemoryPanel(document,a.designMemory,m.revision);if(design)nodes.splice(2,0,design);
+  const nodes=[summary,check,features,excluded,last,list];const design=designMemoryPanel(document,a.designMemory,m.revision);if(design)nodes.splice(2,0,design);const similarity=visualSimilarityPanel(document,a.visualSimilarity);if(similarity)nodes.splice(3,0,similarity);
   const flow=a.businessFlow;
   if(flow){const panel=make('details'),rows=make('ol');panel.append(make('summary',t('Business journey')+' · '+flow.steps.length+' '+t('Steps')),make('p',t(flow.complete?'Ordered routes and source functions connected':'Business journey needs review')),make('p',t('Source architecture only. Publication and business configuration are separate.')));
    const actions={services:'View services',catalogue:'Review catalogue',booking:'Request reservation',contact:'Send contact message',order:'Submit order request',gallery:'View gallery'};
