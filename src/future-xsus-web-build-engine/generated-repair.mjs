@@ -10,7 +10,7 @@ const visible=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template|textar
 const definitionSnapshot=files=>{
  const states=paths(files).map(path=>({path,...readProgramPage(files,path,{definitionOnly:true})})),records=states.flatMap(s=>s.records.map(r=>({...r,path:s.path})));return {states,records,ok:states.every(s=>s.ok)&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length};
 };
-export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition']);
+export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity']);
 function slot(block,attribute){
  const open=block.match(/^<section\b[^>]*>/i)?.[0];if(!open)return null;
  const matches=[...open.matchAll(new RegExp(' '+attribute+'="([^"]*)"','g'))];
@@ -30,6 +30,16 @@ function recoverDefinitions(files,prior){
   const source=files[path],blocks=[...visible(source).matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)],edits=[];
   for(const record of records.filter(r=>r.path===path)){
    const current=blocks.filter(b=>b[0].match(/^<section\b[^>]*>/i)?.[0].includes(record.identity));
+   // An intact declaration with only its derived ID missing or damaged
+   // can be restored when the entire remaining block matches saved history.
+   // A changed but syntactically valid schema never matches this evidence.
+   if(record.type==='collection'){
+    const then=slot(record.block,'id'),matches=blocks.filter(b=>{const now=slot(b[0],'id');return now&&then&&now.skeleton===then.skeleton});
+    if(matches.length===1){
+     const b=matches[0],now=slot(b[0],'id');
+     if(now.value!==then.value){edits.push({index:b.index,length:b[0].length,block:record.block,code:'repair-collection-identity',componentId:'xs-collection-'+record.id});continue}
+    }
+   }
    if(current.length!==1)continue;
    const b=current[0],now=slot(b[0],record.attribute),then=slot(record.block,record.attribute);
    // Exact skeleton equality disallows changes to title, inputs, outputs,

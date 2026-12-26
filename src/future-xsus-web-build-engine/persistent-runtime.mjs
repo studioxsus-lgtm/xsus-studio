@@ -2,6 +2,7 @@ import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './progra
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
 import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
 import {runCollectionQA} from './collection-qa.mjs';
+import {needsCollectionRetest,verifyCollectionRepair,diagnoseCollectionRepair} from './collection-repair-qa.mjs';
 import {createCollectionStore} from './collection-store.mjs';
 import {isVisualRepairRequest,prepareVisualRepair} from './visual-repair.mjs';
 import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-redesign.mjs';
@@ -88,6 +89,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
  }
  let active=0,pending=0,qaActive=false;
+ async function withCollectionQA(work){
+  if(!qaEnabled)throw Error('Collection testing unavailable');
+  if(qaActive)throw Error('Collection testing busy');qaActive=true;
+  try{return await work()}finally{qaActive=false}
+ }
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
  async generate(token,input){
@@ -178,12 +184,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(!input||Object.keys(input).length!==1||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<1)throw TypeError('Invalid collection test');
   // Authenticate owner and capture exactly the saved revision before doing isolated work.
   const snapshot=await serialProject(id,async()=>{await owned(token,id);const history=await versions.list(token,id);if(history.revision!==input.sourceRevision)throw Error('Revision conflict');return (await versions.get(token,id,history.revision)).files});
-  if(qaActive)throw Error('Collection testing busy');qaActive=true;
-  try{
+  return withCollectionQA(async()=>{
    const result=await runCollectionQA({files:snapshot,projectId:id,sourceRevision:input.sourceRevision,createRuntime:createPersistentRuntime});
    await serialProject(id,async()=>{await owned(token,id);if((await versions.list(token,id)).revision!==input.sourceRevision)throw Error('Revision conflict')});
    return result
-  }finally{qaActive=false}
+  })
  },
  getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false}})},
  mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false}})},
@@ -275,7 +280,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
  const language=input.language??'en',historical=parseHistoricalEdit(input.prompt,language);
- if(!historical)return regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id});
+ if(!historical){
+  try{return await regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id})}
+  catch(e){
+   // Static cleanliness does not establish backend behavior. If no source
+   // fix is suggested, still diagnose the actual saved collection contracts.
+   if(e?.message==='No repair needed'&&isRepairRequest(input.prompt)&&needsCollectionRetest(authoritative)){
+    await withCollectionQA(()=>diagnoseCollectionRepair({files:authoritative,projectId:id,sourceRevision:input.expectedRevision,language,createRuntime:createPersistentRuntime}));
+   }
+   throw e
+  }
+ }
  if(historical.revision>=history.revision||!history.versions.some(v=>v.revision===historical.revision))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[language]]);
  const previous=await versions.get(token,id,historical.revision);
  return prepareHistoricalEdit({request:historical,current:authoritative,previous:previous.files,language,revision:history.revision});
@@ -329,13 +344,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(!dependencyImpact.scanComplete||dependencyImpact.newIssueCount>0)throw TypeError('New broken source dependencies');
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
+  let collectionRepairVerification;
+  if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
+   collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
+  }
   let quality;
-  if(input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
+  if(collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality});
-  return {...result,proposalId,dependencyImpact,functionalImpact,...(quality?{qualityVerification:quality}:{})};
+  return {...result,proposalId,dependencyImpact,functionalImpact,...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
  });
  }finally{clearTimeout(timer);active--}
  },

@@ -19,3 +19,11 @@ test('automatic public and client coverage is isolated; unreadable source and im
  const corrupted={...source,'index.html':source['index.html'].replace('data-xs-collection=','data-xs-collection-invalid=')};const bad=await run(corrupted);assert.equal(bad.status,'failed');assert.equal(bad.tests[0].reason,'schema_invalid');
  const impossible=await run(await files('Create a website. No online payments.\nData collection: Impossible\nFields: Quantity = integer 1-10\nAccess: private\nRules: maximum 30\nBusiness rules: Accept only if Quantity > 100'));assert.equal(impossible.status,'inconclusive');assert(impossible.tests.some(t=>t.code==='valid-create'&&t.status==='inconclusive'));
 });
+test('repair retest uses exact candidate in SQ, EN and FR and distinguishes pre-repair failure',async()=>{
+ const {verifyCollectionRepair}=await import('../collection-repair-qa.mjs');
+ for(const [language,c] of Object.entries(workflow)){
+  const good=await files(c.prompt,language),bad={...good,'index.html':good['index.html'].replace(/data-xs-collection="[^"]*"/,'data-xs-collection="broken"')};
+  const proof=await verifyCollectionRepair({original:bad,candidate:good,projectId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sourceRevision:2,language,createRuntime:createPersistentRuntime});
+  assert.equal(proof.before.status,'failed');assert.equal(proof.after.status,'passed');assert.equal(proof.after.mode,'isolated-repair-candidate');assert.equal(proof.after.collections,4);
+ }
+});

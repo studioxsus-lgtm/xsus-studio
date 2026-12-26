@@ -35,3 +35,16 @@ test('a valid newer collection schema with stale identity is not silently revert
  const good=await fixture(),bad={...good,'index.html':good['index.html'].replace('&quot;limit&quot;:30','&quot;limit&quot;:31')};assert.equal(collectionSourceState(bad).ok,false);
  const r=repairWebsite(bad,{history:{revision:1,files:good}});assert.equal(r.status,'unresolved');assert.deepEqual(r.files,bad);
 });
+test('restore only damaged collection identity from exact historical declaration; refuse changed fields or missing evidence',async()=>{
+ const good=await fixture(),record=collectionSourceState(good).records[0],id='xs-collection-'+record.id;
+ for(const replacement of ['id="xs-collection-000000000000000000000000"','']){
+  const bad={...good,[record.path]:good[record.path].replace(' id="'+id+'"',replacement?' '+replacement:'')};
+  assert.equal(collectionSourceState(bad).ok,false);
+  const fixed=repairWebsite(bad,{history:{revision:1,files:good}});
+  assert.equal(fixed.status,'ready');assert.deepEqual(fixed.files,good);
+  assert(fixed.changes.some(f=>f.code==='repair-collection-identity'&&f.componentId===id));
+  assert.equal(repairWebsite(bad).status,'unresolved');
+  const changed={...bad,[record.path]:bad[record.path].replace('&quot;limit&quot;:30','&quot;limit&quot;:31')};
+  assert.equal(repairWebsite(changed,{history:{revision:1,files:good}}).status,'unresolved')
+ }
+});
