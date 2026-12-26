@@ -1,4 +1,4 @@
-// Natural cost-estimate intent is lowered to the existing audited numeric graph.
+// Natural cost-estimate and multi-condition pricing intent lower to the audited numeric graph.
 // All prices and business conditions must come from the request. This is a
 // bounded language recognizer, not a learned model or a payment/booking system.
 import {parseBusinessNumber} from './business-number.mjs';
@@ -62,8 +62,20 @@ const discountPatterns={
  sq:[[rx('(?:jep|zbato|ofro) '+num+'\\s*'+percent+' zbritje(?: (mbi nentotalin|mbi totalin|mbi cmimin baze))? (?:kur (?:kane |blejne |rezervojne )?|per )?(te pakten|me shume se|maksimumi|me pak se) '+num+' (.+?)'),[1,2,3,4,5]]],
  fr:[[rx('(?:accordez|appliquez|offrez) (?:une remise de )?'+num+'\\s*'+percent+'(?: de remise)?(?: (sur le sous-total|sur le total|sur le prix de base))? (?:pour |a partir de |quand (?:ils (?:achetent|reservent) )?)?(au moins|plus de|au maximum|moins de) '+num+' (.+?)'),[1,2,3,4,5]]]
 };
+// Second adjustment can be a surcharge. All percentages are interpreted against
+// an explicitly declared pre-adjustment amount, never an inferred compound rate.
+const surchargePatterns={
+ en:[[rx('(?:add|apply|charge) (?:a )?'+num+'\\s*'+percent+' surcharge(?: (on the subtotal|on the total|on the unit costs?))? (?:when (?:there are |they (?:buy|order|book) )?|for )?(at least|more than|at most|less than) '+num+' (.+?)'),[1,2,3,4,5]]],
+ sq:[[rx('(?:shto|zbato) '+num+'\\s*'+percent+' shtese(?: (mbi nentotalin|mbi totalin|mbi cmimin baze))? (?:kur (?:kane |blejne |rezervojne )?|per )?(te pakten|me shume se|maksimumi|me pak se) '+num+' (.+?)'),[1,2,3,4,5]]],
+ fr:[[rx('(?:ajoutez|appliquez) une majoration de '+num+'\\s*'+percent+'(?: (sur le sous-total|sur le total|sur le prix de base))? (?:pour |quand )?(au moins|plus de|au maximum|moins de) '+num+' (.+?)'),[1,2,3,4,5]]]
+};
 const scopes={en:{'on the subtotal':'base','on the unit cost':'base','on the unit costs':'base','on the total':'with_fee'},sq:{'mbi nentotalin':'base','mbi cmimin baze':'base','mbi totalin':'with_fee'},fr:{'sur le sous-total':'base','sur le prix de base':'base','sur le total':'with_fee'}};
 const comparators={'at least':'>=','more than':'>','at most':'<=','less than':'<','te pakten':'>=','me shume se':'>','maksimumi':'<=','me pak se':'<','au moins':'>=','plus de':'>','au maximum':'<=','moins de':'<'};
+const conditionWords={
+ en:{comparisons:'at least|more than|at most|less than',join:'and|or',all:'and',moneyLabel:'of the subtotal',stack:/^(?:combine|add together) (?:the |both |both the )?discounts on the subtotal$/u},
+ sq:{comparisons:'te pakten|me shume se|maksimumi|me pak se',join:'dhe|ose',all:'dhe',moneyLabel:'te nentotalit',stack:/^(?:bashko|mblidh) (?:te dyja )?zbritjet mbi nentotalin$/u},
+ fr:{comparisons:'au moins|plus de|au maximum|moins de',join:'et|ou',all:'et',moneyLabel:'de sous-total',stack:/^(?:cumulez|additionnez) les (?:deux )?remises sur le sous-total$/u}
+};
 const currency=s=>/^(?:euros?|eur|€)$/u.test(s)?'EUR':/^(?:dollars? americains?|us dollars?|usd)$/u.test(s)?'USD':/^(?:livres sterling|pounds? sterling|gbp|£)$/u.test(s)?'GBP':null;
 const priceCue=/(?:\b(?:costs?|pricing|price|quote|fee|discount|calculate|surcharge|vat|tax|charge|total|kushton|cmim\w*|tarif\w*|zbritj\w*|llogarit\w*|tvsh|total\w*|kosto|coute|prix|tarif|frais|remise|calcul\w*|tva|taxe|total)\b|[€$£%])/u;
 const disallowed=/(?:\b(?:without|no|do not|pa|mos|sans|pas de)\s+(?:a |an |any |nje |de )?(?:calculators?|price estimates?|interactive tools?|kalkulator\w*|perllogaritje\w*|mjet\w* interaktiv\w*|calculateurs?|estimations? du prix|outils? interactifs?)\b)/u;
@@ -79,18 +91,48 @@ const variableRate={
  sq:/^(?:ata|vizitoret|klientet|perdoruesit) (?:vendosin|shkruajne) (?:edhe )?cmimin per njesi ne (.+)$/u,
  fr:/^(?:ils|les visiteurs|les clients|les utilisateurs) (?:saisissent|indiquent) (?:aussi )?le prix unitaire en (.+)$/u
 };
-function graphFor(lang,kind,rate,fee,discount){
- const w=words[lang],cur=rate.currency,inputs=[{key:'quantity',label:unitLabels[lang][kind]}],outputs=[],out=(key,label,program)=>outputs.push({key,label:label+' ('+cur+')',program});
- if(rate.variable)inputs.push({key:'unit_price',label:w.rate+' ('+cur+')'});
- // Negative quantities or unit prices are not meaningful estimates; produce
- // undefined results without coercion. No fees or actual charges are made.
- const baseExpr=['$quantity',rate.variable?'$unit_price':rate.value,'*'];
+const adjustmentLabels={en:{surcharge:'Surcharge'},sq:{surcharge:'Shtesa'},fr:{surcharge:'Majoration'}};
+function parseConditions(lang,firstCompare,firstNumber,rest,kinds){
+ const w=conditionWords[lang],join=new RegExp(' ('+w.join+') (?=(?:'+w.comparisons+') )','u');
+ const parts=rest.split(join);if(parts.length!==1&&parts.length!==3)return null;
+ const fields=new Map(kinds.map((k,i)=>[k,i?'quantity_2':'quantity']));
+ const predicate=(cmp,n,unitText)=>{
+  const threshold=parseBusinessNumber(n),compare=comparators[cmp],kind=unit(lang,unitText);
+  let field=fields.get(kind),curr=null;
+  if(!field&&unitText.endsWith(' '+w.moneyLabel)){
+   curr=currency(unitText.slice(0,-w.moneyLabel.length-1));if(curr)field='base';
+  }
+  if(!field||!compare||!Number.isFinite(threshold)||threshold<0||threshold>1e9)return null;
+  return {condition:{field,compare,threshold},currency:curr};
+ };
+ const first=predicate(firstCompare,firstNumber,parts[0]);if(!first)return null;
+ if(parts.length===1)return {predicates:[first],mode:'all'};
+ const m=rx('('+w.comparisons+') '+num+' (.+?)').exec(parts[2]);if(!m)return null;
+ const second=predicate(m[1],m[2],m[3]);if(!second)return null;
+ return {predicates:[first,second],mode:parts[1]===w.all?'all':'any'};
+}
+function graphFor(lang,kinds,rates,fee,rules){
+ const w=words[lang],cur=rates[0].currency,inputs=kinds.map((kind,i)=>({key:i?'quantity_2':'quantity',label:unitLabels[lang][kind]})),outputs=[],out=(key,label,program)=>outputs.push({key,label:label+' ('+cur+')',program});
+ if(rates[0].variable)inputs.push({key:'unit_price',label:w.rate+' ('+cur+')'});
+ // Guard every numeric input; dependent outputs cannot silently recover from
+ // an invalid subtotal, including a non-selected adjustment.
+ const baseExpr=['$quantity',rates[0].variable?'$unit_price':rates[0].value,'*'];
+ if(kinds.length===2)baseExpr.push('$quantity_2',rates[1].value,'*','+');
  const bad=['$quantity',0,'/'];
- out('base',w.base,rate.variable?{version:2,mode:'all',conditions:[{field:'quantity',compare:'>=',threshold:0},{field:'unit_price',compare:'>=',threshold:0}],yes:baseExpr,no:bad}:{version:1,field:'quantity',compare:'>=',threshold:0,yes:baseExpr,no:bad});
+ const guards=inputs.map(({key:field})=>({field,compare:'>=',threshold:0}));
+ const conditional=(conditions,mode,yes,no)=>conditions.length===1?{version:1,...conditions[0],yes,no}:{version:2,mode,conditions,yes,no};
+ out('base',w.base,conditional(guards,'all',baseExpr,bad));
  let beforeDiscount='base';
  if(fee!==null){out('with_fee',w.fee,['$base',fee.value,'+']);beforeDiscount='with_fee'}
- if(discount){const amountKey=discount.scope==='with_fee'?beforeDiscount:'base';out('discount',w.discount,{version:1,field:'quantity',compare:discount.compare,threshold:discount.threshold,yes:['$'+amountKey,discount.percent,100,'/','*'],no:['$base',0,'*']});out('total',w.total,['$'+beforeDiscount,'$discount','-'])}
- else out('total',w.total,['$'+beforeDiscount]);
+ const total=['$'+beforeDiscount],counts={discount:0,surcharge:0};
+ for(const rule of rules){
+  const type=rule.type,number=++counts[type],key=number===1?type:type+'_'+number,duplicates=rules.filter(r=>r.type===type).length>1;
+  const label=(type==='discount'?w.discount:adjustmentLabels[lang].surcharge)+(duplicates?' '+number:'');
+  const amountKey=rule.scope==='with_fee'?beforeDiscount:'base';
+  out(key,label,conditional(rule.predicates.map(p=>p.condition),rule.mode,['$'+amountKey,rule.percent,100,'/','*'],['$base',0,'*']));
+  total.push('$'+key,type==='discount'?'-':'+');
+ }
+ out('total',w.total,total);
  const graph={title:w.title,inputs,outputs};programOrder(graph);return graph;
 }
 export function parseNaturalProgramIntent(prompt,lang){
@@ -101,7 +143,8 @@ export function parseNaturalProgramIntent(prompt,lang){
  const inline={en:/^((?:create|build|make|design) (?:a |an )?(?:website|web site|site) .+?) where (.+)$/iu,sq:/^((?:krijo|nderto|beje) (?:nje |një )?(?:website|web|faqe interneti|faqe) .+?) ku (.+)$/iu,fr:/^((?:créez|creez|créer|construisez) (?:un |une )?site .+?) où (.+)$/iu};
  for(const [i,p] of parts.entries()){
   if(p.protected||/["«“]/u.test(p.raw))continue;
-  const direct=actor[lang].exec(p.s),wrapped=intro[lang].exec(p.s);
+  const secondary={en:/^(?:they|visitors|customers|users) also (?:enter|select|choose|specify|type) (?:the number of |the quantity of |how many |number of |quantity of )(.+?)$/u,sq:/^(?:ata|vizitoret|klientet|perdoruesit) (?:vendosin|shkruajne|zgjedhin|fusin) edhe (?:numrin e |sasine e |sa )(.+?)$/u,fr:/^(?:ils|les visiteurs|les clients|les utilisateurs) (?:saisissent|indiquent|choisissent) aussi (?:le nombre d[' ]|le nombre de |la quantite d[' ]|la quantite de |combien d[' ]|combien de )(.+?)$/u};
+  const direct=actor[lang].exec(p.s)??(anchors.length?secondary[lang].exec(p.s):null),wrapped=intro[lang].exec(p.s);
   if(direct){anchors.push({i,match:direct});continue}
   if(wrapped){const m=actor[lang].exec(wrapped[1]);if(m){anchors.push({i,match:m});continue}}
   const combined=inline[lang].exec(p.raw.replace(/[.!?;]$/u,''));
@@ -120,29 +163,39 @@ export function parseNaturalProgramIntent(prompt,lang){
  const websiteIntro=/^(?:create|build|make|design|krijo|nderto|beje|creez|creer|construisez)\b/u;
  const explicitEstimate=/\b(?:price calculator|cost calculator|price estimate|kalkulator(?:i)? (?:cmimi|kostoje)|perllogaritje te cmimit|calculateur (?:de prix|de cout)|estimation du prix)\b/u;
  if(!parts.some(p=>!p.protected&&!paymentExclusion.test(p.s)&&priceCue.test(p.s)&&(!websiteIntro.test(p.s)||explicitEstimate.test(p.s))))return none;
- if(anchors.length!==1)return fail('conflict');
- const {i,match,website}=anchors[0],kind=unit(lang,match[1]);if(!kind)return fail();
- const removed=new Set([i]);let rate=null,fee=null,discount=null,page='index.html',pageSeen=false,displayed=false;
+ if(anchors.length>2||anchors.slice(1).some(a=>a.website))return fail('conflict');
+ const quantityJoin={en:/ and (?:(?:the )?number of |(?:the )?quantity of |how many )?/u,sq:/ dhe (?:numrin e |sasine e |sa )?/u,fr:/ et (?:le nombre d[' ]|le nombre de |de |d'|la quantite de )?/u};
+ const {i,website}=anchors[0],kinds=anchors.flatMap(a=>unit(lang,a.match[1])?[unit(lang,a.match[1])]:a.match[1].split(quantityJoin[lang]).map(piece=>unit(lang,piece)));
+ if(kinds.length>2||kinds.some(k=>!k)||new Set(kinds).size!==kinds.length)return fail();
+ const removed=new Set(anchors.map(a=>a.i)),rates=new Map(),rules=[];
+ let fee=null,page='index.html',pageSeen=false,displayed=false,stack=false;
  for(let j=0;j<parts.length;j++){
-  if(j===i||parts[j].protected)continue;
+  if(removed.has(j)||parts[j].protected)continue;
   const {s,raw}=parts[j];
   if(s.length>450&&j>i)return fail('conflict');
   let handled=false;
   for(const [re,[u,n,c]] of ratePatterns[lang]){
    const m=re.exec(s);if(!m)continue;
    const val=parseBusinessNumber(m[n]),curr=currency(m[c]);
-   if(rate||unit(lang,m[u])!==kind||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');
-   rate={value:val,currency:curr,variable:false};handled=true;break;
+   const kind=unit(lang,m[u]);if(!kinds.includes(kind)||rates.has(kind)||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');
+   rates.set(kind,{value:val,currency:curr,variable:false});handled=true;break;
   }
-  if(!handled)for(const re of implicitRate[lang]){const m=re.exec(s);if(!m)continue;const val=parseBusinessNumber(m[1]),curr=currency(m[2]);if(rate||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');rate={value:val,currency:curr,variable:false};handled=true;break}
-  if(!handled){const m=variableRate[lang].exec(s);if(m){const curr=currency(m[1]);if(rate||!curr)return fail('conflict');rate={currency:curr,variable:true};handled=true}}
+  if(!handled)for(const re of implicitRate[lang]){const m=re.exec(s);if(!m)continue;const val=parseBusinessNumber(m[1]),curr=currency(m[2]);if(kinds.length!==1||rates.size||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');rates.set(kinds[0],{value:val,currency:curr,variable:false});handled=true;break}
+  if(!handled){const m=variableRate[lang].exec(s);if(m){const curr=currency(m[1]);if(kinds.length!==1||rates.size||!curr)return fail('conflict');rates.set(kinds[0],{currency:curr,variable:true});handled=true}}
   if(!handled)for(const re of feePatterns[lang]){const m=re.exec(s);if(!m)continue;const val=parseBusinessNumber(m[1]),curr=currency(m[2]);if(fee!==null||!curr||!Number.isFinite(val)||val<0||val>1e9)return fail('conflict');fee={value:val,currency:curr};handled=true;break}
-  if(!handled)for(const [re,[p,sc,cmp,n,u]] of discountPatterns[lang]){
-   const m=re.exec(s);if(!m)continue;
-   const val=parseBusinessNumber(m[p]),threshold=parseBusinessNumber(m[n]),compare=comparators[m[cmp]],scope=m[sc]?scopes[lang][m[sc]]:null;
-   if(discount||!Number.isFinite(val)||val<0||val>100||!Number.isFinite(threshold)||threshold<0||threshold>1e9||!compare||unit(lang,m[u])!==kind||m[sc]&&!scope)return fail('conflict');
-   discount={percent:val,threshold,compare,scope};handled=true;break;
+  if(!handled){
+   for(const [type,patterns] of [['surcharge',surchargePatterns],['discount',discountPatterns]]){
+    for(const [re,[p,sc,cmp,n,u]] of patterns[lang]){
+     const m=re.exec(s);if(!m)continue;
+     if(lang==='fr'&&type==='discount'&&!/\bremise\b/u.test(s))return fail('conflict');
+     const val=parseBusinessNumber(m[p]),scope=m[sc]?scopes[lang][m[sc]]:null,conditions=parseConditions(lang,m[cmp],m[n],m[u],kinds);
+     if(rules.length>=2||!Number.isFinite(val)||val<0||val>100||!conditions||m[sc]&&!scope)return fail('conflict');
+     rules.push({type,percent:val,scope,...conditions});handled=true;break;
+    }
+    if(handled)break;
+   }
   }
+  if(!handled&&conditionWords[lang].stack.test(s)){if(stack)return fail('conflict');stack=true;handled=true}
   if(!handled&&display[lang].test(s)){if(displayed)return fail('conflict');displayed=true;handled=true}
   if(!handled){const m=pagePattern[lang].exec(s);if(m){if(pageSeen)return fail('page');pageSeen=true;page=m[1].replace(/^["«“]|["»”]$/gu,'');if(!page||page.length>100||/[<>\u0000-\u001f]/u.test(page))return fail('page');handled=true}}
   if(handled){removed.add(j);continue}
@@ -154,10 +207,17 @@ export function parseNaturalProgramIntent(prompt,lang){
    if(!siteInstruction.test(s))return fail('conflict');
   }
  }
- if(!rate||fee&&fee.currency!==rate.currency||discount&&fee&&!discount.scope)return fail('conflict');
+ const orderedRates=kinds.map(k=>rates.get(k)),cur=orderedRates[0]?.currency;
+ if(!cur||orderedRates.some(r=>!r||r.currency!==cur)||fee&&fee.currency!==cur||rules.some(r=>r.predicates.some(p=>p.currency&&p.currency!==cur)))return fail('conflict');
+ // Multiple adjustments require unambiguous original-subtotal scope. Two
+ // discounts cannot be stacked without explicit consent, nor exceed 100%.
+ const discounts=rules.filter(r=>r.type==='discount');
+ if(rules.some(r=>fee&&!r.scope)||rules.length>1&&rules.some(r=>r.scope!=='base')||discounts.length===2&&(!stack||discounts.reduce((sum,r)=>sum+r.percent,0)>100)||stack&&discounts.length!==2)return fail('conflict');
+ if(rules.length===2&&rules.every(r=>r.type==='surcharge'))return fail('conflict');
+ if(discounts.length===2&&discounts[0].percent===discounts[1].percent&&discounts[0].mode===discounts[1].mode&&JSON.stringify(discounts[0].predicates)===JSON.stringify(discounts[1].predicates))return fail('conflict');
  if(disallowed.test(parts.filter(p=>!p.protected).map(p=>p.s).join(' ')))return fail('conflict');
  const basePrompt=parts.flatMap((p,j)=>j===i&&website?[website]:removed.has(j)?[]:[p.raw]).join('\n').trim();if(!basePrompt)return fail();
- try{return {basePrompt,plans:[{graph:graphFor(lang,kind,rate,fee,discount),page}]}}catch{return fail('conflict')}
+ try{return {basePrompt,plans:[{graph:graphFor(lang,kinds,orderedRates,fee,rules),page}]}}catch{return fail('conflict')}
 }
 
 // Use the SAME extraction at HTTP admission and actual generation, so inline
