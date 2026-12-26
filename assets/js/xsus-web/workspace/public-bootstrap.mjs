@@ -1,18 +1,20 @@
+import {mountProjectAccess} from './project-access-view.mjs?v=95';
 import {studioText} from './studio-language.mjs?v=92';
 import {projectPreferences} from './project-preferences.mjs?v=44';
 import {createSessionAdapter} from './auth-session.mjs';
-import {createUnifiedWorkspace} from './unified-workspace.mjs?v=93';
-import {mountUnifiedView} from './unified-view.mjs?v=94';
+import {createUnifiedWorkspace} from './unified-workspace.mjs?v=95';
+import {mountUnifiedView} from './unified-view.mjs?v=95';
 export function mountPublicWorkspace({document,container,auth,baseUrl='https://future-xsus-web-build-engine.onrender.com',fetchImpl}={}){
  if(!document||!container)throw TypeError('Invalid host');
- let app=null,view=null,session=null,disposed=false,identity=null;
+ let app=null,view=null,accessView=null,session=null,disposed=false,identity=null;
  const status=document.createElement('p');status.setAttribute('role','status');container.append(status);
- function clear(){view?.dispose();app?.reset();view=null;app=null}
+ function clear(){accessView?.dispose();accessView=null;view?.dispose();app?.reset();view=null;app=null}
  function render(id){identity=id;clear();if(disposed)return;status.textContent=id?'':studioText(document,'Sign in to generate and save websites.');if(!id||!session)return;
  const owner=id;
  app=createUnifiedWorkspace({baseUrl,fetchImpl,requireProposalVerification:true,getToken:async()=>{if(disposed||identity!==owner)throw Error('Session changed');const token=await session.getToken();if(disposed||identity!==owner)throw Error('Session changed');return token}});
  let storage;try{storage=document.defaultView.localStorage}catch{}
  view=mountUnifiedView({document,container,app,preferences:projectPreferences(storage,owner)});
+ accessView=mountProjectAccess({document,container:container.querySelector('.studio-projects')??container,app,accountId:owner});
  setTimeout(()=>{if(!disposed&&identity===owner)view?.refresh()});
  }
  session=createSessionAdapter({auth,onIdentityChange:render});

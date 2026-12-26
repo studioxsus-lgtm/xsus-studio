@@ -56,7 +56,7 @@ export function checkedCollections(raw,revision){
  let count=0;for(const c of raw.collections){
   if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
   count+=c.records.length;
-  for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['visitor','owner'].includes(r.origin)||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(['computed','lookup'].includes(f.type)?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid collection response')}
+  for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['visitor','owner','member'].includes(r.origin)||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(['computed','lookup'].includes(f.type)?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Invalid collection response')}
  }
  if(count>500)throw Error('Invalid collection response');
  for(const c of raw.collections)for(const f of c.schema.fields.filter(f=>f.type==='reference')){
@@ -119,7 +119,7 @@ export function mountCollections({document,container,app}){
    const rows=make('div');rows.className='studio-ops-rows';
    for(const r of [...c.records].reverse()){
     const item=make('article');item.className='studio-ops-record';
-    const title=make('strong');title.textContent=t(r.status[0].toUpperCase()+r.status.slice(1))+' · '+t(r.origin==='visitor'?'Visitor':'Owner');item.append(title);
+    const title=make('strong');title.textContent=t(r.status[0].toUpperCase()+r.status.slice(1))+' · '+(r.origin==='member'?(document.documentElement.lang==='sq'?'Përdorues i autorizuar':document.documentElement.lang==='fr'?'Utilisateur autorisé':'Authorized user'):t(r.origin==='visitor'?'Visitor':'Owner'));item.append(title);
     for(const f of c.schema.fields){const p=make('p');p.textContent=f.label+': '+(f.type==='reference'?labelFor(f,r.values[f.key]):r.values[f.key]??'');item.append(p)}
     if(r.status==='pending'){if(c.active)item.append(btn('Edit record',()=>{editing={collectionId:c.id,recordId:r.id};rejectedDraft=null;render()}));item.append(btn('Approve request',()=>void mutate(c.id,'review',{id:r.id,status:'approved'})),btn('Reject request',()=>void mutate(c.id,'review',{id:r.id,status:'rejected'})))}
     const count=linkedCount(c,r);if(count){const p=make('p');p.textContent=t('Linked records')+': '+count;item.append(p)}
