@@ -4,7 +4,8 @@
 import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
-import {originalHeroes,originalCards,originalNavs} from './original-visual-axes.mjs';
+import {originalHeroes,originalCards,originalNavs,familyVisualVocabulary} from './original-visual-axes.mjs';
+import {sectorRecipes,zoneFlows} from './sector-visual-recipes.mjs';
 export const originalCompositionEnabled=p=>!!p&&originalHeroes.includes(p.hero)&&originalCards.includes(p.cards)&&originalNavs.includes(p.nav);
 const root='body.xs-original-composition:not([class*="xs-assistant-page-"])';
 const safe=':not([class*="xs-ve-"],[class*="xs-assistant-scoped"],.xs-flex-stack,.xs-flex-split,.xs-flex-grid,[hidden])';
@@ -20,7 +21,7 @@ const inner=root+' '+hero+':not(:has(>:is(.xs-hero-copy,.xs-flex-hero-copy))):no
 // Every recipe has different grid placement, silhouette, alignment or page
 // width. A captioned image remains in normal flow; no overlapping text,
 // no visual reordering of keyboard controls, and no fabricated content.
-const recipes={
+const recipes={...sectorRecipes,
  folio:{columns:'minmax(0,1.3fr) minmax(0,.7fr)',copy:'2/3 / 1/2',art:'1/2 / 1/2',ratio:'4/5',max:'1200px',pad:'clamp(1.25rem,3vw,2.4rem)',align:'start',surface:'transparent',radius:'0',extra:'border-inline-start:5px solid var(--accent)'},
  broadside:{columns:'minmax(0,1fr)',copy:'1/2 / 2/3',art:'1/2 / 1/2',ratio:'16/7',max:'1440px',pad:'clamp(.65rem,2vw,1.25rem)',align:'start',surface:'var(--surface)',radius:'0',extra:'border-bottom:5px solid var(--accent)'},
  'menu-banner':{columns:'minmax(0,1fr)',copy:'1/2 / 1/2',art:'1/2 / 2/3',ratio:'4/1',max:'1320px',pad:'clamp(1rem,3vw,2.5rem)',align:'start',surface:'var(--surface)',radius:'.4rem',extra:'border-top:5px solid var(--accent)'},
@@ -90,6 +91,8 @@ ${bar}>details[open]>nav{min-width:0;max-width:100%;box-sizing:border-box}`;
  if(mode==='bar-band')return all+`${bar}{flex-direction:column;align-items:stretch;gap:.4rem;padding-inline:0;text-align:center}${bar}>strong{padding-inline:1rem}${bar} nav{width:100%;box-sizing:border-box;justify-content:center;padding:.5rem 1rem;border-block:1px solid var(--accent);background:var(--surface)}`;
  if(mode==='split-grid')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:clamp(1rem,3vw,2.4rem);border-bottom:3px solid var(--accent)}${bar}>strong{font-size:clamp(1.7rem,3.8vw,3rem);justify-self:start}${bar} nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem;align-items:stretch}${bar} nav a{justify-content:center;border:1px solid var(--accent);border-radius:.25rem;padding:.4rem .8rem}}`;
  if(mode==='stacked-rail')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.65fr);align-items:center;gap:2rem;padding:clamp(1rem,3vw,2.5rem);border-bottom:1px solid var(--accent)}${bar}>strong{font-size:clamp(1.9rem,4vw,3.4rem);justify-self:start}${bar} nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;border-inline-start:1px solid var(--accent);padding-inline-start:clamp(1rem,2vw,2rem)}${bar} nav a{display:flex;width:100%;padding:.4rem 0;border-bottom:1px solid var(--accent)}}`;
+ if(mode==='section-index')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:1fr;gap:.8rem;text-align:left;padding-block:1.75rem .4rem}${bar}>strong{font-size:clamp(1.7rem,3vw,2.7rem)}${bar} nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.35rem;width:100%;padding-block:.6rem;border-top:1px solid var(--accent)}${bar} nav a{justify-content:center;box-sizing:border-box;border:1px solid var(--accent);border-radius:0;background:var(--surface);padding:.5rem .85rem}}`;
+ if(mode==='discovery-rail')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);align-items:start;gap:clamp(1rem,3vw,3rem);padding:clamp(1rem,3vw,2.35rem)}${bar}>strong{font-size:clamp(1.6rem,3.8vw,3rem)}${bar} nav{display:grid;grid-template-columns:1fr 1fr;gap:.4rem 1rem;align-items:stretch;border-inline-start:4px double var(--accent);padding-inline-start:1rem}${bar} nav a{justify-content:flex-start;border-bottom:1px solid var(--accent);padding:.5rem .7rem;box-sizing:border-box}}`;
  if(mode==='brand-rail')return all+`${bar}{flex-direction:row;justify-content:space-between;align-items:center;gap:1.25rem;padding-inline:clamp(1rem,5vw,4rem)}${bar}>strong{border-inline-start:5px solid var(--accent);padding-inline-start:1rem}${bar} nav{justify-content:flex-end}`;
  const left=mode==='side-left';
  return all+`@media(min-width:1000px){${n}{display:grid;grid-template-columns:${left?'minmax(11rem,15rem) minmax(0,1fr)':'minmax(0,1fr) minmax(11rem,15rem)'};grid-template-rows:auto auto;align-items:start;min-height:100vh}${bar}{grid-column:${left?1:2};grid-row:1/3;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:clamp(1rem,2vw,1.7rem);min-height:100%;border:0;border-inline-${left?'end':'start'}:1px solid var(--accent);box-sizing:border-box}${bar} nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.55rem}${bar} nav a{display:flex;width:100%;box-sizing:border-box;min-width:0;border-bottom:1px solid var(--accent)}${n}>main{grid-column:${left?2:1};grid-row:1;padding-inline:clamp(1rem,3vw,3rem)}${n}>footer{grid-column:${left?2:1};grid-row:2;min-width:0}}`;
@@ -100,7 +103,7 @@ const introShape={
 };
 function innerCss(mode){
  const q=root+'.xs-creative-hero-'+mode+':not([class*="xs-redesign-layout-"]) '+hero+':not(:has(>:is(.xs-hero-copy,.xs-flex-hero-copy))):not(:has(form,button,input,select,textarea,details,table,[data-xs-collection],[data-xs-component],[data-xs-program]))';
- const layout=introShape[mode];let extra='';
+ const layout=sectorRecipes[mode]?.inner??introShape[mode];let extra='';
  if(layout==='split')extra=`@media(min-width:850px){${q}{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:end;gap:2rem}${q}>h2{grid-column:1;grid-row:1;margin:0}${q}>p{grid-column:2;grid-row:auto;margin:0}}`;
  if(layout==='center')extra=`${q}{text-align:center;max-width:1080px;margin-inline:auto;border-bottom:2px solid var(--accent)}${q}>:is(h2,p){margin-inline:auto}`;
  if(layout==='band')extra=`${q}{background:var(--surface);border-inline-start:5px solid var(--accent);border-bottom:0;padding:clamp(1.1rem,3vw,2.4rem)}`;
@@ -108,12 +111,32 @@ function innerCss(mode){
  if(layout==='offset')extra=`@media(min-width:850px){${q}{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));row-gap:1rem}${q}>h2{grid-column:1/9;margin:0}${q}>p{grid-column:5/13;margin:0}}`;
  if(layout==='wide')extra=`${q}{max-width:none;padding-inline:0;border-bottom:4px solid var(--accent)}${q}>h2{font-size:clamp(2rem,5vw,4.25rem)}`;
  if(layout==='panel')extra=`${q}{max-width:990px;margin-inline:auto;background:var(--surface);border:1px solid var(--accent);border-radius:1.2rem;padding:clamp(1.5rem,4vw,3rem)}`;
+ if(layout==='index')extra=`${q}{max-width:1180px;margin-inline:auto;border-block:1px solid var(--accent);padding:clamp(1.2rem,3vw,2.8rem)}@media(min-width:850px){${q}{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(1rem,3vw,2.6rem);align-items:start}${q}>h2{grid-column:1/3;max-width:none;margin:0}${q}>p{grid-column:2;margin:0}}`;
+ if(layout==='hall')extra=`${q}{max-width:1100px;margin-inline:auto;border-inline-start:5px solid var(--accent);border-bottom:0;background:var(--surface)}@media(min-width:850px){${q}{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.2rem}${q}>h2{grid-column:1/9;grid-row:auto;margin:0}${q}>p{grid-column:4/13;margin:0}}`;
  return extra;
 }
 const mobile=mode=>`@media(max-width:760px){${h(mode)}{grid-template-columns:minmax(0,1fr);padding:clamp(.8rem,3.5vw,1.4rem);gap:1rem;max-width:100%}${h(mode)} ${c}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?2:1};padding:.5rem;min-width:0}${h(mode)} ${a}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?1:2};aspect-ratio:${['window','frame'].includes(mode)?'1/1':['menu-banner','ribbon'].includes(mode)?'5/2':'16/10'};max-width:100%;min-height:0}${h(mode)} ${c} h2{font-size:clamp(2rem,7.8vw,2.9rem);max-width:20ch}${root} header{flex-direction:column;align-items:stretch;text-align:center}${root} header nav{justify-content:center}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}{grid-template-columns:minmax(0,1fr)}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}>article{display:block;border-inline-end:0;text-align:left;min-height:0;padding:1rem}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}>article h3{margin-bottom:.55rem}}`;
+// On a wide viewport break the trusted copy container into real independent
+// content zones. No markup changes, generated links keep their normal order,
+// and small screens use the safe V7.18.2 single-column flow.
+function sectorFlow(mode){
+ const flow=sectorRecipes[mode]?.flow;if(!flow)return '';
+ const q=h(mode),copy=q+' '+c,art=q+' '+a;
+ const heading=copy+'>h2',body=copy+'>p',actions=copy+'>:is(.xs-hero-actions,.xs-brief-actions)';
+ const common=`${copy}{display:contents}${heading}{grid-column:1/13;grid-row:1;margin:0;max-width:22ch;font-size:clamp(2rem,4.2vw,4.3rem);line-height:1.14;align-self:start}${body}{min-width:0;margin:0;max-width:46ch;line-height:1.65;align-self:center}${actions}{min-width:0;margin:0;align-self:start;justify-content:flex-start}`;
+ const zone=zoneFlows[flow];
+ if(zone){
+  const area=(selector,s)=>{const [col,row]=s.split(' / ');return `${selector}{grid-column:${col};grid-row:${row}}`};
+  const cells=area(heading,zone.heading)+area(art,zone.art)+area(body,zone.body)+area(actions,zone.actions)+`${art}{max-height:34rem;aspect-ratio:${zone.ratio};align-self:center}${heading}{align-self:center}`;
+  return `@media(min-width:1000px){${common}${cells}}`;
+ }
+ const cells=flow==='index'?`${art}{grid-column:1/8;grid-row:2/4;max-height:34rem;aspect-ratio:4/3}${body}{grid-column:8/13;grid-row:2}${actions}{grid-column:8/13;grid-row:3}${q}:not(:has(${c}>p,${c}>:is(.xs-hero-actions,.xs-brief-actions))) ${heading.replace(q+' ','')}{grid-column:5/13;text-align:right;justify-self:end}`:
+ `${heading}{grid-column:1/9;grid-row:1}${art}{grid-column:3/13;grid-row:2;max-height:32rem;aspect-ratio:2/1}${body}{grid-column:1/8;grid-row:3}${actions}{grid-column:8/13;grid-row:3;align-self:center}`;
+ return `@media(min-width:1000px){${common}${cells}}`;
+}
 export function originalCompositionCss(p){
  if(!originalCompositionEnabled(p))return '';
- return base+geometry(p.hero,recipes[p.hero])+innerCss(p.hero)+menuCss(p.cards)+navCss(p.nav)+mobile(p.hero);
+ return base+geometry(p.hero,recipes[p.hero])+innerCss(p.hero)+menuCss(p.cards)+navCss(p.nav)+mobile(p.hero)+sectorFlow(p.hero);
 }
 const editorial={
  en:['A table to share','Gather around the table','Explore the menu','Take a seat','Make time for a meal','Discover the table','A moment around the table','Make it a dining occasion','From menu to table','Meet at the table','Good company starts here','Plan your next meal','Make room for dinner','A meal worth sharing','Plan your visit','Start with the menu','Gather for a meal','Discover dining','Take time together','Discover the menu'],
@@ -182,7 +205,8 @@ export function applyOriginalVisualComposition(project,p,{language='en',prompt='
 export function projectOriginalAlternatives(identity,profile){
  if(!identity||!profile||!originalCompositionEnabled({hero:identity.axes[0],cards:identity.axes[2],nav:identity.axes[3]}))return [];
  const old=identity.axes,rows=[];
- for(const hero of originalHeroes)for(const nav of originalNavs)for(const cards of originalCards){
+ const {heroes,navs}=familyVisualVocabulary(identity.family),hasCards=[profile.home,...profile.inner].some(s=>s.axes[2]!=='none'),cardsPool=hasCards?originalCards:[old[2]];
+ for(const hero of heroes)for(const nav of navs)for(const cards of cardsPool){
   const axes=[hero,old[1],cards,nav,old[4]];if(axes.every((v,i)=>v===old[i]))continue;
   const transform=s=>({...s,axes:[s.axes[0]==='none'?'none':hero,s.axes[1],s.axes[2]==='none'?'none':cards,nav,s.axes[4],s.axes[5]]});
   const candidate={...profile,home:transform(profile.home),inner:profile.inner.map(transform).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))};

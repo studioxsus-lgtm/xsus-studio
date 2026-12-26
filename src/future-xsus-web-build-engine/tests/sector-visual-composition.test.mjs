@@ -1,0 +1,61 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../intelligence.mjs';
+import {resolveCreativeDirection} from '../creative-direction.mjs';
+import {actualVisualIdentity,designCandidates,chooseDiverseAxes} from '../design-diversity.mjs';
+import {specificHeroModes,sectorHeroModes,sectorNavModes,sectorRecipes,sharedSectorModes} from '../sector-visual-recipes.mjs';
+import {legacyOriginalHeroes,legacyOriginalNavs} from '../original-visual-axes.mjs';
+import {originalCompositionCss,projectOriginalAlternatives,recomposeOriginalVisualDraft} from '../original-visual-composition.mjs';
+import {collectionSourceState} from '../collection-source.mjs';
+import {websiteFeatures} from '../website-operations.mjs';
+import {visualProfile,compareVisualProfiles,estimateSectorSimilarity} from '../similarity-metric.mjs';
+import {inspectPublicationSource} from '../publication.mjs';
+import {universalSectors} from './fixtures/v7-universal-sector-fixtures.mjs';
+const seed={colorSeed:'sector-test',typographySeed:'sector-test',imageSeed:'sector-test',componentSeed:'sector-test',depthSeed:'sector-test',brandSeed:'sector-test'};
+const stable=f=>({pages:Object.keys(f).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(f),records:collectionSourceState(f).records.map(({id,schema,path,block})=>({id,schema,path,block}))});
+for(const sector of ['museum','bakery','online-shop'])test(sector+' six real sector layouts preserve V6, explicit choices and exact route contracts',async()=>{
+ const {cases,transport}=universalSectors[sector],input=cases[0];
+ const base=resolveCreativeDirection(input.prompt,{}, {diversityEligibility:true}),newModes=specificHeroModes(base.id);
+ assert.equal(newModes.length,6);
+ const candidates=designCandidates(base),other=sectorHeroModes.filter(h=>!newModes.includes(h)&&!sharedSectorModes.includes(h));
+ assert(!candidates.some(a=>other.includes(a[0])));
+ const build=axes=>generateFromPrompt({...input,...seed,selectVisualVariant:()=>axes},transport);
+ const reference=await build([legacyOriginalHeroes[0],base.type,'ledger',legacyOriginalNavs[0],base.motif]);
+ const contract=stable(reference.result.project.files);
+ for(const [i,mode] of [...newModes,...sharedSectorModes].entries()){
+  const axes=[mode,base.type,'ledger',sectorNavModes[i%2],base.motif],r=await build(axes);
+  assert(r.visualIntelligence.originalVisualComposition.applied,mode);
+  const files=r.result.project.files;
+  assert.deepEqual(actualVisualIdentity(files).axes,axes);
+  assert.equal(visualProfile(files).home.axes[0],mode);assert.deepEqual(stable(files),contract);
+  assert(files['design.css'].includes(sectorRecipes[mode].columns));
+  for(const path of contract.pages)assert(inspectPublicationSource(files,path).ok,path);
+  if(sectorRecipes[mode].flow)assert(originalCompositionCss({hero:mode,cards:'ledger',nav:axes[3]}).includes('display:contents'));
+  assert(Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))<=248000);
+ }
+});
+test('restaurant selection and old metric stay on legacy vocabulary; new related navigation counts as similar',()=>{
+ const base=resolveCreativeDirection('A restaurant catering to families with children',{}, {diversityEligibility:true});
+ assert(designCandidates(base).every(a=>legacyOriginalHeroes.includes(a[0])&&legacyOriginalNavs.includes(a[3])));
+ assert.equal(estimateSectorSimilarity(['museum-placard','serif','ledger','side-left','frames'],['museum-placard','serif','menu-list','side-left','frames']),100);
+ const b={id:'museum-general',hero:'panel',type:'serif',cards:'ledger',nav:'bar-band',motif:'frames'};
+ const h=[];for(let i=0;i<100;i++)h.push(chooseDiverseAxes(b,{history:h,seed:'sector-fixed-'+i}));
+ assert.equal(new Set(h.map(a=>a.join('|'))).size,100);
+ assert.equal(new Set(h.map(a=>a[0]+'|'+a[1])).size,100);
+ assert.equal(new Set(h.map(a=>a[0]+'|'+a[3])).size,100);
+ assert(h.some(a=>specificHeroModes(b.id).includes(a[0])));
+});
+test('sector refinement ranks real projections and never crosses sector family',async()=>{
+ const {cases,transport}=universalSectors.bakery,input=cases[0];
+ const base=resolveCreativeDirection(input.prompt,{}, {diversityEligibility:true}),axes=[specificHeroModes(base.id)[4],base.type,'ledger','section-index',base.motif];
+ const out=await generateFromPrompt({...input,...seed,selectVisualVariant:()=>axes},transport),draft=out.result.project,profile=visualProfile(draft.files),id=actualVisualIdentity(draft.files);
+ const alternatives=projectOriginalAlternatives(id,profile);
+ assert(alternatives.length>200&&alternatives.length<=1500);
+ assert(alternatives.every(a=>legacyOriginalHeroes.includes(a.axes[0])||specificHeroModes(base.id).includes(a.axes[0])||sharedSectorModes.includes(a.axes[0])));
+ const choice=alternatives.find(c=>specificHeroModes(base.id).includes(c.axes[0])&&compareVisualProfiles(profile,c.profile).score<85);
+ assert(choice);
+ const next=recomposeOriginalVisualDraft(draft,axes,choice.axes);assert(next);
+ assert.deepEqual(visualProfile(next.files),choice.profile);
+ for(const p of Object.keys(draft.files))if(p.endsWith('.html'))assert.equal(next.files[p].replace(/<body\b[^>]*>/i,''),draft.files[p].replace(/<body\b[^>]*>/i,''));
+ assert.deepEqual(stable(next.files),stable(draft.files));
+});

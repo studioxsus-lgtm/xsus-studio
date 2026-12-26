@@ -1,3 +1,4 @@
+import {sectorNavAffinities,sectorNavModes} from './sector-visual-recipes.mjs';
 import {originalHeroes,originalCards,originalNavs,originalHeroGroups,originalCardGroups} from './original-visual-axes.mjs';
 // V7.14: visual similarity, not a quality score. Ignore names, text, media
 // identifiers, project IDs, languages and brand signatures. Structural variation
@@ -6,17 +7,25 @@ const heroGroups=[['split-left','split-right','split'],['poster','panorama','ful
 const cardGroups=[['lines','editorial','stack'],['tiles','grid','split'],...originalCardGroups];
 export const similarityThreshold=85;
 const affinity=(a,b,groups=[])=>a===b?1:groups.some(g=>g.includes(a)&&g.includes(b))?.45:0;
+const navAffinity=(a,b)=>affinity(a,b,sectorNavModes.includes(a)||sectorNavModes.includes(b)?sectorNavAffinities:[]);
 export function axisSimilarity(a,b){
- return Math.round(100*(.48*affinity(a[0],b[0],heroGroups)+.12*affinity(a[1],b[1])+ .24*affinity(a[2],b[2],cardGroups)+.13*affinity(a[3],b[3])+.03*affinity(a[4],b[4])));
+ return Math.round(100*(.48*affinity(a[0],b[0],heroGroups)+.12*affinity(a[1],b[1])+ .24*affinity(a[2],b[2],cardGroups)+.13*navAffinity(a[3],b[3])+.03*affinity(a[4],b[4])));
 }
 // Conservative selection estimate for a restaurant whose menu has cards
 // but whose home and reservations do not. It deliberately holds other
 // structure, font files, colors, and density constant. This is a ranking
 // heuristic only; release audit still compares real saved profiles.
 export function estimateRestaurantSimilarity(a,b){
- const hero=affinity(a[0],b[0],heroGroups),cards=affinity(a[2],b[2],cardGroups),nav=affinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
+ const hero=affinity(a[0],b[0],heroGroups),cards=affinity(a[2],b[2],cardGroups),nav=navAffinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
  const layout=.38*hero+.14*nav+.48-.03*(1-cards);
  return Math.round(100*(.68*layout+.18+.09*(.5+.5*type)+.04+.01*motif));
+}
+// Conservative upper bound for a sparse sector page without a card grid.
+// V7.18.2 used a restaurant assumption, incorrectly rewarding card changes
+// on pages that contain none. Keep the same measured metric and threshold.
+export function estimateSectorSimilarity(a,b){
+ const hero=affinity(a[0],b[0],heroGroups),nav=navAffinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
+ return Math.round(100*(.68*(.38*hero+.14*nav+.48)+.18+.09*(.5+.5*type)+.04+.01*motif));
 }
 const cssToken=(cls,css,prefix,allowed)=>{const values=cls.filter(c=>c.startsWith(prefix)).map(c=>c.slice(prefix.length)).filter(v=>allowed.includes(v)&&css.includes('.'+prefix+v));return values.length===1?values[0]:null};
 const visible=s=>String(s??'').replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,' ');
@@ -61,7 +70,7 @@ export function validVisualProfile(p){
 const mean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:1;
 const countScore=(a,b)=>mean(a.map((x,i)=>1-Math.abs(x-b[i])/5));
 const seqScore=(a,b)=>{const n=Math.max(a.length,b.length);return n?Array.from({length:n},(_,i)=>a[i]===b[i]?1:0).reduce((s,x)=>s+x,0)/n:1};
-const layoutScore=(x,y)=>.38*affinity(x.axes[0],y.axes[0],heroGroups)+.20*affinity(x.axes[2],y.axes[2],cardGroups)+.14*affinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
+const layoutScore=(x,y)=>.38*affinity(x.axes[0],y.axes[0],heroGroups)+.20*affinity(x.axes[2],y.axes[2],cardGroups)+.14*navAffinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
 const typeScore=(x,y)=>.5*affinity(x.axes[1],y.axes[1])+.5*mean(x.fonts.map((f,i)=>f===y.fonts[i]?1:0));
 const innerScore=(a,b,score)=>{if(!a.length&&!b.length)return 1;const n=Math.max(a.length,b.length);return Array.from({length:n},(_,i)=>a[i]&&b[i]?score(a[i],b[i]):0).reduce((s,x)=>s+x,0)/n};
 export function compareVisualProfiles(a,b){

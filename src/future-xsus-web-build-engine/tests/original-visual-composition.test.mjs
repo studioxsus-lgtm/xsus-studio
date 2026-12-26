@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateFromPrompt} from '../intelligence.mjs';
-import {originalHeroes,originalCards,originalNavs} from '../original-visual-axes.mjs';
+import {legacyOriginalHeroes as originalHeroes,originalCards,legacyOriginalNavs as originalNavs} from '../original-visual-axes.mjs';
 import {originalCompositionCss} from '../original-visual-composition.mjs';
 import {actualVisualIdentity,chooseDiverseAxes} from '../design-diversity.mjs';
 import {resolveCreativeDirection} from '../creative-direction.mjs';

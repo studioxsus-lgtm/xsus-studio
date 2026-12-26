@@ -1,8 +1,8 @@
-import {originalHeroes,originalCards,originalNavs} from './original-visual-axes.mjs';
+import {originalHeroes,originalCards,originalNavs,legacyOriginalHeroes,legacyOriginalNavs,familyVisualVocabulary} from './original-visual-axes.mjs';
 // V7 phase 2: bounded, compatible composition search. No business content,
 // capability, theme, user data or external assets are generated here.
 import {createHash} from 'node:crypto';
-import {axisSimilarity,estimateRestaurantSimilarity,similarityThreshold} from './similarity-metric.mjs';
+import {axisSimilarity,estimateRestaurantSimilarity,estimateSectorSimilarity,similarityThreshold} from './similarity-metric.mjs';
 export const diversityKeys=Object.freeze(['hero','type','cards','nav','motif']);
 const groups={
  'fine-dining':[['poster','rail','panorama','gallery-wall','split-left'],['serif','sans'],['lines','editorial','tiles'],['masthead','compact'],['orbital','frames','grain','arches']],
@@ -30,7 +30,7 @@ function options(base){
  if(Object.hasOwn(groups,base.id)){
   // Cohesive new whole-page grammar. 12 hero arrangements, distinct menu
   // geometries and real navigations; reserve motifs only as a final accent.
-  const legacy=groups[base.id];return [originalHeroes,legacy[1],originalCards,originalNavs,[legacy[4][0]]];
+  const legacy=groups[base.id];return [legacyOriginalHeroes,legacy[1],originalCards,legacyOriginalNavs,[legacy[4][0]]];
  }
  // Other grounded sectors vary composition while retaining their characteristic
  // type and motif; the initial restaurant benchmark has a wider palette.
@@ -41,7 +41,8 @@ function options(base){
  // default in legal, medical and industrial categories.
  const serious=/^(?:legal-advisory|health-practice|professional-general|construction|architecture-craft|technology-product|technology-retail|automotive-workshop)$/;
  const types=serious.test(base.id)?[...new Set([base.type,'serif','sans'])]:[...new Set([base.type,'serif','sans','round'])].filter(t=>t!=='inherit');
- return [originalHeroes,types,originalCards,originalNavs,[base.motif==='inherit'?'frames':base.motif]];
+ const {heroes,navs}=familyVisualVocabulary(base.id);
+ return [heroes,types,originalCards,navs,[base.motif==='inherit'?'frames':base.motif]];
 }
 export function designCandidates(base){
  const values=options(base);if(!values||!validVisualAxes(designAxes(base)))return [];
@@ -51,21 +52,23 @@ export function designCandidates(base){
 const distance=(a,b)=>100-axisSimilarity(a,b);
 export function chooseDiverseAxes(base,{seed='',history=[]}={}){
  const candidates=designCandidates(base);if(!candidates.length)return designAxes(base);
+ const specialized=familyVisualVocabulary(diversityFamily(base.id)).specific.length>0;
  const prior=history.filter(validVisualAxes),used=new Set(prior.map(x=>x.join('|'))),original=!!diversityFamily(base.id)&&candidates.some(a=>originalHeroes.includes(a[0]));
- const silhouette=a=>[a[0],a[3]].join('|'),homeIdentity=a=>[a[0],a[3],a[1]].join('|'),usedSilhouettes=new Set(prior.map(silhouette)),usedHomes=new Set(prior.map(homeIdentity));
+ const silhouette=a=>[a[0],a[3]].join('|'),homeIdentity=a=>[a[0],a[3],a[1]].join('|'),usedSilhouettes=new Set(prior.map(silhouette)),usedHomes=new Set(prior.map(homeIdentity)),heroType=a=>a[0]+'|'+a[1],usedHeroTypes=new Set(prior.map(heroType));
  // Prioritize never-used designs, then structural separation from the nearest
  // earlier project, then total separation. A stable hash breaks equal ranks;
  // it does not depend on translations, copy, colors, or private account IDs.
  let best=null,rank=null;
  for(const axes of candidates){
   const key=axes.join('|'),distances=prior.map(p=>distance(axes,p));
-  const predicted=original?prior.map(p=>estimateRestaurantSimilarity(axes,p)):[];
+  const predicted=original?prior.map(p=>specialized?estimateSectorSimilarity(axes,p):estimateRestaurantSimilarity(axes,p)):[];
   // Minimize the number of likely close pairs first; then the nearest
   // likely match and average similarity. Color and motif cannot buy an
   // otherwise duplicate layout. Re-evaluation uses actual saved profiles.
   const risk=original?[-predicted.filter(x=>x>=similarityThreshold).length,predicted.length?-Math.max(...predicted):0,-predicted.reduce((a,b)=>a+b,0)]:[];
   const coverage=original?[usedHomes.has(homeIdentity(axes))?0:1,usedSilhouettes.has(silhouette(axes))?0:1]:[];
-  const score=[used.has(key)?0:1,...coverage,...risk,distances.length?Math.min(...distances):100,distances.reduce((a,b)=>a+b,0),createHash('sha256').update(String(seed)+'\0'+key).digest().readUInt32BE(0)];
+  const uniqueHeroType=usedHeroTypes.has(heroType(axes))?0:1,uniqueSilhouette=usedSilhouettes.has(silhouette(axes))?0:1;
+  const score=[used.has(key)?0:1,...(specialized?[uniqueHeroType&&uniqueSilhouette?1:0,risk[0],uniqueHeroType,...coverage,...risk.slice(1)]:[...coverage,...risk]),distances.length?Math.min(...distances):100,distances.reduce((a,b)=>a+b,0),createHash('sha256').update(String(seed)+'\0'+key).digest().readUInt32BE(0)];
   if(!rank||score.some((v,i)=>v>rank[i]&&score.slice(0,i).every((x,j)=>x===rank[j]))){best=axes;rank=score}
  }
  return best;

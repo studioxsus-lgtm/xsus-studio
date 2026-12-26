@@ -12,6 +12,7 @@ import {createAdmission} from '../admission.mjs';
 import {generateFromPrompt} from '../intelligence.mjs';
 import {importArchive} from '../archive-import.mjs';
 import {actualVisualIdentity} from '../design-diversity.mjs';
+import {sectorHeroModes} from '../sector-visual-recipes.mjs';
 import {visualProfile, compareVisualProfiles, similarityThreshold} from '../similarity-metric.mjs';
 import {scoreDesignView, summarizeDesignQuality, designTarget} from '../design-quality-score.mjs';
 import {collectionSourceState} from '../collection-source.mjs';
@@ -27,7 +28,7 @@ const dir=await mkdtemp(join(tmpdir(),'xs-v718-'));
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const pack=(await import(process.env.CHROMIUM_MODULE||'@sparticuz/chromium')).default;
 const browser=await chromium.launch({executablePath:await pack.executablePath(),args:pack.args,headless:true});
-const cfg={directory:dir,verifyIdentity:async token=>token==='owner'||token==='other'?{id:token}:null,generate:input=>generateFromPrompt(input,visualTransport),publicOrigin:'https://verified.example.test'};
+const cfg={directory:dir,verifyIdentity:async token=>['owner','other','locale-owner'].includes(token)?{id:token}:null,generate:input=>generateFromPrompt(input,visualTransport),publicOrigin:'https://verified.example.test'};
 let runtime=await createPersistentRuntime(cfg);
 const {server}=createPersistentGateway({runtime,admission:createAdmission({maxRssBytes:1024*1024*1024})});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -76,11 +77,11 @@ async function renderPublic(w,url,key,path){
 function universalGate(r){
  if(sector==='restaurant')return evaluateProductionBenchmark(r);
  const complete=r.generatedSame===100&&r.localeControls===2&&r.sourceContractsPreserved===100&&r.errors===0;
- const checks={sampleSize:complete,sourceContracts:r.sourceContractsPreserved===100,composition:r.originalProjects===102&&r.reservationAxes===100,diversity:r.sourceProfiles===100&&r.pairs===4950&&r.similarPairs===0,quality:r.siteTargets===102&&r.minScore>=85,previews:r.privateViews===3*r.pages&&r.responsivePassed===r.privateViews&&r.accessibilityPassed===r.privateViews,functions:r.functions===r.expectedFunctions&&r.failedFunctionViews===0,backend:r.checksReady===102&&r.backendPassed>=102,release:r.publicHead===r.pages&&r.publicViews===306&&r.publicViewsPassed===306&&r.unpublished===102,runIntegrity:r.errors===0};
+ const checks={sampleSize:complete,sourceContracts:r.sourceContractsPreserved===100,composition:r.originalProjects===102&&r.reservationAxes===100&&r.renderedHomeGeometry===100&&(!['museum','bakery','online-shop'].includes(sector)||r.specializedProjects>0),diversity:r.sourceProfiles===100&&r.pairs===4950&&r.similarPairs===0,quality:r.siteTargets===102&&r.minScore>=85,previews:r.privateViews===3*r.pages&&r.responsivePassed===r.privateViews&&r.accessibilityPassed===r.privateViews,functions:r.functions===r.expectedFunctions&&r.failedFunctionViews===0,backend:r.checksReady===102&&r.backendPassed>=102,release:r.publicHead===r.pages&&r.publicViews===306&&r.publicViewsPassed===306&&r.unpublished===102,runIntegrity:r.errors===0};
  return {version:1,sector,checks,ready:Object.values(checks).every(Boolean),blocked:Object.keys(checks).filter(k=>!checks[k])};}
 function report(){
  const same=projects.filter(p=>p.group==='identical'),rows=projects.flatMap(p=>p.rows??[]),pub=projects.flatMap(p=>p.public??[]);
- return {sector,requested:count,generatedSame:same.length,localeControls:projects.length-same.length,refinedProjects:projects.filter(p=>p.refined).length,originalProjects:projects.filter(p=>p.original).length,stockImages:new Set(projects.map(p=>p.stockImage).filter(Boolean)).size,sourceProfiles:profileSet.size,reservationAxes:axesSet.size,renderedHomeGeometry:geometrySet.size,pairs:pairs.length,similarPairs:pairs.filter(p=>p.similar).length,nearestMax:pairs.length?Math.max(...pairs.map(p=>p.score)):null,nearestAverage:pairs.length?Math.round(pairs.reduce((s,p)=>s+p.score,0)/pairs.length*10)/10:null,similarityThreshold,designTarget,pages:projects.reduce((n,p)=>n+(p.paths?.length??0),0),privateViews:rows.length,responsivePassed:rows.filter(r=>r.responsive).length,accessibilityPassed:rows.filter(r=>r.accessibility).length,viewTargets:rows.filter(r=>r.score?.targetMet).length,siteTargets:projects.filter(p=>p.quality?.targetMet).length,identicalSiteTargets:same.filter(p=>p.quality?.targetMet).length,minScore:rows.filter(r=>r.score).length?Math.min(...rows.filter(r=>r.score).map(r=>r.score.score)):null,functions:rows.reduce((s,r)=>s+r.functions,0),expectedFunctions:rows.reduce((s,r)=>s+r.expectedFunctions,0),failedFunctionViews:rows.filter(r=>!r.functional).length,backendPassed:projects.reduce((s,p)=>s+(p.backend?.passed??0),0),sourceContractsPreserved:same.filter(p=>p.contractPreserved).length,checksReady:projects.filter(p=>p.ready).length,publicHead:projects.reduce((s,p)=>s+(p.headPassed??0),0),publicViews:pub.length,publicViewsPassed:pub.filter(p=>p.focus&&p.skip&&p.main===1&&p.h1===1&&p.overflow<=1&&!p.errors.length).length,unpublished:projects.filter(p=>p.unpublished).length,errors:errors.length};
+ return {sector,requested:count,generatedSame:same.length,localeControls:projects.length-same.length,refinedProjects:projects.filter(p=>p.refined).length,originalProjects:projects.filter(p=>p.original).length,stockImages:new Set(projects.map(p=>p.stockImage).filter(Boolean)).size,specializedProjects:same.filter(p=>p.specialized).length,sourceProfiles:profileSet.size,reservationAxes:axesSet.size,renderedHomeGeometry:geometrySet.size,pairs:pairs.length,similarPairs:pairs.filter(p=>p.similar).length,nearestMax:pairs.length?Math.max(...pairs.map(p=>p.score)):null,nearestAverage:pairs.length?Math.round(pairs.reduce((s,p)=>s+p.score,0)/pairs.length*10)/10:null,similarityThreshold,designTarget,pages:projects.reduce((n,p)=>n+(p.paths?.length??0),0),privateViews:rows.length,responsivePassed:rows.filter(r=>r.responsive).length,accessibilityPassed:rows.filter(r=>r.accessibility).length,viewTargets:rows.filter(r=>r.score?.targetMet).length,siteTargets:projects.filter(p=>p.quality?.targetMet).length,identicalSiteTargets:same.filter(p=>p.quality?.targetMet).length,minScore:rows.filter(r=>r.score).length?Math.min(...rows.filter(r=>r.score).map(r=>r.score.score)):null,functions:rows.reduce((s,r)=>s+r.functions,0),expectedFunctions:rows.reduce((s,r)=>s+r.expectedFunctions,0),failedFunctionViews:rows.filter(r=>!r.functional).length,backendPassed:projects.reduce((s,p)=>s+(p.backend?.passed??0),0),sourceContractsPreserved:same.filter(p=>p.contractPreserved).length,checksReady:projects.filter(p=>p.ready).length,publicHead:projects.reduce((s,p)=>s+(p.headPassed??0),0),publicViews:pub.length,publicViewsPassed:pub.filter(p=>p.focus&&p.skip&&p.main===1&&p.h1===1&&p.overflow<=1&&!p.errors.length).length,unpublished:projects.filter(p=>p.unpublished).length,errors:errors.length};
 }
 async function checkpoint(){await writeFile(join(root,'report.json'),JSON.stringify({result:report(),gate:universalGate(report()),projects,pairs,errors},null,2))}
 try{
@@ -88,26 +89,27 @@ try{
   const group=i<count?'identical':'locale-control',input=i<count?visualCases[0]:visualCases[i-count+1],key=String(i+1).padStart(3,'0')+'-'+input.language;
   if(i===50){await runtime.flushTraffic();const replacement=await createPersistentRuntime(cfg); // registry restart check using independent read; gateway keeps live runtime
    const first=projects[0];if(first?.id){const saved=await replacement.getVersion('owner',first.id,1);assert.equal(hash(JSON.stringify(saved.files)),first.sourceDigest)}}
+  const owner=group==='identical'?'owner':'locale-owner';
   const project={key,group,locale:input.language,rows:[],public:[],headPassed:0};let pub=null;
   try{
-   const a=await runtime.generate('owner',input);project.id=a.job.id;assert.equal(a.publicationAuthorized,false);
-   const files=importArchive((await runtime.download('owner',project.id)).archive).files;assert(validateProject(files).valid);assert(collectionSourceState(files).ok);
+   const a=await runtime.generate(owner,input);project.id=a.job.id;assert.equal(a.publicationAuthorized,false);
+   const files=importArchive((await runtime.download(owner,project.id)).archive).files;assert(validateProject(files).valid);assert(collectionSourceState(files).ok);
    const current={pages:Object.keys(files).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(files),schema:collectionSourceState(files).records.map(({id,schema,path})=>({id,schema,path}))};
-   project.paths=current.pages;project.refined=files['index.html'].includes('xs-original-refined');project.original=files['index.html'].includes('xs-original-composition');const photo=/<figure class="xs-owner-cover xs-ai-stock"><img src="([^"]+)/.exec(files['index.html']);project.stockImage=photo?hash(photo[1]):null;project.sourceDigest=hash(JSON.stringify(files));
+   project.paths=current.pages;project.refined=files['index.html'].includes('xs-original-refined');project.original=files['index.html'].includes('xs-original-composition');project.specialized=sectorHeroModes.includes(actualVisualIdentity(files)?.axes?.[0]);const photo=/<figure class="xs-owner-cover xs-ai-stock"><img src="([^"]+)/.exec(files['index.html']);project.stockImage=photo?hash(photo[1]):null;project.sourceDigest=hash(JSON.stringify(files));
    if(group==='identical'){if(!contract)contract=current;project.contractPreserved=JSON.stringify(current)===JSON.stringify(contract);assert(project.contractPreserved)}
    project.profile=visualProfile(files);assert(project.profile);
    if(group==='identical'){axesSet.add(JSON.stringify(actualVisualIdentity(files)));profileSet.add(JSON.stringify(project.profile));for(const old of projects.filter(p=>p.group==='identical'&&p.profile)){const c=compareVisualProfiles(old.profile,project.profile);assert(c);pairs.push({a:old.key,b:key,...c})}}
-   await runtime.saveVersion('owner',project.id,files,0);
+   await runtime.saveVersion(owner,project.id,files,0);
    if(i===0)await assert.rejects(runtime.download('other',project.id),/not found/i);
-   const proof=await runtime.checkPublication('owner',project.id,opts);
+   const proof=await runtime.checkPublication(owner,project.id,opts);
    project.ready=proof.ready&&proof.backendVerification.status==='passed';project.backend=proof.backendVerification.counts;assert(project.ready,JSON.stringify(proof));
-   assert.equal((await runtime.getPublication('owner',project.id)).published,false);
+   assert.equal((await runtime.getPublication(owner,project.id)).published,false);
    // Production publication path, but only on the localhost disposable server.
-   pub=await runtime.mutatePublication('owner',project.id,{...opts,action:'publish',approved:true});assert(pub.published===true&&pub.indexable===false);
+   pub=await runtime.mutatePublication(owner,project.id,{...opts,action:'publish',approved:true});assert(pub.published===true&&pub.indexable===false);
    for(const path of project.paths){
     const url=base+'/sites/'+project.id+'/'+path;
     const h=await fetch(url,{method:'HEAD',headers:{'accept-encoding':'br'}});assert(h.status===200&&h.headers.get('x-xsus-release')===pub.release&&h.headers.get('content-type').includes('text/html'));project.headPassed++;
-    const preview=await runtime.previewPublication('owner',project.id,{...opts,expectedRelease:pub.release,paths:[path]});assert(!preview.publicAccess&&!preview.submissionsEnabled);
+    const preview=await runtime.previewPublication(owner,project.id,{...opts,expectedRelease:pub.release,paths:[path]});assert(!preview.publicAccess&&!preview.submissionsEnabled);
     const pg=preview.pages[0];
     const results=await Promise.allSettled(workers.map(w=>receipt(w,pg.html,pg.behavior,path)));for(const r of results){if(r.status==='fulfilled')project.rows.push(r.value);else errors.push({key,path,stage:'preview',message:String(r.reason)})}
     if(path==='index.html'){
@@ -118,7 +120,7 @@ try{
    project.quality=summarizeDesignQuality({rows:project.rows,total:project.paths.length*3,status:'complete'});
   }catch(e){errors.push({key,stage:'project',message:String(e.stack??e)})}
   finally{
-   if(pub?.published){try{await runtime.mutatePublication('owner',project.id,{action:'unpublish',approved:true,expectedRelease:pub.release});const h=await fetch(base+'/sites/'+project.id+'/index.html',{method:'HEAD'});project.unpublished=h.status===404;assert(project.unpublished)}catch(e){errors.push({key,stage:'unpublish',message:String(e)})}}
+   if(pub?.published){try{await runtime.mutatePublication(owner,project.id,{action:'unpublish',approved:true,expectedRelease:pub.release});const h=await fetch(base+'/sites/'+project.id+'/index.html',{method:'HEAD'});project.unpublished=h.status===404;assert(project.unpublished)}catch(e){errors.push({key,stage:'unpublish',message:String(e)})}}
    projects.push(project);await checkpoint();if((i+1)%5===0||i===count+1)console.log(JSON.stringify(report()));
   }
  }
