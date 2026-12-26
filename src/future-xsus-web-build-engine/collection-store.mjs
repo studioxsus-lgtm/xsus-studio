@@ -7,6 +7,16 @@ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}
 const maxRecords=500,maxSchemas=20,maxReceipts=1000,maxBytes=2_000_000;
 const empty=()=>({version:1,revision:0,collections:[],receipts:[]});
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+// References are IDs, never copied private text. A target must exist and be
+// approved in the same project/owner state. Archived records remain protected.
+function verifyReferences(s,schema,values,active){
+ for(const f of schema.fields.filter(f=>f.type==='reference')){
+  const id=values[f.key];if(id===null)continue;
+  const target=s.collections.find(c=>c.id===f.target),display=target?.schema.fields.find(x=>x.key===f.display);
+  if(!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(f.display)||!target.records.some(r=>r.id===id&&r.status==='approved')||active&&!active.some(c=>c.id===f.target))throw Error('Related record unavailable');
+ }
+}
+function referenced(s,collectionId,recordId){return s.collections.some(c=>c.schema.fields.some(f=>f.type==='reference'&&f.target===collectionId&&c.records.some(r=>r.values[f.key]===recordId)))}
 const normalized=x=>typeof x==='string'?x.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase():x;
 const uniqueConflict=(schema,records,values,exclude)=>schema.unique.some(k=>records.some(r=>r.id!==exclude&&normalized(r.values[k])===normalized(values[k])));
 function checkSchema(record){if(!record||schemaFingerprint(record.schema)!==record.id)throw TypeError('Invalid collection schema');return record}
@@ -17,6 +27,7 @@ function verifyState(s){
   checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
   for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor'].includes(r.origin)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
+ for(const c of s.collections)for(const r of c.records)verifyReferences(s,c.schema,r.values);
  if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
  return s;
 }
@@ -54,12 +65,12 @@ export function createCollectionStore({directory,clock=Date.now}={}){
     if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
     if(s.revision!==expectedRevision)throw Error('Revision conflict');
     const {row,current}=find(s,active,collectionId,action==='create');
-    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');add(s,row,validateCollectionValues(row.schema,payload.values),'owner')}
+    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values);verifyReferences(s,row.schema,values,active);add(s,row,values,'owner')}
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
-     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values);verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
      if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');r.status=payload.status;r.updatedAt=new Date(clock()).toISOString()}
-     if(action==='delete'){if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');row.records=row.records.filter(x=>x.id!==r.id)}
+     if(action==='delete'){if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
     }
     remember(s,requestId,digest);await write(path,s);return {...view(s,active),replayed:false};
    })

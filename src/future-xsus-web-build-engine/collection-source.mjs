@@ -21,15 +21,17 @@ const w={
 };
 const head={title:/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es)\s*:\s*(.+)$/iu,fields:/^(?:fushat|fields|champs)\s*:\s*(.+)$/iu,access:/^(?:aksesi|access|acc[eè]s)\s*:\s*(.+)$/iu,rules:/^(?:rregullat|rules|r[eè]gles)\s*:\s*(.+)$/iu,page:/^(?:faqja e koleksionit|collection page|page de la collection)\s*:\s*(.+)$/iu};
 export function validCollectionSchema(s){
- if(!exact(s,['version','title','access','fields','unique','limit'])||s.version!==1||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
+ if(!exact(s,['version','title','access','fields','unique','limit'])||![1,2].includes(s.version)||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
  for(const f of s.fields){
   if(!f||typeof f.key!=='string'||!key.test(f.key)||['constructor','prototype'].includes(f.key)||!label(f.label)||typeof f.required!=='boolean')return false;
   const common=['key','label','type','required'];
   if(['text','email','date'].includes(f.type)){if(!exact(f,common))return false}
   else if(['integer','decimal'].includes(f.type)){if(!exact(f,[...common,'min','max'])||![f.min,f.max].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1e9)||f.min>f.max||f.type==='integer'&&![f.min,f.max].every(Number.isSafeInteger))return false}
   else if(f.type==='choice'){if(!exact(f,[...common,'options'])||!Array.isArray(f.options)||f.options.length<2||f.options.length>12||f.options.some(x=>!label(x))||new Set(f.options.map(fold)).size!==f.options.length)return false}
+  else if(f.type==='reference'){if(s.version!==2||s.access!=='private'||!exact(f,[...common,'target','display'])||typeof f.target!=='string'||!collectionId.test(f.target)||typeof f.display!=='string'||!key.test(f.display))return false}
   else return false;
  }
+ if((s.version===2)!==s.fields.some(f=>f.type==='reference'))return false;
  return s.unique.every(k=>s.fields.some(f=>f.key===k&&f.required));
 }
 export function schemaFingerprint(s){if(!validCollectionSchema(s))throw TypeError('Invalid collection schema');return hash(JSON.stringify(s)).slice(0,24)}
@@ -43,7 +45,46 @@ function parseField(raw){
  if(range)return {...base,type:/^(?:numer i plote|integer|entier)$/i.test(range[1])?'integer':'decimal',min:Number(range[2]),max:Number(range[3])};
  const choice=/^(?:zgjedhje|choice|choix)\s*\(([^()]+)\)$/iu.exec(m[2].trim());
  if(choice)return {...base,type:'choice',options:choice[1].split('|').map(v=>v.trim())};
+ const shorthand=/^(?:lidhje|reference|référence)\s*\(([^()|]+)\|([^()|]+)\)$/iu.exec(m[2].trim());
+ const natural=[/^lidhje me (.+?) sipas (.+)$/iu,/^reference to (.+?) by (.+)$/iu,/^référence vers (.+?) par (.+)$/iu].map(re=>re.exec(m[2].trim())).find(Boolean);
+ const ref=shorthand??natural;
+ if(ref&&label(ref[1].trim())&&label(ref[2].trim()))return {...base,type:'reference',targetTitle:ref[1].trim(),displayLabel:ref[2].trim()};
  throw Error();
+}
+export function validCollectionRelations(records){
+ const byId=new Map(records.map(r=>[r.id,r]));
+ if(byId.size!==records.length)return false;
+ const seen=new Set(),pending=new Set();
+ const walk=id=>{
+  if(seen.has(id))return true;if(pending.has(id))return false;
+  const r=byId.get(id);if(!r)return false;pending.add(id);
+  for(const f of r.schema.fields.filter(f=>f.type==='reference')){
+   const target=byId.get(f.target),display=target?.schema.fields.find(x=>x.key===f.display);
+   if(!target||target.id===id||!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(f.display)||!walk(target.id))return false;
+  }
+  pending.delete(id);seen.add(id);return true;
+ };
+ return records.every(r=>walk(r.id));
+}
+function resolveCollectionPlans(plans){
+ const resolved=new Map(),pending=new Set();
+ const resolve=p=>{
+  if(resolved.has(p))return resolved.get(p);if(pending.has(p))throw Error();pending.add(p);
+  const fields=p.schema.fields.map(f=>{
+   if(f.type!=='reference')return f;
+   const targets=plans.filter(t=>fold(t.schema.title)===fold(f.targetTitle));
+   if(targets.length!==1||targets[0]===p)throw Error();
+   const target=resolve(targets[0]),display=identifier(f.displayLabel);
+   const {targetTitle,displayLabel,...rest}=f;
+   return {...rest,target:schemaFingerprint(target.schema),display};
+  });
+  const schema={...p.schema,version:fields.some(f=>f.type==='reference')?2:1,fields};
+  if(!validCollectionSchema(schema))throw Error();
+  const result={...p,schema};resolved.set(p,result);pending.delete(p);return result;
+ };
+ const complete=plans.map(resolve),records=complete.map(p=>({id:schemaFingerprint(p.schema),schema:p.schema}));
+ if(!validCollectionRelations(records))throw Error();
+ return complete;
 }
 export function parseCollectionRequests(prompt,lang){
  const lines=prompt.split(/\r?\n/),base=[],plans=[],invalid=()=>({questions:[w[lang].question]});
@@ -53,12 +94,11 @@ export function parseCollectionRequests(prompt,lang){
    const mode=fold(access[1]),visibility=['privat','private','prive'].includes(mode)?'private':['kerkesa publike','public requests','demandes publiques'].includes(mode)?'requests':null;
    const schema={version:1,title:m[1].trim(),access:visibility,fields:fields[1].split(';').map(parseField),unique:[],limit:100};let limitSeen=false;
    for(const rule of rules[1].split(';').map(s=>s.trim())){const u=/^(?:unik|unique)\s+(.+)$/iu.exec(rule),l=/^(?:maksimum|maximum|max)\s+(\d+)$/iu.exec(rule);if(u){const f=schema.fields.find(f=>f.key===identifier(u[1]));if(!f)throw Error();schema.unique.push(f.key)}else if(l&&!limitSeen){schema.limit=Number(l[1]);limitSeen=true}else throw Error()}
-   if(!validCollectionSchema(schema)||plans.some(p=>schemaFingerprint(p.schema)===schemaFingerprint(schema)))throw Error();
    const p=head.page.exec(lines[i+1]?.trim()??'');if(p)i++;plans.push({schema,page:p?p[1].trim():'index.html'});
   }catch{return invalid()}
  }
  const rest=base.join('\n').trim();if(plans.length&&(!rest||plans.some(p=>p.schema.access==='requests')&&/\b(?:pa formular[eë]?|no (?:forms|public submissions)|without forms|sans formulaires|pas de formulaires)\b/iu.test(rest)))return invalid();
- return {basePrompt:plans.length?rest:prompt,plans};
+ try{return {basePrompt:plans.length?rest:prompt,plans:resolveCollectionPlans(plans)}}catch{return {questions:[w[lang].question,({sq:'Për lidhjen private: Lidhje(Klientët|Email). Koleksioni i synuar duhet të ketë fushë unike të detyrueshme tekst/email; nuk lejohen cikle ose lidhje nga formularët publikë.',en:'Private references: Reference(Customers|Email). The target must have a required unique text/email field; cycles and references from public forms are not allowed.',fr:'Références privées : Référence(Clients|Email). La cible doit avoir un champ texte/email unique et obligatoire ; cycles et références depuis les formulaires publics interdits.'})[lang]]}};
 }
 function marker(schema,lang){const id=schemaFingerprint(schema);return '<section class="xs-data-collection" data-xs-collection="'+escCollection(JSON.stringify(schema))+'" id="xs-collection-'+id+'"><h2>'+escCollection(schema.title)+'</h2><p>'+escCollection(w[lang][schema.access==='private'?'private':'public'])+'</p></section>'}
 export function collectionPageState(source){
@@ -67,7 +107,7 @@ export function collectionPageState(source){
  try{if(count!==blocks.length||count>4)throw Error();for(const b of blocks){const schema=JSON.parse(decode(b[1])),id=schemaFingerprint(schema);if(!lang||marker(schema,lang)!==b[0]||records.some(r=>r.id===id))throw Error();records.push({id,schema,block:b[0],index:b.index})}return {ok:true,records,total:count}}catch{return {ok:false,records:[],total:count}}
 }
 export function collectionSourceState(files){
- const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),states=paths.map(path=>({path,...collectionPageState(files[path])})),records=states.flatMap(s=>s.records.map(r=>({...r,path:s.path}))),ok=states.every(s=>s.ok)&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length;
+ const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),states=paths.map(path=>({path,...collectionPageState(files[path])})),records=states.flatMap(s=>s.records.map(r=>({...r,path:s.path}))),ok=states.every(s=>s.ok)&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length&&validCollectionRelations(records);
  return {ok,records:ok?records:[],total:states.reduce((n,s)=>n+s.total,0)}
 }
 export function synthesizeCollections(project,plans,lang){
@@ -97,6 +137,7 @@ export function validateCollectionValues(schema,input){
    if(f.type==='email'){if(x.length>200||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(x))throw TypeError('Invalid collection data');x=x.toLowerCase()}
    if(f.type==='date'){if(!/^\d{4}-\d{2}-\d{2}$/.test(x)||!Number.isFinite(Date.parse(x))||new Date(x).toISOString().slice(0,10)!==x)throw TypeError('Invalid collection data')}
    if(f.type==='choice'&&!f.options.includes(x))throw TypeError('Invalid collection data');
+   if(f.type==='reference'&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x))throw TypeError('Invalid collection data');
   }
   values[f.key]=x
  }
