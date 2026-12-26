@@ -1,5 +1,6 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=107';
+import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=108';
 const copy={
+ repairBefore:['Before design','Dizajni para','Design avant'],repairAfter:['After design','Dizajni pas','Design après'],repairImproved:['Improved views','Pamje të përmirësuara','Vues améliorées'],repairRegressed:['Regressed views','Pamje të përkeqësuara','Vues dégradées'],repairAccepted:['Measured improvement verified','Përmirësimi i matur u verifikua','Amélioration mesurée vérifiée'],repairBlocked:['No verified improvement without regression; saving is blocked.','Nuk u verifikua përmirësim pa regresion; ruajtja është bllokuar.','Aucune amélioration vérifiée sans régression ; enregistrement bloqué.'],repairMissing:['Before/after measurement incomplete; saving is blocked.','Matja para/pas është e paplotë; ruajtja është bllokuar.','Comparaison avant/après incomplète ; enregistrement bloqué.'],
  title:['Design quality','Cilësia e dizajnit','Qualité du design'],
  average:['Average','Mesatarja','Moyenne'],
  worst:['Lowest measured view','Pamja me pikët më të ulëta','Vue mesurée la plus faible'],
@@ -64,4 +65,9 @@ export function designQualityRow(document,evidence){
  const score=scoreDesignView(evidence);if(!score)return null;
  const t=k=>L(document,k),p=element(document,'p',t('title')+': '+score.score+'/100 · '+t(!score.complete?'incomplete':score.targetMet?'met':'below')+' · '+score.categories.map(c=>t(c.key)+': '+(c.points===null?t('na'):c.points+'/'+c.weight)).join(' · ')+' · '+t('contrastCoverage')+': '+score.contrastCoverage+'% · '+t('lineCoverage')+': '+score.lineCoverage+'%'+(score.cap<score.rawScore?' · '+t('capped')+': '+score.cap+'/100':''));
  p.className=score.targetMet?'studio-pub-ready':'studio-pub-warning';return p
+}
+
+export function repairComparisonText(document,report){
+ const t=k=>L(document,k);if(!report)return t('repairMissing');
+ return t('repairBefore')+': '+report.before+'/100 → '+t('repairAfter')+': '+report.after+'/100 · '+t('repairImproved')+': '+report.improvedViews+'/'+report.total+' · '+t('repairRegressed')+': '+report.regressedViews+' · '+t(report.verified?'repairAccepted':'repairBlocked')+' · '+t(report.targetMet?'met':'below');
 }

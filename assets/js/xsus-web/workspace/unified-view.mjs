@@ -1,15 +1,17 @@
-import {designQualityText} from './design-quality-view.mjs?v=107';
-import {visualSimilarityPanel} from './visual-similarity-view.mjs?v=107';
-import {designMemoryPanel} from './design-memory-view.mjs?v=107';
+import {compareDesignRepair} from './design-repair-verification.mjs?v=108';
+import {repairComparisonText} from './design-quality-view.mjs?v=108';
+import {designQualityText} from './design-quality-view.mjs?v=108';
+import {visualSimilarityPanel} from './visual-similarity-view.mjs?v=108';
+import {designMemoryPanel} from './design-memory-view.mjs?v=108';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=107';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=107';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=108';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=108';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=107';
+import {studioText,localizeStudio} from './studio-language.mjs?v=108';
 import {mountWebsiteOperations} from './operations-view.mjs?v=102';
-import {mountPublication} from './publication-view.mjs?v=107';
+import {mountPublication} from './publication-view.mjs?v=108';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=104';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
@@ -181,19 +183,20 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    return;
   }
   if(!candidateAudit){proposalQualityStatus.textContent=t('Proposal verification unavailable. No changes were saved.');return}
-  const result=proposalQualityResult;
+  const result=proposalQualityResult,comparison=s.proposal.visualRepair?.version===2?compareDesignRepair(result,s.proposal.visualRepair.targets):null;
   if(proposalQualityPassed(s.proposal,s.id,s.revision,result)){
    const checked=result.rows.reduce((n,r)=>n+(r.behavior?.caseCount??0),0),passed=result.rows.reduce((n,r)=>n+(r.behavior?.passed??0),0);
-   proposalQualityStatus.textContent=t('Proposal browser check passed')+' · '+result.rows.length+'/'+result.total+' '+t('Device views')+' · '+passed+'/'+checked+' '+t('Functional tests')+' · '+t('Tested with empty business data; no requests were submitted.');const rating=designQualityText(document,result);if(rating)proposalQualityStatus.textContent+=' · '+rating;
+   proposalQualityStatus.textContent=t('Proposal browser check passed')+' · '+result.rows.length+'/'+result.total+' '+t('Device views')+' · '+passed+'/'+checked+' '+t('Functional tests')+' · '+t('Tested with empty business data; no requests were submitted.');const rating=designQualityText(document,result);if(rating)proposalQualityStatus.textContent+=' · '+rating;if(comparison)proposalQualityStatus.textContent+=' · '+repairComparisonText(document,comparison);
   }else if(result&&result.status!=='running'){
    proposalQualityStatus.textContent=[t('Proposal verification failed or interrupted. No changes were saved.'),...result.rows.filter(r=>r.status!=='passed').slice(0,8).map(r=>r.path+' · '+r.device+' · '+(r.issues??[]).join(', ')),t(s.proposal.visualRepair?'The targeted visual issues must be resolved on every device before saving.':'Reject the proposal and revise the request or use Check and propose repairs.')].join(' · ');
+   if(s.proposal.visualRepair?.version===2)proposalQualityStatus.textContent+=' · '+repairComparisonText(document,comparison);
    proposalQualityRetry.hidden=false;proposalQualityRetry.disabled=busy||s.busy;
   }else{
    proposalQualityStatus.textContent=t('Automatically checking the unsaved proposal…')+' '+(result?.rows.length??0)+'/'+plan.pages.length*3;
    if(!proposalQualityStarted&&!busy&&!s.busy){
     proposalQualityStarted=true;
     queueMicrotask(()=>{const now=app.workspace.snapshot();if(disposed||proposalQualityKey!==key||!now.proposal||now.proposal.proposalId!==s.proposal.proposalId)return;
-     try{candidateAudit.start({id:s.id,input:qualityInput(s.proposal,s.revision),pages:plan.pages})}catch{proposalQualityResult={id:s.id,signature:JSON.stringify(qualityInput(s.proposal,s.revision)),status:'failed',passed:false,rows:[],total:plan.pages.length*3};render()}
+     try{candidateAudit.start({id:s.id,input:qualityInput(s.proposal,s.revision),pages:plan.pages,compareBaseline:s.proposal.visualRepair?.version===2})}catch{proposalQualityResult={id:s.id,signature:JSON.stringify(qualityInput(s.proposal,s.revision)),status:'failed',passed:false,rows:[],total:plan.pages.length*3};render()}
     });
    }
   }

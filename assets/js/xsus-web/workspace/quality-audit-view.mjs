@@ -1,4 +1,4 @@
-import {checkedDesignMeasurement} from './design-quality-score.mjs?v=107';
+import {checkedDesignMeasurement} from './design-quality-score.mjs?v=108';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=99';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
@@ -103,31 +103,35 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
  function reset(){stop(false);snapshot=null;if(dialog.open)dialog.close();stage.replaceChildren()}
  function closeDialog(){stop(true);if(dialog.open)dialog.close()}
  async function run(task){
-  const {id,input,pages,controller}=task;
+  const {id,input,pages,controller,compareBaseline}=task;
   try{
    let qualityReceipt=null;
-   for(let i=0;i<pages.length;i+=4){
+   const batchSize=compareBaseline?2:4;for(let i=0;i<pages.length;i+=batchSize){
     if(active!==task||controller.signal.aborted)throw abortError();
-    const requested=pages.slice(i,i+4),payload=await fetchBatch(id,{...input,paths:requested});
+    const requested=pages.slice(i,i+batchSize),payload=await fetchBatch(id,{...input,paths:requested});
     if(active!==task||controller.signal.aborted)throw abortError();
     const batch=checkQualityBatch(payload,id,input,requested);
+    if(compareBaseline&&(payload.comparison!=='saved-source'||!Array.isArray(payload.baseline)))throw Error('Missing design comparison');
+    if(!compareBaseline&&(payload.comparison!==undefined||payload.baseline!==undefined))throw Error('Unexpected design comparison');
+    const baseline=compareBaseline?checkQualityBatch({...payload,pages:payload.baseline},id,input,requested):null;
     if(input.proposalId&&payload.qualityReceipt){if(qualityReceipt&&qualityReceipt!==payload.qualityReceipt)throw Error('Invalid proposal quality preview');qualityReceipt=payload.qualityReceipt}
     for(const page of batch)for(const device of qualityDevices){
      if(active!==task||controller.signal.aborted)throw abortError();
      status.textContent=t('Checking real private previews…')+' '+page.path+' · '+t(device.name)+' ('+snapshot.rows.length+'/'+snapshot.total+')';
+     let before; if(baseline){const original=baseline.find(p=>p.path===page.path);if(!original)throw Error('Missing baseline page');before=await measure({document,stage,surface,html:original.html,device,behavior:original.behavior,signal:controller.signal});if(active!==task||controller.signal.aborted)throw abortError()}
      let measurement=await measure({document,stage,surface,html:page.html,device,behavior:page.behavior,signal:controller.signal});
      if(active!==task||controller.signal.aborted)throw abortError();
      if(page.behavior&&!measurement.behavior&&measurement.status==='passed')measurement={status:'unavailable',issues:['behavior_unavailable'],warnings:[]};
-     emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement}]});
+     emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement,...(before?{baseline:before}:{})}]});
     }
    }
    if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed')&&(!input.proposalId||!!qualityReceipt);emit({...snapshot,status:'complete',passed,...(input.proposalId&&qualityReceipt?{qualityReceipt}:{})});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
   }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
  }
  close.addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});dialog.addEventListener('close',()=>{if(!dialog.open)stop(true)});
- return Object.freeze({start({id,input,pages}){
+ return Object.freeze({start({id,input,pages,compareBaseline=false}){
   if(disposed||active||!Array.isArray(pages)||!pages.includes('index.html')||pages.length>100||new Set(pages).size!==pages.length||typeof dialog.showModal!=='function')throw Error('Quality check unavailable');
-  const controller=new win.AbortController(),task={id,input:{...input},pages:[...pages],controller};
+  const controller=new win.AbortController(),task={id,input:{...input},pages:[...pages],controller,compareBaseline:compareBaseline===true};
   active=task;try{dialog.showModal();close.focus();emit({id,signature:JSON.stringify(input),status:'running',passed:false,rows:[],total:pages.length*qualityDevices.length});void run(task)}catch(e){reset();throw e}
  },reset,translate(){for(const el of dialog.querySelectorAll('[data-quality-copy]'))el.textContent=t(el.dataset.qualityCopy)},dispose(){if(disposed)return;disposed=true;reset();dialog.remove()}});
 }

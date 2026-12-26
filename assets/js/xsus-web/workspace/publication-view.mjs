@@ -1,9 +1,12 @@
-import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=107';
+import {suggestDesignRepairs} from './design-repair-verification.mjs?v=108';
+import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=108';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=100';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=107';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=108';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=99';
 const labels={
+ 'Improve measured design':['Përmirëso dizajnin e matur','Améliorer le design mesuré'],
+ 'The suggested repairs will be compared with the saved design on all three devices before approval.':['Korrigjimet e propozuara krahasohen me dizajnin e ruajtur në tri pajisje para miratimit.','Les réparations proposées sont comparées au design enregistré sur les trois appareils avant approbation.'],
  'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],
  'Clipped text: text is cut off.':['Tekst i prerë: përmbajtja nuk duket e plotë.','Texte tronqué : le contenu est coupé.'],
  'Navigation toggle failed on mobile.':['Menuja e navigimit nuk funksionoi në telefon.','Échec du menu de navigation mobile.'],
@@ -246,7 +249,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0);
   qualityStatus.textContent=r?t(r.status==='running'?'Browser quality check in progress':r.status==='complete'?(r.passed?'Browser quality check passed':'Browser quality check did not pass. Fix the issues and run it again.'):'Browser quality check incomplete. Run it again.')+' · '+t('Browser checks passed')+': '+passed+'/'+r.total+(behaviorTotal?' · '+t(rows.some(x=>x.behavior?.filters||x.behavior?.components||x.behavior?.programs||x.behavior?.collectionForms)?'Functional tests passed':'Calculator tests passed')+': '+behaviorPassed+'/'+behaviorTotal:'')+(rows.some(x=>x.warnings?.length)?' · '+t('Visual findings need review.'):''):t('Run the browser quality check for this saved version before publishing.');
   qualityStatus.className=r?.status==='complete'?(r.passed?'studio-pub-ready':'studio-pub-error'):r&&r.status!=='running'?'studio-pub-warning':'';
-  renderDesignQuality(document,designQualityBox,r);qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();qualityRepairActions.replaceChildren();const repairTargets=[];
+  renderDesignQuality(document,designQualityBox,r);qualityDetails.hidden=!rows.length;qualityRows.replaceChildren();qualityRepairActions.replaceChildren();const repairTargets=[],designTargets=suggestDesignRepairs(rows);
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
    for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components||row.behavior.programs||row.behavior.collectionForms)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.behavior?.businessCases?' · '+t('Business workflow checks')+': '+row.behavior.businessCases:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail);const design=designQualityRow(document,row.evidence);if(design)li.append(design);
@@ -261,11 +264,11 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
    qualityRows.append(li);
   }
   const current=app.workspace.snapshot();
-  if(repairTargets.length&&typeof onVisualRepair==='function'&&r?.status==='complete'&&r.id===current.id&&r.signature===signature(input())&&!current.dirty&&!current.proposal&&!current.busy&&!hasDraft()&&!isBlocked()){
-   const fix=make('button','Propose visual repairs');fix.type='button';
+  if((designTargets.length||repairTargets.length)&&typeof onVisualRepair==='function'&&r?.status==='complete'&&r.id===current.id&&r.signature===signature(input())&&!current.dirty&&!current.proposal&&!current.busy&&!hasDraft()&&!isBlocked()){
+   const paired=designTargets.length>0,selected=paired?designTargets:repairTargets;const fix=make('button',paired?'Improve measured design':'Propose visual repairs');fix.type='button';
    fix.addEventListener('click',()=>{const now=app.workspace.snapshot();if(disposed||isBlocked()||now.busy||now.dirty||now.proposal||hasDraft()||qualityResult!==r||r.id!==now.id||r.signature!==signature(input()))return;
-    const command=repairTargets.length===1?'Repair visual issues on page "'+repairTargets[0].path+'": '+repairTargets[0].kinds.join(', ')+'.':'Repair visual issues: '+repairTargets.map(t=>'"'+t.path+'": '+t.kinds.join(', ')).join('; ')+'.';onVisualRepair(command)});
-   qualityRepairActions.append(fix,make('p','Only known layout corrections are proposed; review contrast and unsupported issues separately.'));
+    const action=paired?'Improve design quality':'Repair visual issues';const command=selected.length===1?action+' on page "'+selected[0].path+'": '+selected[0].kinds.join(', ')+'.':action+': '+selected.map(t=>'"'+t.path+'": '+t.kinds.join(', ')).join('; ')+'.';onVisualRepair(command)});
+   qualityRepairActions.append(fix,make('p',paired?'The suggested repairs will be compared with the saved design on all three devices before approval.':'Only known layout corrections are proposed; review contrast and unsupported issues separately.'));
   }
  }
  async function preflight(){
