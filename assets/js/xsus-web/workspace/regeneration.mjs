@@ -88,7 +88,16 @@ export function createRegeneration({editor,propose}={}){
  const nextFocus=result.focus;
  if(nextFocus!==undefined&&(!result.contextualEditing||!nextFocus||typeof nextFocus!=='object'||Array.isArray(nextFocus)||Object.keys(nextFocus).length!==3||!['section','card','page','filter','faq','table','contact','choice','wizard'].includes(nextFocus.kind)||typeof nextFocus.path!=='string'||!nextFocus.path.endsWith('.html')||!Object.hasOwn(candidate,nextFocus.path)||typeof nextFocus.name!=='string'||!nextFocus.name.trim()||nextFocus.name.length>200||/[\u0000-\u001f]/u.test(nextFocus.name)))throw Error('Invalid proposal context');
  if(result.proposalId!==undefined&&(typeof result.proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(result.proposalId)))throw Error('Invalid proposal receipt');
+ const designRestore=result.designRestore;
+ if(designRestore!==undefined){
+  const stripBody=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\s*class="[^"]*"/i,''));
+  const stripPalette=s=>s.replace(/:root\s*\{([^{}]*)\}/gi,m=>m.replace(/--(bg|fg|accent|surface)(\s*:\s*)#[0-9a-f]{6}/gi,(_,k,sep)=>'--'+k+sep+'#000000'));
+  const op=checkedOperations?.[0];
+  if(!designRestore||designRestore.version!==1||!['palette','page'].includes(designRestore.kind)||!Number.isSafeInteger(designRestore.revision)||designRestore.revision<1||result.restoredFrom!==designRestore.revision||result.contextualEditing!==true||checkedOperations?.length!==1||op?.kind!==(designRestore.kind==='palette'?'palette':'page-style')||
+   changes.some(c=>c.operation!=='update'||!(designRestore.kind==='palette'?(c.path==='design.css'?stripPalette(candidate[c.path])===stripPalette(base.files[c.path]):c.path.endsWith('.html')&&stripBody(candidate[c.path])===stripBody(base.files[c.path])):c.path===op.path&&c.path.endsWith('.html')&&stripBody(candidate[c.path])===stripBody(base.files[c.path]))))throw Error('Invalid design memory proposal');
+ }
  const qualityVerification=checkedProposalPlan(result.qualityVerification,candidate,result.proposalId);
+ if(designRestore&&(!qualityVerification?.required||qualityVerification.sourceRevision<=designRestore.revision))throw Error('Design memory verification required');
  if(programEdit&&!qualityVerification?.required)throw Error('Program edit verification required');
  if(repairVisual&&!qualityVerification?.required)throw Error('Visual repair verification required');
  if(redesign&&!qualityVerification?.required)throw Error('Creative redesign verification required');
@@ -97,7 +106,7 @@ export function createRegeneration({editor,propose}={}){
  if(collectionRepairVerification&&(!checkedReport||!qualityVerification?.required))throw Error('Invalid collection repair verification');
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);
- pending={...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:1,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ pending={...(designRestore?{designRestore:{version:1,kind:designRestore.kind,revision:designRestore.revision}}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:1,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

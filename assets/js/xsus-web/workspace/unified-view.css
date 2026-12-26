@@ -295,3 +295,9 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 .studio-ve-drag-help{padding:.7rem .85rem;border-inline-start:3px solid #23b6e4;background:#0f2233;border-radius:.35rem;color:#d9eef7}
 .studio-visual-editor .studio-ve-toolbar select,.studio-visual-editor .studio-ve-controls :is(select,input,textarea,button){min-height:44px}
 .studio-visual-editor .studio-ve-controls button:focus-visible,.studio-ve-actions button:focus-visible{outline:2px solid #43c8ea;outline-offset:2px}
+/* V7.13: saved visual preferences, private version-bound view */
+.studio-design-memory{padding:.75rem;border:1px solid #334155;border-radius:.6rem;margin:.75rem 0;background:#101b2a}
+.studio-memory-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.5rem;margin:.65rem 0}
+.studio-memory-palette>div{display:flex;align-items:center;gap:.45rem;min-width:0;overflow-wrap:anywhere;font-size:.85rem}
+.studio-memory-swatch{display:inline-block;width:2rem;height:2rem;border:1px solid #64748b;border-radius:.4rem;flex:none}
+.studio-design-memory li{overflow-wrap:anywhere}

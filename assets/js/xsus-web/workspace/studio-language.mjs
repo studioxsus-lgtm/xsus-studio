@@ -252,6 +252,7 @@ const labels = {
   "Restore verified collection schema":["Rikthe skemën e verifikuar të koleksionit", "Restaurer le schéma vérifié de la collection"],
   "Generated contract recovered from saved version":["Kontrata e gjeneruar u rikthye nga versioni i ruajtur", "Contrat généré restauré depuis la version enregistrée"],
   "Generated code repaired using verified definitions. Private records remain unchanged.":["Kodi u riparua nga përkufizimet e verifikuara. Regjistrat privatë mbeten të pandryshuar.", "Code réparé à partir de définitions vérifiées. Les dossiers privés restent inchangés."],
+  'Saved design preferences recalled':['Preferencat vizuale të ruajtura u rikthyen','Préférences visuelles enregistrées restaurées'],
   'Project analysis and memory':['Analiza dhe kujtesa e projektit','Analyse et mémoire du projet'],
   'Saved context on server':['Konteksti ruhet në server','Contexte enregistré sur le serveur'],
   'Pages':['Faqe','Pages'],

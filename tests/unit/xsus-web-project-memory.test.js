@@ -97,3 +97,27 @@ it('displays the typed saved business journey and rejects forged or inconsistent
  const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
  const panel=document.querySelector('.studio-project-memory');expect(panel.textContent).toContain('Business journey');expect(panel.textContent).toContain('Owner confirmation required');expect(panel.textContent).toContain('Publication and business configuration are separate');view.dispose();
 });
+it('design memory is bound to saved source, excludes private extras and renders localized cues',async()=>{
+ const source={...files,'design.css':':root{--bg:#FFFFFF;--fg:#172554;--accent:#1D4ED8;--surface:#F1F5F9}/* signature 1234567890abcdef; seal */','index.html':files['index.html'].replace('<body>','<body class="xs-motion-none">'),'visits.html':files['visits.html'].replace('<body>','<body class="xs-motion-none xs-redesign xs-redesign-nav-centered">').replace('<h2>','<h2 class="xs-ve-size-large">')};
+ const m=makeMemory(2);m.analysis.designMemory={version:1,source:'saved-source',pageCount:2,complete:true,palette:{bg:'#FFFFFF',fg:'#172554',accent:'#1D4ED8',surface:'#F1F5F9'},typography:null,brand:{style:'seal',signature:'1234567890abcdef'},common:['xs-motion-none'],pages:[{path:'index.html',preferences:['xs-motion-none'],manualOverrides:0,fontsLinked:false,ownerLogo:false,illustration:false,depth:null},{path:'visits.html',preferences:['xs-motion-none','xs-redesign','xs-redesign-nav-centered'],manualOverrides:1,fontsLinked:false,ownerLogo:false,illustration:false,depth:null,privateRecords:['secret']}]};
+ const checked=checkedProjectMemory(m,{id,revision:2,files:source});expect(checked.analysis.designMemory.palette.accent).toBe('#1D4ED8');expect(checked.analysis.designMemory.pages[1]).not.toHaveProperty('privateRecords');
+ for(const mutate of [x=>x.palette.accent='#FF0000',x=>x.common.push('xs-motion-lively'),x=>x.pages[1].manualOverrides=9,x=>x.pages[1].preferences.push('xs-redesign-theme-dark'),x=>x.brand.signature='ffffffffffffffff']){
+  const forged=structuredClone(m);mutate(forged.analysis.designMemory);expect(()=>checkedProjectMemory(forged,{id,revision:2,files:source})).toThrow('Invalid saved design memory')
+ }
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='sq';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:2}),get:async()=>({files:source,memory:m}),save:async()=>{}},propose:async()=>draft});
+ const container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace,list:async()=>[]}});
+ await workspace.open(id);const panel=container.querySelector('.studio-design-memory');
+ expect(panel.textContent).toContain('Kujtesa e dizajnit');expect(panel.textContent).toContain('Nga versioni i ruajtur 2');expect(panel.textContent).toContain('#1D4ED8');expect(panel.textContent).toContain('Rikthe ngjyrat nga versioni 1');expect(panel.textContent).not.toContain('secret');v.dispose()
+});
+it('historical design proposal requires exact visual-only changes and a quality plan',async()=>{
+ const {createRegeneration}=await import('../../assets/js/xsus-web/workspace/regeneration.mjs'),{createSourceEditor}=await import('../../assets/js/xsus-web/workspace/source-editor.mjs');
+ const before={...files,'design.css':':root{--bg:#FFFFFF;--fg:#172554;--accent:#1D4ED8;--surface:#F1F5F9}body{color:var(--fg)}'};
+ const candidate={...before,'design.css':before['design.css'].replace('#1D4ED8','#0C7464')};
+ const result={baseRevision:0,files:candidate,operations:[{kind:'palette',path:'design.css'}],contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false,restoredFrom:1,designRestore:{version:1,kind:'palette',revision:1},proposalId:receipt,qualityVerification:{version:1,required:true,sourceRevision:2,pages:['index.html','visits.html'],staticPassed:true,issues:[],issueCount:0}};
+ const setup=(r)=>createRegeneration({editor:createSourceEditor(before),propose:async()=>r});
+ const p=await setup(result).prepare('Restore the colors from version 1');expect(p.designRestore.revision).toBe(1);expect(p.qualityVerification.required).toBe(true);
+ await expect(setup({...result,qualityVerification:undefined}).prepare('Restore the colors from version 1')).rejects.toThrow('Design memory verification required');
+ await expect(setup({...result,files:{...candidate,'visits.html':files['visits.html'].replace('Details.','Deleted')}}).prepare('Restore the colors from version 1')).rejects.toThrow('Invalid design memory proposal');
+ await expect(setup({...result,files:{...candidate,'design.css':candidate['design.css']+'body{display:none}'}}).prepare('Restore the colors from version 1')).rejects.toThrow('Invalid design memory proposal')
+});
