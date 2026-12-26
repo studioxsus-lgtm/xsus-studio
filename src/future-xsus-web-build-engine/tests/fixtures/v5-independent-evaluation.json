@@ -1,0 +1,49 @@
+{
+  "sq": {
+    "name": "XSUS QA V5 F6 Fotografi",
+    "prompt": "Krijo website profesional për studio fotografike me 3 faqe: Kreu, Oferta, Kontakti. Klientët vendosin numrin e orëve. Ata vendosin edhe numrin e personave. Çdo orë kushton 40 euro. Çdo person kushton 8 euro. Shto 5 euro tarifë fikse. Jep 12% zbritje mbi nëntotalin për të paktën 6 orë dhe të paktën 4 persona. Shto 15% shtesë mbi nëntotalin për më pak se 2 orë ose më shumë se 10 persona. Shfaq totalin. Vendose në faqen Oferta. Pa pagesa online.",
+    "path": "oferta.html",
+    "pages": ["index.html", "oferta.html", "kontakti.html"],
+    "vectors": [
+      [[1,2], ["56","61","0","8.4","69.4"]],
+      [[2,2], ["96","101","0","0","101"]],
+      [[5,4], ["232","237","0","0","237"]],
+      [[6,3], ["264","269","0","0","269"]],
+      [[6,4], ["272","277","32.64","0","244.36"]],
+      [[6,10], ["320","325","38.4","0","286.6"]],
+      [[6,11], ["328","333","39.36","49.2","342.84"]]
+    ],
+    "edit": "Ndrysho programin \"Përllogaritja e çmimit\": Ndrysho përqindjen e \"Zbritja (EUR)\" në pesëmbëdhjetë për qind.",
+    "edited": [[6,4], ["272","277","40.8","0","236.2"]]
+  },
+  "en": {
+    "name": "XSUS QA V5 F6 Equipment",
+    "prompt": "Create a professional equipment rental website with 3 pages: Home, Rental, Summary. No online payments.\nInteractive tool: Rental estimate\nFields: Days; Daily rate\nResults: Base = Days times Daily rate; Discount = if(Days >= 4, Base times 10%, Base times 0); Quote = Base minus Discount\nTool page: Rental\nTransfer to: Pickup total; Quote = Estimate\nInteractive tool: Pickup total\nFields: Estimate; Distance\nResults: Delivery fee = Distance times 2.5; Final = Estimate plus Delivery fee\nTool page: Summary",
+    "path": "rental.html",
+    "target": "summary.html",
+    "pages": ["index.html", "rental.html", "summary.html"],
+    "vectors": [
+      [[1,35], ["35","0","35"]],
+      [[3,35], ["105","0","105"]],
+      [[4,35], ["140","14","126"]],
+      [[7,35], ["245","24.5","220.5"]]
+    ],
+    "transfer": [[4,35], "126", "12", ["30","156"]],
+    "edit": "Edit program \"Pickup total\": Increase the result Delivery fee by ten percent.",
+    "editedTransfer": [[4,35], "126", "12", ["33","159"]]
+  },
+  "fr": {
+    "name": "XSUS QA V5 F6 Atelier",
+    "prompt": "Créez un site professionnel pour un atelier de réparation avec 3 pages : Accueil, Devis, Contact. Les clients saisissent le nombre de jours. Chaque jour coûte 32 euros. Accordez une remise de 12% sur le sous-total pour au moins neuf jours. Accordez une remise de 4% sur le sous-total pour au moins 300 euros de sous-total. Cumulez les deux remises sur le sous-total. Affichez le total. Placez la sur la page Devis. Sans paiement en ligne.\nCollection de données: Clients\nChamps: Nom = texte; Email = email\nAccès: privé\nRègles: unique Email; maximum 12\nCollection de données: Interventions\nChamps: Client = Référence(Clients|Email); Date = date\nAccès: privé\nRègles: maximum 20\nPage de la collection: Contact",
+    "path": "devis.html",
+    "pages": ["index.html", "devis.html", "contact.html"],
+    "vectors": [
+      [[8], ["256","0","0","256"]],
+      [[9], ["288","34.56","0","253.44"]],
+      [[10], ["320","38.4","12.8","268.8"]],
+      [[12], ["384","46.08","15.36","322.56"]]
+    ],
+    "edit": "Modifiez le programme \"Estimation du prix\": Diminuez le résultat Total estimé (EUR) de cinq pour cent.",
+    "edited": [[10], ["320","38.4","12.8","255.36"]]
+  }
+}
