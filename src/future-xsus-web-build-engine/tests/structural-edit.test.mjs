@@ -82,12 +82,12 @@ test('retarget and rename existing CTA, to existing page or exact section; unsup
  assert.equal(validateProject(bad).valid,false);assert.equal(auditGeneratedWebsite(bad).valid,false);
 });
 test('authenticated proposal remains private and real publication renderer serves cross-page anchors and preserves contact',async t=>{
- const directory=await mkdtemp(join(tmpdir(),'xsus-struct-http-'));t.after(()=>rm(directory,{recursive:true,force:true}));
- const runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>token?{id:token}:null,generate:input=>generateFromPrompt(input,transport),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision})});
+ const directory=await mkdtemp(join(tmpdir(),'xsus-struct-http-'));let runtime,gateway;t.after(async()=>{if(gateway?.server.listening)await new Promise(r=>{gateway.server.close(r);gateway.server.closeAllConnections()});await runtime?.flushTraffic();await rm(directory,{recursive:true,force:true,maxRetries:3})});
+ runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>token?{id:token}:null,generate:input=>generateFromPrompt(input,transport),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision})});
  const created=await runtime.generate('owner',{name:'QA Structure',prompt,language:'en'}),id=created.job.id,files=importArchive((await runtime.download('owner',id)).archive).files;
  await runtime.saveVersion('owner',id,files,0);
- const gateway=createPersistentGateway({runtime,maxBodyBytes:1048576});
- await new Promise(r=>gateway.server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{gateway.server.close(r);gateway.server.closeAllConnections()}));
+ gateway=createPersistentGateway({runtime,maxBodyBytes:1048576});
+ await new Promise(r=>gateway.server.listen(0,'127.0.0.1',r));
  const base='http://127.0.0.1:'+gateway.server.address().port,call=(p,body,token='owner')=>fetch(base+'/projects/'+id+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
  const req={name:'QA Structure',language:'en',prompt:'Add page Visits: "Visit info."; Link button "Discover more" on page Home to page Visits',files,expectedRevision:1,executionAllowed:false};
  assert.equal((await call('/regenerate',req,'other')).status,404);

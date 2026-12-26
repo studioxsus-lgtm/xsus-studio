@@ -1,0 +1,20 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../../intelligence.mjs';import {createPersistentRuntime} from '../../persistent-runtime.mjs';import {createPersistentGateway} from '../../persistent-gateway.mjs';import {importArchive} from '../../archive-import.mjs';import {cases} from '../fixtures/v6-workflow-fixtures.mjs';
+import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
+const transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
+test('authenticated automatic QA uses exact revision, does not mutate real records or publish, rejects foreign and stale requests',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-qa-http-')),owners={owner:randomUUID(),other:randomUUID()},runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>owners[token]?{id:owners[token]}:null,generate:input=>generateFromPrompt(input,transport)}),{server}=createPersistentGateway({runtime,maxBodyBytes:1048576});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true,maxRetries:3})});
+ const base='http://127.0.0.1:'+server.address().port,call=(token,path,body)=>fetch(base+path,{headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+ const json=async(token,path,body,status=200)=>{const r=await call(token,path,body);assert.equal(r.status,status,await r.clone().text());return r.json()};
+ const {job}=await json('owner','/projects',{name:'Actual owner QA',language:'en',prompt:cases.en.prompt},201),id=job.id,ep='/projects/'+id+'/collections',testPath='/projects/'+id+'/collection-tests';
+ const files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
+ const current=await json('owner',ep),product=current.collections.find(c=>c.schema.title==='Products');
+ await json('owner',ep,{action:'create',collectionId:product.id,payload:{values:{code:'REAL-PRIVATE-ROW',stock:10,price:8}},expectedRevision:0,sourceRevision:1,requestId:randomUUID()});
+ const before=await json('owner',ep),publicationBefore=await runtime.getPublication('owner',id),accessBefore=await runtime.getAccess('owner',id);
+ assert.equal((await call(null,testPath,{sourceRevision:1})).status,401);assert.equal((await call('other',testPath,{sourceRevision:1})).status,404);assert.equal((await call('owner',testPath,{sourceRevision:0})).status,400);assert.equal((await call('owner',testPath,{sourceRevision:1,files:{}})).status,400);
+ const report=await json('owner',testPath,{sourceRevision:1});assert.equal(report.status,'passed',JSON.stringify(report.tests.filter(x=>x.status!=='passed')));assert.equal(report.projectId,id);assert.equal(report.sourceRevision,1);assert(!JSON.stringify(report).includes('REAL-PRIVATE-ROW'));
+ assert.deepEqual(await json('owner',ep),before);assert.deepEqual(await runtime.getPublication('owner',id),publicationBefore);assert.deepEqual(await runtime.getAccess('owner',id),accessBefore);
+ const again=await json('owner',testPath,{sourceRevision:1});assert.deepEqual(again,report);
+ await runtime.saveVersion('owner',id,files,1);assert.equal((await call('owner',testPath,{sourceRevision:1})).status,409);
+});

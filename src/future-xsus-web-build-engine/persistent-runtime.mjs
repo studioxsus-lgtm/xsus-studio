@@ -1,6 +1,7 @@
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
 import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
+import {runCollectionQA} from './collection-qa.mjs';
 import {createCollectionStore} from './collection-store.mjs';
 import {isVisualRepairRequest,prepareVisualRepair} from './visual-repair.mjs';
 import {isCreativeRedesignRequest,prepareCreativeRedesign} from './creative-redesign.mjs';
@@ -38,7 +39,7 @@ import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -86,7 +87,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const visible=data.collections.filter(x=>x.active&&c.member.collectionIds.includes(x.id)).map(x=>({...x,records:x.records.filter(r=>c.member.role==='employee'||r.actor===c.member.accountId&&r.actorRole==='client').map(({actor,actorRole,...r})=>r)}));
   return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
  }
- let active=0,pending=0;
+ let active=0,pending=0,qaActive=false;
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
  async generate(token,input){
@@ -172,6 +173,18 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(input.sourceRevision!==c.sourceRevision||input.accessRevision!==c.accessRevision)throw Error('Revision conflict');
   return portalView(c,await collections.mutate(c.owner,id,c.schemas,input,c.member))
  })},
+ async testCollections(token,id,input){
+  if(!qaEnabled)throw Error('Collection testing unavailable');
+  if(!input||Object.keys(input).length!==1||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<1)throw TypeError('Invalid collection test');
+  // Authenticate owner and capture exactly the saved revision before doing isolated work.
+  const snapshot=await serialProject(id,async()=>{await owned(token,id);const history=await versions.list(token,id);if(history.revision!==input.sourceRevision)throw Error('Revision conflict');return (await versions.get(token,id,history.revision)).files});
+  if(qaActive)throw Error('Collection testing busy');qaActive=true;
+  try{
+   const result=await runCollectionQA({files:snapshot,projectId:id,sourceRevision:input.sourceRevision,createRuntime:createPersistentRuntime});
+   await serialProject(id,async()=>{await owned(token,id);if((await versions.list(token,id)).revision!==input.sourceRevision)throw Error('Revision conflict')});
+   return result
+  }finally{qaActive=false}
+ },
  getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false}})},
  mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false}})},
  publicCollect(id,collection,input,cleanLinks=false){return serialProject(id,async()=>{

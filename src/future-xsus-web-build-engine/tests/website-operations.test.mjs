@@ -14,7 +14,7 @@ const generation=async()=>({status:'draft',publicationAuthorized:false,result:{p
 async function fixture(t){
  const directory=await mkdtemp(join(tmpdir(),'xsus-ops-'));const config={directory,verifyIdentity:identity,generate:generation};
  const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rm(directory,{force:true,recursive:true})});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true,maxRetries:3})});
  const created=await runtime.generate('owner',{name:'Restaurant',prompt:'Create restaurant'}),id=created.job.id;const base='http://127.0.0.1:'+server.address().port+'/projects/'+id+'/operations';
  async function get(token='owner',origin='https://xsusstudio.com'){return fetch(base,{headers:{Authorization:'Bearer '+token,Origin:origin}})}
  async function post(action,payload,expectedRevision,opts={}){const body={action,payload,expectedRevision,sourceRevision:opts.sourceRevision??0,requestId:opts.requestId??randomUUID()};return fetch(base,{method:'POST',headers:{Authorization:'Bearer '+(opts.token??'owner'),'Content-Type':'application/json',Origin:opts.origin??'https://xsusstudio.com'},body:JSON.stringify(body)})}
