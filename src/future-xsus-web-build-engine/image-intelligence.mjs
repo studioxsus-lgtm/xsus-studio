@@ -1,0 +1,102 @@
+// V7.6: bounded, local illustrative photography, never an actual business claim.
+import {createHash} from 'node:crypto';
+import {coverImageDimensions} from './embedded-image.mjs';
+import {validateProject} from './quality.mjs';
+import {auditGeneratedWebsite} from './quality-audit.mjs';
+import {analyzeVisualBusiness} from './visual-intelligence.mjs';
+import fine from './stock-images/fine-dining.mjs';
+import family from './stock-images/family-dining.mjs';
+import quick from './stock-images/quick-service.mjs';
+import bistro from './stock-images/neighborhood-bistro.mjs';
+import museum from './stock-images/museum.mjs';
+import hotel from './stock-images/hotel.mjs';
+import bakery from './stock-images/bakery.mjs';
+import shop from './stock-images/shop.mjs';
+const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop].map(a=>[a.id,a]));
+const descriptions={
+ 'fine-dining':{en:'An elegantly plated vegetable dish on a restaurant table',sq:'Pjatë elegante me perime në tavolinë restoranti',fr:'Un plat de légumes dressé sur une table de restaurant'},
+ 'family-dining':{en:'Pizza and cheerful tableware in a sunny restaurant setting',sq:'Picë dhe enë tryeze shumëngjyrëshe në një restorant me diell',fr:'Pizza et vaisselle colorée dans une ambiance de restaurant ensoleillée'},
+ 'quick-service':{en:'A sandwich and fries on a takeaway counter',sq:'Sanduiç dhe patate në një banak ushqimi me vete',fr:'Sandwich et frites sur un comptoir de vente à emporter'},
+ 'neighborhood-bistro':{en:'A welcoming bistro table with simple dishes and greenery',sq:'Tavolinë mikpritëse bistroje me pjata të thjeshta dhe gjelbërim',fr:'Une table de bistrot accueillante avec des plats simples et de la verdure'},
+ museum:{en:'A classical sculpture in an illustrative museum gallery',sq:'Skulpturë klasike në një galeri muzeu ilustruese',fr:'Une sculpture classique dans une galerie de musée illustrative'},
+ hotel:{en:'A light-filled boutique hotel room with a neatly made bed',sq:'Dhomë hoteli me dritë natyrore dhe shtrat të rregulluar',fr:'Une chambre d’hôtel lumineuse avec un lit soigneusement préparé'},
+ bakery:{en:'Fresh bread and croissants on a wooden bakery table',sq:'Bukë të freskëta dhe kroasantë mbi tavolinë druri',fr:'Pains frais et croissants sur une table en bois'},
+ shop:{en:'Neutral ceramics, linen and unbranded boxes on retail shelves',sq:'Qeramikë neutrale, pëlhura dhe kuti pa markë në rafte dyqani',fr:'Céramiques neutres, linge et boîtes sans marque sur des étagères'}
+};
+const labels={en:'AI-generated illustration · not a photo of this business',sq:'Imazh ilustrues i gjeneruar me AI · jo fotografi e këtij biznesi',fr:'Illustration générée par IA · pas une photo de cet établissement'};
+const fold=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const boundary=/^\s*(?:website (?:pages|structure|sections)|pages|sections|faqet(?: e website-it)?|struktura|seksionet|pages du site|structure du site|sections du site|heading|title|text|titulli|teksti|titre|texte)\s*:/im;
+const scopeOf=prompt=>fold(prompt).split(boundary)[0].slice(0,2000).replace(/^\s*(?:project name|emri i projektit|nom du projet)\s*:.*$/gmu,' ').replace(/"[^"]*"|“[^”]*”|«[^»]*»/gu,' ');
+const optOut=/\b(?:no|without|avoid|do not use|don.t use|mos perdor\w*|pa|sans|pas de|eviter)\s+(?:(?:stock|generated|illustrative|artificial|synthetic|ai|te gjeneruara|ilustruese|d.illustration|de synthese)\s+){0,3}(?:images?|photos?|photographs?|pictures?|fotografi\w*|foto\w*|imazh\w*)\b|\b(?:images?|photos?|fotot|imazhet)\s*:\s*(?:none|no|off|asnje|jo|aucune?|non)\b/u;
+const actualOnly=/\b(?:real|actual|authentic|original|my|our|own|te verteta|reale|origjinale|tona|mia|personale|reelles?|authentiques?|nos|mes|propres)\s+(?:business\s+|restaurant\s+|hotel\s+|museum\s+|store\s+|product\s+)?(?:photos?|photographs?|photography|images?|pictures?|fotografi\w*|foto\w*|imazh\w*)\b|\b(?:photos?|fotot?|fotografi\w*|images?|imazhet?)\s+(?:of (?:my|our|the actual)|of the real|e (?:biznesit|restorantit|hoteli\w*|muzeut|mia|tona|verteta)|te verteta|reale|personale|du vrai|de notre|de mon|reelles?|authentiques?)\b/u;
+const unsupportedFood=/\b(?:sushi|japanese|japonez\w*|japonais|chinese|kinez\w*|chinois|indian|indian\w*|indien|thai|tailandez\w*|mexican|meksikan\w*|mexicain|vegan\w*|halal|kosher|seafood|fruta deti|fruits de mer|steakhouse|gluten.free)\b/u;
+const unsupportedMuseum=/\b(?:science museum|science and technology|technology museum|natural history|military museum|muze\w* (?:shkenc\w*|teknologj\w*|ushtarak\w*)|musee (?:scientifique|des sciences|militaire|d.histoire naturelle))\b/u;
+const specificShop=/\b(?:electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|vetements|chaussures|bijoux|pharmacie)\b/u;
+const genericShop=/\b(?:website for (?:a|an|the) (?:shop|store)|online shop|online store|dyqan online|boutique en ligne|magasin en ligne)\b/u;
+const bake=/\b(?:bakery|bakeries|boulangerie\w*|patisserie\w*|furre\w* buke|furra buke|furr\w* buke)\b/u;
+for(const a of catalog.values()){
+ const dimensions=coverImageDimensions(a.data),raw=Buffer.from(a.data.slice(23),'base64');
+ if(!dimensions||dimensions.width!==a.width||dimensions.height!==a.height||raw.length!==a.bytes||a.bytes>42000||createHash('sha256').update(raw).digest('hex')!==a.sha256||!descriptions[a.id])throw Error('Invalid stock image catalog');
+}
+export const stockImageIds=Object.freeze([...catalog.keys()]);
+export const stockImageInfo=id=>{const a=catalog.get(id);return a?{id:a.id,width:a.width,height:a.height,bytes:a.bytes,sha256:a.sha256,origin:a.source}:null};
+export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en'}={}){
+ if(typeof prompt!=='string'||!['en','sq','fr'].includes(language))throw TypeError('Invalid image brief');
+ if(typeof seed!=='string'||!seed)return {status:'retain',reason:'disabled'};
+ const scope=scopeOf(prompt);
+ if(optOut.test(scope)||actualOnly.test(scope)||/https?:\/\/\S+\.(?:png|jpe?g|webp)(?:\?|\b)/i.test(scope))return {status:'retain',reason:'owner-photo-preference'};
+ const v=visualBusiness??analyzeVisualBusiness(prompt);
+ let id=null;
+ if(v.confidence==='ambiguous')return {status:'retain',reason:'ambiguous-sector'};
+ if(v.sector==='restaurant'&&!unsupportedFood.test(scope)){
+  if(catalog.has(v.positioning))id=v.positioning;
+  else if(/\b(?:pizzeri\w*|piceri\w*|pizza|picat|italian|italian\w*|italien\w*)\b/u.test(scope))id='family-dining';
+  else id='neighborhood-bistro';
+ }
+ else if(v.sector==='museum'&&!unsupportedMuseum.test(scope))id='museum';
+ else if(v.sector==='hospitality'||!v.sector&&/\b(?:boutique hotel|hotel boutique|hotel de charme|hotel i vogel)\b/u.test(scope)&&!/\b(?:restaurant\w*|restorant\w*|museum|muze\w*|musee|online shop|online store|dyqan\w*)\b/u.test(scope))id='hotel';
+ else if((v.sector==='retail'||!v.sector&&genericShop.test(scope)&&! /\b(?:restaurant\w*|restorant\w*|museum|muze\w*|musee|hotel\w*|bakery|boulangerie)\b/u.test(scope))&&!specificShop.test(scope))id='shop';
+ else if((!v.sector||v.sector==='retail')&&!/\b(?:no|not|without|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,2}(?:bakery|boulangerie|furre|furra)\b/u.test(scope)&&(positioning==='bakery-cafe'||bake.test(scope)))id='bakery';
+ // A bakery storefront is a closer match than generic shelves.
+ if(id==='shop'&&bake.test(scope))id='bakery';
+ if(!id)return {status:'retain',reason:'no-relevant-local-image'};
+ const a=stockImageInfo(id);
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language]};
+}
+const css=String.raw`
+/* XSUS V7 image intelligence — local AI-generated stock */
+main .xs-ai-stock{box-sizing:border-box;min-width:0;margin:clamp(.75rem,2vw,1.5rem) 0;max-width:100%;overflow:hidden;border-radius:.85rem;background:var(--surface);color:var(--text)}
+main .xs-ai-stock img{display:block;width:100%;height:auto;max-height:420px;object-fit:cover;object-position:center}
+main .xs-ai-stock figcaption{font-size:.875rem;line-height:1.45;padding:.55rem .85rem;background:#0B0B0F;color:#FFFFFF;overflow-wrap:anywhere;text-align:left}
+main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock{position:absolute;inset:0;margin:0;height:100%;border-radius:inherit}
+main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock img{height:100%;max-height:none;object-fit:cover}
+main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock figcaption{position:absolute;inset:auto 0 0;z-index:3}
+@media(max-width:640px){main .xs-ai-stock img{max-height:310px}main .xs-ai-stock figcaption{padding:.5rem .65rem}}
+`;
+const art=/<div class="(?:xs-hero-art xs-art-[a-z]+|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
+const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function applyImageIntelligence(project,plan){
+ const original=project?.files?.['index.html'];if(project?.status!=='draft'||plan?.status!=='selected'||typeof original!=='string'||typeof project.files['design.css']!=='string')return {project,placement:null};
+ if(/<img\b|xs-owner-cover|xs-ai-stock/i.test(original))return {project,placement:null};
+ const a=catalog.get(plan.id);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return {project,placement:null};
+ const figure='<figure class="xs-owner-cover xs-ai-stock"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';
+ const match=hero.exec(original);if(!match)return {project,placement:null};
+ const body=/<body\b[^>]*class="([^"]*)"/i.exec(original)?.[1]??'';
+ // Integrate into a non-overlay hero when possible; poster, compact,
+ // centered or hidden-art layouts retain their composition and get an
+ // adjacent editorial image instead of obscuring headlines/disclosure.
+ const split= !body.includes('xs-creative-motif-none')&&(/\bxs-creative-hero-(?:split-left|split-right|gallery-wall|panorama|rail)\b/.test(body)||! /\bxs-creative-hero-(?!inherit\b)/.test(body)&&/\b(?:xs-hero-split|xs-hero-compact|xs-professional-home)\b/.test(body));
+ let placement='editorial',html;
+ if(split&&art.test(match[0])){
+  const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));
+  html=original.replace(match[0],()=>updated);placement='hero';
+ }else html=original.replace(match[0],()=>match[0]+figure);
+ const files={...project.files,'index.html':html,'design.css':project.files['design.css']+'\n'+css};
+ // Keep source, archive and legacy request bounds. Never truncate or discard
+ // the reviewed business source just to fit an illustration.
+ if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>240000)return {project,placement:null};
+ const base=validateProject(files),audit=auditGeneratedWebsite(files);if(!base.valid||!audit.valid)return {project,placement:null};
+ const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
+ return {project:{...project,files,manifest,validation:{valid:true,errors:[],technical:audit}},placement};
+}

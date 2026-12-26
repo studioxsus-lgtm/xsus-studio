@@ -1,3 +1,4 @@
+import {validCoverImage} from './embedded-image.mjs';
 export function createBrowserPreview({document,container,files}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
@@ -13,7 +14,7 @@ export function createBrowserPreview({document,container,files}={}){
  const parser=new document.defaultView.DOMParser();
  const parsed=parser.parseFromString(html,'text/html');
  for(const node of parsed.querySelectorAll('script,iframe,frame,object,embed,base,meta,link,form'))node.remove();
- for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
+ for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(attr.name.toLowerCase()==='src'&&node.tagName==='IMG'&&validCoverImage(attr.value))continue;else if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
  const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";parsed.head.prepend(policy);

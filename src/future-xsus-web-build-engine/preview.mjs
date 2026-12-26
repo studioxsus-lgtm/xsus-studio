@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {validateProject} from './quality.mjs';
-const csp="default-src 'none'; style-src 'self'; img-src 'self'; font-src data:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; sandbox";
+const csp="default-src 'none'; style-src 'self'; img-src 'self' data:; font-src data:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; sandbox";
 export function createPreviewServer(project){
  if(project?.status!=='draft'||project.publicationAuthorized!==false||!project.files)throw new TypeError('Invalid draft');
  const files=Object.assign(Object.create(null),project.files);

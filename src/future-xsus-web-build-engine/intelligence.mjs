@@ -1,3 +1,4 @@
+import {resolveImageIntelligence,applyImageIntelligence} from './image-intelligence.mjs';
 import {resolveTypographyIntelligence,applyTypographyIntelligence} from './typography-intelligence.mjs';
 import {resolveColorIntelligence} from './color-intelligence.mjs';
 import {applyDynamicLayout} from './dynamic-layout.mjs';
@@ -28,7 +29,7 @@ import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
 import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
-export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed},{interpret,plan}={}){
+export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
@@ -112,7 +113,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
  const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
  const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
+ const image=resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language});
+ const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
- const visualIntelligence={...visualBusiness,colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
+ const visualIntelligence={...visualBusiness,colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,creativeDirection[k]])):null};
  return {status:result.project.status,result,visualIntelligence,brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
