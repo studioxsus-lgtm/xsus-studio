@@ -89,6 +89,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
  }
  let active=0,pending=0,qaActive=false;
+ async function publicationBackendQA(files,id,revision){
+  const source=collectionSourceState(files);
+  if(source.ok&&!source.total)return {version:1,projectId:id,sourceRevision:revision,mode:'isolated-saved-source',productionDataChanged:false,externalRequests:false,collections:0,status:'not_applicable',counts:{passed:0,failed:0,inconclusive:0,notApplicable:1},tests:[{code:'source-contract',status:'not_applicable',reason:'not_applicable'}]};
+  return withCollectionQA(()=>runCollectionQA({files,projectId:id,sourceRevision:revision,createRuntime:createPersistentRuntime}))
+ }
  async function withCollectionQA(work){
   if(!qaEnabled)throw Error('Collection testing unavailable');
   if(qaActive)throw Error('Collection testing busy');qaActive=true;
@@ -209,6 +214,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
   const report=await publications.check(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  // Use only the exact saved revision. The isolated runtime disables this
+  // gate solely to avoid recursively testing its disposable publication.
+  if(qaEnabled&&report.ready){
+   const backendVerification=await publicationBackendQA(files,id,history.revision);
+   report.backendVerification=backendVerification;
+   if(!['passed','not_applicable'].includes(backendVerification.status)){report.ready=false;report.issues.push('backend_verification_failed')}
+  }
   const domain=await domains.get(job.owner,id);
   return {...report,domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
  })},
@@ -231,12 +243,28 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  return publications.publish(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  const spec={files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]};
+  // Re-run the backend checks at the actual commit boundary, not just
+  // in the browser. The project lock prevents changes to this snapshot.
+  // Keep the existing source-validation errors for unsupported markup.
+  if(qaEnabled){
+   const check=await publications.check(job.owner,id,spec);
+   if(check.ready){
+    const backendVerification=await publicationBackendQA(files,id,history.revision);
+    if(!['passed','not_applicable'].includes(backendVerification.status))throw Error('Backend publication verification failed');
+    return publications.publish(job.owner,id,{...spec,backendVerification,verificationRequired:true});
+   }
+   // The existing publisher independently rejects invalid source/options.
+   // Never reach a live release without the server preflight.
+   return publications.publish(job.owner,id,{...spec,verificationRequired:true})
+  }
+  return publications.publish(job.owner,id,spec);
  })},
  async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
  mutateDomain(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return domains.mutate(job.owner,id,input)})},
  async domainRoute(host,path){return domains.route(host,path)},
- async publicPage(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})},
+ async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})}},
+ async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
  async publicSitemap(id){await publicActive(id);const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  async publicBookingFailure(id,reason,cleanLinks=false){await publicActive(id);const html=bookingFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},

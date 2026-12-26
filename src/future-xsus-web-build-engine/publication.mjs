@@ -288,7 +288,7 @@ export function createPublications({directory}){
  async function read(id){let raw;try{raw=await readFile(location(id),'utf8')}catch(e){if(e.code==='ENOENT')return null;throw e}if(Buffer.byteLength(raw)>12000000)throw Error('Invalid publication');const {data,sha256}=JSON.parse(raw);if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');return data}
  function serial(id,fn){location(id);const work=(chains.get(id)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(id,tail);void tail.finally(()=>{if(chains.get(id)===tail)chains.delete(id)});return work}
  async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{await h?.close();await rm(temp,{force:true})}}
- const status=data=>data?{published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,bookingTimeZone:data.bookingTimeZone??'UTC',bookingSchedule:data.bookingSchedule??defaultBookingSchedule(),indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
+ const status=data=>data?{...(data.published&&data.verification?{verification:data.verification}:{}),published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,bookingTimeZone:data.bookingTimeZone??'UTC',bookingSchedule:data.bookingSchedule??defaultBookingSchedule(),indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
   check(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
@@ -307,16 +307,25 @@ export function createPublications({directory}){
    const common={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable}};
    return batch?{...common,pages}:{...common,...pages[0]};
   })},
-  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[],backendVerification,verificationRequired=false}){return serial(id,async()=>{
    if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    // Source integrity is mandatory also for direct publication API clients.
    // The private preview remains available to diagnose missing runtime references.
    for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){if(createCalculationBehaviorPlan(files,path).summary.sourceProblems)fail('invalid_calculation_source')}
    const {data}=preparePublication(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders,indexable,mediaItems});
-   await write(id,data);return status(data)
+   if(verificationRequired&&!backendVerification)throw Error('Backend publication verification failed');
+   if(backendVerification){
+    const q=backendVerification,collections=collectionSourceState(files),required=collections.total>0;
+    if(q.projectId!==id||q.sourceRevision!==sourceRevision||q.mode!=='isolated-saved-source'||q.productionDataChanged!==false||q.externalRequests!==false||!collections.ok||q.collections!==collections.total||q.status!==(required?'passed':'not_applicable')||q.counts.failed!==0||q.counts.inconclusive!==0||required&&q.counts.passed<1)throw Error('Backend publication verification failed');
+    data.verification={version:1,projectId:id,release:data.release,sourceRevision,operationsRevision:operations.revision,options:{includeCatalog,includeOrders,indexable},paths:Object.keys(data.pages).sort(),sourceDigest:hash(JSON.stringify(Object.keys(files).sort().map(p=>[p,files[p]]))),backend:{status:q.status,collections:q.collections,counts:q.counts},verifiedAt:new Date().toISOString()};
+   }
+   await write(id,data);
+   const persisted=await read(id);
+   if(!persisted||persisted.release!==data.release||hash(JSON.stringify(persisted))!==hash(JSON.stringify(data)))throw Error('Publication verification failed');
+   return status(persisted)
   })},
-  unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const next={...d,release:randomUUID(),published:false,pages:{},catalog:[],...(d.community?{community:{events:null,support:null}}:{})};await write(id,next);return status(next)})},
+  unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const {verification,...previous}=d;const next={...previous,release:randomUUID(),published:false,pages:{},catalog:[],...(d.community?{community:{events:null,support:null}}:{})};await write(id,next);return status(next)})},
   async get(id){const d=await read(id);if(!d?.published)throw Error('Not found');return d},
   submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });
