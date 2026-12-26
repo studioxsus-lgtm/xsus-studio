@@ -1,4 +1,4 @@
-import {checkedCollections} from './collections-view.mjs?v=96';
+import {checkedCollections} from './collections-view.mjs?v=97';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
@@ -27,6 +27,7 @@ const copy={
  conflict:['Data changed. Refresh and retry.','Të dhënat ndryshuan. Rifresko dhe provo përsëri.','Les données ont changé. Actualisez et réessayez.'],
  wait:['Working…','Duke punuar…','En cours…'],
  share:['Link for authorized users','Link për përdoruesit e autorizuar','Lien pour les utilisateurs autorisés'],
+ workflow:['Generated after source approval','Gjeneruar pas miratimit të burimit','Généré après approbation de la source'],next:['Next stage','Faza tjetër','Étape suivante'],
  create:['Add record','Shto regjistër','Ajouter un enregistrement'],
  update:['Update record','Përditëso regjistrin','Modifier l’enregistrement'],
  edit:['Edit record','Modifiko regjistrin','Modifier'],
@@ -91,6 +92,10 @@ export function mountProjectAccess({document,container,app,accountId}){
   const related=f=>data.collections.find(c=>c.id===f.target);
   for(const c of data.collections){
    const section=make('section');section.className='studio-ops-region';section.append(make('h3',c.schema.title));
+   const via=c.schema.workflow?c.schema.fields.find(f=>f.key===c.schema.workflow.via):null;
+   if(via)section.append(make('p',t('workflow')+' · '+(related(via)?.schema.title??'')+' · '+c.path));
+   for(const next of data.collections.filter(x=>x.schema.workflow&&x.schema.fields.find(f=>f.key===x.schema.workflow.via)?.target===c.id))section.append(make('p',t('next')+': '+next.schema.title+' · '+next.path));
+   if(!c.schema.workflow){
    const target=editing?.collectionId===c.id?c.records.find(r=>r.id===editing.recordId&&r.status==='pending'):null;
    const form=make('form');form.className='studio-ops-form';const fields=[];let blocked=false;
    for(const f of c.schema.fields.filter(f=>!['computed','lookup'].includes(f.type))){
@@ -101,9 +106,10 @@ export function mountProjectAccess({document,container,app,accountId}){
    }
    const save=make('button',t(target?'update':'create'));save.type='submit';save.disabled=busy||blocked;form.append(save);if(target)form.append(button('cancel',()=>{editing=null;render()}));
    form.addEventListener('submit',e=>{e.preventDefault();if(busy||blocked||!form.checkValidity())return;const values=Object.fromEntries(fields.map(([key,el])=>[key,el.value]));submit(c.id,target?'update':'create',target?{id:target.id,values}:{values})});section.append(form);
-   for(const r of c.records){const row=make('article');row.className='studio-ops-record';row.append(make('strong',t(r.status)));for(const f of c.schema.fields){const value=f.type==='reference'?related(f)?.records.find(x=>x.id===r.values[f.key])?.values[f.display]:r.values[f.key];row.append(make('p',f.label+': '+(value??'')))}
+   }
+   for(const r of c.records){const row=make('article');row.className='studio-ops-record';row.append(make('strong',t(r.status)+(r.origin==='workflow'?' · '+t('workflow'):'')));for(const f of c.schema.fields){const value=f.type==='reference'?related(f)?.records.find(x=>x.id===r.values[f.key])?.values[f.display]:r.values[f.key];row.append(make('p',f.label+': '+(value??'')))}
     for(const [k,v] of Object.entries(r.availability??{}))row.append(make('p',(c.schema.fields.find(f=>f.key===k)?.label??k)+' · '+t('available')+': '+v.available+' / '+v.total));
-    if(data.role==='employee'&&r.status==='pending')row.append(button('edit',()=>{editing={collectionId:c.id,recordId:r.id};render()}),button('approve',()=>submit(c.id,'review',{id:r.id,status:'approved'})),button('reject',()=>submit(c.id,'review',{id:r.id,status:'rejected'})));
+    if(data.role==='employee'&&r.status==='pending'){if(!c.schema.workflow)row.append(button('edit',()=>{editing={collectionId:c.id,recordId:r.id};render()}));row.append(button('approve',()=>submit(c.id,'review',{id:r.id,status:'approved'})),button('reject',()=>submit(c.id,'review',{id:r.id,status:'rejected'})))}
     section.append(row)
    }
    if(!c.records.length)section.append(make('p',t('empty')));body.append(section)

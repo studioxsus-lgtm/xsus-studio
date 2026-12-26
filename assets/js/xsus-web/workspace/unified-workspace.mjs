@@ -1,5 +1,5 @@
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {createWebClient} from './browser-client.mjs?v=96';
+import {createWebClient} from './browser-client.mjs?v=97';
 import {createWorkspaceController} from './workspace-controller.mjs?v=92';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){

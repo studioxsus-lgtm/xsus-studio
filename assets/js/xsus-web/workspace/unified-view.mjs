@@ -1,4 +1,4 @@
-import {mountCollections} from './collections-view.mjs?v=96';
+import {mountCollections} from './collections-view.mjs?v=97';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
 import {mountQualityAudit} from './quality-audit-view.mjs?v=92';
 import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=92';
@@ -12,7 +12,7 @@ import {mountVisualIdentity} from './visual-identity-view.mjs?v=37';
 import {mountMediaLibrary} from './media-library-view.mjs?v=38';
 import {createBrowserPreview} from './browser-preview.mjs?v=91';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=92';
+import {mountWorkspaceView} from './workspace-view.mjs?v=97';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -97,7 +97,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  let catalog=new Map(),trashedCatalog=new Map(),publication=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
- const collections=mountCollections({document,container:editor,app});
+ const collections=mountCollections({document,container:editor,app,onOpenPage:path=>{if(!draft&&!visualDraft&&!busy){selectPanel('Workspace');view.previewPath(path)}}});
  const operations=mountWebsiteOperations({document,container:editor,app,onMutation:()=>publication.refresh?.()});
  publication=mountPublication({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy,onVisualRepair:command=>{prompt.value=command;void run(()=>app.workspace.prepare(command))}});
  let visual=null,visualEditor=null,seo=null,media=null;
