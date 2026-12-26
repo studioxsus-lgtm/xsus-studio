@@ -13,8 +13,16 @@ import museum from './stock-images/museum.mjs';
 import hotel from './stock-images/hotel.mjs';
 import bakery from './stock-images/bakery.mjs';
 import shop from './stock-images/shop.mjs';
-const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop].map(a=>[a.id,a]));
+import museumGallery from './stock-images/museum-gallery.mjs';
+import shopHomegoods from './stock-images/shop-homegoods.mjs';
+import bakeryBread from './stock-images/bakery-bread.mjs';
+import hotelRoom from './stock-images/hotel-room.mjs';
+const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom].map(a=>[a.id,a]));
 const descriptions={
+ 'museum-gallery':{en:'Museum gallery with ceramics and framed artworks',sq:'Galeri muzeu me qeramikë dhe vepra arti të kornizuara',fr:'Galerie de musée avec céramiques et œuvres encadrées'},
+ 'shop-homegoods':{en:'Unbranded ceramics, linen and home accessories in a shop',sq:'Qeramikë, pëlhura dhe aksesorë shtëpie pa markë në dyqan',fr:'Céramiques, linge et accessoires de maison sans marque en boutique'},
+ 'bakery-bread':{en:'Artisan bread and croissants on a bakery counter',sq:'Bukë artizanale dhe kroasantë në banakun e furrës',fr:'Pains artisanaux et croissants sur un comptoir de boulangerie'},
+ 'hotel-room':{en:'A welcoming room with neutral bedding and daylight',sq:'Dhomë mikpritëse me shtroja neutrale dhe dritë natyrore',fr:'Chambre accueillante avec linge neutre et lumière naturelle'},
  'fine-dining':{en:'An elegantly plated vegetable dish on a restaurant table',sq:'Pjatë elegante me perime në tavolinë restoranti',fr:'Un plat de légumes dressé sur une table de restaurant'},
  'family-dining':{en:'Pizza and cheerful tableware in a sunny restaurant setting',sq:'Picë dhe enë tryeze shumëngjyrëshe në një restorant me diell',fr:'Pizza et vaisselle colorée dans une ambiance de restaurant ensoleillée'},
  'quick-service':{en:'A sandwich and fries on a takeaway counter',sq:'Sanduiç dhe patate në një banak ushqimi me vete',fr:'Sandwich et frites sur un comptoir de vente à emporter'},
@@ -67,6 +75,10 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  if(originalComposition&&id==='family-dining'&&!/\b(?:pizza|pizzeri\w*|piceri\w*|picat|italian\w*|italien\w*|italiane)\b/u.test(scope)){
   id=['family-dining','neighborhood-bistro'][createHash('sha256').update('xs-stock:'+seed).digest()[0]%2];
  }
+ // New sector variants remain locally pinned and labelled. Preserve the
+ // previous asset for direct/legacy paths and let explicit content govern.
+ const sectorVariants={museum:'museum-gallery',shop:'shop-homegoods',bakery:'bakery-bread',hotel:'hotel-room'};
+ if(originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
  const a=stockImageInfo(id);
  return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language]};
 }

@@ -16,7 +16,7 @@ import {join} from 'node:path';
 const selected=(prompt,language='en')=>resolveImageIntelligence(prompt,{seed:'test',language});
 const contract=f=>({routes:Object.keys(f).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(f),collections:collectionSourceState(f).records.map(({index,...r})=>r)});
 test('pinned real raster images: 4 restaurant segments and 4 other sectors, 12 multilingual positioning briefs',()=>{
- assert.equal(stockImageIds.length,8);assert.equal(new Set(stockImageIds.map(id=>stockImageInfo(id).sha256)).size,8);
+ assert.equal(stockImageIds.length,12);assert.equal(new Set(stockImageIds.map(id=>stockImageInfo(id).sha256)).size,12);
  for(const id of stockImageIds){const a=stockImageInfo(id);assert(a.bytes<=42000);assert.equal(a.width,720);assert.equal(a.height,480)}
  for(const c of visualCases){const r=selected(c.prompt,c.language);assert.equal(r.id,c.positioning,c.name);assert(r.alt.length>12&&r.caption.includes(c.language==='fr'?'IA':'AI'))}
  for(const [prompt,id] of [['Create a website for a museum','museum'],['Create a website for a hotel','hotel'],['Create a website for a boutique hotel','hotel'],['Create a bakery website','bakery'],['Create a website for a shop','shop'],['Krijo një website për një furrë buke','bakery'],['Créez un site pour une boulangerie','bakery'],['Créez un site pour un hôtel','hotel']])assert.equal(selected(prompt).id,id,prompt);

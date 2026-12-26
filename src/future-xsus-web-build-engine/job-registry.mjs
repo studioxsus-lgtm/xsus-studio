@@ -1,4 +1,4 @@
-import {originalCards} from './original-visual-axes.mjs';
+import {originalCards,originalHeroes,originalNavs} from './original-visual-axes.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {validVisualAxes,chooseDiverseAxes,diversityFamily} from './design-diversity.mjs';
@@ -25,6 +25,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  async function persist(next){const temp=join(root,randomUUID()+'.tmp');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(JSON.stringify(next));await h.sync();await h.close();h=null;await rename(temp,path);records=next}finally{if(h)await h.close();await rm(temp,{force:true})}}
  function mutate(fn){const task=chain.then(async()=>{const next=structuredClone(records),result=fn(next);await persist(next);return structuredClone(result)});chain=task.catch(()=>{});return task}
  if(records.some(r=>r.status==='running'))await mutate(next=>{for(const r of next)if(r.status==='running'){r.status='interrupted';r.revision++;r.updatedAt=clock()}});
+ const universalAxes=a=>validVisualAxes(a)&&originalHeroes.includes(a[0])&&originalCards.includes(a[2])&&originalNavs.includes(a[3]);
  const comparable=(rows,r)=>rows.filter(p=>p.id!==r.id&&p.owner===r.owner&&p.status==='completed'&&p.visualIdentity?.family===r.visualIdentity?.family&&validVisualProfile(p.visualProfile));
  const rankVisual=(profile,peers)=>{const scores=peers.map(p=>compareVisualProfiles(profile,p.visualProfile));return [scores.filter(s=>s?.similar).length,Math.max(0,...scores.map(s=>s?.score??0)),scores.reduce((n,s)=>n+(s?.score??0),0)]};
  const better=(a,b)=>a.some((n,i)=>n<b[i]&&a.slice(0,i).every((v,j)=>v===b[j]));
@@ -55,16 +56,16 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  // external calls; bounded alternatives already represent valid axes.
  async suggestVisualRefinements(owner,id,baseline,alternatives){await chain;
   const r=records.find(p=>p.id===id&&p.owner===owner&&p.status==='running');
-  if(!r||!validVisual(r.visualIdentity)||r.visualIdentity.family!=='restaurant'||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>1000)return [];
+  if(!r||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>1000)return [];
   const peers=comparable(records,r),initial=rankVisual(baseline,peers);if(!initial[0])return [];
   const candidates=[];
-  for(const a of alternatives){if(!validVisualAxes(a?.axes)||!validVisualProfile(a?.profile)||reserved(records,r,a.axes))continue;const score=rankVisual(a.profile,peers);if(better(score,initial))candidates.push({axes:a.axes,score})}
+  for(const a of alternatives){if(!universalAxes(a?.axes)||!validVisualProfile(a?.profile)||reserved(records,r,a.axes))continue;const score=rankVisual(a.profile,peers);if(better(score,initial))candidates.push({axes:a.axes,score})}
   candidates.sort((a,b)=>a.score[0]-b.score[0]||a.score[1]-b.score[1]||a.score[2]-b.score[2]||a.axes.join('|').localeCompare(b.axes.join('|')));
   return candidates.slice(0,3).map(a=>a.axes);
  },
  confirmVisualRefinement(owner,id,originalAxes,baseline,newAxes,actual){return mutate(next=>{
   const r=next.find(p=>p.id===id&&p.owner===owner&&p.status==='running');
-  if(!r||!validVisual(r.visualIdentity)||r.visualIdentity.family!=='restaurant'||!validVisualAxes(originalAxes)||r.visualIdentity.axes.join('|')!==originalAxes.join('|')||!validVisualAxes(newAxes)||!validVisualProfile(baseline)||!validVisualProfile(actual)||reserved(next,r,newAxes))return false;
+  if(!r||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!universalAxes(originalAxes)||r.visualIdentity.axes.join('|')!==originalAxes.join('|')||!universalAxes(newAxes)||!validVisualProfile(baseline)||!validVisualProfile(actual)||reserved(next,r,newAxes))return false;
   const peers=comparable(next,r),before=rankVisual(baseline,peers),after=rankVisual(actual,peers);if(!before[0]||!better(after,before))return false;
   r.visualIdentity={family:r.visualIdentity.family,axes:newAxes};return true;
  })},

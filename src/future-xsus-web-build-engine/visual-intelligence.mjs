@@ -36,7 +36,9 @@ export function analyzeVisualBusiness(prompt,{industry=''}={}){
  const natural=naturalCreativeIntent(prompt);
  const audienceText=field(scope,/^\s*(?:audience|target audience|public|audienca|publiku|public cible)\s*:\s*(.+)$/im)||natural.audience;
  const audience=Object.entries(audienceRules).filter(([,re])=>evidence(audienceText,re)).map(([id])=>id);
- let sector=inferPresentationProfile(subject);
+ // A boutique hotel is lodging, not a simultaneous retail claim. Preserve
+ // ambiguity if an independent shop/restaurant sector is also present.
+ let sector=inferPresentationProfile(subject.replace(/\b(?:boutique hotel|hotel boutique)\b/gu,'hotel'));
  // Quick-service may be stated without the word "restaurant"; only the explicit
  // service model, not an item in a menu, permits this visual-only classification.
  if(!sector&&evidence(subject,segmentRules['quick-service'].explicit)&&!restaurant.test(subject))sector='restaurant';

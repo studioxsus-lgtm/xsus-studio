@@ -1,5 +1,5 @@
 // Original page composition is a trusted CSS grammar, not generated executable
-// code. It affects new, eligible restaurant generations only. Source content,
+// code. It affects new, eligible sector generations only. Source content,
 // links, forms, data attributes and owner editing contracts remain unchanged.
 import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
@@ -12,8 +12,9 @@ const hero='main>section:is([data-section-kind="hero"],.xs-brief-hero)'+safe;
 const home=hero+':has(>:is(.xs-hero-copy,.xs-flex-hero-copy)):has(>:is(.xs-hero-art,.xs-brief-art))';
 const c='>:is(.xs-hero-copy,.xs-flex-hero-copy)',a='>:is(.xs-hero-art,.xs-brief-art)';
 const h=(mode)=>root+'.xs-creative-hero-'+mode+':not([class*="xs-redesign-layout-"]) '+home;
-const menu='main>section[data-section-kind="features"]'+safe+':not([data-xs-feature],[data-xs-component],[data-xs-program],[data-xs-collection]):has(>.items>article)';
-const cards=mode=>root+'.xs-creative-cards-'+mode+':not([class*="xs-redesign-cards-"]) '+menu+' >.items';
+const cardGrid=':is(.items,.xs-flex-cards):not([class*="xs-ve-"])';
+const menu='main>section[data-section-kind="features"]'+safe+':not([data-xs-feature],[data-xs-component],[data-xs-program],[data-xs-collection]):has(>'+cardGrid+'>article)';
+const cards=mode=>root+'.xs-creative-cards-'+mode+':not([class*="xs-redesign-cards-"]) '+menu+' >'+cardGrid;
 const nav=mode=>root+'.xs-creative-nav-'+mode+':not([class*="xs-redesign-nav-"])';
 const inner=root+' '+hero+':not(:has(>:is(.xs-hero-copy,.xs-flex-hero-copy))):not(:has(form,button,input,select,textarea,details,table,[data-xs-collection],[data-xs-component],[data-xs-program]))';
 // Every recipe has different grid placement, silhouette, alignment or page
@@ -81,13 +82,17 @@ function menuCss(mode){
  return common+specific[mode];
 }
 function navCss(mode){
- const n=nav(mode),bar=n+'>header',all=`${bar}{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:clamp(.8rem,2vw,1.5rem);min-width:0;background:var(--bg);color:var(--fg);border-bottom:1px solid var(--accent)}${bar}>strong{max-width:100%;font-size:clamp(1.2rem,2vw,1.9rem);overflow-wrap:anywhere}${bar}>nav{min-width:0;display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}${bar} nav a{min-height:44px;line-height:1.4;overflow-wrap:anywhere}`;
- if(mode==='bar-band')return all+`${bar}{flex-direction:column;align-items:stretch;gap:.4rem;padding-inline:0;text-align:center}${bar}>strong{padding-inline:1rem}${bar}>nav{width:100%;box-sizing:border-box;justify-content:center;padding:.5rem 1rem;border-block:1px solid var(--accent);background:var(--surface)}`;
- if(mode==='split-grid')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:clamp(1rem,3vw,2.4rem);border-bottom:3px solid var(--accent)}${bar}>strong{font-size:clamp(1.7rem,3.8vw,3rem);justify-self:start}${bar}>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem;align-items:stretch}${bar} nav a{justify-content:center;border:1px solid var(--accent);border-radius:.25rem;padding:.4rem .8rem}}`;
- if(mode==='stacked-rail')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.65fr);align-items:center;gap:2rem;padding:clamp(1rem,3vw,2.5rem);border-bottom:1px solid var(--accent)}${bar}>strong{font-size:clamp(1.9rem,4vw,3.4rem);justify-self:start}${bar}>nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;border-inline-start:1px solid var(--accent);padding-inline-start:clamp(1rem,2vw,2rem)}${bar} nav a{display:flex;width:100%;padding:.4rem 0;border-bottom:1px solid var(--accent)}}`;
- if(mode==='brand-rail')return all+`${bar}{flex-direction:row;justify-content:space-between;align-items:center;gap:1.25rem;padding-inline:clamp(1rem,5vw,4rem)}${bar}>strong{border-inline-start:5px solid var(--accent);padding-inline-start:1rem}${bar}>nav{justify-content:flex-end}`;
+ const n=nav(mode),bar=n+'>header',all=`${bar}{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:clamp(.8rem,2vw,1.5rem);min-width:0;background:var(--bg);color:var(--fg);border-bottom:1px solid var(--accent)}${bar}>strong{max-width:100%;font-size:clamp(1.2rem,2vw,1.9rem);overflow-wrap:anywhere}${bar} nav{min-width:0;display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}${bar} nav a{min-height:44px;line-height:1.4;overflow-wrap:anywhere}
+${bar}>details{min-width:0;max-width:100%;margin:0;box-sizing:border-box}
+${bar}>details>summary{min-height:44px;cursor:pointer;padding:.55rem .65rem;overflow-wrap:anywhere}
+${bar}>details:not([open])>nav{display:none}
+${bar}>details[open]>nav{min-width:0;max-width:100%;box-sizing:border-box}`;
+ if(mode==='bar-band')return all+`${bar}{flex-direction:column;align-items:stretch;gap:.4rem;padding-inline:0;text-align:center}${bar}>strong{padding-inline:1rem}${bar} nav{width:100%;box-sizing:border-box;justify-content:center;padding:.5rem 1rem;border-block:1px solid var(--accent);background:var(--surface)}`;
+ if(mode==='split-grid')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;padding:clamp(1rem,3vw,2.4rem);border-bottom:3px solid var(--accent)}${bar}>strong{font-size:clamp(1.7rem,3.8vw,3rem);justify-self:start}${bar} nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem;align-items:stretch}${bar} nav a{justify-content:center;border:1px solid var(--accent);border-radius:.25rem;padding:.4rem .8rem}}`;
+ if(mode==='stacked-rail')return all+`@media(min-width:761px){${bar}{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,.65fr);align-items:center;gap:2rem;padding:clamp(1rem,3vw,2.5rem);border-bottom:1px solid var(--accent)}${bar}>strong{font-size:clamp(1.9rem,4vw,3.4rem);justify-self:start}${bar} nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;border-inline-start:1px solid var(--accent);padding-inline-start:clamp(1rem,2vw,2rem)}${bar} nav a{display:flex;width:100%;padding:.4rem 0;border-bottom:1px solid var(--accent)}}`;
+ if(mode==='brand-rail')return all+`${bar}{flex-direction:row;justify-content:space-between;align-items:center;gap:1.25rem;padding-inline:clamp(1rem,5vw,4rem)}${bar}>strong{border-inline-start:5px solid var(--accent);padding-inline-start:1rem}${bar} nav{justify-content:flex-end}`;
  const left=mode==='side-left';
- return all+`@media(min-width:1000px){${n}{display:grid;grid-template-columns:${left?'minmax(11rem,15rem) minmax(0,1fr)':'minmax(0,1fr) minmax(11rem,15rem)'};grid-template-rows:auto auto;align-items:start;min-height:100vh}${bar}{grid-column:${left?1:2};grid-row:1/3;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:clamp(1rem,2vw,1.7rem);min-height:100%;border:0;border-inline-${left?'end':'start'}:1px solid var(--accent);box-sizing:border-box}${bar}>nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.55rem}${bar}>nav a{display:flex;width:100%;box-sizing:border-box;min-width:0;border-bottom:1px solid var(--accent)}${n}>main{grid-column:${left?2:1};grid-row:1;padding-inline:clamp(1rem,3vw,3rem)}${n}>footer{grid-column:${left?2:1};grid-row:2;min-width:0}}`;
+ return all+`@media(min-width:1000px){${n}{display:grid;grid-template-columns:${left?'minmax(11rem,15rem) minmax(0,1fr)':'minmax(0,1fr) minmax(11rem,15rem)'};grid-template-rows:auto auto;align-items:start;min-height:100vh}${bar}{grid-column:${left?1:2};grid-row:1/3;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:clamp(1rem,2vw,1.7rem);min-height:100%;border:0;border-inline-${left?'end':'start'}:1px solid var(--accent);box-sizing:border-box}${bar} nav{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.55rem}${bar} nav a{display:flex;width:100%;box-sizing:border-box;min-width:0;border-bottom:1px solid var(--accent)}${n}>main{grid-column:${left?2:1};grid-row:1;padding-inline:clamp(1rem,3vw,3rem)}${n}>footer{grid-column:${left?2:1};grid-row:2;min-width:0}}`;
 }
 // The same composition rhythm carries into menu and reservation intros.
 const introShape={
@@ -105,7 +110,7 @@ function innerCss(mode){
  if(layout==='panel')extra=`${q}{max-width:990px;margin-inline:auto;background:var(--surface);border:1px solid var(--accent);border-radius:1.2rem;padding:clamp(1.5rem,4vw,3rem)}`;
  return extra;
 }
-const mobile=mode=>`@media(max-width:760px){${h(mode)}{grid-template-columns:minmax(0,1fr);padding:clamp(.8rem,3.5vw,1.4rem);gap:1rem;max-width:100%}${h(mode)} ${c}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?2:1};padding:.5rem;min-width:0}${h(mode)} ${a}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?1:2};aspect-ratio:${['window','frame'].includes(mode)?'1/1':['menu-banner','ribbon'].includes(mode)?'5/2':'16/10'};max-width:100%;min-height:0}${h(mode)} ${c} h2{font-size:clamp(2rem,7.8vw,2.9rem);max-width:20ch}${root} header{flex-direction:column;align-items:stretch;text-align:center}${root} header nav{justify-content:center}${root}:not([class*="xs-redesign-cards-"]) ${menu} >.items{grid-template-columns:minmax(0,1fr)}${root}:not([class*="xs-redesign-cards-"]) ${menu} >.items>article{display:block;border-inline-end:0;text-align:left;min-height:0;padding:1rem}${root}:not([class*="xs-redesign-cards-"]) ${menu} >.items>article h3{margin-bottom:.55rem}}`;
+const mobile=mode=>`@media(max-width:760px){${h(mode)}{grid-template-columns:minmax(0,1fr);padding:clamp(.8rem,3.5vw,1.4rem);gap:1rem;max-width:100%}${h(mode)} ${c}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?2:1};padding:.5rem;min-width:0}${h(mode)} ${a}{grid-column:1;grid-row:${['broadside','gallery','wide-deck','reverse-story','dining-card'].includes(mode)?1:2};aspect-ratio:${['window','frame'].includes(mode)?'1/1':['menu-banner','ribbon'].includes(mode)?'5/2':'16/10'};max-width:100%;min-height:0}${h(mode)} ${c} h2{font-size:clamp(2rem,7.8vw,2.9rem);max-width:20ch}${root} header{flex-direction:column;align-items:stretch;text-align:center}${root} header nav{justify-content:center}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}{grid-template-columns:minmax(0,1fr)}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}>article{display:block;border-inline-end:0;text-align:left;min-height:0;padding:1rem}${root}:not([class*="xs-redesign-cards-"]) ${menu} >${cardGrid}>article h3{margin-bottom:.55rem}}`;
 export function originalCompositionCss(p){
  if(!originalCompositionEnabled(p))return '';
  return base+geometry(p.hero,recipes[p.hero])+innerCss(p.hero)+menuCss(p.cards)+navCss(p.nav)+mobile(p.hero);
@@ -115,14 +120,35 @@ const editorial={
  sq:['Një tryezë për të gjithë','Mblidhuni rreth tryezës','Zbulo menunë','Zër një vend','Gjej kohë për një vakt','Zbulo tryezën','Një çast rreth tryezës','Një rast për të ngrënë së bashku','Nga menuja te tryeza','Takohemi në tryezë','Shoqëria e mirë nis këtu','Planifiko vaktin tjetër','Bëj vend për darkën','Një vakt për ta ndarë','Planifiko vizitën','Fillo nga menuja','Mblidhuni për një vakt','Zbulo kuzhinën','Kaloni kohë së bashku','Zbulo menunë'],
  fr:['Une table à partager','Autour de la table','Découvrez la carte','Prenez place','Prenez le temps de manger','Découvrez notre table','Un moment à table','Une occasion de se retrouver','De la carte à la table','À table ensemble','Le plaisir de se retrouver','Préparez votre prochain repas','Place au dîner','Un repas à partager','Préparez votre visite','Commencez par la carte','Retrouvez-vous à table','Découvrez la cuisine','Prenez le temps ensemble','Découvrez la carte']
 };
+// Localized editorial phrasing for actual recognized sectors. No unverified
+// opening hours, products, availability, ratings, discounts or other facts.
+const sectorCopy={
+ museum:{en:['Explore the collection','Discover the museum','Plan your museum visit','A space for discovery','Step into culture','Discover the exhibitions'],sq:['Zbulo koleksionin','Zbulo muzeun','Planifiko vizitën në muze','Një hapësirë për zbulim','Afrohu me kulturën','Zbulo ekspozitat'],fr:['Explorez la collection','Découvrez le musée','Préparez votre visite','Un espace de découverte','Entrez dans la culture','Découvrez les expositions']},
+ retail:{en:['Explore the selection','Discover the collection','Find what suits you','Browse the catalogue','Explore the shop','Discover your options'],sq:['Zbulo përzgjedhjen','Zbulo koleksionin','Gjej atë që të përshtatet','Shfleto katalogun','Zbulo dyqanin','Njihu me mundësitë'],fr:['Explorez la sélection','Découvrez la collection','Trouvez ce qui vous convient','Parcourez le catalogue','Découvrez la boutique','Explorez vos options']},
+ bakery:{en:['Discover the bakery','A moment around bread','Explore the selection','From the bakery counter','Find your next treat','Discover the bakery menu'],sq:['Zbulo furrën','Një çast rreth bukës','Zbulo përzgjedhjen','Nga banaku i furrës','Zgjidh atë që të pëlqen','Zbulo menunë e furrës'],fr:['Découvrez la boulangerie','Un moment autour du pain','Découvrez la sélection','Au comptoir de la boulangerie','Choisissez votre gourmandise','Explorez la carte']},
+ hospitality:{en:['Discover your stay','Plan your next visit','Explore the accommodation','Find your place to stay','Make time to travel','Explore the rooms'],sq:['Zbulo qëndrimin','Planifiko vizitën tjetër','Njihu me akomodimin','Gjej vendin për të qëndruar','Gjej kohë për udhëtim','Zbulo dhomat'],fr:['Découvrez votre séjour','Préparez votre visite','Explorez les hébergements','Trouvez où séjourner','Prenez le temps de voyager','Découvrez les chambres']},
+ portfolio:{en:['Explore the work','A closer look','Discover the projects','A creative perspective','See the work','Explore the portfolio'],sq:['Zbulo punën','Një vështrim më afër','Zbulo projektet','Një këndvështrim krijues','Shiko punimet','Shfleto portofolin'],fr:['Découvrez les réalisations','Regardez de plus près','Explorez les projets','Une perspective créative','Voir les réalisations','Parcourez le portfolio']},
+ education:{en:['Explore learning','Discover the opportunities','A space to learn','Plan your next step','Explore the school','Learn more'],sq:['Zbulo të mësuarit','Zbulo mundësitë','Një hapësirë për të mësuar','Planifiko hapin tjetër','Njihu me shkollën','Mëso më shumë'],fr:['Explorez les apprentissages','Découvrez les possibilités','Un espace pour apprendre','Préparez votre prochaine étape','Découvrez l’établissement','En savoir plus']},
+ service:{en:['Discover the services','Explore your options','Start a conversation','Plan your next step','Find the right service','Learn more'],sq:['Zbulo shërbimet','Njihu me mundësitë','Fillo një bisedë','Planifiko hapin tjetër','Gjej shërbimin e duhur','Mëso më shumë'],fr:['Découvrez les services','Explorez vos options','Entamons la conversation','Préparez votre prochaine étape','Trouvez le service adapté','En savoir plus']}
+};
+function copyProfile(id){
+ if(['fine-dining','family-dining','quick-service','neighborhood-bistro','restaurant-general'].includes(id))return editorial;
+ if(id==='museum-general'||id==='community-culture')return sectorCopy.museum;
+ if(id==='bakery-cafe')return sectorCopy.bakery;
+ if(['retail-general','fashion-editorial','technology-retail','floral-studio'].includes(id))return sectorCopy.retail;
+ if(['hospitality-general','coastal-stay','business-stay'].includes(id))return sectorCopy.hospitality;
+ if(['portfolio-general','photo-portfolio','architecture-craft'].includes(id))return sectorCopy.portfolio;
+ if(['education-general','child-learning'].includes(id))return sectorCopy.education;
+ return sectorCopy.service;
+}
 const genericHeading={en:/^(?:Welcome|Home)$/i,sq:/^(?:Mirë se vini|Mirëseardhje|Kreu|Ballina)$/i,fr:/^(?:Bienvenue|Accueil)$/i};
 function groundedHero(html,p,language,prompt){
- const text=editorial[language],check=genericHeading[language];if(!text||!check||typeof prompt!=='string')return html;
+ const text=copyProfile(p.id)[language],check=genericHeading[language];if(!text||!check||typeof prompt!=='string')return html;
  const scope=prompt.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  if(/\b(?:headline|hero title|hero heading|titulli i kreut|titulli kryesor|titre principal|titre du hero|no text|pa tekst|sans texte|exact text|tekst i sakte|texte exact)\b/u.test(scope))return html;
- return html.replace(/(<div class="xs-hero-copy">[\s\S]*?<h2\b[^>]*>)([^<>]+)(<\/h2>)/, (all,start,current,end)=>{
+ return html.replace(/(<div class="(?:xs-hero-copy|xs-flex-hero-copy)">[\s\S]*?<h2\b[^>]*>)([^<>]+)(<\/h2>)/, (all,start,current,end)=>{
   if(!check.test(current.trim())||scope.includes(current.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()))return all;
-  const i=originalHeroes.indexOf(p.hero);return start+text[i]+end;
+  const i=originalHeroes.indexOf(p.hero);return start+text[i%text.length]+end;
  });
 }
 export function applyOriginalVisualComposition(project,p,{language='en',prompt=''}={}){
@@ -154,7 +180,7 @@ export function applyOriginalVisualComposition(project,p,{language='en',prompt='
 // axes alone in a freshly compiled, not-yet-stored draft. No core is called
 // again, no content/form/logic/record is changed, and explicit axes are excluded.
 export function projectOriginalAlternatives(identity,profile){
- if(!identity||identity.family!=='restaurant'||!profile||!originalCompositionEnabled({hero:identity.axes[0],cards:identity.axes[2],nav:identity.axes[3]}))return [];
+ if(!identity||!profile||!originalCompositionEnabled({hero:identity.axes[0],cards:identity.axes[2],nav:identity.axes[3]}))return [];
  const old=identity.axes,rows=[];
  for(const hero of originalHeroes)for(const nav of originalNavs)for(const cards of originalCards){
   const axes=[hero,old[1],cards,nav,old[4]];if(axes.every((v,i)=>v===old[i]))continue;

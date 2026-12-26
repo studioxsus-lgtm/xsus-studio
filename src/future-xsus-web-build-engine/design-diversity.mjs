@@ -35,8 +35,13 @@ function options(base){
  // Other grounded sectors vary composition while retaining their characteristic
  // type and motif; the initial restaurant benchmark has a wider palette.
  if(!diversityFamily(base.id))return null;
- const heroes=base.type==='serif'?['poster','rail','panorama','gallery-wall','split-left']:base.type==='round'?['split-right','split-left','rail','gallery-wall','feature-strip']:['split-right','split-left','rail','feature-strip','panorama'];
- return [[...new Set([base.hero,...heroes])],[base.type],['lines','tiles','editorial'],['masthead','compact'],[base.motif]];
+ // Use the same tested composition grammar for any recognized family.
+ // Preserve a compatible typographic family, but allow real serif/sans/
+ // rounded contrasts when suitable. Avoid playful rounded type by
+ // default in legal, medical and industrial categories.
+ const serious=/^(?:legal-advisory|health-practice|professional-general|construction|architecture-craft|technology-product|technology-retail|automotive-workshop)$/;
+ const types=serious.test(base.id)?[...new Set([base.type,'serif','sans'])]:[...new Set([base.type,'serif','sans','round'])].filter(t=>t!=='inherit');
+ return [originalHeroes,types,originalCards,originalNavs,[base.motif==='inherit'?'frames':base.motif]];
 }
 export function designCandidates(base){
  const values=options(base);if(!values||!validVisualAxes(designAxes(base)))return [];
@@ -46,7 +51,7 @@ export function designCandidates(base){
 const distance=(a,b)=>100-axisSimilarity(a,b);
 export function chooseDiverseAxes(base,{seed='',history=[]}={}){
  const candidates=designCandidates(base);if(!candidates.length)return designAxes(base);
- const prior=history.filter(validVisualAxes),used=new Set(prior.map(x=>x.join('|'))),original=Object.hasOwn(groups,base.id);
+ const prior=history.filter(validVisualAxes),used=new Set(prior.map(x=>x.join('|'))),original=!!diversityFamily(base.id)&&candidates.some(a=>originalHeroes.includes(a[0]));
  const silhouette=a=>[a[0],a[3]].join('|'),homeIdentity=a=>[a[0],a[3],a[1]].join('|'),usedSilhouettes=new Set(prior.map(silhouette)),usedHomes=new Set(prior.map(homeIdentity));
  // Prioritize never-used designs, then structural separation from the nearest
  // earlier project, then total separation. A stable hash breaks equal ranks;

@@ -17,8 +17,9 @@ import {scoreDesignView, summarizeDesignQuality, designTarget} from '../design-q
 import {collectionSourceState} from '../collection-source.mjs';
 import {websiteFeatures} from '../website-operations.mjs';
 import {validateProject} from '../quality.mjs';
-import {visualCases, visualTransport} from './fixtures/v7-visual-intelligence-fixtures.mjs';
+import {universalSectors} from './fixtures/v7-universal-sector-fixtures.mjs';
 import {evaluateProductionBenchmark} from './v7-production-verification-gate.mjs';
+const sector=process.argv[4]??'restaurant';assert(Object.hasOwn(universalSectors,sector));const {cases:visualCases,transport:visualTransport}=universalSectors[sector];
 const count=Number(process.argv[2]??100); assert(Number.isSafeInteger(count)&&count>0&&count<=100);
 const root=resolve(process.argv[3]??'/tmp/xsus-v718-audit');
 await mkdir(join(root,'screenshots'),{recursive:true});
@@ -72,11 +73,16 @@ async function renderPublic(w,url,key,path){
   }finally{p.off('pageerror',record)}
  }finally{await p.setViewportSize({width:1440,height:1000})}
 }
+function universalGate(r){
+ if(sector==='restaurant')return evaluateProductionBenchmark(r);
+ const complete=r.generatedSame===100&&r.localeControls===2&&r.sourceContractsPreserved===100&&r.errors===0;
+ const checks={sampleSize:complete,sourceContracts:r.sourceContractsPreserved===100,composition:r.originalProjects===102&&r.reservationAxes===100,diversity:r.sourceProfiles===100&&r.pairs===4950&&r.similarPairs===0,quality:r.siteTargets===102&&r.minScore>=85,previews:r.privateViews===3*r.pages&&r.responsivePassed===r.privateViews&&r.accessibilityPassed===r.privateViews,functions:r.functions===r.expectedFunctions&&r.failedFunctionViews===0,backend:r.checksReady===102&&r.backendPassed>=102,release:r.publicHead===r.pages&&r.publicViews===306&&r.publicViewsPassed===306&&r.unpublished===102,runIntegrity:r.errors===0};
+ return {version:1,sector,checks,ready:Object.values(checks).every(Boolean),blocked:Object.keys(checks).filter(k=>!checks[k])};}
 function report(){
  const same=projects.filter(p=>p.group==='identical'),rows=projects.flatMap(p=>p.rows??[]),pub=projects.flatMap(p=>p.public??[]);
- return {requested:count,generatedSame:same.length,localeControls:projects.length-same.length,refinedProjects:projects.filter(p=>p.refined).length,sourceProfiles:profileSet.size,reservationAxes:axesSet.size,renderedHomeGeometry:geometrySet.size,pairs:pairs.length,similarPairs:pairs.filter(p=>p.similar).length,nearestMax:pairs.length?Math.max(...pairs.map(p=>p.score)):null,nearestAverage:pairs.length?Math.round(pairs.reduce((s,p)=>s+p.score,0)/pairs.length*10)/10:null,similarityThreshold,designTarget,pages:projects.reduce((n,p)=>n+(p.paths?.length??0),0),privateViews:rows.length,responsivePassed:rows.filter(r=>r.responsive).length,accessibilityPassed:rows.filter(r=>r.accessibility).length,viewTargets:rows.filter(r=>r.score?.targetMet).length,siteTargets:projects.filter(p=>p.quality?.targetMet).length,identicalSiteTargets:same.filter(p=>p.quality?.targetMet).length,minScore:rows.filter(r=>r.score).length?Math.min(...rows.filter(r=>r.score).map(r=>r.score.score)):null,functions:rows.reduce((s,r)=>s+r.functions,0),expectedFunctions:rows.reduce((s,r)=>s+r.expectedFunctions,0),failedFunctionViews:rows.filter(r=>!r.functional).length,backendPassed:projects.reduce((s,p)=>s+(p.backend?.passed??0),0),sourceContractsPreserved:same.filter(p=>p.contractPreserved).length,checksReady:projects.filter(p=>p.ready).length,publicHead:projects.reduce((s,p)=>s+(p.headPassed??0),0),publicViews:pub.length,publicViewsPassed:pub.filter(p=>p.focus&&p.skip&&p.main===1&&p.h1===1&&p.overflow<=1&&!p.errors.length).length,unpublished:projects.filter(p=>p.unpublished).length,errors:errors.length};
+ return {sector,requested:count,generatedSame:same.length,localeControls:projects.length-same.length,refinedProjects:projects.filter(p=>p.refined).length,originalProjects:projects.filter(p=>p.original).length,stockImages:new Set(projects.map(p=>p.stockImage).filter(Boolean)).size,sourceProfiles:profileSet.size,reservationAxes:axesSet.size,renderedHomeGeometry:geometrySet.size,pairs:pairs.length,similarPairs:pairs.filter(p=>p.similar).length,nearestMax:pairs.length?Math.max(...pairs.map(p=>p.score)):null,nearestAverage:pairs.length?Math.round(pairs.reduce((s,p)=>s+p.score,0)/pairs.length*10)/10:null,similarityThreshold,designTarget,pages:projects.reduce((n,p)=>n+(p.paths?.length??0),0),privateViews:rows.length,responsivePassed:rows.filter(r=>r.responsive).length,accessibilityPassed:rows.filter(r=>r.accessibility).length,viewTargets:rows.filter(r=>r.score?.targetMet).length,siteTargets:projects.filter(p=>p.quality?.targetMet).length,identicalSiteTargets:same.filter(p=>p.quality?.targetMet).length,minScore:rows.filter(r=>r.score).length?Math.min(...rows.filter(r=>r.score).map(r=>r.score.score)):null,functions:rows.reduce((s,r)=>s+r.functions,0),expectedFunctions:rows.reduce((s,r)=>s+r.expectedFunctions,0),failedFunctionViews:rows.filter(r=>!r.functional).length,backendPassed:projects.reduce((s,p)=>s+(p.backend?.passed??0),0),sourceContractsPreserved:same.filter(p=>p.contractPreserved).length,checksReady:projects.filter(p=>p.ready).length,publicHead:projects.reduce((s,p)=>s+(p.headPassed??0),0),publicViews:pub.length,publicViewsPassed:pub.filter(p=>p.focus&&p.skip&&p.main===1&&p.h1===1&&p.overflow<=1&&!p.errors.length).length,unpublished:projects.filter(p=>p.unpublished).length,errors:errors.length};
 }
-async function checkpoint(){await writeFile(join(root,'report.json'),JSON.stringify({result:report(),gate:evaluateProductionBenchmark(report()),projects,pairs,errors},null,2))}
+async function checkpoint(){await writeFile(join(root,'report.json'),JSON.stringify({result:report(),gate:universalGate(report()),projects,pairs,errors},null,2))}
 try{
  for(let i=0;i<count+2;i++){
   const group=i<count?'identical':'locale-control',input=i<count?visualCases[0]:visualCases[i-count+1],key=String(i+1).padStart(3,'0')+'-'+input.language;
@@ -87,7 +93,7 @@ try{
    const a=await runtime.generate('owner',input);project.id=a.job.id;assert.equal(a.publicationAuthorized,false);
    const files=importArchive((await runtime.download('owner',project.id)).archive).files;assert(validateProject(files).valid);assert(collectionSourceState(files).ok);
    const current={pages:Object.keys(files).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(files),schema:collectionSourceState(files).records.map(({id,schema,path})=>({id,schema,path}))};
-   project.paths=current.pages;project.refined=files['index.html'].includes('xs-original-refined');project.sourceDigest=hash(JSON.stringify(files));
+   project.paths=current.pages;project.refined=files['index.html'].includes('xs-original-refined');project.original=files['index.html'].includes('xs-original-composition');const photo=/<figure class="xs-owner-cover xs-ai-stock"><img src="([^"]+)/.exec(files['index.html']);project.stockImage=photo?hash(photo[1]):null;project.sourceDigest=hash(JSON.stringify(files));
    if(group==='identical'){if(!contract)contract=current;project.contractPreserved=JSON.stringify(current)===JSON.stringify(contract);assert(project.contractPreserved)}
    project.profile=visualProfile(files);assert(project.profile);
    if(group==='identical'){axesSet.add(JSON.stringify(actualVisualIdentity(files)));profileSet.add(JSON.stringify(project.profile));for(const old of projects.filter(p=>p.group==='identical'&&p.profile)){const c=compareVisualProfiles(old.profile,project.profile);assert(c);pairs.push({a:old.key,b:key,...c})}}
@@ -116,5 +122,5 @@ try{
    projects.push(project);await checkpoint();if((i+1)%5===0||i===count+1)console.log(JSON.stringify(report()));
   }
  }
- const gate=evaluateProductionBenchmark(report());console.log('FINAL',JSON.stringify({result:report(),gate}));if(!gate.ready)process.exitCode=1;
+ const gate=universalGate(report());console.log('FINAL',JSON.stringify({result:report(),gate}));if(!gate.ready)process.exitCode=1;
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

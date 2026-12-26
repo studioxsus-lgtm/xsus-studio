@@ -14,7 +14,18 @@ import {newBusinessDirections,newHeroLayouts,newMotifs,businessRhythmIds,creativ
 import {posix} from 'node:path';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const directions={
+const genericDirections={
+ 'museum-general':{hero:'poster',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:null},
+ 'retail-general':{hero:'split-right',type:'sans',cards:'tiles',nav:'compact',motif:'structure',palette:null},
+ 'portfolio-general':{hero:'gallery-wall',type:'serif',cards:'editorial',nav:'masthead',motif:'frames',palette:null},
+ 'professional-general':{hero:'rail',type:'sans',cards:'lines',nav:'compact',motif:'structure',palette:null},
+ 'education-general':{hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:null},
+ 'hospitality-general':{hero:'panorama',type:'serif',cards:'editorial',nav:'masthead',motif:'waves',palette:null},
+ 'appointments-general':{hero:'split-right',type:'round',cards:'lines',nav:'compact',motif:'arches',palette:null},
+ 'service-general':{hero:'rail',type:'sans',cards:'lines',nav:'compact',motif:'structure',palette:null}
+};
+const genericBySector={museum:'museum-general',retail:'retail-general',portfolio:'portfolio-general',professional:'professional-general',education:'education-general',hospitality:'hospitality-general',appointments:'appointments-general'};
+const directions={...genericDirections,
  'fine-dining':{match:/\b(?:fine dining|haute cuisine|gastronomique|gastronomik\w*|restaurant (?:haut de gamme|luxury)|restorant\w* (?:luksoz\w*|gustator\w*))\b/,hero:'poster',type:'serif',cards:'lines',nav:'masthead',motif:'orbital',palette:'espresso'},
  'family-dining':{match:/\b(?:family restaurant|family[- ]friendly restaurant|restorant\w* familjar\w*|restaurant familial|pizzeria familiale|family pizzeria)\b/,hero:'split-right',type:'round',cards:'tiles',nav:'masthead',motif:'arches',palette:'harvest'},
  'quick-service':{hero:'feature-strip',type:'sans',cards:'tiles',nav:'compact',motif:'momentum',palette:'steel'},
@@ -114,8 +125,14 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  // when the bounded business evidence supports it.
  const restaurantIds=restaurantVisualDirections;
  const inferred=visualAnalysis.positioning&&Object.hasOwn(directions,visualAnalysis.positioning)?visualAnalysis.positioning:null;
- const id=priorId??inferred;
- const newBusiness=businessRhythmIds.has(id),businessAware=newBusiness||restaurantIds.includes(id)&&visualAnalysis.sector==='restaurant';
+ // The generation boundary may recognize a clear general sector even
+ // when no old niche direction exists. Keep conflicting/quoted copy out
+ // of the inference; this is presentation advice, not a feature grant.
+ const general=diversityEligibility&&visualAnalysis.confidence==='sector-only'?genericBySector[visualAnalysis.sector]??null:null;
+ const serviceMatch=/\b(?:professional services|local service business|service company|business services|sh[eë]rbime profesionale|kompani sh[eë]rbimesh|services professionnels|entreprise de services)\b/u.exec(industry||scope);
+ const explicitService=diversityEligibility&&visualAnalysis.confidence==='unclassified'&&serviceMatch&&!rejectNegation(industry||scope,serviceMatch)?'service-general':null;
+ const id=priorId??inferred??general??explicitService;
+ const newBusiness=businessRhythmIds.has(id)||Object.hasOwn(genericDirections,id),businessAware=newBusiness||restaurantIds.includes(id)&&visualAnalysis.sector==='restaurant';
  // An explicit creative field can guide an otherwise unclassified project.
  const natural=naturalCreativeIntent(prompt);
  const explicitStyle=value(source,'style'),explicitAudience=value(source,'audience'),explicitGoal=value(source,'goal');
