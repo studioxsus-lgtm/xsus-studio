@@ -80,3 +80,18 @@ it('propagates the server business constraint error without substituting a gener
  const client=createWebClient({baseUrl:'https://example.invalid/',getToken:async()=> 'owner-token',fetchImpl:async()=>new Response(JSON.stringify({error:'Business rule rejected'}),{status:422,headers:{'Content-Type':'application/json'}})});
  await expect(client.mutateCollections(project,{action:'create'})).rejects.toMatchObject({status:422,code:'Business rule rejected'});
 });
+it('displays relational numeric results and combined uniqueness without editable price inputs',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='sq';const container=document.createElement('div');document.body.append(container);
+ const priced={...products,fields:[...products.fields,{key:'price',label:'Çmimi',type:'decimal',required:true,min:1,max:1000}]};
+ const ruleSchema={...orders,version:4,fields:[...orders.fields,{key:'unit_price',label:'Çmimi njësi',type:'lookup',required:true,via:'product',source:'price'},{key:'total',label:'Totali',type:'computed',required:true,program:['$quantity','$unit_price','*']}],constraints:[],uniqueGroups:[['customer','product']]};
+ const pricedRow={...productRow,values:{code:'PIZZA-1',price:12.5}},calcRow={...linkedOrder,values:{...linkedOrder.values,unit_price:12.5,total:37.5}};
+ const makeData=(revision=0,records=[])=>({...joined(revision),collections:[{id:ordersId,schema:ruleSchema,path:'index.html',active:true,records},{id,schema:customers,path:'index.html',active:true,records:[clientRow,pendingRow]},{id:productsId,schema:priced,path:'index.html',active:true,records:[pricedRow]}]});
+ let data=makeData(),writes=[];const app={workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>structuredClone(data),mutate:async(p,input)=>{writes.push(input);if(data.revision===1)throw Object.assign(Error('duplicate'),{code:'Duplicate collection value'});data=makeData(1,[calcRow]);return {...structuredClone(data),replayed:false}}}};
+ const view=mountCollections({document,container,app});await delay();const region=()=>container.querySelector('[data-collection-id="'+ordersId+'"]');
+ expect(region().textContent).toContain('Marrë nga regjistri i lidhur: Çmimi njësi ← Product / Çmimi');expect(region().textContent).toContain('Kombinime unike: Customer + Product');expect(region().querySelector('[name=unit_price]')).toBeNull();expect(region().querySelector('[name=total]')).toBeNull();
+ const submit=()=>{region().querySelector('[name=customer]').value=rowId;region().querySelector('[name=product]').value=approvedId;region().querySelector('[name=quantity]').value='3';region().querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))};
+ submit();await delay();expect(writes[0].payload.values).toEqual({customer:rowId,product:approvedId,quantity:'3'});expect(region().textContent).toContain('Çmimi njësi: 12.5');expect(region().textContent).toContain('Totali: 37.5');
+ submit();await delay();expect(container.textContent).toContain('Kjo vlerë unike ekziston tashmë');expect(region().querySelector('[name=quantity]').value).toBe('3');
+ for(const bad of [{...calcRow,values:{...calcRow.values,unit_price:1}},{...calcRow,values:{...calcRow.values,unit_price:'12.5'}}])expect(()=>checkedCollections(makeData(1,[bad]),1)).toThrow('Invalid collection response');
+ view.dispose();
+});
