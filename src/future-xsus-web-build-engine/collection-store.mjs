@@ -16,16 +16,24 @@ function verifyReferences(s,schema,values,active){
   if(!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(f.display)||!target.records.some(r=>r.id===id&&r.status==='approved')||active&&!active.some(c=>c.id===f.target))throw Error('Related record unavailable');
  }
 }
+function linkedLookup(s,schema,active){
+ return (f,values)=>{
+  const via=schema.fields.find(x=>x.key===f.via&&x.type==='reference'&&x.required),target=s.collections.find(c=>c.id===via?.target),source=target?.schema.fields.find(x=>x.key===f.source);
+  const targetRow=target?.records.find(r=>r.id===values[f.via]&&r.status==='approved');
+  if(!source?.required||!['integer','decimal','computed','lookup'].includes(source.type)||!targetRow||active&&!active.some(c=>c.id===target.id))throw Error('Related record unavailable');
+  return targetRow.values[f.source];
+ };
+}
 function referenced(s,collectionId,recordId){return s.collections.some(c=>c.schema.fields.some(f=>f.type==='reference'&&f.target===collectionId&&c.records.some(r=>r.values[f.key]===recordId)))}
 const normalized=x=>typeof x==='string'?x.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase():x;
-const uniqueConflict=(schema,records,values,exclude)=>schema.unique.some(k=>records.some(r=>r.id!==exclude&&normalized(r.values[k])===normalized(values[k])));
+const uniqueConflict=(schema,records,values,exclude)=>records.some(r=>r.id!==exclude&&(schema.unique.some(k=>normalized(r.values[k])===normalized(values[k]))||(schema.uniqueGroups??[]).some(group=>group.every(k=>normalized(r.values[k])===normalized(values[k])))));
 function checkSchema(record){if(!record||schemaFingerprint(record.schema)!==record.id)throw TypeError('Invalid collection schema');return record}
 function verifyState(s){
  if(!s||s.version!==1||!Number.isSafeInteger(s.revision)||s.revision<0||!Array.isArray(s.collections)||s.collections.length>maxSchemas||!Array.isArray(s.receipts)||s.receipts.length>maxReceipts||new Set(s.collections.map(c=>c.id)).size!==s.collections.length)throw Error('Invalid collection storage');
  let total=0;
  for(const c of s.collections){
   checkSchema(c);if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
-  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor'].includes(r.origin)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
+  for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected'].includes(r.status)||!['owner','visitor'].includes(r.origin)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
  for(const c of s.collections)for(const r of c.records)verifyReferences(s,c.schema,r.values);
  if(total>maxRecords||s.receipts.some(r=>!uuid(r.id)||typeof r.digest!=='string'||! /^[a-f0-9]{64}$/.test(r.digest))||new Set(s.receipts.map(r=>r.id)).size!==s.receipts.length)throw Error('Invalid collection storage');
@@ -65,10 +73,10 @@ export function createCollectionStore({directory,clock=Date.now}={}){
     if(replay(s,requestId,digest))return {...view(s,active),replayed:true};
     if(s.revision!==expectedRevision)throw Error('Revision conflict');
     const {row,current}=find(s,active,collectionId,action==='create');
-    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values);verifyReferences(s,row.schema,values,active);add(s,row,values,'owner')}
+    if(action==='create'){if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,'owner')}
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
-     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values);verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='update'){if(!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
      if(action==='review'){if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');r.status=payload.status;r.updatedAt=new Date(clock()).toISOString()}
      if(action==='delete'){if(!exact(payload,['id','approved'])||payload.approved!==true)throw TypeError('Collection deletion approval required');if(referenced(s,row.id,r.id))throw Error('Related record in use');row.records=row.records.filter(x=>x.id!==r.id)}
     }

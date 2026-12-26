@@ -9,7 +9,7 @@ const label=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=80&&!/[<
 const own=(o,k)=>Object.hasOwn(o,k);
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>own(o,k));
 const number=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1e12;
-const numeric=f=>f.required&&['integer','decimal','computed'].includes(f.type);
+const numeric=f=>f.required&&['integer','decimal','computed','lookup'].includes(f.type);
 const comparison=['>=','>','<=','<','==','!='];
 export const isBusinessRule=raw=>/^(?:llogarit|calculate|calcule(?:r|z)?|prano vet[eë]m n[eë]se|accept only if|accepte(?:r|z)? seulement si)\b/iu.test(raw.trim());
 function resolve(fields,raw){
@@ -77,7 +77,7 @@ export function businessOrder(schema){
 }
 export function validBusinessRules(schema){
  try{
-  if(!Array.isArray(schema.constraints)||schema.constraints.length>4||schema.fields.filter(f=>f.type==='computed').length>4||!schema.constraints.length&&!schema.fields.some(f=>f.type==='computed'))return false;
+  if(!Array.isArray(schema.constraints)||schema.constraints.length>4||schema.fields.filter(f=>f.type==='computed').length>4||!schema.constraints.length&&!schema.fields.some(f=>f.type==='computed')&&schema.version!==4)return false;
   businessOrder(schema);const field=k=>typeof k==='string'&&schema.fields.some(f=>f.key===k&&numeric(f));
   return schema.constraints.every(c=>exact(c,['mode','predicates'])&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(p=>JSON.stringify(p))).size===c.predicates.length&&c.predicates.every(p=>exact(p,['left','compare','right'])&&field(p.left)&&comparison.includes(p.compare)&&exact(p.right,['kind','value'])&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&p.right.value!==p.left&&field(p.right.value))));
  }catch{return false}
@@ -91,7 +91,7 @@ function evaluate(program,values){
  if(stack.length!==1)return rejected();return Number(stack[0].toPrecision(12));
 }
 export function applyBusinessRules(schema,inputs){
- if(schema.version!==3)return inputs;
+ if(![3,4].includes(schema.version))return inputs;
  if(!validBusinessRules(schema))throw TypeError('Invalid business rules');
  const computed=Object.assign(Object.create(null),inputs);
  for(const f of businessOrder(schema))computed[f.key]=evaluate(f.program,computed);
