@@ -63,3 +63,57 @@ it('keeps an existing cross-page anchor target selected instead of losing it',as
  expect(internalTarget('nested/visits.html','#hours',f)).toBe('nested/visits.html#hours');
  expect(internalTarget('index.html','nested/visits.html#missing',f)).toBe('');
 });
+
+describe('V7.12 source-bound direct visual editing',()=>{
+ const component='<section data-xs-component="table" aria-labelledby="xs-component-1"><h2 id="xs-component-1">Prices</h2><table><thead><tr><th>Adult</th></tr></thead><tbody><tr><td>10 EUR</td></tr></tbody></table></section>';
+ const collection='<section data-xs-collection="{&quot;version&quot;:3}"><h2>Requests</h2><p>Server enforced</p></section>';
+ const withBlocks={...files,'index.html':main.replace('</main>','\n<section><h2>Third</h2><p>Three</p></section>\n'+component+collection+'\n<section><h2>After</h2></section></main>')};
+ it('reorders non-adjacent siblings before/after by exact source spans; protects other pages, V6 and selection',async()=>{
+  const {reorderVisualElement}=await import('../../assets/js/xsus-web/workspace/visual-editor.mjs');
+  const first=find(withBlocks,'section','Welcome'),third=find(withBlocks,'section','Third'),price=find(withBlocks,'section','Prices'),result=reorderVisualElement(withBlocks,'index.html',third.id,first.id,'before');
+  const f=result.files;expect(f['index.html'].indexOf('>Third<')).toBeLessThan(f['index.html'].indexOf('>Welcome<'));expect(f['index.html']).toContain(component+collection);expect(f['contact.html']).toBe(withBlocks['contact.html']);expect(f['design.css']).toBe(withBlocks['design.css']);
+  expect(inspectVisualPage(f,'index.html')[result.selected].label).toBe('Third');
+  expect(()=>reorderVisualElement(withBlocks,'index.html',third.id,price.id,'after')).toThrow();
+  expect(()=>reorderVisualElement(withBlocks,'index.html',third.id,find(withBlocks,'section','After').id,'after')).toThrow();
+  expect(()=>reorderVisualElement(withBlocks,'index.html',first.id,find(withBlocks,'article','One').id,'before')).toThrow();
+  expect(()=>reorderVisualElement(withBlocks,'index.html',first.id,first.id,'before')).toThrow();
+ });
+ it('protects business source and linked anchors from removal, text, style and link edits',()=>{
+  const price=find(withBlocks,'section','Prices'),heading=find(withBlocks,'h2','Prices'),requests=find(withBlocks,'section','Requests');
+  expect(price.protected).toBe(true);expect(heading.text).toBeNull();expect(heading.groups).toEqual([]);expect(requests.canRemove).toBe(false);
+  expect(()=>editVisualElement(withBlocks,'index.html',heading.id,{kind:'text',value:'Other'})).toThrow();
+  expect(()=>editVisualElement(withBlocks,'index.html',price.id,{kind:'style',group:'layout',value:'two'})).toThrow();
+  expect(()=>editVisualElement(withBlocks,'index.html',requests.id,{kind:'remove'})).toThrow();
+  const linked={...files,'contact.html':files['contact.html'].replace('href="index.html"','href="index.html#section-0"')};
+  expect(find(linked,'section','Welcome').canRemove).toBe(false);
+  expect(()=>editVisualElement(linked,'index.html',find(linked,'section','Welcome').id,{kind:'remove'})).toThrow();
+ });
+ it('only adds temporary drag/edit metadata to eligible source nodes and blocks forged attributes',()=>{
+  const f=visualPreviewFiles(withBlocks,'index.html',0),doc=new DOMParser().parseFromString(f['index.html'],'text/html');
+  expect(doc.querySelector('section[data-xs-component]').hasAttribute('data-xs-visual-group')).toBe(false);
+  expect(doc.querySelector('section[data-xs-component] h2').hasAttribute('data-xs-visual-editable')).toBe(false);
+  expect(doc.querySelector('section[data-section-kind=hero]').hasAttribute('data-xs-visual-group')).toBe(true);
+  expect(doc.querySelector('section[data-section-kind=hero] h2').getAttribute('data-xs-visual-editable')).toBe('true');
+  expect(withBlocks['index.html']).not.toContain('data-xs-visual-');
+  expect(()=>inspectVisualPage({...withBlocks,'index.html':main.replace('<main>','<main data-xs-visual-group="0">')},'index.html')).toThrow();
+ });
+ it('accepts verified drag/edit messages only from current sandbox, rejects invalid IDs and untrusted channels',()=>{
+  document.body.innerHTML='<div id="preview"></div>';const container=document.querySelector('#preview'),received=[];
+  const view=createBrowserPreview({document,container,files:visualPreviewFiles(withBlocks,'index.html',0),onSelect:()=>{},onVisualEdit:(...a)=>received.push(a),onVisualReorder:(...a)=>received.push(a),onVisualState:(...a)=>received.push(a)});
+  const frame=container.querySelector('iframe'),channel=frame.srcdoc.match(/<script nonce="([a-f0-9]+)"/)?.[1];
+  const send=(data,source=frame.contentWindow,origin='null')=>window.dispatchEvent(new MessageEvent('message',{source,origin,data:{channel,...data}}));
+  send({type:'xsus-visual-reorder',from:2,to:5,placement:'before'},window);send({type:'xsus-visual-reorder',from:2,to:5,placement:'before',channel:'wrong'});send({type:'xsus-visual-reorder',from:2,to:5,placement:'invalid'});send({type:'xsus-visual-edit',id:10,text:'x'.repeat(2001)});send({type:'xsus-visual-edit',id:4000,text:'Bad'});expect(received).toEqual([]);
+  send({type:'xsus-visual-state',editing:true,id:2});send({type:'xsus-visual-reorder',from:2,to:5,placement:'after'});send({type:'xsus-visual-edit',id:2,text:'Plain <text>'});expect(received).toEqual([[true,2],[2,5,'after'],[2,'Plain <text>']]);
+  view.dispose();send({type:'xsus-visual-edit',id:2,text:'Ignored'});expect(received).toHaveLength(3);
+ });
+});
+it('protects AI illustration disclosures and geometry labels while allowing the intact hero to move',()=>{
+ const source=main.replace('<p>Original message</p>','<p>Original message</p><figure class="xs-owner-cover xs-ai-stock"><img alt="Illustration"><figcaption>AI-generated illustration · not a photo of this business</figcaption></figure><div class="xs-depth-scene"><p>Abstract 3D illustration</p><details><summary>Change 3D viewing angle</summary></details></div>');
+ const f={...files,'index.html':source},elements=inspectVisualPage(f,'index.html');
+ for(const label of ['AI-generated illustration · not a photo of this business','Abstract 3D illustration','Change 3D viewing angle']){
+  const d=elements.find(e=>e.label===label);expect(d).toBeTruthy();expect(d.text).toBeNull();expect(d.groups).toEqual([]);expect(()=>editVisualElement(f,'index.html',d.id,{kind:'text',value:'Real photo'})).toThrow()
+ }
+ const hero=find(f,'section','Welcome');expect(hero.canMoveDown).toBe(true);
+ const moved=editVisualElement(f,'index.html',hero.id,{kind:'move',direction:'down'});
+ expect(moved['index.html']).toContain('AI-generated illustration · not a photo of this business');expect(moved['index.html']).toContain('Change 3D viewing angle');
+});

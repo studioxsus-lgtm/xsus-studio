@@ -1,3 +1,4 @@
+import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
 import {previewTransferScript,previewTransferRoute} from './program-transfer-preview.mjs?v=91';
 import {programScript,validProgramArtifact} from './program-preview-runtime.mjs?v=91';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
@@ -5,7 +6,7 @@ import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=80';
 import {validCoverImage} from './embedded-image.mjs?v=11';
-export function createBrowserPreview({document,container,files,onSelect,onNavigate,initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
+export function createBrowserPreview({document,container,files,onSelect,onNavigate,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -18,7 +19,14 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  const win=document.defaultView;
  const receive=event=>{
   if(disposed||event.source!==frame.contentWindow||event.origin!=='null'||event.data?.channel!==channel)return;
-  if(typeof onSelect==='function'&&event.data?.type==='xsus-visual-select'&&Number.isSafeInteger(event.data.id)&&event.data.id>=0){onSelect(event.data.id);return}
+  if(typeof onSelect==='function'){
+   const d=event.data,validId=n=>Number.isSafeInteger(n)&&n>=0&&n<4000;
+   if(d.type==='xsus-visual-select'&&validId(d.id)){onSelect(d.id);return}
+   if(d.type==='xsus-visual-edit'&&typeof onVisualEdit==='function'&&validId(d.id)&&typeof d.text==='string'&&d.text.trim()&&d.text.trim().length<=2000){onVisualEdit(d.id,d.text);return}
+   if(d.type==='xsus-visual-reorder'&&typeof onVisualReorder==='function'&&validId(d.from)&&validId(d.to)&&d.from!==d.to&&['before','after'].includes(d.placement)){onVisualReorder(d.from,d.to,d.placement);return}
+   if(d.type==='xsus-visual-state'&&typeof onVisualState==='function'&&typeof d.editing==='boolean'&&(!d.editing||validId(d.id))){onVisualState(d.editing,d.id);return}
+   if(d.type==='xsus-visual-scroll'&&typeof onVisualScroll==='function'&&Number.isSafeInteger(d.top)&&d.top>=0&&d.top<=1000000){onVisualScroll(d.top);return}
+  }
   if(!trustedRoute||typeof onNavigate!=='function'||event.data?.type!=='xsus-program-transfer-v1')return;
   const target=previewTransferRoute(document,files,page,event.data.hash);
   if(!target||!pages.includes(target.path))return;
@@ -46,8 +54,8 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  parsed.head.prepend(policy);
  const style=parsed.createElement('style');style.textContent=css.replace(/<\/style/gi,'');parsed.head.append(style);
  if(typeof onSelect==='function'){
-  const selectionStyle=parsed.createElement('style');selectionStyle.textContent='[data-xs-visual-index]{cursor:pointer!important}[data-xs-visual-index]:hover{outline:2px dashed #23b6e4!important;outline-offset:2px}[data-xs-visual-selected="true"]{outline:3px solid #23b6e4!important;outline-offset:3px}';parsed.head.append(selectionStyle);
-  const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent="document.addEventListener('click',e=>{const n=e.target.closest('[data-xs-visual-index]');if(!n)return;e.preventDefault();e.stopPropagation();parent.postMessage({type:'xsus-visual-select',channel:"+JSON.stringify(channel)+",id:Number(n.dataset.xsVisualIndex)},'*')},true);";parsed.body.append(script);
+  const selectionStyle=parsed.createElement('style');selectionStyle.textContent=visualPreviewCss;parsed.head.append(selectionStyle);
+  const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=visualPreviewScript(channel,visualLanguage,initialVisualScroll);parsed.body.append(script);
  }
  if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=files['xs-calculation.js'];parsed.body.append(script)}
  if(trustedFilter){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=filterScript;parsed.body.append(script)}
@@ -58,5 +66,6 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  return {page,device,width:widths[device],pages:[...pages],interactive:trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedProgram};
  }
  const initial=render();container.append(frame);
- return Object.freeze({initial,select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
+ const visualMessage=(type,id)=>{if(disposed||typeof onSelect!=='function'||!Number.isSafeInteger(id)||id<0||id>=4000)return false;frame.contentWindow?.postMessage({type,channel,id},'*');return true};
+ return Object.freeze({initial,highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }
