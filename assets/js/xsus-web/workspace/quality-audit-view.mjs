@@ -1,15 +1,18 @@
-import {checkedDesignMeasurement} from './design-quality-score.mjs?v=108';
+import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
+import {checkedDesignMeasurement} from './design-quality-score.mjs?v=109';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=99';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const visualCounts=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];
-export function checkedVisualMeasurement(raw){if(!raw||raw.version!==1||typeof raw.truncated!=='boolean'||visualCounts.some(k=>!integer(raw[k]))||raw.contrastChecked+raw.contrastUncertain>2000||raw.contrastIssues>raw.contrastChecked||raw.clippedText>2000||raw.smallTargets>raw.targetsChecked||raw.navigationFailures>raw.navigationChecks)return null;return {version:1,...Object.fromEntries(visualCounts.map(k=>[k,raw[k]])),truncated:raw.truncated}}
+export function checkedVisualMeasurement(raw){if(!raw||raw.version!==1||typeof raw.truncated!=='boolean'||visualCounts.some(k=>!integer(raw[k]))||raw.contrastChecked+raw.contrastUncertain>2000||raw.contrastIssues>raw.contrastChecked||raw.clippedText>2000||raw.smallTargets>raw.targetsChecked||raw.navigationFailures>raw.navigationChecks)return null;if(raw.disabledTextExcluded!==undefined&&(!integer(raw.disabledTextExcluded)||raw.disabledTextExcluded+raw.contrastChecked+raw.contrastUncertain>2000))return null;return {version:1,...Object.fromEntries(visualCounts.map(k=>[k,raw[k]])),truncated:raw.truncated,...(raw.disabledTextExcluded!==undefined?{disabledTextExcluded:raw.disabledTextExcluded}:{})}}
 const counts=['width','scrollWidth','errors','images','brokenImages','pendingImages','fields','unlabelledFields','controls','smallControls','mainCount','headingCount'];
 export function checkedQualityMeasurement(data,width){
  if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
  const visual=data.visual===undefined?null:checkedVisualMeasurement(data.visual);if(data.visual!==undefined&&!visual)return null;
  const design=data.design===undefined?null:checkedDesignMeasurement(data.design);if(data.design!==undefined&&(!design||!visual))return null;
- return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{}),...(design?{design}:{})};
+ const accessibility=data.accessibility===undefined?null:checkedAccessibility(data.accessibility),performance=data.performance===undefined?null:checkedPerformance(data.performance);
+ if(data.accessibility!==undefined&&!accessibility||data.performance!==undefined&&!performance)return null;
+ return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{}),...(design?{design}:{}),...(accessibility?{accessibility}:{}),...(performance?{performance}:{})};
 }
 export function checkedBehaviorPlan(raw){
  if(!raw||![1,2,3].includes(raw.version)||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.inconclusive>raw.calculators+(raw.programs??0))return null;

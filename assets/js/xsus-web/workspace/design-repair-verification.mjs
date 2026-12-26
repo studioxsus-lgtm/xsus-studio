@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=108';
+import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=109';
 // Evaluate a paired before/after run on identical saved-source and candidate
 // previews, each using an empty operational snapshot and the same viewports.
 export const measuredRepairKinds=Object.freeze(['overflow','clipping','targets','navigation','heading','small-text','line-height','long-lines','overlap','contrast']);
