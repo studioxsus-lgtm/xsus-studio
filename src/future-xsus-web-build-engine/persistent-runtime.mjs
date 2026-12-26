@@ -148,7 +148,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const entries=Object.entries(release.pages).flatMap(([path,page])=>(page.collections??[]).map(record=>({record,path,lang:page.lang}))).filter(x=>x.record.id===collection);
   if(entries.length!==1)throw Error('Not found');const {record,path,lang}=entries[0];
   let status=200;
-  try{await collections.submit(release.owner,id,record,input.requestId,input.values)}catch(e){if(e instanceof TypeError)status=400;else if(['Collection quota exceeded','Duplicate collection value','Request ID conflict'].includes(e.message))status=409;else throw e}
+  try{await collections.submit(release.owner,id,record,input.requestId,input.values)}catch(e){if(e instanceof TypeError)status=400;else if(e.message==='Business rule rejected')status=422;else if(['Collection quota exceeded','Duplicate collection value','Request ID conflict'].includes(e.message))status=409;else throw e}
   const html=collectionReceipt(release,path,lang,status===200);return {status,html:cleanLinks?cleanPublicLinks(html,id):html}
  })},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},

@@ -83,7 +83,7 @@ export function browserCalculationProbe(records){
  let passed=0,failed=0,measured=0;
   for(const record of records){
    if(record.collection){
-    const box=document.getElementById('xs-collection-'+record.collection),form=box?.querySelector('form'),controls=form?[...form.querySelectorAll('input,select')]:[],consent=form?.querySelector('input[name="consent"]'),button=form?.querySelector('button[type="submit"]'),fields=record.schema.fields;
+    const box=document.getElementById('xs-collection-'+record.collection),form=box?.querySelector('form'),controls=form?[...form.querySelectorAll('input,select')]:[],consent=form?.querySelector('input[name="consent"]'),button=form?.querySelector('button[type="submit"]'),fields=record.schema.fields.filter(f=>f.type!=='computed');
     const get=f=>controls.find(el=>el.name==='f_'+f.key),before=fields.map(f=>get(f)?.value),consentBefore=consent?.checked;
     const check=fn=>{measured++;let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else failed++};
     check(()=>!!form&&controls.length===fields.length+1&&fields.every(f=>{const el=get(f);return !!el&&el.required===f.required&&(f.type==='choice'?el.tagName==='SELECT'&&JSON.stringify([...el.options].slice(1).map(o=>o.value))===JSON.stringify(f.options):el.type===(['integer','decimal'].includes(f.type)?'number':f.type)&&(!['integer','decimal'].includes(f.type)||Number(el.min)===f.min&&Number(el.max)===f.max&&el.step===(f.type==='integer'?'1':'any')))}));

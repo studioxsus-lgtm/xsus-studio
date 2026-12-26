@@ -1,6 +1,7 @@
 // Compile an explicit multilingual data contract, rather than inventing a DB
 // schema from a business category. No arbitrary SQL, code or remote data source.
 import {createHash} from 'node:crypto';
+import {isBusinessRule,compileBusinessRules,validBusinessRules,applyBusinessRules} from './collection-business-rules.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
@@ -21,18 +22,19 @@ const w={
 };
 const head={title:/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es)\s*:\s*(.+)$/iu,fields:/^(?:fushat|fields|champs)\s*:\s*(.+)$/iu,access:/^(?:aksesi|access|acc[eè]s)\s*:\s*(.+)$/iu,rules:/^(?:rregullat|rules|r[eè]gles)\s*:\s*(.+)$/iu,page:/^(?:faqja e koleksionit|collection page|page de la collection)\s*:\s*(.+)$/iu};
 export function validCollectionSchema(s){
- if(!exact(s,['version','title','access','fields','unique','limit'])||![1,2].includes(s.version)||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
+ if(!exact(s,s?.version===3?['version','title','access','fields','unique','limit','constraints']:['version','title','access','fields','unique','limit'])||![1,2,3].includes(s.version)||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
  for(const f of s.fields){
   if(!f||typeof f.key!=='string'||!key.test(f.key)||['constructor','prototype'].includes(f.key)||!label(f.label)||typeof f.required!=='boolean')return false;
   const common=['key','label','type','required'];
   if(['text','email','date'].includes(f.type)){if(!exact(f,common))return false}
   else if(['integer','decimal'].includes(f.type)){if(!exact(f,[...common,'min','max'])||![f.min,f.max].every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1e9)||f.min>f.max||f.type==='integer'&&![f.min,f.max].every(Number.isSafeInteger))return false}
   else if(f.type==='choice'){if(!exact(f,[...common,'options'])||!Array.isArray(f.options)||f.options.length<2||f.options.length>12||f.options.some(x=>!label(x))||new Set(f.options.map(fold)).size!==f.options.length)return false}
-  else if(f.type==='reference'){if(s.version!==2||s.access!=='private'||!exact(f,[...common,'target','display'])||typeof f.target!=='string'||!collectionId.test(f.target)||typeof f.display!=='string'||!key.test(f.display))return false}
+  else if(f.type==='computed'){if(s.version!==3||!f.required||!exact(f,[...common,'program']))return false}
+  else if(f.type==='reference'){if(![2,3].includes(s.version)||s.access!=='private'||!exact(f,[...common,'target','display'])||typeof f.target!=='string'||!collectionId.test(f.target)||typeof f.display!=='string'||!key.test(f.display))return false}
   else return false;
  }
- if((s.version===2)!==s.fields.some(f=>f.type==='reference'))return false;
- return s.unique.every(k=>s.fields.some(f=>f.key===k&&f.required));
+ if(s.version!==3&&(s.version===2)!==s.fields.some(f=>f.type==='reference')||s.version===3&&!validBusinessRules(s))return false;
+ return s.unique.every(k=>s.fields.some(f=>f.key===k&&f.required&&f.type!=='computed'));
 }
 export function schemaFingerprint(s){if(!validCollectionSchema(s))throw TypeError('Invalid collection schema');return hash(JSON.stringify(s)).slice(0,24)}
 function parseField(raw){
@@ -78,7 +80,7 @@ function resolveCollectionPlans(plans){
    const {targetTitle,displayLabel,...rest}=f;
    return {...rest,target:schemaFingerprint(target.schema),display};
   });
-  const schema={...p.schema,version:fields.some(f=>f.type==='reference')?2:1,fields};
+  const schema={...p.schema,version:p.schema.version===3?3:fields.some(f=>f.type==='reference')?2:1,fields};
   if(!validCollectionSchema(schema))throw Error();
   const result={...p,schema};resolved.set(p,result);pending.delete(p);return result;
  };
@@ -87,20 +89,22 @@ function resolveCollectionPlans(plans){
  return complete;
 }
 export function parseCollectionRequests(prompt,lang){
- const lines=prompt.split(/\r?\n/),base=[],plans=[],invalid=()=>({questions:[w[lang].question]});
- for(let i=0;i<lines.length;i++){const m=head.title.exec(lines[i].trim());if(!m){if(/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es)\s*:/iu.test(lines[i].trim()))return invalid();base.push(lines[i]);continue}
+ const lines=prompt.split(/\r?\n/),base=[],plans=[],invalid=()=>({questions:[w[lang].question,...(/(?:rregulla biznesi|business rules|r[eè]gles m[eé]tier|llogarit|calculate|calculez)/iu.test(prompt)?[{sq:'Për rregullat e serverit: Rregulla biznesi: Llogarit Totali si Sasia shumëzuar me Çmimi; Prano vetëm nëse Totali <= Buxheti. Fushat numerike duhet të jenë të detyrueshme.',en:'Server rules: Business rules: Calculate Total as Quantity times Price; Accept only if Total <= Budget. Numeric fields must be required.',fr:'Règles métier: Calculez Total comme Quantité multiplié par Prix; Acceptez seulement si Total <= Budget. Les champs numériques doivent être obligatoires.'}[lang]]:[])]});
+ for(let i=0;i<lines.length;i++){const m=head.title.exec(lines[i].trim());if(!m){if(/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es|rregulla biznesi|business rules|r[eè]gles m[eé]tier)\s*:/iu.test(lines[i].trim()))return invalid();base.push(lines[i]);continue}
   try{
    if(plans.length>=4)throw Error();const fields=head.fields.exec(lines[++i]?.trim()??''),access=head.access.exec(lines[++i]?.trim()??''),rules=head.rules.exec(lines[++i]?.trim()??'');if(!fields||!access||!rules)throw Error();
    const mode=fold(access[1]),visibility=['privat','private','prive'].includes(mode)?'private':['kerkesa publike','public requests','demandes publiques'].includes(mode)?'requests':null;
-   const schema={version:1,title:m[1].trim(),access:visibility,fields:fields[1].split(';').map(parseField),unique:[],limit:100};let limitSeen=false;
-   for(const rule of rules[1].split(';').map(s=>s.trim())){const u=/^(?:unik|unique)\s+(.+)$/iu.exec(rule),l=/^(?:maksimum|maximum|max)\s+(\d+)$/iu.exec(rule);if(u){const f=schema.fields.find(f=>f.key===identifier(u[1]));if(!f)throw Error();schema.unique.push(f.key)}else if(l&&!limitSeen){schema.limit=Number(l[1]);limitSeen=true}else throw Error()}
+   let schema={version:1,title:m[1].trim(),access:visibility,fields:fields[1].split(';').map(parseField),unique:[],limit:100};let limitSeen=false;const business=[];
+   for(const rule of rules[1].split(';').map(s=>s.trim())){const u=/^(?:unik|unique)\s+(.+)$/iu.exec(rule),l=/^(?:maksimum|maximum|max)\s+(\d+)$/iu.exec(rule);if(u){const f=schema.fields.find(f=>f.key===identifier(u[1]));if(!f)throw Error();schema.unique.push(f.key)}else if(l&&!limitSeen){schema.limit=Number(l[1]);limitSeen=true}else if(isBusinessRule(rule))business.push(rule);else throw Error()}
+   const businessLine=/^(?:rregulla biznesi|business rules|r[eè]gles m[eé]tier)\s*:\s*(.+)$/iu.exec(lines[i+1]?.trim()??'');if(businessLine){i++;business.push(...businessLine[1].split(';').map(x=>x.trim()))}
+   if(business.length){const logic=compileBusinessRules(business,schema.fields);schema={...schema,version:3,fields:logic.fields,constraints:logic.constraints}}
    const p=head.page.exec(lines[i+1]?.trim()??'');if(p)i++;plans.push({schema,page:p?p[1].trim():'index.html'});
   }catch{return invalid()}
  }
  const rest=base.join('\n').trim();if(plans.length&&(!rest||plans.some(p=>p.schema.access==='requests')&&/\b(?:pa formular[eë]?|no (?:forms|public submissions)|without forms|sans formulaires|pas de formulaires)\b/iu.test(rest)))return invalid();
  try{return {basePrompt:plans.length?rest:prompt,plans:resolveCollectionPlans(plans)}}catch{return {questions:[w[lang].question,({sq:'Për lidhjen private: Lidhje(Klientët|Email). Koleksioni i synuar duhet të ketë fushë unike të detyrueshme tekst/email; nuk lejohen cikle ose lidhje nga formularët publikë.',en:'Private references: Reference(Customers|Email). The target must have a required unique text/email field; cycles and references from public forms are not allowed.',fr:'Références privées : Référence(Clients|Email). La cible doit avoir un champ texte/email unique et obligatoire ; cycles et références depuis les formulaires publics interdits.'})[lang]]}};
 }
-function marker(schema,lang){const id=schemaFingerprint(schema);return '<section class="xs-data-collection" data-xs-collection="'+escCollection(JSON.stringify(schema))+'" id="xs-collection-'+id+'"><h2>'+escCollection(schema.title)+'</h2><p>'+escCollection(w[lang][schema.access==='private'?'private':'public'])+'</p></section>'}
+function marker(schema,lang){const id=schemaFingerprint(schema);return '<section class="xs-data-collection" data-xs-collection="'+escCollection(JSON.stringify(schema))+'" id="xs-collection-'+id+'"><h2>'+escCollection(schema.title)+'</h2><p>'+escCollection(w[lang][schema.access==='private'?'private':'public'])+'</p>'+(schema.version===3?'<p>'+escCollection({sq:'Rregullat e biznesit dhe rezultatet e llogaritura zbatohen në server.',en:'Business rules and calculated results are enforced on the server.',fr:'Les règles métier et résultats calculés sont appliqués sur le serveur.'}[lang])+'</p>':'')+'</section>'}
 export function collectionPageState(source){
  const html=typeof source==='string'?source:'',visible=html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length)),lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];
  const count=Math.max([...visible.matchAll(/\bdata-xs-collection\s*=/gi)].length,[...visible.matchAll(/<section\b[^>]*>/gi)].filter(m=>/\bid="xs-collection-[a-f0-9]{24}"/i.test(m[0])||/\bclass="xs-data-collection(?:[ "])/i.test(m[0])).length),blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-collection="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)],records=[];
@@ -122,10 +126,11 @@ export function synthesizeCollections(project,plans,lang){
 }
 // A browser never submits arbitrary keys or rules; only the approved schema is
 // used to validate typed values. The normalized response contains no extra keys.
-export function validateCollectionValues(schema,input){
- if(!validCollectionSchema(schema)||!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!schema.fields.some(f=>f.key===k)))throw TypeError('Invalid collection data');
+export function validateCollectionValues(schema,input,{stored=false}={}){
+ if(!validCollectionSchema(schema)||!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!schema.fields.some(f=>f.key===k&&(stored||f.type!=='computed'))))throw TypeError('Invalid collection data');
  const values=Object.create(null);
  for(const f of schema.fields){
+  if(f.type==='computed')continue;
   let x=own(input,f.key)?input[f.key]:null;
   if(x===null||x===undefined||typeof x==='string'&&!x.trim()){if(f.required)throw TypeError('Invalid collection data');values[f.key]=null;continue}
   if(f.type==='integer'||f.type==='decimal'){
@@ -141,12 +146,12 @@ export function validateCollectionValues(schema,input){
   }
   values[f.key]=x
  }
- return values;
+ return applyBusinessRules(schema,values);
 }
 export function collectionForm(record,release,lang,requestId){
  const {id,schema}=record,word=w[lang],esc=escCollection;
  if(schema.access!=='requests'||schemaFingerprint(schema)!==id)throw Error('Invalid collection');
- const fields=schema.fields.map(f=>{
+ const fields=schema.fields.filter(f=>f.type!=='computed').map(f=>{
   const name='f_'+f.key,required=f.required?' required':'';
   const control=f.type==='choice'?'<select name="'+name+'"'+required+'><option value="">'+esc(word.choose)+'</option>'+f.options.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select>':'<input name="'+name+'" type="'+(['integer','decimal'].includes(f.type)?'number':f.type==='text'?'text':f.type)+'"'+required+(['integer','decimal'].includes(f.type)?' min="'+f.min+'" max="'+f.max+'" step="'+(f.type==='integer'?'1':'any')+'"':['text','email'].includes(f.type)?' maxlength="200"':'')+'>';
   return '<label>'+esc(f.label)+control+'</label>';
