@@ -38,3 +38,14 @@ it('cancellation and stale batch results never become verified',async()=>{
  view.start({id,input,pages:['index.html']});document.querySelector('.xsus-quality-audit button').click();resolve();await delay(0);
  expect(results.at(-1).status).toBe('cancelled');expect(results.at(-1).passed).toBe(false);expect(document.querySelector('iframe')).toBeNull();view.dispose();
 });
+it('recognizes only actual markup for quality contracts, not cross-page component CSS selectors',()=>{
+ const paths=['index.html','about.html'],r=batch(id,{...input,paths});
+ const style='<style>section[data-xs-component="faq"]{color:red} section[data-xs-filter="1"]{color:blue} section[data-xs-calculator="1"]{margin:0} [data-xs-sort-column="0"]{color:green}</style>';
+ const shell=html.replace('</head>',style+'</head>'),faq='<section data-xs-component="faq"><h2>Questions</h2></section>';
+ r.pages[0].html=shell.replace('</body>',faq+'</body>');r.pages[0].behavior={version:3,calculators:0,filters:0,components:1,caseCount:4,sourceProblems:0,inconclusive:0};r.pages[1].html=shell;
+ expect(checkQualityBatch(r,id,input,paths)).toHaveLength(2);
+ expect(()=>checkQualityBatch({...r,pages:[r.pages[0],{...r.pages[1],html:shell.replace('</body>',faq+'</body>')}]},id,input,paths)).toThrow('Missing functional quality contract');
+ for(const actual of ['<section data-xs-filter="1"></section>','<section data-xs-calculator="1"></section>','<button data-xs-sort-column="0"></button>']){
+  expect(()=>checkQualityBatch({...r,pages:[r.pages[0],{...r.pages[1],html:shell.replace('</body>',actual+'</body>')}]},id,input,paths)).toThrow();
+ }
+});
