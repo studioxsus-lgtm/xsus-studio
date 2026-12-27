@@ -13,12 +13,12 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=130';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=130';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=131';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=131';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=128';
+import {studioText,localizeStudio} from './studio-language.mjs?v=131';
 import {mountWebsiteOperations} from './operations-view.mjs?v=118';
-import {mountPublication} from './publication-view.mjs?v=130';
+import {mountPublication} from './publication-view.mjs?v=131';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=124';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
@@ -29,6 +29,9 @@ import {mountWorkspaceView} from './workspace-view.mjs?v=128';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
+ let initialProject=null;
+ try{const id=new URL(document.defaultView.location.href).searchParams.get('project');if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id??''))initialProject=id}catch{}
+
  if(!document||!container||!app?.workspace)throw TypeError('Invalid view');
  const t=key=>studioText(document,key);
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
@@ -258,6 +261,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    for(const id of [app.workspace.snapshot().id,previous,stored.active]){
      if(catalog.has(id)){projects.value=id;break}
    }
+   if(initialProject){
+    const id=initialProject;initialProject=null;
+    if(!catalog.has(id))return 'Linked project unavailable.';
+    if(!app.workspace.snapshot().id&&!app.workspace.snapshot().dirty){projects.value=id;await openProject(id)}
+   }
  }
  const on=(k,fn)=>buttons[k].addEventListener('click',()=>run(fn));
  on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!nameExplicit||!name.value.trim())name.value=suggestWebsiteName(prompt.value,details().language);const info=details();language.value=info.language;const result=await app.generate({...info,prompt:prompt.value});if(disposed)return;preferences?.remember(result.id,info);nameExplicit=false;selectPanel('Workspace');await refresh();if(history.open)await refreshHistory()});
@@ -280,7 +288,8 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  on('Restore project',async()=>{const id=trashProjects.value,item=trashedCatalog.get(id);if(!item||!app.manageProject)return;
   await app.manageProject(id,{action:'restore',expectedRevision:item.revision,approved:true});if(disposed)return;await refresh();projects.value=id;return 'Project restored.';
  });
- on('Open project',async()=>{const id=projects.value,info=catalog.get(id);await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;nameExplicit=false;language.value=info.language;const current=app.workspace.snapshot(),savedFocus=preferences?.focusFor?.(id,current.revision);if(savedFocus&&!current.memory?.focusManaged&&typeof app.workspace.restoreFocus==='function')app.workspace.restoreFocus(savedFocus,current.revision);languageExplicit=true;selectPanel('Workspace');if(history.open)await refreshHistory()});
+ async function openProject(id){const info=catalog.get(id);if(!info)throw Error('Project unavailable');await app.open(id,info);if(disposed)return;preferences?.remember(id,info);name.value=info.name;nameExplicit=false;language.value=info.language;const current=app.workspace.snapshot(),savedFocus=preferences?.focusFor?.(id,current.revision);if(savedFocus&&!current.memory?.focusManaged&&typeof app.workspace.restoreFocus==='function')app.workspace.restoreFocus(savedFocus,current.revision);languageExplicit=true;selectPanel('Workspace');if(history.open)await refreshHistory()}
+ on('Open project',()=>openProject(projects.value));
  clearContext.addEventListener('click',()=>{if(!clearContext.disabled&&typeof app.workspace.clearFocus==='function')void run(async()=>{const current=await app.workspace.clearFocus();preferences?.rememberFocus?.(current.id,current.revision,null)})});
  on('Propose changes',()=>app.workspace.prepare(prompt.value));
  repairButton.addEventListener('click',()=>{if(!repairButton.disabled)void run(()=>app.workspace.prepare('Check and repair website errors'))});

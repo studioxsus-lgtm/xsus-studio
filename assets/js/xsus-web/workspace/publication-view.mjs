@@ -1,14 +1,14 @@
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=130';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=131';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
-import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=130';
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=131';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=130';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=131';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -165,6 +165,7 @@ const labels={
  'Domain awaiting verification':['Domeni në pritje të verifikimit','Domaine en attente de vérification'],
  'Domain ownership verified, hosting not active':['Pronësia e domenit e verifikuar, hostimi joaktiv','Propriété du domaine vérifiée, hébergement non actif'],
  'Domain active according to the saved verification':['Domeni aktiv sipas verifikimit të ruajtur','Domaine actif selon la vérification enregistrée'],
+ 'Verify domain publication in XSUS Domain':['Verifiko publikimin e domenit në XSUS Domain','Vérifier la publication du domaine dans XSUS Domain'],
  'Manage domain in XSUS Domain':['Menaxho domenin në XSUS Domain','Gérer le domaine dans XSUS Domain'],
  'Open active domain':['Hap domenin aktiv','Ouvrir le domaine actif'],
 
@@ -303,7 +304,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   }
   checkIssues.hidden=!checkIssues.children.length;checkMetrics.hidden=!checkMetrics.children.length;
   const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
-  domainLink.dataset.publishCopy=d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
+  domainLink.dataset.publishCopy=d?.activeUrl&&state?.published?'Verify domain publication in XSUS Domain':d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
  }
  const qualityIssues={cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){

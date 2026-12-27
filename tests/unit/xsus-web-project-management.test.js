@@ -17,7 +17,7 @@ function fixture(){
  }};
  const view=mountUnifiedView({document,container,app});const button=copy=>container.querySelector('[data-copy="'+copy+'"]');
  const project=()=>container.querySelector('.studio-project-options>select'),trash=()=>container.querySelector('.studio-project-trash select');
- return {view,container,button,project,trash,jobs,calls,change(p){state={...state,...p};notify()}};
+ return {view,container,button,project,trash,jobs,calls,snapshot:()=>state,change(p){state={...state,...p};notify()}};
 }
 describe('XSUS Web my projects',()=>{
  it('saves current project metadata, confirms exact deletion, clears current workspace and restores the project',async()=>{
@@ -59,4 +59,10 @@ it('updates the project label after the portal changes document language, even i
  expect(summary.textContent).toBe('Projektet e mia');document.documentElement.lang='fr';await tick();expect(summary.textContent).toBe('Mes projets');
  document.documentElement.lang='en';await tick();expect(summary.textContent).toBe('My projects');
  document.documentElement.lang='sq';await tick();expect(summary.textContent).toBe('Projektet e mia');f.view.dispose()
+});
+
+it('opens an exact owned project from XSUS Domain, never loads an unknown or trashed project',async()=>{
+ for(const [id,expected] of [[b,b],['33333333-3333-4333-8333-333333333333',null],[a,null]]){
+  history.replaceState(null,'','/web.html?project='+id);const f=fixture();try{if(id===a)f.jobs[0].status='trashed';await f.view.refresh();await tick();expect(f.snapshot().id).toBe(expected);if(expected)expect(f.project().value).toBe(expected);else expect(f.container.textContent).toContain('Projekti i lidhur nuk është i disponueshëm.')}finally{f.view.dispose();history.replaceState(null,'','/')}
+ }
 });

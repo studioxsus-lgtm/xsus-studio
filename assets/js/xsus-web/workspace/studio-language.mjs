@@ -1,4 +1,5 @@
 const labels = {
+ "Linked project unavailable.":["Projekti i lidhur nuk është i disponueshëm.","Projet lié indisponible."],
  "Proposal backend verification failed. No changes were saved.":["Verifikimi i backend-it të propozimit dështoi. Asnjë ndryshim nuk u ruajt.","La vérification du backend de la proposition a échoué. Aucune modification enregistrée."],
  "Whole number":["Numër i plotë","Nombre entier"],
  "Autonomous engineering plan":["Plani autonom i zhvillimit", "Plan autonome de développement"],
