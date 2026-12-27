@@ -12,7 +12,7 @@ const TARGET='future-xsus-web-build-engine.onrender.com',APEX_IP='216.24.57.1';
 const MAX=1000,LEASE=86400000,VERIFIED_PENDING=7*LEASE;
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
-function hostName(raw){const domain=normalizeDomain(raw);if(domain===TARGET||domain.endsWith('.onrender.com')||domain==='xsusstudio.com'||domain==='www.xsusstudio.com'||domain.endsWith('.localhost')||domain.endsWith('.local')||domain.endsWith('.internal'))throw TypeError('Reserved domain');return domain}
+function hostName(raw){const domain=normalizeDomain(raw);if(domain===TARGET||domain.endsWith('.onrender.com')||domain==='xsusstudio.com'||domain==='www.xsusstudio.com'||domain==='sites.xsusstudio.com'||domain.endsWith('.sites.xsusstudio.com')||domain.endsWith('.localhost')||domain.endsWith('.local')||domain.endsWith('.internal'))throw TypeError('Reserved domain');return domain}
 export function normalizeCustomHost(value){return hostName(value)}
 // A valid certificate alone could be served by another provider. Pin a public IP,
 // require TLS identity and our exact random proof resource, and never follow redirects.
@@ -20,7 +20,7 @@ export async function verifyHostingRoute(domain,token,{resolve=resolvePublicTarg
  let target;try{target=await Promise.race([resolve(domain),new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('DNS timeout')),4000);timer.unref?.()})])}catch{return {status:'not_ready',reason:'dns_unresolved'}};
  return new Promise(done=>{let req,timer,finished=false;const finish=v=>{if(finished)return;finished=true;clearTimeout(timer);req?.destroy();done(v)};
   try{const expected='xsus-domain-route='+token;
-   req=httpsRequest({hostname:domain,servername:domain,port:443,path:'/.well-known/xsus-domain/'+token,method:'GET',family:4,autoSelectFamily:false,lookup:(_host,_opts,cb)=>cb(null,target.address,4),rejectUnauthorized:true,minVersion:'TLSv1.2',headers:{Accept:'text/plain'}},res=>{
+   req=httpsRequest({hostname:domain,servername:domain,port:443,path:'/.well-known/xsus-domain/'+token,method:'GET',agent:false,family:4,autoSelectFamily:false,lookup:(_host,_opts,cb)=>cb(null,target.address,4),rejectUnauthorized:true,minVersion:'TLSv1.2',headers:{Accept:'text/plain'}},res=>{
     if(res.statusCode!==200)return finish({status:'not_ready',reason:'route_not_verified'});
     let value='';res.setEncoding('utf8');res.on('data',chunk=>{value+=chunk;if(value.length>256)finish({status:'not_ready',reason:'invalid_response'})});res.on('end',()=>finish(value===expected?{status:'verified'}:{status:'not_ready',reason:'route_not_verified'}));res.on('error',()=>finish({status:'not_ready',reason:'connection_failed'}));
    });req.on('error',()=>finish({status:'not_ready',reason:'tls_or_connection'}));timer=setTimeout(()=>finish({status:'not_ready',reason:'timeout'}),6000);req.end()

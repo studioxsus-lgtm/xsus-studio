@@ -8,7 +8,7 @@ export function smartScope({owner,projectId,files,sourceRevision,operationsRevis
  const options={includeCatalog:includeCatalog===true,includeOrders:includeOrders===true,indexable:indexable===true};
  const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),sourceDigest=hash(Object.keys(files).sort().map(p=>[p,files[p]]));
  const mediaDigest=hash(mediaItems.map(i=>[i.id,i.sha256,i.alt,i.width,i.height]).sort((a,b)=>a[0].localeCompare(b[0])));
- const domainProof=[domain?.stage??'unbound',domain?.revision??0,domain?.domain??null,domain?.activeUrl??null];
+ const domainProof=[domain?.stage??'unbound',domain?.revision??0,domain?.domain??null,domain?.activeUrl??null,domain?.managed?.stage??'unbound',domain?.managed?.revision??0,domain?.managed?.domain??null,domain?.managed?.activeUrl??null];
  return {owner,projectId,sourceRevision,operationsRevision,expectedRelease,options,paths,sourceDigest,mediaDigest,domainDigest:hash(domainProof)};
 }
 export function createSmartPublicationRegistry({clock=Date.now,ttlMs=600000,max=100}={}){

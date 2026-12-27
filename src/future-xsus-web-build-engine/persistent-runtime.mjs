@@ -49,13 +49,14 @@ import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {domainPublication,checkDomainReleaseRequest,verifyDomainRelease} from './domain-release.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
+import {createManagedSubdomains,managedHost} from './managed-subdomains.mjs';
 import {parseFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -90,6 +91,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
+ const subdomains=createManagedSubdomains({directory:join(directory,'managed-subdomains'),...subdomainAdapters});
+ async function domainScope(owner,id){const [custom,managed]=await Promise.all([domains.get(owner,id),subdomains.get(owner,id)]);return {...custom,managed}}
+ async function primaryWebsiteDomain(id){return await domains.activeForProject(id)??await subdomains.activeForProject(id)}
+
  async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status==='trashed')throw Error('Not found');if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
  // Serialize changes to the same project so publication/domain activation and trash cannot race.
  const projectChains=new Map();
@@ -206,6 +211,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(job.status!=='completed')throw Error('Invalid project transition');
    if((await publications.status(owner,id)).published)throw Error('Unpublish project first');
    if((await domains.get(owner,id)).stage!=='unbound')throw Error('Disconnect domain first');
+   if((await subdomains.get(owner,id)).stage!=='unbound')throw Error('Disconnect subdomain first');
    const records=await operations.get(owner,id);
    if(records.orders.some(o=>['pending','confirmed'].includes(o.status))||records.reservations.some(r=>['pending','confirmed'].includes(r.status)&&Date.parse(r.slot+'Z')>Date.now()))throw Error('Resolve active requests first');
   }
@@ -300,9 +306,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    report.backendVerification=backendVerification;
    if(!['passed','not_applicable'].includes(backendVerification.status)){report.ready=false;report.issues.push('backend_verification_failed')}
   }
-  const domain=await domains.get(job.owner,id);
+  const domain=await domainScope(job.owner,id);
   const ticket=input.smartPublish===true&&report.ready&&qaEnabled?smartPublications.issue(smartScope({owner:job.owner,projectId:id,files,...input,mediaItems,domain})):null;
-  return {...report,...(ticket?{smartPublication:ticket}:{}),errorIntelligence:diagnoseSavedRevision(files,history.revision),domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
+  return {...report,...(ticket?{smartPublication:ticket}:{}),errorIntelligence:diagnoseSavedRevision(files,history.revision),domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl,managed:domain.managed}};
  })},
  previewPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
@@ -314,7 +320,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
   if(requested.some(p=>!Object.hasOwn(files,p)))throw Error('Not found');
   const mediaItems=input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[];
-  const scope=input.smartPublicationId!==undefined?smartScope({owner:job.owner,projectId:id,files,...input,mediaItems,domain:await domains.get(job.owner,id)}):null;
+  const scope=input.smartPublicationId!==undefined?smartScope({owner:job.owner,projectId:id,files,...input,mediaItems,domain:await domainScope(job.owner,id)}):null;
   if(scope)smartPublications.assertPreview(input.smartPublicationId,scope,requested);
   const result=await publications.preview(job.owner,id,{...(batch?{paths:requested}:{path:requested[0]}),publicOrigin:publicationOrigin,files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems});
   if(!scope)return result;
@@ -339,7 +345,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const smart=input.action==='smart-publish';
   if(smart&&!qaEnabled)throw Error('Smart publication verification required');
   if(smart){
-   const scope=smartScope({owner:job.owner,projectId:id,files,sourceRevision:history.revision,operationsRevision:ops.revision,expectedRelease:input.expectedRelease,includeCatalog:spec.includeCatalog,includeOrders:spec.includeOrders,indexable:spec.indexable,mediaItems,domain:await domains.get(job.owner,id)});
+   const scope=smartScope({owner:job.owner,projectId:id,files,sourceRevision:history.revision,operationsRevision:ops.revision,expectedRelease:input.expectedRelease,includeCatalog:spec.includeCatalog,includeOrders:spec.includeOrders,indexable:spec.indexable,mediaItems,domain:await domainScope(job.owner,id)});
    spec.smartPublishing=smartPublications.authorize(input.smartPublicationId,scope,input.smartPreviewReceipt);
   }
   // Re-run the backend checks at the actual commit boundary, not just
@@ -358,23 +364,29 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   return publications.publish(job.owner,id,spec);
  })},
- async getDomain(token,id){const job=await owned(token,id);const [binding,state]=await Promise.all([domains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,publication:domainPublication(state,id)}},
+ async getDomain(token,id){const job=await owned(token,id);const [binding,managedSubdomain,state]=await Promise.all([domains.get(job.owner,id),subdomains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,managedSubdomain,publication:domainPublication(state,id)}},
  async mutateDomain(token,id,input){
-  if(input?.action==='verify-release'){
-   const job=await owned(token,id),owner=job.owner;const snapshot=async()=>{const [binding,state]=await Promise.all([domains.get(owner,id),publications.status(owner,id)]);return {binding,pub:domainPublication(state,id)}};
-   const {binding,pub}=await snapshot();checkDomainReleaseRequest(input,pub,binding);
-   const probe=domainAdapters.verifyRelease??verifyDomainRelease,rows=await probe({domain:binding.domain,release:pub.release,paths:input.paths});
-   const after=await snapshot();checkDomainReleaseRequest(input,after.pub,after.binding);
+  if(input?.action==='verify-release'||input?.action==='verify-subdomain-release'){
+   const managed=input.action==='verify-subdomain-release',request=managed?{...input,action:'verify-release'}:input;
+   const job=await owned(token,id),owner=job.owner;const snapshot=async()=>{const [binding,state]=await Promise.all([(managed?subdomains:domains).get(owner,id),publications.status(owner,id)]);return {binding,pub:domainPublication(state,id)}};
+
+   const {binding,pub}=await snapshot();checkDomainReleaseRequest(request,pub,binding);
+   const probe=(managed?subdomainAdapters.verifyRelease:domainAdapters.verifyRelease)??verifyDomainRelease,rows=await probe({domain:binding.domain,release:pub.release,paths:input.paths});
+   const after=await snapshot();checkDomainReleaseRequest(request,after.pub,after.binding);
    if(after.binding.domain!==binding.domain||after.binding.activeUrl!==binding.activeUrl||after.pub.sourceRevision!==pub.sourceRevision||JSON.stringify(after.pub.paths)!==JSON.stringify(pub.paths))throw Error('Revision conflict');
    if(!Array.isArray(rows)||rows.length!==input.paths.length||rows.some((r,i)=>r?.path!==input.paths[i]||typeof r.passed!=='boolean'||(r.passed?r.reason!==undefined:typeof r.reason!=='string'||!(/^(?:http-[1-5][0-9]{2}|dns_unresolved|content-type|release-mismatch|invalid_response|tls_or_connection|timeout)$/.test(r.reason)))))throw Error('Domain release verification unavailable');
    return {version:1,projectId:id,domain:binding.domain,domainRevision:binding.revision,release:pub.release,sourceRevision:pub.sourceRevision,total:pub.paths.length,passed:rows.filter(r=>r.passed).length,rows};
   }
-  return serialProject(id,async()=>{const job=await owned(token,id),binding=await domains.mutate(job.owner,id,input),state=await publications.status(job.owner,id);return {...binding,publication:domainPublication(state,id)}});
+  return serialProject(id,async()=>{const job=await owned(token,id),owner=job.owner;
+   const managed=['reserve-subdomain','activate-subdomain','release-subdomain'].includes(input?.action);
+   const result=await (managed?subdomains:domains).mutate(owner,id,input),binding=managed?await domains.get(owner,id):result,managedSubdomain=managed?result:await subdomains.get(owner,id);
+   const state=await publications.status(owner,id);return {...binding,managedSubdomain,publication:domainPublication(state,id)}
+  });
  },
- async domainRoute(host,path){return domains.route(host,path)},
- async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
+ async domainRoute(host,path){return managedHost(host)?subdomains.route(host,path):domains.route(host,path)},
+ async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await primaryWebsiteDomain(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
- async publicSitemap(id){await publicActive(id);const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
+ async publicSitemap(id){await publicActive(id);const binding=await primaryWebsiteDomain(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  async publicBookingFailure(id,reason,cleanLinks=false){await publicActive(id);const html=bookingFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  publicSubmit(id,input,cleanLinks=false){return serialProject(id,async()=>{await publicActive(id);
