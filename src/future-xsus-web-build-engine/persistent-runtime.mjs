@@ -48,6 +48,7 @@ import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
 import {domainPublication,checkDomainReleaseRequest,verifyDomainRelease} from './domain-release.mjs';
+import {auditWebsiteSecurity,checkSecurityAuditRequest,pageSecurityChecks} from './security-audit.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
 import {createManagedSubdomains,managedHost} from './managed-subdomains.mjs';
 import {parseFlexibleBrief} from './flexible-brief.mjs';
@@ -56,7 +57,7 @@ import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -366,6 +367,24 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  })},
  async getDomain(token,id){const job=await owned(token,id);const [binding,managedSubdomain,state]=await Promise.all([domains.get(job.owner,id),subdomains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,managedSubdomain,publication:domainPublication(state,id)}},
  async mutateDomain(token,id,input){
+  if(input?.action==='audit-security'){
+   const job=await owned(token,id),owner=job.owner,target=input.target;
+   const snapshot=async()=>{const state=await publications.status(owner,id),pub=domainPublication(state,id);let binding;
+    if(target==='standard')binding={revision:0,stage:'active',domain:new URL(publicationOrigin).hostname,activeUrl:publicationOrigin+'/'};
+    else if(target==='custom')binding=await domains.get(owner,id);
+    else if(target==='managed')binding=await subdomains.get(owner,id);
+    else throw TypeError('Invalid security audit target');
+    return {binding,pub,indexable:state.indexable===true}
+   };
+   const {binding,pub,indexable}=await snapshot();checkSecurityAuditRequest(input,pub,binding,binding.domain);
+   const audit=securityAdapters.audit??auditWebsiteSecurity,result=await audit({domain:binding.domain,projectId:id,target,release:pub.release,indexable,paths:input.paths});
+   const after=await snapshot();checkSecurityAuditRequest(input,after.pub,after.binding,after.binding.domain);
+   if(after.binding.domain!==binding.domain||after.binding.activeUrl!==binding.activeUrl||after.pub.sourceRevision!==pub.sourceRevision||after.indexable!==indexable||JSON.stringify(after.pub.paths)!==JSON.stringify(pub.paths))throw Error('Revision conflict');
+   const c=result?.certificate;const validReason=r=>r===null||typeof r==='string'&&/^(dns_unresolved|tls_validation_failed|tls_or_connection|http_unavailable|timeout|https_unavailable|redirect_not_verified|hsts_missing)$/.test(r);
+   if(!result||!['https','redirect','hsts'].every(k=>typeof result[k]==='boolean')||!validReason(result.reason)||!(c===null||c&&['TLSv1.2','TLSv1.3'].includes(c.protocol)&&typeof c.issuer==='string'&&c.issuer.length<=120&&Number.isFinite(Date.parse(c.validFrom))&&Number.isFinite(Date.parse(c.validUntil))&&typeof c.expiresSoon==='boolean')||result.https&&!c||!Array.isArray(result.rows)||result.rows.length!==input.paths.length||result.rows.some((r,i)=>r?.path!==input.paths[i]||typeof r.passed!=='boolean'||!Array.isArray(r.checks)||r.checks.length!==pageSecurityChecks.length||r.checks.some((v,j)=>v?.code!==pageSecurityChecks[j]||typeof v.passed!=='boolean')||r.passed!==r.checks.every(v=>v.passed)||r.reason!==undefined&&!validReason(r.reason)))throw Error('Security audit unavailable');
+   const transport={certificate:c,https:result.https,redirect:result.redirect,hsts:result.hsts,reason:result.reason,passed:result.https&&result.redirect&&result.hsts&&result.reason===null};
+   return {version:1,projectId:id,target,domain:binding.domain,bindingRevision:binding.revision,release:pub.release,sourceRevision:pub.sourceRevision,scope:pub.verificationAvailable?'release':'transport',total:pub.paths.length,passed:result.rows.filter(r=>r.passed).length,transport,rows:result.rows}
+  }
   if(input?.action==='verify-release'||input?.action==='verify-subdomain-release'){
    const managed=input.action==='verify-subdomain-release',request=managed?{...input,action:'verify-release'}:input;
    const job=await owned(token,id),owner=job.owner;const snapshot=async()=>{const [binding,state]=await Promise.all([(managed?subdomains:domains).get(owner,id),publications.status(owner,id)]);return {binding,pub:domainPublication(state,id)}};
@@ -384,7 +403,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   });
  },
  async domainRoute(host,path){return managedHost(host)?subdomains.route(host,path):domains.route(host,path)},
- async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await primaryWebsiteDomain(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
+ async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await primaryWebsiteDomain(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
  async publicSitemap(id){await publicActive(id);const binding=await primaryWebsiteDomain(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},

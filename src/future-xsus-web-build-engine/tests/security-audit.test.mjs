@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {request} from 'node:http';
+import {auditWebsiteSecurity,certificateEvidence,checkSecurityAuditRequest,pageSecurityChecks} from '../security-audit.mjs';
+import {publicCsp} from '../publication.mjs';
+import {publicPermissions,transportSecurity} from '../public-security-policy.mjs';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';
+import {createPersistentGateway} from '../persistent-gateway.mjs';
+import {generateUnifiedProject} from '../pipeline.mjs';
+const mainHost='future-xsus-web-build-engine.onrender.com',domain='qa.example.com',release='11111111-1111-4111-8111-111111111111',projectId='22222222-2222-4222-8222-222222222222',now=Date.now();
+function socket(host=domain,{protocol='TLSv1.3',authorized=true,expired=false,soon=false}={}){return {authorized,getProtocol:()=>protocol,getPeerCertificate:()=>({subjectaltname:'DNS:'+host,issuer:{O:'QA CA'},valid_from:new Date(now-86400000).toISOString(),valid_to:new Date(now+(expired?-1:soon?1:90)*86400000).toISOString()})}}
+const headers={'content-type':'text/html; charset=utf-8','x-xsus-release':release,'strict-transport-security':transportSecurity,'content-security-policy':publicCsp,'x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'no-referrer','permissions-policy':publicPermissions,'cache-control':'no-store','x-robots-tag':'noindex, nofollow'};
+function simulated(fn){return (opts,callback)=>{const req=new EventEmitter();req.destroy=()=>{};req.end=()=>queueMicrotask(async()=>{try{callback(await fn(opts))}catch(e){req.emit('error',e)}});return req}}
+test('certificate evidence requires a trusted matching hostname, valid dates and TLS 1.2+',()=>{
+ assert.equal(certificateEvidence(socket(),domain,now).protocol,'TLSv1.3');assert.equal(certificateEvidence(socket(domain,{soon:true}),domain,now).expiresSoon,true);assert.equal(certificateEvidence(socket('wrong.example.com'),domain,now),null);assert.equal(certificateEvidence(socket(domain,{expired:true}),domain,now),null);assert.equal(certificateEvidence(socket(domain,{authorized:false}),domain,now),null);assert.equal(certificateEvidence(socket(domain,{protocol:'TLSv1.1'}),domain,now),null)
+});
+test('pinned anonymous HTTPS and same-host HTTP redirect; all 11 policy checks and exact release verified',async()=>{
+ const seen=[];const https=simulated(opts=>{seen.push(opts);assert.equal(opts.rejectUnauthorized,true);assert.equal(opts.minVersion,'TLSv1.2');assert.equal(opts.agent,false);assert.equal(opts.method,'HEAD');assert.equal(opts.hostname,domain);assert.equal(opts.servername,domain);assert(!opts.headers.Authorization);assert(!opts.headers.Cookie);opts.lookup(domain,{},(err,ip,family)=>{assert.equal(err,null);assert.equal(ip,'8.8.8.8');assert.equal(family,4)});const h={...headers};if(opts.path==='/wrong.html')h['x-xsus-release']='wrong';if(opts.path==='/bad.html')delete h['content-security-policy'];return {statusCode:200,headers:h,socket:socket()}});
+ const http=simulated(opts=>{assert.equal(opts.port,80);assert.equal(opts.method,'HEAD');return {statusCode:301,headers:{location:'https://'+domain+opts.path}}});
+ const result=await auditWebsiteSecurity({domain,projectId,target:'custom',release,indexable:false,paths:['index.html','offer.html','wrong.html','bad.html']},{resolve:async()=>({domain,address:'8.8.8.8'}),httpsRequest:https,httpRequest:http,clock:()=>now});
+ assert.equal(result.https,true);assert.equal(result.redirect,true);assert.equal(result.hsts,true);assert.equal(result.reason,null);assert.equal(result.rows.filter(x=>x.passed).length,2);assert.equal(result.rows[0].checks.length,11);assert.deepEqual(result.rows[2].checks.filter(x=>!x.passed).map(x=>x.code),['exact-release']);assert.deepEqual(result.rows[3].checks.filter(x=>!x.passed).map(x=>x.code),['csp']);assert.deepEqual(seen.map(o=>o.path).sort(),['/','/bad.html','/offer.html','/robots.txt','/wrong.html'])
+});
+test('unsafe DNS, untrusted certificate, foreign redirect and missing HSTS never yield transport success',async()=>{
+ const base={domain,projectId,target:'standard',release,indexable:false,paths:['index.html']},resolve=async()=>({domain,address:'8.8.8.8'});
+ let r=await auditWebsiteSecurity(base,{resolve:async()=>({domain,address:'127.0.0.1'}),httpsRequest:()=>assert.fail('unsafe request'),httpRequest:()=>assert.fail('unsafe request')});assert.equal(r.reason,'dns_unresolved');assert.equal(r.rows[0].passed,false);
+ r=await auditWebsiteSecurity(base,{resolve,httpsRequest:simulated(()=>({statusCode:200,headers,socket:socket(domain,{authorized:false})})),httpRequest:simulated(()=>({statusCode:302,headers:{location:'https://evil.example/robots.txt'}})),clock:()=>now});assert.equal(r.https,false);assert.equal(r.redirect,false);assert.equal(r.rows[0].passed,false);
+ r=await auditWebsiteSecurity(base,{resolve,httpsRequest:simulated(()=>({statusCode:200,headers:{...headers,'strict-transport-security':'max-age=0'},socket:socket()})),httpRequest:simulated(()=>({statusCode:301,headers:{location:'https://'+domain+'/robots.txt'}})),clock:()=>now});assert.equal(r.hsts,false);assert.equal(r.reason,'hsts_missing');assert.equal(r.rows[0].checks.find(x=>x.code==='hsts').passed,false)
+});
+test('security audit scope rejects unknown paths, extra URLs, stale releases and non-active bindings',()=>{
+ const pub={published:true,release,verificationAvailable:true,paths:['index.html'],sourceRevision:1},binding={stage:'active',revision:4,domain,activeUrl:'https://'+domain+'/'},input={action:'audit-security',target:'custom',expectedRevision:4,expectedRelease:release,paths:['index.html']};
+ assert.doesNotThrow(()=>checkSecurityAuditRequest(input,pub,binding,domain));
+ assert.throws(()=>checkSecurityAuditRequest({...input,url:'https://evil.example/'},pub,binding,domain),/Invalid/);assert.throws(()=>checkSecurityAuditRequest({...input,paths:['other.html']},pub,binding,domain),/Invalid/);assert.throws(()=>checkSecurityAuditRequest({...input,expectedRelease:null},pub,binding,domain),/Revision conflict/);assert.throws(()=>checkSecurityAuditRequest(input,pub,{...binding,activeUrl:null},domain),/unavailable/);
+ assert.doesNotThrow(()=>checkSecurityAuditRequest({...input,expectedRelease:null,paths:[]},{published:false,release:null,verificationAvailable:false,paths:[]},binding,domain))
+});
+test('real HTTP gateway security headers, private transport-only report, exact-release checks, noindex, auth and withdrawal',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-security-'));let port;
+ const call=(path,{method='GET',token,body}={})=>new Promise((resolve,reject)=>{const r=request({hostname:'127.0.0.1',port,path,method,headers:{Host:mainHost,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text:Buffer.concat(chunks).toString('utf8')}))});r.on('error',reject);r.end(body?JSON.stringify(body):undefined)});
+ const generation=async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Security QA',language:'en',design:{visualProfile:'restaurant'},pages:['index','contact'].map(p=>({path:p+'.html',title:p,sections:[{kind:'hero',title:p,body:'Confirmed '+p}]}))})}});
+ const runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:generation,securityAdapters:{audit:scope=>auditWebsiteSecurity(scope,{resolve:async()=>({domain:mainHost,address:'8.8.8.8'}),httpsRequest:simulated(async opts=>{const r=await call(opts.path,{method:'HEAD'});return {statusCode:r.status,headers:r.headers,socket:socket(mainHost)}}),httpRequest:simulated(opts=>({statusCode:301,headers:{location:'https://'+mainHost+opts.path}})),clock:()=>now})}});
+ const {server}=createPersistentGateway({runtime,primaryHost:mainHost});await new Promise(r=>server.listen(0,'127.0.0.1',r));port=server.address().port;t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const id=(await runtime.generate('owner',{name:'Security QA',prompt:'restaurant'})).job.id,input={action:'audit-security',target:'standard',expectedRevision:0,expectedRelease:null,paths:[]},audit=(body,token='owner')=>call('/projects/'+id+'/domain',{method:'POST',token,body});
+ assert.equal((await call('/projects/'+id+'/domain',{method:'POST',body:input})).status,401);assert.equal((await audit(input,'other')).status,404);assert.equal((await audit({...input,target:'custom'})).status,409);
+ const privateReport=JSON.parse((await audit(input)).text);assert.equal(privateReport.scope,'transport');assert.equal(privateReport.transport.passed,true);assert.equal(privateReport.total,0);assert.equal((await call('/sites/'+id+'/index.html')).status,404);
+ const pub=await runtime.mutatePublication('owner',id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ for(const method of ['GET','HEAD']){const r=await call('/sites/'+id+'/index.html',{method});assert.equal(r.status,200);assert.equal(r.headers['strict-transport-security'],transportSecurity);assert.equal(r.headers['permissions-policy'],publicPermissions);assert.equal(r.headers['x-robots-tag'],'noindex, nofollow');assert.equal(r.headers['content-security-policy'],publicCsp)}
+ const report=JSON.parse((await audit({...input,expectedRelease:pub.release,paths:['index.html','contact.html']})).text);assert.equal(report.scope,'release');assert.equal(report.transport.passed,true);assert.equal(report.total,2);assert.equal(report.passed,2);assert.equal(report.rows.flatMap(x=>x.checks).filter(x=>x.passed).length,22);
+ assert.equal((await audit({...input,expectedRelease:pub.release,paths:['unknown.html']})).status,400);
+ const next=await runtime.mutatePublication('owner',id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:true,expectedRelease:pub.release,sourceRevision:0,operationsRevision:0});assert.equal((await call('/sites/'+id+'/index.html',{method:'HEAD'})).headers['x-robots-tag'],undefined);assert.equal((await audit({...input,expectedRelease:pub.release,paths:['index.html']})).status,409);assert.equal(JSON.parse((await audit({...input,expectedRelease:next.release,paths:['index.html']})).text).passed,1);
+ await runtime.mutatePublication('owner',id,{action:'unpublish',expectedRelease:next.release});assert.equal((await call('/sites/'+id+'/index.html')).status,404);assert.equal(JSON.parse((await audit(input)).text).scope,'transport')
+});
