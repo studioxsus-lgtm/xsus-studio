@@ -1,3 +1,4 @@
+import {createBusinessAccess,eligibleBusinessScopes,activeMember,authorizeBusinessMutation,businessPortalView} from './business-security.mjs';
 import {administrationDashboard} from './administration-dashboard.mjs';
 import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals} from './business-intelligence.mjs';
 import {parseBusinessIntent} from './business-intent.mjs';
@@ -73,6 +74,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }
  async function versionView(token,job,revision){const v=await versions.get(token,job.id,revision),{context,origin,...entry}=v;return {...entry,memory:await visualView(job,v,{indexLegacy:true})}}
 
+ const businessAccess=createBusinessAccess({directory:join(directory,'business-access')});
  const access=createProjectAccess({directory:join(directory,'access')});
  const collections=createCollectionStore({directory:join(directory,'collections')});
  const operations=createWebsiteOperations({directory:join(directory,'operations')});
@@ -110,6 +112,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  function portalView(c,data){
   const visible=data.collections.filter(x=>x.active&&c.member.collectionIds.includes(x.id)).map(x=>({...x,records:x.records.filter(r=>c.member.role==='employee'||r.actor===c.member.accountId&&r.actorRole==='client').map(({actor,actorRole,...r})=>r)}));
   return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
+ }
+ async function businessAccessView(token,id,input,mutating=false){
+  const c=await operationalContext(token,id),records=await operations.get(c.owner,id),state=mutating?await businessAccess.mutate(id,c.owner,c.sourceRevision,c.features,input):await businessAccess.read(id,c.owner);
+  const today=new Date().toISOString().slice(0,10),eligible=eligibleBusinessScopes(c.features);
+  return {version:1,projectId:id,role:'administrator',publicAccess:false,sourceRevision:c.sourceRevision,revision:state.revision,today,eligible,members:state.members.map(m=>({...m,active:m.sourceRevision===c.sourceRevision&&m.expiresOn>today&&m.scopes.every(k=>eligible.includes(k))})),audit:state.audit,omitted:state.omitted,staffAudit:records.staffAudit??{version:1,entries:[],omitted:0}};
+ }
+ async function businessMemberContext(token,id){
+  const accountId=await identity(token),state=await businessAccess.read(id);if(!state?.members.some(m=>m.accountId===accountId))throw Error('Not found');
+  const job=await registry.get(state.owner,id);if(job.status!=='completed')throw Error('Not found');
+  const saved=await versions.currentForOwner(state.owner,id),features=websiteFeatures(saved.files),member=activeMember(state,accountId,saved.revision,features);
+  return {owner:state.owner,sourceRevision:saved.revision,accessRevision:state.revision,member,features};
  }
  let active=0,pending=0,qaActive=false;
  async function publicationBackendQA(files,id,revision){
@@ -217,6 +230,15 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  flushTraffic(){return traffic.flush()},
  async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,administration:administrationDashboard(result),features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
  mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,{...context.features,...context.communityFeatures},mediaItems);return {...result,administration:administrationDashboard(result),features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
+ getBusinessAccess(token,id){return serialProject(id,()=>businessAccessView(token,id))},
+ mutateBusinessAccess(token,id,input){return serialProject(id,()=>businessAccessView(token,id,input,true))},
+ getBusinessPortal(token,id){return serialProject(id,async()=>{const c=await businessMemberContext(token,id);return businessPortalView(c,await operations.get(c.owner,id),id)})},
+ mutateBusinessPortal(token,id,input){return serialProject(id,async()=>{
+  const c=await businessMemberContext(token,id);authorizeBusinessMutation(c.member,input);
+  if(input.sourceRevision!==c.sourceRevision||input.accessRevision!==c.accessRevision)throw Error('Revision conflict');
+  // Recheck identity-bound capability within the same project transaction as the mutation.
+  const result=await operations.mutate(c.owner,id,input,c.features,[],{staff:c.member});return businessPortalView(c,result,id)
+ })},
  getAccess(token,id){return serialProject(id,()=>accessView(token,id))},
  mutateAccess(token,id,input){return serialProject(id,()=>accessView(token,id,input,true))},
  getPortal(token,id){return serialProject(id,async()=>{const c=await memberContext(token,id);return portalView(c,await collections.get(c.owner,id,c.schemas))})},

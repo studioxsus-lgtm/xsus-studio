@@ -137,7 +137,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const memoryMatch=/^\/projects\/([a-f0-9-]{36})\/memory\/clear$/.exec(req.url);
  const proposalMatch=/^\/projects\/([a-f0-9-]{36})\/regenerate(?:\/(quality))?$/.exec(req.url);
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
- const accessMatch=/^\/projects\/([a-f0-9-]{36})\/(access|portal)$/.exec(req.url);
+ const accessMatch=/^\/projects\/([a-f0-9-]{36})\/(access|portal|business-access|business-portal)$/.exec(req.url);
  const collectionTestsMatch=/^\/projects\/([a-f0-9-]{36})\/collection-tests$/.exec(req.url);
  const collectionsMatch=/^\/projects\/([a-f0-9-]{36})\/collections$/.exec(req.url);
  const analyticsMatch=/^\/projects\/([a-f0-9-]{36})\/analytics$/.exec(req.url);
@@ -153,7 +153,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
  if(accessMatch){
-  const [,id,kind]=accessMatch,get=kind==='access'?'getAccess':'getPortal',mutate=kind==='access'?'mutateAccess':'mutatePortal';
+  const [,id,kind]=accessMatch,get={access:'getAccess',portal:'getPortal','business-access':'getBusinessAccess','business-portal':'getBusinessPortal'}[kind],mutate={access:'mutateAccess',portal:'mutatePortal','business-access':'mutateBusinessAccess','business-portal':'mutateBusinessPortal'}[kind];
   if(typeof runtime[get]!=='function'||typeof runtime[mutate]!=='function')return send(503,{error:'Access service unavailable'});
   if(req.method==='GET')return send(200,await runtime[get](token,id));
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
