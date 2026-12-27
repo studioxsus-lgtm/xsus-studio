@@ -1,3 +1,4 @@
+import {checkedEngineeringPlan} from './engineering-plan-view.mjs?v=119';
 import {checkedBusinessIntelligence} from './business-intelligence-view.mjs?v=110';
 import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=109';
 import {checkedDesignMemory} from './design-memory-view.mjs?v=109';
@@ -22,6 +23,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  const o=raw.origin;if(o!==null&&(!o||!['en','sq','fr'].includes(o.language)||!['required','excluded','informationalOnly','conditions'].every(k=>validList(o[k]))||!Array.isArray(o.declaredPages)||o.declaredPages.length>30||o.declaredPages.some(x=>!smallText(x))||!(o.declaredCount===null||int(o.declaredCount,30)&&o.declaredCount>=1)))invalid();
  const dependencies=checkedDependencies(a.dependencies,files);
  const analysis={...a};const similarity=checkedVisualSimilarity(a.visualSimilarity);if(similarity)analysis.visualSimilarity=similarity;else delete analysis.visualSimilarity;const design=checkedDesignMemory(a.designMemory,files);if(design)analysis.designMemory=design;else delete analysis.designMemory;if(dependencies)analysis.dependencies=dependencies;else delete analysis.dependencies;
+ const engineering=checkedEngineeringPlan(a.engineeringPlan,o,files);if(engineering)analysis.engineeringPlan=engineering;else delete analysis.engineeringPlan;
  const business=checkedBusinessIntelligence(a.businessIntelligence,o,a,files);if(business)analysis.businessIntelligence=business;else delete analysis.businessIntelligence;
  const flow=a.businessFlow;
  if(flow!==undefined){
