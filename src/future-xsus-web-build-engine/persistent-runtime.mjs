@@ -1,3 +1,4 @@
+import {createBusinessEditor} from './business-editor.mjs';
 import {createBusinessAccess,eligibleBusinessScopes,activeMember,authorizeBusinessMutation,businessPortalView} from './business-security.mjs';
 import {administrationDashboard} from './administration-dashboard.mjs';
 import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals} from './business-intelligence.mjs';
@@ -55,7 +56,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
- const proposals=createProposalReceipts();
+ const proposals=createProposalReceipts(),businessEditor=createBusinessEditor();
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
  // Compare the exact saved source with compact profiles from the same owner.
  // Incremental indexing bounds IO for pre-V7.14 projects; report coverage honestly.
@@ -228,8 +229,15 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getAnalytics(token,id){const job=await owned(token,id);const [data,records,publication]=await Promise.all([traffic.get(id),operations.get(job.owner,id),publications.status(job.owner,id)]);return {projectId:id,publicAccess:false,published:publication.published,metric:'successful-public-html-get',firstDay:data.firstDay,complete:data.complete,periods:{7:summarizeWebsiteTraffic(data,records,7),30:summarizeWebsiteTraffic(data,records,30)}}},
  recordPageView(id,path){return traffic.record(id,path)},
  flushTraffic(){return traffic.flush()},
- async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,administration:administrationDashboard(result),features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
- mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const mediaItems=['catalog.create','catalog.update'].includes(input.action)?(await media.get(context.owner,id)).items:[];const result=await operations.mutate(context.owner,id,input,{...context.features,...context.communityFeatures},mediaItems);return {...result,administration:administrationDashboard(result),features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
+ async getOperations(token,id){const context=await operationalContext(token,id);const result=await operations.get(context.owner,id);return {...result,administration:administrationDashboard(result),businessEditorVersion:1,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}},
+ mutateOperations(token,id,input){return serialProject(id,async()=>{const context=await operationalContext(token,id);if(!input||input.sourceRevision!==context.sourceRevision)throw Error('Revision conflict');const scope={owner:context.owner,projectId:id,sourceRevision:context.sourceRevision},features={...context.features,...context.communityFeatures};
+ if(input.action==='business.propose')return businessEditor.propose(scope,await operations.get(context.owner,id),input,features);
+ const proposalId=input.action==='business.apply'?input.payload?.proposalId:null;
+ if(input.action==='business.apply'&&(await operations.get(context.owner,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
+ const operation=input.action==='business.apply'?businessEditor.resolve(scope,input):input;
+ const mediaItems=['catalog.create','catalog.update'].includes(operation.action)?(await media.get(context.owner,id)).items:[];
+ // Business writes and proposal validation are project-serialized; the store additionally checks the exact operations revision.
+ const result=await operations.mutate(context.owner,id,operation,features,mediaItems);if(proposalId)businessEditor.consume(proposalId);return {...result,administration:administrationDashboard(result),businessEditorVersion:1,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
  getBusinessAccess(token,id){return serialProject(id,()=>businessAccessView(token,id))},
  mutateBusinessAccess(token,id,input){return serialProject(id,()=>businessAccessView(token,id,input,true))},
  getBusinessPortal(token,id){return serialProject(id,async()=>{const c=await businessMemberContext(token,id);return businessPortalView(c,await operations.get(c.owner,id),id)})},

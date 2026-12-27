@@ -46,7 +46,10 @@ export function crmView(s){
 }
 export function mutateCrm(s,action,p,now){
  const crm=raw(s),at=new Date(now).toISOString(),fields=['name','email','stage','note','followUpDate'];
- if(action==='crm.create'||action==='crm.update'){
+ if(action==='crm.followup'){
+  if(!keys(p,['id','followUpDate'])||!uuid(p.id)||!day(p.followUpDate))throw TypeError('Invalid CRM follow-up');
+  const profile=crm.profiles.find(r=>r.id===p.id);if(!profile)throw Error('Not found');profile.followUpDate=p.followUpDate;profile.updatedAt=at;
+ }else if(action==='crm.create'||action==='crm.update'){
   if(!keys(p,action==='crm.create'?fields:['id',...fields]))throw TypeError('Invalid CRM payload');
   const next=profileFields(p),existing=action==='crm.update'?crm.profiles.find(r=>uuid(p.id)&&r.id===p.id):null;
   if(action==='crm.update'&&!existing)throw Error('Not found');
