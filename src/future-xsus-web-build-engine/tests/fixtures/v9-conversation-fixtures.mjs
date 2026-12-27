@@ -1,0 +1,5 @@
+export const edits={
+ en:{command:'In tool "Rental estimate", set range of "Days" to 1..45 and change value of option "Premium" in "Package" to 25 and change formula of "Total" to "Base plus Extra plus 5".',follow:'Add option "Family" in "Package" with value 35 and rename option "Premium" in "Package" to "Gold".',remove:'Remove option "Basic" in "Package".'},
+ sq:{command:'Në mjetin "Oferta", ndrysho kufijtë e fushës "Ditët" në 1 deri 45 dhe ndrysho vlerën e opsionit "Premium" të fushës "Paketa" në 25 dhe ndrysho formulën e "Totali" në "Baza plus Shtesa plus 5".',follow:'Shto opsionin "Familjare" në fushën "Paketa" me vlerën 35 dhe riemërto opsionin "Premium" të fushës "Paketa" në "Gold".',remove:'Hiq opsionin "Bazë" të fushës "Paketa".'},
+ fr:{command:'Dans le programme « Estimation », modifiez les limites de « Jours » à 1..45 et modifiez la valeur de l’option « Premium » du champ « Offre » à 25 et modifiez la formule de « Total » en « Base plus Supplément plus 5 ».',follow:'Ajoutez une option "Famille" dans le champ "Offre" avec la valeur 35 et renommez l’option "Premium" du champ "Offre" en "Gold".',remove:'Supprimez l’option "Base" du champ "Offre".'}
+};

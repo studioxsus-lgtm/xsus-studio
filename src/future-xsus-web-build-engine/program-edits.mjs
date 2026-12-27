@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {posix} from 'node:path';
 import {parseBusinessNumber} from './business-number.mjs';
+import {domainEditKinds,isDomainEditStart,parseDomainEdit,applyDomainEdit} from './program-domain-edits.mjs';
 // Explicit multilingual program edits. Apply the whole transaction to the
 // saved dependency graph, then recompile the actual HTML/CSS/JS. Unknown
 // requests, ambiguous targets and invalid final graphs are never guessed.
@@ -13,6 +14,10 @@ import {assertComponentsPreserved} from './component-synthesis.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const quoted='"([^"\r\n]+)"',page='(?:\\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\\s+'+quoted+')?';
 const header=new RegExp('^(?:edit (?:the )?(?:program|interactive tool)|ndrysho (?:programin|mjetin interaktiv)|modifie(?:r|z)? (?:le programme|l[’\']outil interactif))\\s+'+quoted+page+'\\s*:\\s*(.*)$','iu');
+// Natural conversational target, in addition to the existing explicit header.
+const conversationHeader=new RegExp('^(?:in (?:the )?(?:program|tool|interactive tool)|n[eë] (?:programin|mjetin(?: interaktiv)?)|dans (?:le programme|l[’\']outil(?: interactif)?))\\s+'+quoted+page+'\\s*[, :]\\s*(.*)$','iu');
+const conversationStart=/^(?:in (?:the )?(?:program|tool|interactive tool)|n[eë] (?:programin|mjetin(?: interaktiv)?)|dans (?:le programme|l[’']outil(?: interactif)?))\s+["“«]/iu;
+const conjunction=/^\s+(?:and|dhe|et)\s+(?=(?:change|set|add|remove|rename|increase|decrease|move|ndrysho|vendos|shto|hiq|riem[eë]rto|rrit|ul|zhvendos|modifie(?:r|z)?|d[eé]fini(?:r|ssez)|ajoute(?:r|z)?|supprime(?:r|z)?|renomme(?:r|z)?|augmente(?:r|z)?|diminue(?:r|z)?|d[eé]place(?:r|z)?)\b)/iu;
 const beginning=/^(?:edit (?:the )?(?:program|interactive tool)|ndrysho (?:programin|mjetin interaktiv)|modifie(?:r|z)? (?:le programme|l[’']outil interactif))\b/iu;
 const Q=(prefix,infix='',suffix='')=>new RegExp('^(?:'+prefix+')\\s+'+quoted+(infix?'\\s+(?:'+infix+')\\s+'+quoted:'')+suffix+'[.!]?$','iu');
 const syntax={
@@ -26,21 +31,26 @@ const syntax={
  moveOutput:Q('move (?:the )?result|zhvendos rezultatin|d[eé]place(?:r|z)? le r[eé]sultat','before|para|avant'),
  renameTitle:Q('change (?:the )?program title to|ndrysho titullin e programit n[eë]|modifie(?:r|z)? le titre du programme en')
 };
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer']);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer',...domainEditKinds]);
 const opNames={formula:'program-formula',addOutput:'program-add-output',addInput:'program-add-input',removeOutput:'program-remove-output',removeInput:'program-remove-input',renameOutput:'program-rename-output',renameInput:'program-rename-input',moveOutput:'program-move-output',renameTitle:'program-title'};
 const explain={
- en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result. To link existing tools: Connect to program "Summary" transferring "Total" to "Amount". To edit an existing transfer: Remap transfer "Base" to "Amount".',
- sq:'Përcakto programin dhe emrat e saktë, p.sh. Ndrysho programin "Oferta": Ndrysho formulën e "TVSH" në "Nëntotali shumëzuar me 10%"; Paraqitja me një kolonë. Për heqje fushash ose rezultatesh jep edhe formulat e varura. Për krijimin e lidhjes: Lidhe me programin "Përmbledhja" duke kaluar "Totali" me "Vlera". Për lidhjen ekzistuese: Rilidh fushat "Baza" me "Vlera".',
- fr:'Précisez le programme et les noms exacts, p. ex. Modifiez le programme "Devis": Modifiez la formule de "Taxe" en "Base multiplié par 10%"; Disposition en une colonne. Fournissez aussi les formules dépendantes si vous supprimez un champ ou résultat. Reliez au programme "Résumé" en transférant "Total" vers "Montant". Remappez le transfert "Base" vers "Montant".'
+ en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result. To link existing tools: Connect to program "Summary" transferring "Total" to "Amount". To edit an existing transfer: Remap transfer "Base" to "Amount". To edit typed inputs: In tool "Quote", set range of "Days" to 1..45 and change value of option "Premium" in "Package" to 25.',
+ sq:'Përcakto programin dhe emrat e saktë, p.sh. Ndrysho programin "Oferta": Ndrysho formulën e "TVSH" në "Nëntotali shumëzuar me 10%"; Paraqitja me një kolonë. Për heqje fushash ose rezultatesh jep edhe formulat e varura. Për krijimin e lidhjes: Lidhe me programin "Përmbledhja" duke kaluar "Totali" me "Vlera". Për lidhjen ekzistuese: Rilidh fushat "Baza" me "Vlera". Për fushat me kufij: Në mjetin "Oferta", ndrysho kufijtë e fushës "Ditët" në 1 deri 45 dhe ndrysho vlerën e opsionit "Premium" të fushës "Paketa" në 25.',
+ fr:'Précisez le programme et les noms exacts, p. ex. Modifiez le programme "Devis": Modifiez la formule de "Taxe" en "Base multiplié par 10%"; Disposition en une colonne. Fournissez aussi les formules dépendantes si vous supprimez un champ ou résultat. Reliez au programme "Résumé" en transférant "Total" vers "Montant". Remappez le transfert "Base" vers "Montant". Pour un champ borné : Dans le programme "Devis", modifiez les limites de "Jours" à 1..45 et modifiez la valeur de l’option "Premium" du champ "Offre" à 25.'
 };
 const reject=language=>{throw clarificationError([explain[language]])};
 const labelOk=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=100&&!/[<>\u0000-\u001f]/u.test(s);
 function clauses(value){
  const normalized=value.replace(/[“”«»]/g,'"');let quote=false,start=0;const out=[];
- for(let i=0;i<normalized.length;i++){if(normalized[i]==='"')quote=!quote;else if(!quote&&[';','\n'].includes(normalized[i])){const s=normalized.slice(start,i).trim();if(s)out.push(s);start=i+1}}
+ const conversational=conversationStart.test(normalized.trim())||isDomainEditStart(normalized.trim());
+ for(let i=0;i<normalized.length;i++){
+  if(normalized[i]==='"')quote=!quote;
+  else if(!quote){const join=conversational?conjunction.exec(normalized.slice(i)):null;if([';','\n'].includes(normalized[i])||join){const s=normalized.slice(start,i).trim();if(s)out.push(s);if(join)i+=join[0].length-1;start=i+1}}
+ }
  if(quote)throw Error('Unclosed quote');const end=normalized.slice(start).trim();if(end)out.push(end);return out;
 }
 function parseOperation(text){
+ const domain=parseDomainEdit(text);if(domain)return domain;
  // Relative changes scale the existing expression, not a guessed replacement
  // formula. The original dependency graph and conditional predicates remain.
  const relative=/^(increase|decrease|rrit|ul|zbrit|augmente(?:r|z)?|diminue(?:r|z)?)\s+(?:the result|rezultatin|le r[eé]sultat)\s+(?:"([^"]+)"|([^"\n]+?))\s+(?:by|me|de)\s+(.+?)\s*(?:%|percent|p[eë]r qind|pour cent)[.!]?$/iu.exec(text);
@@ -69,7 +79,7 @@ function inventory(files){
 }
 function focusedProgram(files,focus){if(focus?.kind!=='section')return false;try{return inventory(files).some(r=>r.path===focus.path&&fold(r.graph.title)===fold(focus.name))}catch{return false}}
 export function isProgramEditRequest(prompt,language,{files,focus}={}){
- if(typeof prompt!=='string')return false;if(beginning.test(prompt.trim()))return true;
+ if(typeof prompt!=='string')return false;if(beginning.test(prompt.trim())||conversationStart.test(prompt.trim()))return true;
  if(!files||!focusedProgram(files,focus))return false;
  try{return !!parseOperation(clauses(prompt)[0]??'')}catch{return true}
 }
@@ -84,7 +94,8 @@ function editGraph(record,ops,{deferLink=false}={}){
  function create(label){const key=programIdentifier(label);if(!labelOk(label)||!key||key.length>24||initialKeys.has(key)||[...graph.inputs,...graph.outputs].some(n=>n.key===key)||! /^[a-z][a-z0-9_]{0,23}$/.test(key))throw Error('Invalid new field');initialKeys.add(key);return {key,label}}
  const once=new Set();const setFormula=(target,expression)=>{if(!expression||pending.has(target.key)||once.has('percent:'+target.key))throw Error('Repeated output formula');pending.set(target.key,expression)};
  for(const op of ops){
-  if(op.kind==='program-formula')setFormula(resolve(graph.outputs,op.name),op.value);
+  if(domainEditKinds.includes(op.kind)){const target=resolve(graph.inputs,op.name);applyDomainEdit(target,op,once)}
+  else if(op.kind==='program-formula')setFormula(resolve(graph.outputs,op.name),op.value);
   else if(op.kind==='program-relative'){
    const target=resolve(graph.outputs,op.name),p=target.program;
    if(pending.has(target.key)||once.has('percent:'+target.key))throw Error('Repeated output formula');
@@ -106,7 +117,7 @@ function editGraph(record,ops,{deferLink=false}={}){
   }
   else if(op.kind==='program-add-output'){const node={...create(op.name),program:null};graph.outputs.push(node);setFormula(node,op.value)}
   else if(op.kind==='program-add-input')graph.inputs.push(create(op.name));
-  else if(op.kind==='program-remove-output'||op.kind==='program-remove-input'){const list=op.kind==='program-remove-output'?graph.outputs:graph.inputs,target=resolve(list,op.name);if(pending.has(target.key)||once.has('percent:'+target.key))throw Error('Conflicting change');list.splice(list.indexOf(target),1)}
+  else if(op.kind==='program-remove-output'||op.kind==='program-remove-input'){const list=op.kind==='program-remove-output'?graph.outputs:graph.inputs,target=resolve(list,op.name);if(pending.has(target.key)||once.has('percent:'+target.key)||once.has('domain:'+target.key)||[...once].some(k=>k.startsWith('option:'+target.key+':')))throw Error('Conflicting change');list.splice(list.indexOf(target),1)}
   else if(op.kind==='program-rename-output'||op.kind==='program-rename-input'){const target=resolve(op.kind==='program-rename-output'?graph.outputs:graph.inputs,op.name);if(!labelOk(op.value)||once.has('label:'+target.key))throw Error('Conflicting rename');once.add('label:'+target.key);target.label=op.value}
   else if(op.kind==='program-move-output'){const from=resolve(graph.outputs,op.name),before=resolve(graph.outputs,op.value);if(from===before)throw Error('Invalid output order');graph.outputs.splice(graph.outputs.indexOf(from),1);graph.outputs.splice(graph.outputs.indexOf(before),0,from)}
   else if(op.kind==='program-title'){if(!labelOk(op.name)||once.has('title'))throw Error('Invalid program title');once.add('title');graph.title=op.name}
@@ -123,7 +134,7 @@ export function prepareProgramEdit(files,prompt,language,{focus,projectId,revisi
  try{
   const entries=inventory(files),parts=clauses(prompt);if(!parts.length)throw Error('Missing edit');
   const groups=[];let current=null;
-  for(const part of parts){const m=header.exec(part);
+  for(const part of parts){const m=header.exec(part)||conversationHeader.exec(part);
    if(m){current={record:select(entries,files,m[1],m[2]),ops:[]};groups.push(current);if(m[3].trim()){const op=parseOperation(m[3]);if(!op)throw Error('Unsupported edit');current.ops.push(op)}}
    else {if(!current){if(!focusedProgram(files,focus))throw Error('Missing target');current={record:select(entries,files,focus.name,focus.path),ops:[]};groups.push(current)}const op=parseOperation(part);if(!op)throw Error('Unsupported edit');current.ops.push(op)}
   }
