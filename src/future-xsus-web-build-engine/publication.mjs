@@ -1,5 +1,6 @@
 import {bookingAvailability,renderBookingCalendar,bookingCalendarCss,bookingCalendarScript} from './advanced-booking.mjs';
 import {basketCss} from './advanced-basket.mjs';
+import {selectDeliveryRuntimes,summarizeDeliveryOptimization} from './delivery-optimization.mjs';
 import {collectionPageState,collectionSourceState,collectionForm} from './collection-source.mjs';
 import {programState,programScript,programScriptV2,hasTypedInputs} from './program-source.mjs';
 import {transferScript} from './program-transfer.mjs';
@@ -145,7 +146,7 @@ function form(release,kind,w,lang,snapshot=null){
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><p>'+openWords[lang]+' ('+esc(zone)+'): '+esc(scheduleLabel(hours,lang))+'</p>'+renderBookingCalendar(snapshot,lang)+'<label>'+w[6].replace('UTC',esc(zone))+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form data-xs-workflow-form="'+kind+'" method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit"'+(kind==='booking'&&snapshot?.stale?' disabled':'')+'>'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
-export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[],liveBooking=null}={}){
+export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[],liveBooking=null,optimizeDelivery=true,onOptimization=null}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='',html=renderCommunity(page.html,release,path,page.lang);
  const catalogPage=pageWebsiteFeature(path,html,'catalog'),bookingPage=pageWebsiteFeature(path,html,'booking'),contactPage=pageWebsiteFeature(path,html,'contact');
@@ -172,8 +173,12 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+(release.features.orders===true?basketCss:'')+'</style>':'')+(bookingPage&&release.features.booking?'<style>'+bookingCalendarCss+'</style>':'')+(hasGallery?'<style>'+galleryViewerCss+'</style>':'')+(workflow?'<style>'+businessWorkflowCss+'</style>':'')+'</head>');
  if(bookingPage&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
- const rendered=html.replace('</main>',()=>extra+'</main>').replace('</body>',()=>'<script>'+searchScript+'</script>'+(release.features.orders===true?'<script>'+orderScript+'</script>':'')+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(bookingPage&&release.features.booking?'<script>'+bookingCalendarScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+(html.includes('data-xs-calculator="1"')?'<script>'+(page.multiRules===true?calculationMultiRuleScript:page.calculationRules===true?calculationRuleScript:calculationScript)+'</script>':'')+(html.includes('data-xs-filter="1"')?'<script>'+filterScript+'</script>':'')+(html.includes('data-xs-sortable="1"')?'<script>'+tableSortScript+'</script>':'')+(html.includes('data-xs-component="wizard"')?'<script>'+wizardScript+'</script>':'')+(workflow?'<script>'+businessWorkflowScript+'</script>':'')+(html.includes('data-xs-program=')?'<script>'+(page.typedPrograms===true?programScriptV2:programScript)+'</script>':'')+(html.includes('class="xs-program-transfer"')?'<script>'+(page.typedPrograms===true?transferScriptV2:transferScript)+'</script>':'')+'</body>');
- return cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
+ const fullMarkup=html.replace('</main>',()=>extra+'</main>');
+ const delivery=selectDeliveryRuntimes(fullMarkup,{searchScript,orderScript,ordersEnabled:release.features.orders},optimizeDelivery);
+ const rendered=fullMarkup.replace('</body>',()=>delivery.scripts+(hasCatalog?'<script>'+catalogScript+'</script>':'')+(html.includes('data-xs-brief')?'<script>'+structuredBriefScript+'</script>':'')+(bookingPage&&release.features.booking?'<script>'+bookingCalendarScript+'</script>':'')+(hasGallery?'<script>'+galleryScript+'</script>':'')+(html.includes('data-xs-calculator="1"')?'<script>'+(page.multiRules===true?calculationMultiRuleScript:page.calculationRules===true?calculationRuleScript:calculationScript)+'</script>':'')+(html.includes('data-xs-filter="1"')?'<script>'+filterScript+'</script>':'')+(html.includes('data-xs-sortable="1"')?'<script>'+tableSortScript+'</script>':'')+(html.includes('data-xs-component="wizard"')?'<script>'+wizardScript+'</script>':'')+(workflow?'<script>'+businessWorkflowScript+'</script>':'')+(html.includes('data-xs-program=')?'<script>'+(page.typedPrograms===true?programScriptV2:programScript)+'</script>':'')+(html.includes('class="xs-program-transfer"')?'<script>'+(page.typedPrograms===true?transferScriptV2:transferScript)+'</script>':'')+'</body>');
+ const result=cleanLinks?cleanPublicLinks(rendered,release.id):rendered;
+ if(onOptimization)onOptimization({path,afterBytes:Buffer.byteLength(result),savedBytes:delivery.savedBytes,removed:delivery.removed});
+ return result;
 }
 // A srcdoc document inherits its parent's base URL; a bare fragment can otherwise
 // load the authenticated portal into the iframe. Keep every click inside the reviewed
@@ -251,9 +256,9 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  const data={owner,id,release:randomUUID(),published:true,indexable,publishedAt:new Date().toISOString(),sourceRevision,operationsRevision:operations.revision,bookingTimeZone:operations.bookingTimeZone??'UTC',bookingSchedule:operations.bookingSchedule??defaultBookingSchedule(),pages,features,catalog:approvedCatalog,...(community.events!==null||community.support!==null?{community}:{})};
  if(Buffer.byteLength(JSON.stringify({data,sha256:hash(JSON.stringify(data))}))>12000000)issue('publication_size_limit',Error('Publication quota exceeded'));
  if(report.issues.length)return {data:null,report};
- let total=0;const actualPages=Object.create(null);
+ let total=0;const actualPages=Object.create(null),optimizationRows=[];
  for(const path of Object.keys(pages)){
-  try{const rendered=publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog,liveBooking:operations});actualPages[path]=rendered;total+=Buffer.byteLength(rendered)}
+  try{const rendered=publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog,liveBooking:operations,onOptimization:row=>optimizationRows.push(row)});actualPages[path]=rendered;total+=Buffer.byteLength(rendered)}
   catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed'}
  }
  for(const path of Object.keys(actualPages)){
@@ -266,7 +271,7 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
  }
  if(report.pages.some(p=>!p.ok))report.issues.push('page_validation_failed');
  if(report.issues.length)return {data:null,report};
- report.publicHtmlBytes=total;report.ready=true;return {data,report};
+ report.publicHtmlBytes=total;report.deliveryOptimization=summarizeDeliveryOptimization(optimizationRows,sourceRevision);report.ready=true;return {data,report};
 }
 // Candidate-only quality rendering. Use an empty operational snapshot, never
 // the project's private contacts, reservations, catalog or donor records.
