@@ -323,3 +323,12 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-business-access input[type=checkbox]{width:20px;height:20px}
 #xsus-ai-workspace .studio-business-access fieldset label{display:flex;align-items:flex-start;justify-content:space-between}
 #xsus-ai-workspace .studio-business-access button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+
+/* V8 owner-only internal automation queue. */
+#xsus-ai-workspace [data-ops-panel="automation"]>div{display:grid;gap:12px;min-width:0}
+#xsus-ai-workspace [data-ops-panel="automation"] form{display:grid;gap:8px;padding:12px}
+#xsus-ai-workspace [data-ops-panel="automation"] form label{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
+#xsus-ai-workspace [data-ops-panel="automation"] input[type="checkbox"]{width:20px;height:20px;min-width:20px;margin:0;flex:0 0 20px}
+#xsus-ai-workspace [data-ops-panel="automation"] button{min-height:44px;max-width:100%;white-space:normal}
+#xsus-ai-workspace [data-ops-panel="automation"] h4{margin:4px 0}
+#xsus-ai-workspace [data-ops-panel="automation"] details .studio-ops-record{margin-top:8px}
