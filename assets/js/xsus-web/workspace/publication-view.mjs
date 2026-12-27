@@ -7,6 +7,11 @@ import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking
 import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=126';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=126';
 const labels={
+ 'Automatic delivery optimization':['Optimizimi automatik i ngarkimit','Optimisation automatique du chargement'],
+ 'HTML before → after (bytes)':['HTML para → pas (bajt)','HTML avant → après (octets)'],
+ 'HTML bytes saved':['Bajt HTML të kursyer','Octets HTML économisés'],
+ 'Unused scripts omitted':['Skripte të papërdorura të hequra','Scripts inutilisés omis'],
+ 'Saved source is unchanged. Byte savings are measured before HTTP compression.':['Kodi i ruajtur nuk ndryshon. Kursimi matet para kompresimit HTTP.','La source enregistrée reste inchangée. Les économies sont mesurées avant compression HTTP.'],
  'Repair and retest':['Riparo dhe ritesto','Réparer et retester'],
  'The repair candidate will be checked before approval. Your saved version stays unchanged.':['Propozimi i riparuar kontrollohet para miratimit. Versioni i ruajtur nuk ndryshon.','La réparation proposée sera vérifiée avant approbation. La version enregistrée reste inchangée.'],
  'Generated program source needs repair: run Check and propose repairs.':['Kodi i mjetit të gjeneruar kërkon riparim: përdor Kontrollo dhe propozo riparime.','La source du programme généré nécessite une réparation : lancez la vérification et les propositions.'],
@@ -190,6 +195,18 @@ const technicalCodes={invalid_collection_source:'Invalid generated collection so
 function validTechnical(a){return a&&['links','controls','disabledControls','stylesheets','scripts'].every(k=>integer(a[k])&&a[k]<=100000)&&a.disabledControls<=a.controls&&typeof a.viewport==='boolean'&&typeof a.responsiveCss==='boolean'&&['issues','warnings'].every(k=>Array.isArray(a[k])&&a[k].length<=20&&new Set(a[k]).size===a[k].length&&a[k].every(c=>Object.hasOwn(technicalCodes,c)))}
 
 const pagePath=p=>typeof p==='string'&&p.length<=220&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p);
+export function checkedDeliveryOptimization(value,revision,paths,publicHtmlBytes){
+ if(value===undefined)return null; // older engine responses remain supported
+ const validInteger=n=>integer(n)&&n<=1000000000;
+ if(!value||value.version!==1||value.mode!=='target-aware-runtime-delivery'||value.sourceRevision!==revision||value.sourceChanged!==false||!Array.isArray(value.pages)||value.pages.length!==paths.length||new Set(value.pages.map(p=>p.path)).size!==paths.length||!['beforeBytes','afterBytes','savedBytes','removedScripts'].every(k=>validInteger(value[k]))||value.afterBytes!==publicHtmlBytes)throw Error('Invalid delivery optimization evidence');
+ const sum={beforeBytes:0,afterBytes:0,savedBytes:0,removedScripts:0};
+ for(const p of value.pages){
+  if(!paths.includes(p.path)||!['beforeBytes','afterBytes','savedBytes'].every(k=>validInteger(p[k]))||p.beforeBytes-p.afterBytes!==p.savedBytes||!Array.isArray(p.removed)||p.removed.length>2||new Set(p.removed).size!==p.removed.length||p.removed.some(id=>!['search','basket'].includes(id))||(p.savedBytes>0)!==(p.removed.length>0))throw Error('Invalid page delivery evidence');
+  for(const k of ['beforeBytes','afterBytes','savedBytes'])sum[k]+=p[k];sum.removedScripts+=p.removed.length;
+ }
+ if(Object.keys(sum).some(k=>sum[k]!==value[k]))throw Error('Invalid delivery optimization totals');
+ return value;
+}
 function checkResult(result,id,input,requireBackend=false){
  if(!result||result.projectId!==id||result.publicAccess!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||typeof result.ready!=='boolean'||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length>100||new Set(result.pages.map(p=>p.path)).size!==result.pages.length||result.pages.some(p=>!pagePath(p.path)||!['ok','metadata','viewport','metadataAdjusted'].every(k=>typeof p[k]==='boolean')||(p.ok?p.reason!==null:!Object.hasOwn(issues,p.reason)))||!['issues','warnings'].every(k=>Array.isArray(result[k])&&result[k].length<=20&&result[k].every(code=>Object.hasOwn(issues,code)))||!['contact','booking','catalog','orders'].every(k=>typeof result.features?.[k]==='boolean')||!integer(result.catalogItems)||result.catalogItems>100||!integer(result.catalogPhotos)||result.catalogPhotos>result.catalogItems||!(result.publicHtmlBytes===null||integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
  if(result.pages.some(p=>p.technical!==undefined&&(!validTechnical(p.technical)||p.ok&&p.technical.issues.length||p.reason==='technical_check_failed'&&!p.technical.issues.length)))throw Error('Invalid technical check');
@@ -198,6 +215,7 @@ function checkResult(result,id,input,requireBackend=false){
  if(requireBackend&&result.ready&&!backend)throw Error('Publication backend verification unavailable');
  if(backend&&result.ready&&!['passed','not_applicable'].includes(backend.status)||backend&&result.issues.includes('backend_verification_failed')&&['passed','not_applicable'].includes(backend.status)||result.issues.includes('backend_verification_failed')&&!backend)throw Error('Invalid publication backend verification');
  const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
+ checkedDeliveryOptimization(result.deliveryOptimization,input.sourceRevision,result.pages.map(p=>p.path),result.publicHtmlBytes);
  const intelligence=checkedSourceIntelligence(result.errorIntelligence,input.sourceRevision);return {...result,...(intelligence?{errorIntelligence:intelligence}:{})};
 }
 export function mountPublication({document,container,app,hasDraft=()=>false,isBlocked=()=>false,onVisualRepair}){
@@ -245,6 +263,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
    const metric=(copy,n)=>{const a=make('div');const strong=make('strong');strong.textContent=n;a.append(make('span',copy),strong);checkMetrics.append(a)};
    if(r.backendVerification){const b=r.backendVerification;metric('Backend checks (isolated)',String(b.counts.passed));metric('Backend checks failed',String(b.counts.failed));metric('Backend checks inconclusive',String(b.counts.inconclusive));metric('Backend checks not applicable',String(b.counts.notApplicable));if(b.status==='not_applicable')checkIssues.append(make('li','No generated collection backend to test.'));for(const q of b.tests.filter(x=>['failed','inconclusive'].includes(x.status))){const row=make('li');row.className='studio-pub-error';row.textContent=[q.path,q.code,q.reason].filter(Boolean).join(' · ');checkIssues.append(row)}}
    metric('Pages passed',r.pages.filter(p=>p.ok).length+'/'+r.pages.length);metric('Metadata present',r.pages.filter(p=>p.metadata).length+'/'+r.pages.length);metric('Mobile viewport present',r.pages.filter(p=>p.viewport).length+'/'+r.pages.length);if(integer(r.publicHtmlBytes))metric('Rendered HTML total (KiB)',String(Math.ceil(r.publicHtmlBytes/1024)));
+   if(r.deliveryOptimization){const o=r.deliveryOptimization;const section=make('section');section.className='studio-pub-stage';section.append(make('h4','Automatic delivery optimization'));const row=(label,n)=>{const line=make('p');line.append(make('span',label),document.createTextNode(': '+n));section.append(line)};row('HTML before → after (bytes)',o.beforeBytes+' → '+o.afterBytes);row('HTML bytes saved',String(o.savedBytes)+(o.beforeBytes?' ('+(100*o.savedBytes/o.beforeBytes).toFixed(2)+'%)':''));row('Unused scripts omitted',String(o.removedScripts));section.append(make('p','Saved source is unchanged. Byte savings are measured before HTTP compression.'));checkMetrics.append(section)}
    const checked=r.pages.filter(p=>p.technical);
    if(checked.length){for(const [copy,key] of [['Internal links checked','links'],['Buttons checked','controls'],['Stylesheet structures checked','stylesheets'],['Script syntax checked','scripts']])metric(copy,String(checked.reduce((sum,p)=>sum+p.technical[key],0)));metric('Responsive CSS rules',checked.filter(p=>p.technical.responsiveCss).length+'/'+r.pages.length)}
    if(r.features.catalog){metric('Catalog items',String(r.catalogItems));metric('Linked catalog photos',String(r.catalogPhotos))}
