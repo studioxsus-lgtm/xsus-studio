@@ -1,4 +1,4 @@
-import {mountIntelligentSeo} from './intelligent-seo-view.mjs?v=137';
+import {mountIntelligentSeo} from './intelligent-seo-view.mjs?v=138';
 import {auditWebsiteSeo,readSeo,suggestSeo,writeSeo,optimizeWebsiteSeo} from './seo.mjs?v=42';
 const labels={
  'SEO and performance':['SEO dhe performanca','SEO et performances'],

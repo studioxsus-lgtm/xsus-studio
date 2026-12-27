@@ -340,3 +340,12 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-business-editor button{min-height:44px;max-width:100%;white-space:normal}
 #xsus-ai-workspace .studio-business-editor article label{display:flex;align-items:center;min-height:44px;gap:10px}
 #xsus-ai-workspace .studio-business-editor input[type=checkbox]{width:20px;height:20px;min-width:20px;flex:0 0 20px}
+
+/* V10.9 bounded aggregate analytics panel */
+#xsus-ai-workspace .studio-stats-advanced{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid #33475e;border-radius:12px;background:#111b2b}
+#xsus-ai-workspace .studio-stats-advanced p,#xsus-ai-workspace .studio-stats-advanced h3,#xsus-ai-workspace .studio-stats-advanced h4{margin:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-insights-chart{height:88px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;border-bottom:1px solid #405872;padding:5px 0}
+#xsus-ai-workspace .studio-insights-chart span{display:block;width:100%;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#65e6dd,#398cce)}
+#xsus-ai-workspace .studio-stats-advanced details{min-width:0;border:1px solid #33475e;border-radius:8px;padding:9px}
+#xsus-ai-workspace .studio-stats-advanced details summary{cursor:pointer;overflow-wrap:anywhere}
+@media(max-width:520px){#xsus-ai-workspace .studio-stats-advanced{padding:10px}#xsus-ai-workspace .studio-insights-chart{gap:2px;height:68px}}

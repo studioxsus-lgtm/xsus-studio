@@ -1,4 +1,4 @@
-import {verifyPublicRoutes} from './publication-verification.mjs?v=137';
+import {verifyPublicRoutes} from './publication-verification.mjs?v=138';
 export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}){
  const base=new URL(baseUrl);
  if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash||typeof getToken!=='function'||typeof fetchImpl!=='function')throw TypeError('Invalid client configuration');

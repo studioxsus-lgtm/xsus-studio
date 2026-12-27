@@ -6,7 +6,7 @@ import {mountOfflinePaymentsView,validPaymentData} from './offline-payments-view
 import {mountInvoicingView,validBillingData} from './invoicing-view.mjs?v=113';
 import {defaultSchedule,validZone,validSchedule,validUtcMinute,localDisplay,weekDay,hourLabel,scheduleDisplay,timeZones} from './booking-time-view.mjs?v=36';
 import {checkMediaResponse} from './media-source.mjs?v=102';
-import {mountWebsiteStatistics} from './statistics-view.mjs?v=28';
+import {mountWebsiteStatistics} from './statistics-view.mjs?v=138';
 // Trusted owner-only operational panel. Generated HTML remains in a scriptless sandbox.
 const labels={
  'AI Business Editor':['Editori AI i biznesit','Éditeur IA métier'],
