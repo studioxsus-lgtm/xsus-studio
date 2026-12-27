@@ -15,7 +15,7 @@ const generation=async()=>({status:'draft',publicationAuthorized:false,result:{p
 async function fixture(t){
  const directory=await mkdtemp(join(tmpdir(),'xsus-domain-'));let expectedTxt=null,probeReady=false,port,now=Date.now();
  const call=(path,{host=mainHost,method='GET',token,body,headers={}}={})=>new Promise((resolve,reject)=>{const r=request({hostname:'127.0.0.1',port,path,method,headers:{Host:host,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,text:Buffer.concat(chunks).toString('utf8')}))});r.on('error',reject);r.end(body?JSON.stringify(body):undefined)});
- const config={directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:generation,domainAdapters:{clock:()=>now,verify:(c,o)=>verifyOwnership(c,{...o,resolver:{resolveTxt:async name=>expectedTxt&&name===expectedTxt.name?[[expectedTxt.value]]:[]}}),probe:async(domain,token)=>{if(!probeReady)return {status:'not_ready',reason:'tls_or_connection'};const r=await call('/.well-known/xsus-domain/'+token,{host:domain});return r.status===200&&r.text==='xsus-domain-route='+token?{status:'verified'}:{status:'not_ready',reason:'route_not_verified'}}}};
+ const config={directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:generation,domainAdapters:{clock:()=>now,verify:(c,o)=>verifyOwnership(c,{...o,resolver:{resolveTxt:async name=>expectedTxt&&name===expectedTxt.name?[[expectedTxt.value]]:[]}}),verifyRelease:async({domain,release,paths})=>Promise.all(paths.map(async path=>{const r=await call(path==='index.html'?'/':'/'+path,{host:domain,method:'HEAD'});const reason=r.status!==200?'http-'+r.status:r.headers['x-xsus-release']!==release?'release-mismatch':null;return {path,passed:reason===null,...(reason?{reason}:{})}})),probe:async(domain,token)=>{if(!probeReady)return {status:'not_ready',reason:'tls_or_connection'};const r=await call('/.well-known/xsus-domain/'+token,{host:domain});return r.status===200&&r.text==='xsus-domain-route='+token?{status:'verified'}:{status:'not_ready',reason:'route_not_verified'}}}};
  const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,primaryHost:mainHost,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));port=server.address().port;t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
  const [first,second]=await Promise.all([runtime.generate('owner',{name:'Domain QA',prompt:'restaurant'}),runtime.generate('other',{name:'Other QA',prompt:'restaurant'})]);const id=first.job.id,otherId=second.job.id;
  const mutate=(action,body={},token='owner',project=id)=>call('/projects/'+project+'/domain',{method:'POST',token,body:{action,...body}});
@@ -54,4 +54,25 @@ test('expired challenges do not activate or permit a second project to overwrite
  assert.equal((await f.mutate('verify',{expectedRevision:0})).status,409);assert.equal(one.dnsTarget,mainHost);assert.equal(one.apexAddress,'216.24.57.1');
  assert.equal((await f.mutate('begin',{domain:'different.example.com',expectedRevision:one.revision})).status,409);
  f.advance(900001);assert.equal((await f.mutate('verify',{expectedRevision:one.revision})).status,409);const renewed=JSON.parse((await f.mutate('begin',{domain:'www.example.com',expectedRevision:one.revision})).text);assert.notEqual(renewed.token,one.token);
+});
+
+test('domain release verification checks exact anonymous custom-host routes and cannot expose unpublished or another project',async t=>{
+ const f=await fixture(t);const initial=JSON.parse((await f.get()).text);assert.deepEqual(initial.publication,{projectId:f.id,published:false,release:null,sourceRevision:null,verificationAvailable:false,paths:[]});
+ const began=JSON.parse((await f.mutate('begin',{domain:hostname,expectedRevision:0})).text);f.setTxt(began);const verified=JSON.parse((await f.mutate('verify',{expectedRevision:began.revision})).text);f.ready();const active=JSON.parse((await f.mutate('activate',{approved:true,expectedRevision:verified.revision})).text);
+ assert.equal(active.publication.published,false);assert.equal((await f.call('/',{host:hostname})).status,404);
+ const published=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ const current=JSON.parse((await f.get()).text);assert.equal(current.publication.release,published.release);assert.equal(current.publication.verificationAvailable,true);
+ const request={expectedRevision:active.revision,expectedRelease:published.release,paths:['index.html','menu.html','contact.html']};
+ assert.equal((await f.mutate('verify-release',request,'other')).status,404);
+ assert.equal((await f.mutate('verify-release',{...request,expectedRevision:active.revision-1})).status,409);
+ assert.equal((await f.mutate('verify-release',{...request,paths:['https://example.com/']})).status,400);
+ assert.equal((await f.mutate('verify-release',{...request,paths:['missing.html']})).status,400);
+ assert.equal((await f.mutate('verify-release',{...request,domain:'foreign.example.com'})).status,400);
+ const response=await f.mutate('verify-release',request);assert.equal(response.status,200);const report=JSON.parse(response.text);assert.equal(report.domain,hostname);assert.equal(report.release,published.release);assert.equal(report.passed,3);assert.equal(report.total,3);assert.equal(report.projectId,f.id);assert.equal(report.domainRevision,active.revision);
+ assert.equal((await f.runtime.getAnalytics('owner',f.id)).periods[7].views,0);
+ const replaced=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:published.release,sourceRevision:0,operationsRevision:0});assert.notEqual(replaced.release,published.release);
+ assert.equal((await f.mutate('verify-release',request)).status,409);
+ const next=await f.mutate('verify-release',{...request,expectedRelease:replaced.release,paths:['index.html']});assert.equal(JSON.parse(next.text).passed,1);
+ await f.runtime.mutatePublication('owner',f.id,{action:'unpublish',expectedRelease:replaced.release});
+ assert.equal((await f.mutate('verify-release',{...request,expectedRelease:replaced.release})).status,409);assert.equal((await f.call('/',{host:hostname})).status,404);assert.equal(JSON.parse((await f.get()).text).publication.published,false);
 });

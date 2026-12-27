@@ -47,6 +47,7 @@ import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mj
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
+import {domainPublication,checkDomainReleaseRequest,verifyDomainRelease} from './domain-release.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
 import {parseFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
@@ -357,8 +358,19 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   return publications.publish(job.owner,id,spec);
  })},
- async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
- mutateDomain(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return domains.mutate(job.owner,id,input)})},
+ async getDomain(token,id){const job=await owned(token,id);const [binding,state]=await Promise.all([domains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,publication:domainPublication(state,id)}},
+ async mutateDomain(token,id,input){
+  if(input?.action==='verify-release'){
+   const job=await owned(token,id),owner=job.owner;const snapshot=async()=>{const [binding,state]=await Promise.all([domains.get(owner,id),publications.status(owner,id)]);return {binding,pub:domainPublication(state,id)}};
+   const {binding,pub}=await snapshot();checkDomainReleaseRequest(input,pub,binding);
+   const probe=domainAdapters.verifyRelease??verifyDomainRelease,rows=await probe({domain:binding.domain,release:pub.release,paths:input.paths});
+   const after=await snapshot();checkDomainReleaseRequest(input,after.pub,after.binding);
+   if(after.binding.domain!==binding.domain||after.binding.activeUrl!==binding.activeUrl||after.pub.sourceRevision!==pub.sourceRevision||JSON.stringify(after.pub.paths)!==JSON.stringify(pub.paths))throw Error('Revision conflict');
+   if(!Array.isArray(rows)||rows.length!==input.paths.length||rows.some((r,i)=>r?.path!==input.paths[i]||typeof r.passed!=='boolean'||(r.passed?r.reason!==undefined:typeof r.reason!=='string'||!(/^(?:http-[1-5][0-9]{2}|dns_unresolved|content-type|release-mismatch|invalid_response|tls_or_connection|timeout)$/.test(r.reason)))))throw Error('Domain release verification unavailable');
+   return {version:1,projectId:id,domain:binding.domain,domainRevision:binding.revision,release:pub.release,sourceRevision:pub.sourceRevision,total:pub.paths.length,passed:rows.filter(r=>r.passed).length,rows};
+  }
+  return serialProject(id,async()=>{const job=await owned(token,id),binding=await domains.mutate(job.owner,id,input),state=await publications.status(job.owner,id);return {...binding,publication:domainPublication(state,id)}});
+ },
  async domainRoute(host,path){return domains.route(host,path)},
  async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
