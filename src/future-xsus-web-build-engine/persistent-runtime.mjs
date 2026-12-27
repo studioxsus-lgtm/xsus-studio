@@ -1,3 +1,4 @@
+import {describeRepairCycle,unresolvedTransferQuestion} from './self-repair-cycle.mjs';
 import {diagnoseSavedRevision} from './source-error-intelligence.mjs';
 import {parseProgramMemoryRequest,prepareProgramMemoryRestore} from './program-memory-restore.mjs';
 import {createBusinessEditor} from './business-editor.mjs';
@@ -400,6 +401,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   catch(e){
    // Static cleanliness does not establish backend behavior. If no source
    // fix is suggested, still diagnose the actual saved collection contracts.
+   if(e?.message==='No repair needed'&&isRepairRequest(input.prompt)){
+    const unresolved=unresolvedTransferQuestion(authoritative,input.expectedRevision,language);
+    if(unresolved)throw clarificationError(unresolved);
+   }
    if(e?.message==='No repair needed'&&isRepairRequest(input.prompt)&&needsCollectionRetest(authoritative)){
     await withCollectionQA(()=>diagnoseCollectionRepair({files:authoritative,projectId:id,sourceRevision:input.expectedRevision,language,createRuntime:createPersistentRuntime}));
    }
@@ -472,15 +477,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
-  let quality;
+  let quality,repairCycle;
+  if(isRepairRequest(input.prompt)&&result.repairReport&&(input.verifyProposal===true||result.repairReport.generatedRecovery===true)){repairCycle=describeRepairCycle(authoritative,candidate,input.expectedRevision,result.repairReport);if(repairCycle.after.findingCount){const unresolved=unresolvedTransferQuestion(candidate,input.expectedRevision,input.language??'en');throw clarificationError(unresolved??[{en:'The candidate has unresolved diagnostic findings. No changes were saved.',sq:'Propozimi ende ka probleme të pazgjidhura. Nuk u ruajt asnjë ndryshim.',fr:'La proposition présente des problèmes non résolus. Aucune modification enregistrée.'}[input.language??'en']])}}
   if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    quality.errorIntelligence=diagnoseSavedRevision(candidate,input.expectedRevision);
+   if(repairCycle&&!quality.staticPassed)throw clarificationError([{en:'The repaired candidate did not pass preflight. No changes were saved.',sq:'Propozimi i riparuar nuk kaloi kontrollin paraprak. Nuk u ruajt asnjë ndryshim.',fr:'La proposition réparée n’a pas passé le contrôle préalable. Aucune modification enregistrée.'}[input.language??'en'],...quality.issues.slice(0,8).map(x=>[x.path,x.code].filter(Boolean).join(' · '))]);
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality});
-  return {...result,proposalId,dependencyImpact,functionalImpact,...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
+  return {...result,proposalId,dependencyImpact,functionalImpact,...(repairCycle?{repairCycle}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
  });
  }finally{clearTimeout(timer);active--}
  },

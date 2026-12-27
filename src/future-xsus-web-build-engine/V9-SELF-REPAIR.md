@@ -1,0 +1,14 @@
+# XSUS Web V9.9 — Controlled Autonomous Self-Repair
+
+This phase connects the V9.8 source diagnosis to a narrowly scoped generated-code recovery, then makes the real V9.7 browser retest an approval gate.
+
+## Repairable, verified transfer defect
+A canonical generated program's cross-page transfer anchor may be missing, have a wrong local href, lose its reserved class or hidden state. The saved program declaration supplies its exact reviewed peer/path. The repair reconstructs only that generated anchor if the entire remainder of the component matches the canonical renderer byte-for-byte, including graph, mappings, formulas, typed domains, titles and link label. The peer must be reciprocal and the generated JS and styles must validate. No user-supplied custom script, link text, arbitrary markup, private data, or business formula is guessed or removed. Mixed unresolved corruption causes refusal. Existing V6 source recovery, backend tests, and version protections remain.
+
+## End-to-end cycle
+- Studio's existing **More options → Check and propose repairs** requests real candidate verification. The server independently replays the repair on the exact authenticated saved revision and returns before/after source diagnoses, exact changed paths and SHA-256 digests, with saved:false.
+- The browser validates the candidate and original digests, exact path count and complete diagnosis. Its **Autonomous repair cycle** panel distinguishes a statically ready candidate, a failed/interrupted retest, and a real passed retest. Existing isolated backend retest runs for collections. The existing proposal receipt and candidate browser check remain mandatory for the new repair; acceptance is disabled until measured results pass on all 3 viewports. The receipt is bound to the reviewed candidate, not cryptographic attestation of an owner's browser.
+- Saved versions stay unchanged until acceptance. A failed/incomplete diagnosis or test does not authorize saving. If a valid canonical transfer has no witnessed permitted handoff, the engine refuses to invent a pricing formula or widen a receiving domain. It reports the concrete rejected value and requests an explicit owner decision. No online payments, publishing, or side effects.
+
+## Verification
+Unit tests cover missing and damaged anchors, exact recovery in SQ/EN/FR, malicious/custom markup and unverified runtime refusal, source-digest and scope validation, and no fabricated business rule. The Chromium pilot uses the real authenticated HTTP proposal, saved-version and quality-preview endpoints, the actual platform regeneration and browser audit UI, and revision-bound approval. Each isolated project progresses from version 1 (valid) to intentionally damaged version 2 to verified version 3 (byte-equal to version 1), with version 2 retained. No site is published. An unsatisfiable business-domain fixture is intentionally left unchanged.

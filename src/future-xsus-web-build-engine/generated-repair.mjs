@@ -1,7 +1,8 @@
 // Evidence-bound repairs for generated program graphs and backend schemas.
 // Definitions are recovered only from a prior canonical block whose OTHER
 // bytes match exactly. A valid newer declaration is never silently reverted.
-import {readProgramPage,programState,programOrder,programScriptReferences,programStyleReferences,compileProgramArtifact,programCss,programLayoutCss,typedProgramCss,hasTypedInputs} from './program-source.mjs';
+import {recoverTransferAnchor} from './transfer-repair-contract.mjs';
+import {readProgramPage,programMarkup,programState,programOrder,programScriptReferences,programStyleReferences,compileProgramArtifact,programCss,programLayoutCss,typedProgramCss,hasTypedInputs} from './program-source.mjs';
 import {collectionPageState,collectionSourceState,validCollectionSchema} from './collection-source.mjs';
 import {balancedCss} from './quality-audit.mjs';
 const paths=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort();
@@ -10,7 +11,7 @@ const visible=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template|textar
 const definitionSnapshot=files=>{
  const states=paths(files).map(path=>({path,...readProgramPage(files,path,{definitionOnly:true})})),records=states.flatMap(s=>s.records.map(r=>({...r,path:s.path})));return {states,records,ok:states.every(s=>s.ok)&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length};
 };
-export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity']);
+export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-transfer-link','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity']);
 function slot(block,attribute){
  const open=block.match(/^<section\b[^>]*>/i)?.[0];if(!open)return null;
  const matches=[...open.matchAll(new RegExp(' '+attribute+'="([^"]*)"','g'))];
@@ -51,8 +52,27 @@ function recoverDefinitions(files,prior){
  }
  return {files:candidate,changes:changed};
 }
+// The entire block apart from the generated anchor must match the
+// canonical interpretation of its own saved graph. Final reciprocal
+// source, runtime and publication checks still have to succeed.
+function restoreTransferAnchors(original){
+ const files={...original},changes=[];
+ for(const path of paths(original)){
+  const source=original[path],lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(source)?.[1];if(!lang)continue;
+  const edits=[];
+  for(const b of visible(source).matchAll(/<section\b[^>]*\bdata-xs-program="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)){
+   try{const graph=JSON.parse(decode(b[1])),id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1];if(!id||graph.link?.direction!=='send')continue;
+    const canonical=programMarkup(graph,id,lang),current=source.slice(b.index,b.index+b[0].length),repair=recoverTransferAnchor(current,canonical,graph);
+    if(repair)edits.push({index:b.index,length:current.length,block:repair.block,path,code:'repair-program-transfer-link',componentId:id});
+   }catch{}
+  }
+  for(const e of edits.sort((a,b)=>b.index-a.index)){files[path]=files[path].slice(0,e.index)+e.block+files[path].slice(e.index+e.length);changes.push({path,code:e.code,componentId:e.componentId})}
+ }
+ return {files,changes};
+}
 export function diagnoseGeneratedContracts(files){
  const result=[],defs=definitionSnapshot(files),collections=collectionSourceState(files);
+ for(const c of restoreTransferAnchors(files).changes)result.push({path:c.path,code:'program_transfer_markup_invalid'});
  for(const s of defs.states){
   if(!s.ok)result.push({path:s.path,code:'program_definition_invalid'});
   else if(s.records.length){if(!programScriptReferences(files,s.path).linked)result.push({path:s.path,code:'program_reference_invalid'});if(!programStyleReferences(files,s.path).linked)result.push({path:s.path,code:'program_style_reference_invalid'})}
@@ -76,7 +96,7 @@ export function repairGeneratedContracts(original,{history}={}){
  const fail=()=>({files:{...original},changes:[],historyUsed:false});
  try{
   const prior=history?.files,priorValid=!!prior&&Number.isSafeInteger(history.revision)&&history.revision>=1&&diagnoseGeneratedContracts(prior).length===0;
-  const recovery=priorValid?recoverDefinitions(original,prior):{files:{...original},changes:[]},files=recovery.files,changes=[...recovery.changes];let historyUsed=changes.length>0;
+  const recovery=priorValid?recoverDefinitions(original,prior):{files:{...original},changes:[]},anchorRecovery=restoreTransferAnchors(recovery.files),files=anchorRecovery.files,changes=[...recovery.changes,...anchorRecovery.changes];let historyUsed=recovery.changes.length>0;
   const defs=definitionSnapshot(files),collections=collectionSourceState(files);if(!defs.ok||!collections.ok)return fail();
   if(defs.records.length){
    const expected=compileProgramArtifact(defs.records);
