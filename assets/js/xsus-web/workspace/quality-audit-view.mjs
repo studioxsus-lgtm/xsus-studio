@@ -57,6 +57,7 @@ const safeHtml=html=>typeof html==='string'&&html.length<=2000000&&html.startsWi
 // Ignore CSS selectors and script source when inspecting actual HTML markers.
 // The positive functional contracts are still mandatory for actual elements.
 export function checkQualityBatch(result,id,input,paths){
+ if(input.smartPublicationId&&(result?.smartPublicationId!==input.smartPublicationId||result.smartPreviewReceipt!==undefined&&(typeof result.smartPreviewReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(result.smartPreviewReceipt))))throw Error('Invalid smart publication preview');
  if(input.proposalId&&(result?.verificationMode!=='proposal'||result.proposalId!==input.proposalId||result.qualityReceipt!==undefined&&(typeof result.qualityReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(result.qualityReceipt))))throw Error('Invalid proposal quality preview');
  if(result?.projectId!==id||result.publicAccess!==false||result.submissionsEnabled!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length!==paths.length||result.pages.some((p,i)=>p.path!==paths[i]||!safeHtml(p.html)))throw Error('Invalid quality preview');
  return result.pages.map(({path,html,behavior,transfer})=>{const checked=behavior===undefined?null:checkedBehaviorPlan(behavior);const markup=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').replace(/<!--[^]*?-->/g,'');if(behavior!==undefined&&!checked||markup.includes('data-xs-calculator="1"')&&!(checked?.calculators>0)||markup.includes('data-xs-filter="1"')&&!(checked?.version>=2&&checked.filters>0)||markup.includes('data-xs-component="')&&!(checked?.version===3&&checked.components>0))throw Error('Missing functional quality contract');const collectionMarkers=[...markup.matchAll(/<meta name="xsus-collection-cases" content="(\d+)">/g)],collectionBoxes=[...markup.matchAll(/<section\b[^>]*\bdata-xs-collection="/g)].length;if(collectionBoxes!==(checked?.collectionForms??0)||collectionMarkers.length>1||Number(collectionMarkers[0]?.[1]??0)!==(checked?.collectionCases??0))throw Error('Missing generated collection quality contract');const programMarkers=[...markup.matchAll(/<meta name="xsus-program-cases" content="(\d+)">/g)],programBoxes=[...markup.matchAll(/<section\b[^>]*\bdata-xs-program="/g)].length;if(programBoxes!==(checked?.programs??0)||programMarkers.length>1||Number(programMarkers[0]?.[1]??0)!==(checked?.programCases??0))throw Error('Missing generated program quality contract');const businessMarkers=[...markup.matchAll(/<meta name="xsus-business-cases" content="(\d+)">/g)];if(businessMarkers.length>1||Number(businessMarkers[0]?.[1]??0)!==(checked?.businessCases??0))throw Error('Missing business workflow quality contract');const sortMarkers=[...markup.matchAll(/data-xs-sort-column="[0-4]"/g)].length;if(sortMarkers*2!==(checked?.sortCases??0))throw Error('Missing sorting quality contract');const transferPlan=checkedTransferPlan(transfer,markup,path);return {path,html,...(checked?{behavior:checked}:{}),...(transferPlan?{transfer:transferPlan}:{})}});
@@ -111,12 +112,13 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
  async function run(task){
   const {id,input,pages,controller,compareBaseline}=task;let stageName='preview-batch',activePath=null;
   try{
-   let qualityReceipt=null;const peers=new Map();
+   let qualityReceipt=null,smartReceipt=null;const peers=new Map();
+   const rememberSmart=payload=>{if(input.smartPublicationId&&payload.smartPreviewReceipt){if(smartReceipt&&smartReceipt!==payload.smartPreviewReceipt)throw Error('Invalid smart publication preview');smartReceipt=payload.smartPreviewReceipt}};
    const batchSize=compareBaseline?2:4;for(let i=0;i<pages.length;i+=batchSize){
     if(active!==task||controller.signal.aborted)throw abortError();
     stageName='preview-batch';const requested=pages.slice(i,i+batchSize);activePath=requested[0];const payload=await fetchBatch(id,{...input,paths:requested});
     if(active!==task||controller.signal.aborted)throw abortError();
-    stageName='preview-contract';const batch=checkQualityBatch(payload,id,input,requested);for(const page of batch)if(page.transfer)peers.set(page.path,page);
+    stageName='preview-contract';const batch=checkQualityBatch(payload,id,input,requested);rememberSmart(payload);for(const page of batch)if(page.transfer)peers.set(page.path,page);
     if(compareBaseline&&(payload.comparison!=='saved-source'||!Array.isArray(payload.baseline)))throw Error('Missing design comparison');
     if(!compareBaseline&&(payload.comparison!==undefined||payload.baseline!==undefined))throw Error('Unexpected design comparison');
     const baseline=compareBaseline?checkQualityBatch({...payload,pages:payload.baseline},id,input,requested):null;
@@ -138,7 +140,7 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
         const extra=await fetchBatch(id,{...input,paths:[edge.path]});
         if(active!==task||controller.signal.aborted)throw abortError();
         if(input.proposalId&&extra.qualityReceipt){if(qualityReceipt&&qualityReceipt!==extra.qualityReceipt)throw Error('Invalid proposal quality preview');qualityReceipt=extra.qualityReceipt}
-        peer=checkQualityBatch(extra,id,input,[edge.path])[0];peers.set(edge.path,peer);
+        peer=checkQualityBatch(extra,id,input,[edge.path])[0];rememberSmart(extra);peers.set(edge.path,peer);
        }
        stageName='cross-page-measurement';const result=await measureTransfer({document,stage,surface,device,signal:controller.signal},page,edge,peer);
        if(active!==task||controller.signal.aborted)throw abortError();
@@ -150,7 +152,7 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
      emit({...snapshot,rows:[...snapshot.rows,{path:page.path,device:device.name,width:device.width,...measurement,...(before?{baseline:before}:{})}]});
     }
    }
-   if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed')&&(!input.proposalId||!!qualityReceipt);emit({...snapshot,status:'complete',passed,...(input.proposalId&&qualityReceipt?{qualityReceipt}:{})});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
+   if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed')&&(!input.proposalId||!!qualityReceipt)&&(!input.smartPublicationId||!!smartReceipt);emit({...snapshot,status:'complete',passed,...(input.proposalId&&qualityReceipt?{qualityReceipt}:{}),...(input.smartPublicationId&&smartReceipt?{smartPreviewReceipt:smartReceipt}:{})});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
   }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false,interruption:{stage:stageName,path:activePath}});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
  }
  close.addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});dialog.addEventListener('close',()=>{if(!dialog.open)stop(true)});

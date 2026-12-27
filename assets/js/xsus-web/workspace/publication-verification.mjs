@@ -6,6 +6,7 @@ export function checkedReleaseVerification(state,id){
  const v=state?.verification;if(!v)return null;
  if(!state.published||v.version!==1||v.projectId!==id||!uuid(v.release)||v.release!==state.release||v.sourceRevision!==state.sourceRevision||v.operationsRevision!==state.operationsRevision||!v.options||!['includeCatalog','includeOrders','indexable'].every(k=>typeof v.options[k]==='boolean')||v.options.indexable!==state.indexable||v.options.includeOrders&&!v.options.includeCatalog||!Array.isArray(v.paths)||!v.paths.length||v.paths.length>100||!v.paths.includes('index.html')||new Set(v.paths).size!==v.paths.length||v.paths.some(p=>!pagePath(p))||typeof v.sourceDigest!=='string'||!/^[a-f0-9]{64}$/.test(v.sourceDigest)||!Number.isFinite(Date.parse(v.verifiedAt)))throw Error('Invalid release verification');
  const b=v.backend,c=b?.counts;if(!b||!count(b.collections)||b.collections>4||!c||!['passed','failed','inconclusive','notApplicable'].every(k=>count(c[k]))||c.failed!==0||c.inconclusive!==0||b.status!==(b.collections?'passed':'not_applicable')||(b.collections?c.passed<1:c.passed!==0||c.notApplicable<1))throw Error('Invalid release verification');
+ const smart=v.smartPublishing;if(smart!==undefined&&(!smart||smart.version!==1||!uuid(smart.intentId)||smart.sourceDigest!==v.sourceDigest||smart.renderedPages!==v.paths.length||smart.proof!=='server-preflight-and-preview'))throw Error('Invalid smart publication verification');
  return v
 }
 export function checkedPublicationBackend(report,id,revision){
