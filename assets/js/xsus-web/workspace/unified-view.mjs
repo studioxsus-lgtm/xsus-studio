@@ -1,4 +1,5 @@
-import {mountBackupView} from './backup-view.mjs?v=135';
+import {mountMonitoringView} from './monitoring-view.mjs?v=136';
+import {mountBackupView} from './backup-view.mjs?v=136';
 import {galleryPresets} from './gallery-presets.mjs';
 import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=128';
 import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=126';
@@ -15,12 +16,12 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=135';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=135';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=136';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=136';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=135';
+import {studioText,localizeStudio} from './studio-language.mjs?v=136';
 import {mountWebsiteOperations} from './operations-view.mjs?v=118';
-import {mountPublication} from './publication-view.mjs?v=135';
+import {mountPublication} from './publication-view.mjs?v=136';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=124';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
@@ -116,13 +117,14 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  intelligence.append(prompt,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,clarification,contextRow,assistantHelp,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';editorOptions.append(make('summary','Export website'),buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,intelligence,projectPanel,editor,status);container.append(root);selectPanel('Intelligence');
- let catalog=new Map(),trashedCatalog=new Map(),publication=null,backupView=null;
+ let catalog=new Map(),trashedCatalog=new Map(),publication=null,backupView=null,monitoringView=null;
  let draft=false,mediaBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
  const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()}});
  const collections=mountCollections({document,container:editor,app,onOpenPage:path=>{if(!draft&&!visualDraft&&!busy){selectPanel('Workspace');view.previewPath(path)}}});
  const operations=mountWebsiteOperations({document,container:editor,app,onMutation:()=>publication.refresh?.()});
  publication=mountPublication({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy,onVisualRepair:command=>{prompt.value=command;void run(()=>app.workspace.prepare(command))}});
  backupView=mountBackupView({document,container:editor,app,hasDraft:()=>draft||visualDraft,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy});
+ monitoringView=mountMonitoringView({document,container:editor,app,isBlocked:()=>busy||mediaBusy||visualBusy||visualEditorBusy||seoBusy});
  let visual=null,visualEditor=null,seo=null,media=null;
  const updateSourceLock=()=>view.setLocked(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy);
  visual=mountVisualIdentity({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||mediaBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){visualBusy=value;updateSourceLock();render()}});
@@ -247,7 +249,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const repair=s.proposal?.repairReport,fixLabels={'repair-program-transfer-link':'Restore generated transfer link','repair-program-definition':'Restore verified program declaration','repair-program-runtime':'Recompile verified program JavaScript','repair-program-reference':'Restore program script reference','repair-program-style-reference':'Restore program stylesheet link','repair-program-style':'Restore known program styles','repair-collection-definition':'Restore verified collection schema','repair-collection-identity':'Restore exact collection identity',MISSING_CHARSET:'Restore UTF-8 encoding',MISSING_VIEWPORT:'Restore mobile viewport',invalid_viewport:'Correct mobile viewport',MISSING_TITLE:'Restore page title',MISSING_LANGUAGE:'Restore page language','repair-link':'Repair internal link','repair-resource':'Reconnect existing resource','repair-accessibility':'Repair accessibility reference','repair-calculation-runtime':'Restore known calculator runtime','repair-calculation-program':'Restore verified calculator formula','repair-filter-runtime':'Restore known filter runtime','repair-table-sort-runtime':'Restore known table sorting runtime'};
  const impact=s.proposal?.dependencyImpact;
  changes.textContent=s.proposal?[...(s.proposal.programRestore?[t('Recalled from version')+' '+s.proposal.programRestore.revision,'']:[]),...(s.proposal.designRestore?[t('Saved design preferences recalled')+' · '+t('Saved version')+' '+s.proposal.designRestore.revision,'']:[]),...(s.proposal.programEdit?[t('Generated program edit')+': '+s.proposal.programEdit.targets.map(r=>r.title+' ('+r.path+') · '+r.operations).join(' · '),t('Unrelated source and private collections are not changed.'),...(s.proposal.programEdit.domainChanges??[]).map(c=>c.title+' ('+c.path+') · '+c.field+': '+c.before+' → '+c.after),'']:[]),...coordinatedEditLines(s.proposal.coordinatedEdit,t,operationLabels),...(impact?[t('Dependency impact before approval')+': '+impact.changedCount+' '+t('Source files'),t('Directly changed pages')+': '+(impact.directPages.join(', ')||t('None')),t('Pages using changed resources')+': '+(impact.dependentPages.join(', ')||t('None')),t('Pages linking to changed pages')+': '+(impact.linkedPages.join(', ')||t('None')),t('New broken dependencies')+': '+impact.newIssueCount,...(impact.truncated?[t('Some dependency details are abbreviated.')]:[]),'']:[]),...functionalImpactLines(s.proposal.functionalImpact,t),'',...collectionRepairLines(s.proposal.collectionRepairVerification,t),...(repair?[t('Static findings before repair')+': '+repair.beforeCount,t('Static findings after repair')+': '+repair.afterCount,...(repair.historyRevision?[t(repair.generatedRecovery?'Generated contract recovered from saved version':'Formula recovered from saved version')+': '+repair.historyRevision]:[]),...(repair.generatedRecovery?[t('Generated code repaired using verified definitions. Private records remain unchanged.')]:[]),...(repair.runtimeUpgraded?[t('Calculator interpreter updated to match saved rules')]:[]),t('Review the repaired preview before accepting.'),...repair.fixes.map(f=>t(fixLabels[f.code])+': '+f.path+(f.componentId?' · '+f.componentId:'')),...(repair.truncated?[t('Additional repairs omitted from this list.')]:[]),'']:[]),...(s.proposal.operations?.some(o=>(o.kind==='add-calculator'||o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))?[t('Try calculator changes in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))?[t('Try search and category filters in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations??[]).map(o=>t(operationLabels[o.kind]??'Proposed change')+(o.path?': '+o.path:'')),...(s.proposal.operations?.length?['']:[]),...s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path)].join('\n'):'';
- publication?.render?.();backupView?.render();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;renderCandidateQuality(s);
+ publication?.render?.();backupView?.render();monitoringView?.render();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;renderCandidateQuality(s);
  }
  async function run(fn){if(busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||disposed)return;busy=true;clarification.hidden=true;clarificationList.replaceChildren();updateSourceLock();render();status.textContent=t('Working…');try{const notice=await fn();if(!disposed)status.textContent=t(typeof notice==='string'?notice:'Ready')}catch(error){if(!disposed&&error?.code==='Clarification required'&&Array.isArray(error.questions)&&error.questions.length&&error.questions.length<=10&&error.questions.every(q=>typeof q==='string'&&q.trim()&&q.length<=1000)){
  clarificationList.replaceChildren(...error.questions.map(q=>make('li',q)));clarification.hidden=false;status.textContent=t('Clarification needed');prompt.focus();
@@ -307,11 +309,11 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
+ function translate(){localizeStudio(document,root);translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();monitoringView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
  translate();languagePicker?.addEventListener('change',translate);
  // The portal may set its language after the workspace's change handler.
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
  localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();monitoringView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
