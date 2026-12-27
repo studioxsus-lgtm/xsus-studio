@@ -1,5 +1,6 @@
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=91';
-import {programLayoutCss} from './program-edit-contract.mjs?v=92';
+import {hasTypedInputs,typedProgramCss} from './program-input-domain.mjs?v=120';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=120';
+import {programLayoutCss} from './program-edit-contract.mjs?v=120';
 export const generatedRepairCodes=['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity'];
 // Exact mirror of the known base program stylesheet; no raw source JS is run.
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
@@ -50,7 +51,7 @@ export function checkedGeneratedRepair(report,before,after){
  try{
   if(report.generatedRecovery!==true)throw Error();
   const records=scanPrograms(after);
-  if(records.length&&(!after['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!after['design.css']?.includes(programLayoutCss)))throw Error();
+  if(records.length&&(!after['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!after['design.css']?.includes(programLayoutCss)||records.some(r=>hasTypedInputs(r.graph))&&!after['design.css']?.includes(typedProgramCss)))throw Error();
   for(const f of fixes){
    if(f.code==='repair-program-definition'||f.code==='repair-collection-definition'){
     const program=f.code==='repair-program-definition',name=program?'data-xs-program':'data-xs-collection';
@@ -67,7 +68,7 @@ export function checkedGeneratedRepair(report,before,after){
    else if(['repair-program-reference','repair-program-style-reference'].includes(f.code)){if(!records.some(r=>r.path===f.path)||!f.path.endsWith('.html')||before[f.path]===after[f.path])throw Error()}
    else if(f.code==='repair-program-style'){
     if(f.path!=='design.css'||typeof before[f.path]!=='string'||!records.length)throw Error();
-    let expected=before[f.path];if(!expected.includes(programCss))expected+=programCss;if(records.some(r=>r.graph.layout)&&!expected.includes(programLayoutCss))expected+=programLayoutCss;
+    let expected=before[f.path];if(!expected.includes(programCss))expected+=programCss;if(records.some(r=>r.graph.layout)&&!expected.includes(programLayoutCss))expected+=programLayoutCss;if(records.some(r=>hasTypedInputs(r.graph))&&!expected.includes(typedProgramCss))expected+=typedProgramCss;
     if(expected!==after[f.path]||expected===before[f.path])throw Error();
    }
   }

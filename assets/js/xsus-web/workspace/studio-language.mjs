@@ -1,4 +1,5 @@
 const labels = {
+ "Whole number":["Numër i plotë","Nombre entier"],
  "Autonomous engineering plan":["Plani autonom i zhvillimit", "Plan autonome de développement"],
  "Original generated source matches the plan":["Kodi i gjeneruar përputhet me planin fillestar", "Le code généré correspond au plan initial"],
  "Source changed since this original plan; review the current source analysis.":["Kodi ka ndryshuar që nga ky plan fillestar; kontrollo analizën aktuale.", "Le code a changé depuis ce plan initial ; consultez son analyse actuelle."],

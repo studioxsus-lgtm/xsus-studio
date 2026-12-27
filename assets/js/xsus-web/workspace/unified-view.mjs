@@ -8,19 +8,19 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=109';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=109';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=120';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=120';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=119';
+import {studioText,localizeStudio} from './studio-language.mjs?v=120';
 import {mountWebsiteOperations} from './operations-view.mjs?v=118';
-import {mountPublication} from './publication-view.mjs?v=109';
+import {mountPublication} from './publication-view.mjs?v=120';
 import {mountSeoView} from './seo-view.mjs?v=44';
-import {mountVisualEditor} from './visual-editor-view.mjs?v=104';
+import {mountVisualEditor} from './visual-editor-view.mjs?v=120';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
 import {mountMediaLibrary} from './media-library-view.mjs?v=102';
-import {createBrowserPreview} from './browser-preview.mjs?v=104';
+import {createBrowserPreview} from './browser-preview.mjs?v=120';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=101';
+import {mountWorkspaceView} from './workspace-view.mjs?v=120';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -151,7 +151,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
    panel.append(rows);nodes.push(panel);
   }
   const programs=a.programs;if(programs?.total){const panel=make('details');panel.append(make('summary',t('Generated interactive programs')+' · '+programs.total),make('p',t('Computed results follow the declared dependency graph. No data is sent.')));
-   for(const row of programs.programs){const list=make('ul');for(const o of row.outputs)list.append(make('li',o.label+' ('+o.key+') ← '+o.dependsOn.join(', ')));panel.append(make('h4',row.title+' ('+row.path+')'),...(row.layout?[make('p',t('Program layout')+': '+t({stack:'One column',columns:'Two columns',compact:'Compact'}[row.layout]))]:[]),make('p',row.inputs.map(i=>i.label+' ('+i.key+')').join(' · ')),list)}
+   for(const row of programs.programs){const list=make('ul');for(const o of row.outputs)list.append(make('li',o.label+' ('+o.key+') ← '+o.dependsOn.join(', ')));panel.append(make('h4',row.title+' ('+row.path+')'),...(row.layout?[make('p',t('Program layout')+': '+t({stack:'One column',columns:'Two columns',compact:'Compact'}[row.layout]))]:[]),make('p',row.inputs.map(i=>i.label+' ('+i.key+')'+(i.domain?(i.domain.kind==='choice'?' · '+i.domain.options.map(o=>o.label+' = '+o.value).join(' | '):' · '+i.domain.min+'–'+i.domain.max+(i.domain.kind==='integer'?' ('+t('Whole number')+')':'')):'')).join(' · ')),list)}
    if(!programs.complete)panel.append(make('p',t('Needs review')));nodes.push(panel)
   }
   const calc=a.calculations;if(calc?.total){const panel=make('details');panel.append(make('summary',t('Editable calculators')),make('p',t('Use the exact calculator name and field identifiers in your request.')));for(const row of calc.calculators){const list=make('ul');for(const f of row.fields)list.append(make('li',f.key+' = '+f.label));panel.append(make('h4',row.title+' ('+row.path+')'),list,make('p',t('Formula')+': '+row.formula),...(row.visibilityTarget?[make('p',t('Show component when condition is true')+': '+row.visibilityTarget.title)]:[]),make('p',t('Result label')+': '+row.result),make('p',t(row.runtimeLinked?'Trusted calculator script connected':'Calculator script needs review')))}if(!calc.complete)panel.append(make('p',t('Some calculator definitions need review.')));nodes.push(panel)}
