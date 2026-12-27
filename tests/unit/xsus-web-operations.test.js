@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {describe,it,expect} from 'vitest';
+import {administrationDashboard} from '../../assets/js/xsus-web/workspace/administration-dashboard.mjs';
 import {mountWebsiteOperations} from '../../assets/js/xsus-web/workspace/operations-view.mjs';
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const initial=()=>({revision:0,sourceRevision:1,features:{contact:true,booking:true,catalog:true},publicAccess:false,contacts:[],reservations:[],catalog:[],capacity:null});
@@ -158,4 +159,14 @@ it('operates the private inventory with real API-shaped receipt, adjustment and 
 it('does not trust inconsistent inventory balances',async()=>{
  const id='11111111-1111-4111-8111-111111111111',catalog=[{id,name:'QA Cup',description:'QA',priceMinor:800,currency:'EUR',stock:2}],inventory={version:1,products:[{id,available:2,reserved:3,onHand:99,threshold:3,low:true}],movements:[],omitted:0};
  const f=fixture(null,{catalog,inventory});await f.open();expect(f.tab('inventory').hidden).toBe(true);expect(f.container.textContent).toContain('Operation not verified.');f.view.dispose()
+});
+
+it('advanced owner overview opens the filtered messages tab and rejects forged summary',async()=>{
+ const data={...initial(),orders:[],contacts:[{id:'m1',name:'QA',email:'qa@example.invalid',message:'Unread QA',status:'unread'},{id:'m2',name:'QA',email:'qa@example.invalid',message:'Read QA',status:'read'}],inventory:{version:1,products:[],movements:[],omitted:0},billing:{version:1,nextSequence:1,documents:[]},payments:{version:1,mode:'owner-reported-offline',onlineEnabled:false,documents:[],entries:[]},crm:{version:1,profiles:[],suggestions:[],suggestionsOmitted:0}};
+ // CRM suggestions require valid source timestamps; this fixture represents an empty CRM directory.
+ data.contacts.forEach(c=>c.createdAt='2026-12-27T08:00:00.000Z');
+ data.crm.suggestions=[{name:'QA',email:'qa@example.invalid',count:2,latestAt:'2026-12-27T08:00:00.000Z'}];
+ data.administration=administrationDashboard(data,'2026-12-27T09:00:00.000Z');
+ const f=fixture(null,data);await f.open();const b=f.container.querySelector('[data-admin-target=contact]');expect(b).not.toBeNull();b.click();expect(f.panel('contact').hidden).toBe(false);expect(f.panel('contact').textContent).toContain('Unread QA');expect(f.panel('contact').textContent).not.toContain('Read QA');expect(f.calls.filter(c=>c[1]?.action)).toHaveLength(0);f.view.dispose();
+ data.administration.messages.unread=100;const g=fixture(null,data);await g.open();expect(g.container.textContent).toContain('Operation not verified.');expect(g.container.querySelector('[data-admin-target]')).toBeNull();g.view.dispose();
 });
