@@ -30,7 +30,10 @@ export function interpret(prompt,brief,opts){
  }
  const profile=classify(wanted,brief.industry);
  const inspiration=/\b(?:inspired by|inspiré de|frymëzuar nga)\s+(?:the\s+|les\s+|nga\s+)?(?:letters?|lettres?|shkronjat?)\s+[A-ZËÇ](?:\s+(?:and|et|dhe)\s+[A-ZËÇ])?/iu;
- const letterRequest=wanted.replace(inspiration,' ');
+ const letterRequest=wanted.replace(inspiration,' ')
+  .replace(/\bshkronja (?:t[ëe] )?personalizuara\b/giu,' ')
+  .replace(/\bmonogram (?:i |t[ëe] )?personalizuar\b/giu,'monogram')
+  .replace(/\bmonogramme personnalis[ée](?!\p{L})/giu,'monogramme');
  const letters=letterRequest.match(/(?:monogram(?:me|in)?|initials?|initiales?|inicialet|letters?|lettres?|shkronj(?:a|at|ën|ë)|number|chiffre|numër)\s*[:=]?\s*["'«“]?([A-Za-zËÇëç0-9]{1,5})(?![\p{L}\p{N}])/iu)??letterRequest.match(/(?:^|\s)([A-ZËÇ0-9]{1,5})\s*\+/u);
  const glyphs=groupedInitials(letterRequest)??(letters&&!/^(and|with|avec|for|the|logo|pour|për|des|une|les)$/iu.test(letters[1])?letters[1]:null);
  const required=matches(wanted,subjects).filter(k=>!forbidden.has(k));

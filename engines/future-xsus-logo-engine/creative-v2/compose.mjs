@@ -1,3 +1,4 @@
+import {signatureMonogram,signatureRequest} from '../graphic-v3/signature-type.mjs';
 import {complexSymbol} from './complex-symbol.mjs';
 import {synthesizeSymbol} from './symbol-synthesis.mjs';
 import {galleryDirection} from './gallery-direction.mjs';
@@ -60,6 +61,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
  const baseId=intent.forbidden.includes(first)?null:first;
  const variants=[],signatures=[],directions=semanticDirections(intent),concept=conceptDirection(intent,prompt);
  concept.directions=nameDirections(concept.directions,brief.name);
+ const customInitials=intent.glyphs&&!intent.open&&!intent.mirror&&signatureRequest(prompt,brief.name);
  const slots=creative.slot===undefined?Array.from({length:intent.count},(_,i)=>i):[creative.slot];
  for(const slot of slots){
   let chosen;
@@ -70,7 +72,8 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const architectural=!intent.glyphs&&!intent.required.length&&!intent.explicit&&!intent.family&&!intent.forbidden.some(k=>!Object.hasOwn(inks,k)&&k!=='crown');
    if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
-    mark=await monogram(intent.glyphs,style,mode);parts=intent.required;
+    mark=customInitials?signatureMonogram(intent.glyphs,brief.name,index):null;
+    mark??=await monogram(intent.glyphs,style,mode);parts=intent.required;
    }else if(architectural&&intent.complexSymbol&&!intent.open&&!intent.mirror){
     const symbol=complexSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
     mark=symbol.paths;
@@ -90,7 +93,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     if(fused.mode!=='standalone'&&preferHarmoniousFusion(mark,fused.paths)){mark=fused.paths;letterMode=fused.mode;}
    }
    const mode=(index+(profile?.composition==='linked'?2:0))%6;
-   const freeMonogram=!!intent.glyphs&&intent.traits.style.includes('futuristic')&&!intent.explicit&&!parts.length;
+   const freeMonogram=!customInitials&&!!intent.glyphs&&intent.traits.style.includes('futuristic')&&!intent.explicit&&!parts.length;
    if(intent.negative&&!architectural&&!freeMonogram)mark=combine([regular(6+index%5,145)],fit(mark,158,151),'cut');
    if(freeMonogram){
     const custom=originalMonogram(intent.glyphs.toUpperCase(),0);
@@ -111,7 +114,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
      if(ink>0&&remaining/ink>=.88&&remaining/ink<.995&&geometricHarmony(carved).acceptable)mark=carved;
     }
    }
-   if(!architectural&&!parts.length&&!freeMonogram)mark=vary(mark,mode,rng);if(!mark.length)continue;
+   if(!architectural&&!parts.length&&!freeMonogram&&(!customInitials||index>=3))mark=vary(mark,mode,rng);if(!mark.length)continue;
    const cleanup=architectural?cleanVector(mark):null;
    if(cleanup?.accepted)mark=cleanup.paths;
    const minimal=architectural?minimalistRefinement(mark):null;
@@ -134,7 +137,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const final=fit(signature,horizontal?169:246,horizontal?180:234,cx,cy);
    try{
     let layers=[layer('creative-mark',final,primary)];
-    if(secondary!==primary && (intent.colors.length>1||index%2===1) && (intent.colors.length>1||contrast(primary,secondary)>=1.4)){
+    if(secondary!==primary && (intent.colors.length>1||(!customInitials&&index%2===1)) && (intent.colors.length>1||contrast(primary,secondary)>=1.4)){
      const split=generatedDirection?structuralColor(final,index):colorPartition(final,index);
      if(split)layers=[layer('creative-mark',split.main,primary),layer('creative-accent',split.accent,secondary)];
     }
