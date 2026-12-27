@@ -19,6 +19,9 @@ export function verifyGraphic(d){
  }
  const texts=bounds.filter(b=>d.layers.find(l=>l.id===b.id).type==='text');
  for(const [i,b] of texts.entries())for(const o of bounds){
+  // Highlights and depth paths are part of the wordmark itself.
+  if(b.id==='brand-name'&&d.layers.find(l=>l.id===b.id).group==='material-wordmark'&&
+     /^(fx|facet)-\d+-\d+$/.test(o.id)&&d.layers.find(l=>l.id===o.id).group==='material-wordmark')continue;
   if(o.id===b.id||texts.slice(0,i).some(t=>t.id===o.id))continue;
   if(Math.min(b.xmax,o.xmax)>Math.max(b.xmin,o.xmin)&&Math.min(b.ymax,o.ymax)>Math.max(b.ymin,o.ymin))warnings.push('overlapping_text_bounds');
  }
