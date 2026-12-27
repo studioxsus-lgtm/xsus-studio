@@ -42,10 +42,18 @@ try{
   state=await mutate('invoice.create',{orderId:state.orders[0].id,items:[],seller:{name:'QA Seller',address:'QA address',taxId:'QA ID'},customer:{name:'QA Customer',address:'QA billing address',taxId:'',email:'qa@example.invalid'},taxRateBps:2100,taxReason:'',dueDate:new Date(Date.now()+7*86400000).toISOString().slice(0,10)},state.revision);
   assert.equal(state.billing.documents[0].grossMinor,2800);assert.equal(state.billing.documents[0].netMinor,2314);assert.equal(state.billing.documents[0].taxMinor,486);
   state=await mutate('invoice.finalize',{id:state.billing.documents[0].id},state.revision);assert.equal(state.billing.documents[0].number,'BILL-000001');
+  const documentId=state.billing.documents[0].id,date=new Date().toISOString().slice(0,10);
+  state=await mutate('payment.record',{documentId,amountMinor:1000,method:'cash',date,reference:'QA offline 1'},state.revision);assert.equal(state.payments.documents[0].balanceMinor,1800);
+  state=await mutate('payment.record',{documentId,amountMinor:1800,method:'bank_transfer',date,reference:'QA offline 2'},state.revision);assert.equal(state.payments.documents[0].status,'paid');
+  assert.equal(state.payments.onlineEnabled,false);
+
   assert.doesNotMatch(await(await fetch(url)).text(),/QA billing address|BILL-000001/);
-  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.billing.documents[0].status,'void');assert.equal(state.catalog[0].stock,5);assert.equal(state.catalog[1].stock,4);assert.equal(state.inventory.products[0].reserved,0);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.cancelled').length,2);assert(!errors.length,errors.join(';'));
+  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.billing.documents[0].status,'void');assert.equal(state.payments.documents[0].status,'void_review');
+  for(const entry of state.payments.entries.filter(e=>e.kind==='receive'))state=await mutate('payment.refund',{receiptId:entry.id,amountMinor:entry.amountMinor,method:entry.method,date,reference:'QA refund '+entry.id.slice(0,8)},state.revision);
+  assert.equal(state.payments.documents[0].status,'void_clear');assert.equal(state.payments.documents[0].netPaidMinor,0);
+assert.equal(state.catalog[0].stock,5);assert.equal(state.catalog[1].stock,4);assert.equal(state.inventory.products[0].reserved,0);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.cancelled').length,2);assert(!errors.length,errors.join(';'));
   await runtime.mutatePublication('owner',id,{...options,operationsRevision:state.revision,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(url)).status,404);await page.close();
-  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],billingVerified:true,invoiceGrossMinor:2800,invoiceNetMinor:2314,invoiceTaxMinor:486,inventoryLedgerVerified:true,privatePreviewLocked:true,withdrawn:true,errors});
+  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],offlinePaymentVerified:true,billingVerified:true,invoiceGrossMinor:2800,invoiceNetMinor:2314,invoiceTaxMinor:486,inventoryLedgerVerified:true,privatePreviewLocked:true,withdrawn:true,errors});
  }
  console.log(JSON.stringify(results,null,2));if(process.argv[2])await writeFile(process.argv[2],JSON.stringify(results,null,2));
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

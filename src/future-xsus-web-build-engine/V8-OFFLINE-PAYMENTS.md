@@ -1,0 +1,13 @@
+# XSUS Web V8 phase 6 — Offline Payment Engine
+
+This phase intentionally does not activate online payment processing. It adds a durable, owner-only register of money already received or returned outside XSUS Web. No bank or card account is connected, no transfer or refund is initiated, and no card details or provider tokens are accepted. Amounts are explicitly owner-reported, not bank-verified.
+
+- A finalized internal billing record is the source of the total and currency. Record actual partial or full receipts (cash, bank transfer, other offline method), date and non-sensitive reference. Integer-cent arithmetic rejects overpayments, duplicate references, stale revisions and duplicate concurrent requests.
+- The private panel derives unpaid, partial, paid (recorded offline), or no amount due. Each billing record also displays its current recorded balance. Currency is never combined across documents.
+- An actual offline refund can be journaled against a specific receipt, up to its remaining recorded amount. Refunding records only a movement the owner already completed; the application does not send money. A mistaken receipt can be corrected separately (no funds moved) only if it has no refund; history is immutable.
+- Cancelling an order or voiding a billing document does not erase receipts or process a refund. A voided record with net money is flagged for review, with no outstanding invoice balance; re-billing the same order is blocked until those receipts are reconciled.
+- All entries use the existing owner/project scoped, revision-bound serialized operations store. Full append-only history is retained up to 150 entries per project within existing storage limits, with no silent trimming or fabrication. An unconfigured legacy project shows zero recorded receipts and no simulated transactions.
+- Payment information, references and summaries remain private. Generated public pages and order receipts still have no online payment functionality. Internal billing documents are not fiscal invoices; this phase does not implement tax reporting or structured e-invoicing.
+- Tests verify actual HTTP order creation and billing, partial and full offline records, idempotency, concurrent overpayment rejection, refund and correction boundaries, cancellation, re-billing guard, restart and isolation. The optional Chromium pilot uses disposable QA projects; all money records are synthetic test data.
+
+Future provider activation requires a deliberately configured provider, authorization, security review, real payment/refund webhooks and a separate approval. This release adds none of those.
