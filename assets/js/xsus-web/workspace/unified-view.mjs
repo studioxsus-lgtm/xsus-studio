@@ -1,3 +1,4 @@
+import {galleryPresets} from './gallery-presets.mjs';
 import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=128';
 import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=126';
 import {renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
@@ -79,30 +80,34 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  presetGroup.className='studio-presets';presetGroup.setAttribute('role','group');presetList.className='studio-preset-list';presetGroup.append(presetTitle,presetList);
  let lastPreset=null,lastPresetText='';
  const uiLocale=()=>Object.hasOwn(presetCopy,document.documentElement.lang)?document.documentElement.lang:'en';
+ function selectPreset(preset){
+   if(buttons.Generate.disabled||app.workspace.snapshot().id)return;
+   if(prompt.value.trim()&&prompt.value!==lastPresetText&&!document.defaultView.confirm(presetCopy[uiLocale()].replace))return;
+   const locale=languageExplicit?language.value:uiLocale();const selected=Object.hasOwn(preset.prompt,locale)?locale:uiLocale();
+   prompt.value=preset.prompt[selected];lastPreset=preset.id;lastPresetText=prompt.value;language.value=selected;
+   prompt.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));prompt.focus();render();
+ }
  const presetButtons=websitePresets.map(preset=>{
   const button=make('button'),label=make('span'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
   button.type='button';button.className='studio-preset';button.dataset.preset=preset.id;button.setAttribute('aria-pressed','false');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',preset.icon);svg.append(path);button.append(svg,label);presetList.append(button);
   button.addEventListener('click',()=>{
    if(button.disabled||app.workspace.snapshot().id)return;
-   if(prompt.value.trim()&&prompt.value!==lastPresetText&&!document.defaultView.confirm(presetCopy[uiLocale()].replace))return;
-   const locale=languageExplicit?language.value:uiLocale();const selected=Object.hasOwn(preset.prompt,locale)?locale:uiLocale();
-   prompt.value=preset.prompt[selected];lastPreset=preset.id;lastPresetText=prompt.value;language.value=selected;
-   prompt.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));prompt.focus();render();
+   selectPreset(preset);
   });
   return {preset,button,label};
  });
  const gallery=document.getElementById('studio-gallery');
  const galleryBindings=[...(gallery?.querySelectorAll('[data-gallery-preset]')??[])].flatMap(link=>{
-  const model=presetButtons.find(x=>x.preset.id===link.dataset.galleryPreset);if(!model)return [];
+  const model=galleryPresets.find(x=>x.id===link.dataset.galleryPreset);if(!model)return [];
   const fallback=link.getAttribute('href');
-  const use=e=>{e.preventDefault();if(!model.button.disabled&&!app.workspace.snapshot().id)model.button.click()};
+  const use=e=>{e.preventDefault();selectPreset(model)};
   link.setAttribute('href','#xsus-ai-workspace');link.addEventListener('click',use);
   return [{link,model,fallback,use}];
  });
  function renderGallery(s){
   if(gallery)gallery.hidden=!!s.id;
-  for(const {link,model} of galleryBindings)link.setAttribute('aria-disabled',String(model.button.disabled));
+  for(const {link} of galleryBindings)link.setAttribute('aria-disabled',String(buttons.Generate.disabled||!!s.id));
  }
  function disposeGallery(){if(gallery)gallery.hidden=false;for(const {link,fallback,use} of galleryBindings){link.removeEventListener('click',use);link.removeAttribute('aria-disabled');if(fallback===null)link.removeAttribute('href');else link.setAttribute('href',fallback)}}
  function translatePresets(){const lang=uiLocale();presetTitle.textContent=presetCopy[lang].heading;presetGroup.setAttribute('aria-label',presetCopy[lang].heading);for(const {preset,label} of presetButtons)label.textContent=preset.label[lang]}

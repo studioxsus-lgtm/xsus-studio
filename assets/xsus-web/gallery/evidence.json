@@ -1,66 +1,114 @@
 {
-  "engineCommit": "729c4a4ea655a5ee21e5a3a20a3b9ab69c200661",
-  "source": "Generated through the live XSUS Web interface and exported as ZIP. Only screenshots of synthetic projects are public.",
+  "engineCommit": "bd3ab5e4efa5daca3a7dc8c37af5370c446e6821",
+  "source": "Local XSUS Web generateUnifiedProject builds. Archive hashes refer to base drafts. Final examples include custom CSS, illustrative AI images, navigation and local request forms. Screenshots captured from final pages in Chromium.",
   "examples": [
     {
-      "preset": "restaurant",
-      "archiveSha256": "2e683a77c818dcb0785b8dc3e1fb5017c0e2934aefab9623fa33768af47c5851",
-      "homeSha256": "c877785a95fd38eecf515f029499f6dd54d88487bb7789ca6c239c343922b191",
+      "preset": "oro",
+      "title": "ORO",
       "pages": [
-        "about.html",
-        "contact.html",
         "index.html",
-        "menu.html",
-        "reservations.html"
+        "collection.html",
+        "studio.html"
       ],
-      "title": "Home | XSUS Gallery Bistro",
-      "hero": "Welcome to the restaurant",
-      "screenshotSha256": "2b749e865cc7afc5fa3e998d0fa857b76d06aa856f4fa5db0577f2271488efa0",
+      "archiveSha256": "0eeea3645df64c110dc64cf7672d3c9a097cebc08d79eb9c3393848d5c706c84",
+      "homeSha256": "735b23e7b66d1b08e38c7d9df7d452f43ac06784c8fcf46695dd94464d138c7e",
+      "image": "assets/xsus-web/gallery/oro.jpg",
       "viewport": {
         "width": 1200,
         "height": 675
       },
-      "image": "assets/xsus-web/gallery/restaurant.jpg"
+      "screenshotSha256": "cc7df41b4b125b14366c23b69c876c6f3136cd4cb2c0beca3b08c8d4ad3e873e",
+      "downloadSha256": "5f96e23e52d48d31dabdaec686680e5af3c7bf5c7325102f5e2f8a484e91c968"
     },
     {
-      "preset": "shop",
-      "archiveSha256": "19f257b6feb95769be1350a1c3644c3dbeeec8947fdc2fb3644bfadba91343c4",
-      "homeSha256": "4c971947415312d8b1b1fe2b65624a7c2dd95a4e418d34853d1012b3d236e303",
+      "preset": "lune",
+      "title": "L U N E",
       "pages": [
-        "about.html",
-        "catalog.html",
-        "contact.html",
-        "index.html"
+        "index.html",
+        "collection.html",
+        "studio.html"
       ],
-      "title": "Home | XSUS Gallery Market",
-      "hero": "Discover the shop",
-      "screenshotSha256": "fd88fc3bdcd21ccb3903c9199b3238c9a0759c7415110736e2dfd295c76a2895",
+      "archiveSha256": "ce40d687e5d6f3b5da4432d3045646de9ee4460b1a226baf3ac40f4bcb3c3c9b",
+      "homeSha256": "50d6ace2fb213a14a30a93d16b0f9b0eab5af483c794de63b958665871cc259e",
+      "image": "assets/xsus-web/gallery/lune.jpg",
       "viewport": {
         "width": 1200,
         "height": 675
       },
-      "image": "assets/xsus-web/gallery/shop.jpg"
+      "screenshotSha256": "3e0ebd2227c514de4b256831331e515effbeeddfc5e9f42f2108dd7ace7eae9d",
+      "downloadSha256": "1e7a23b17503270cbdb0943a8408e267f221c20e54f5828a095abbcd075b637d"
     },
     {
-      "preset": "portfolio",
-      "archiveSha256": "6959de8b1498d795f94d82f1f86456766e519117e1eef4f3275c0f1d737f99af",
-      "homeSha256": "aeceac82070c8ea3ac52476d2bf5299a25b4bf55550e087516355481256e7925",
+      "preset": "mare",
+      "title": "Mare Alto",
       "pages": [
-        "about.html",
-        "contact.html",
-        "gallery.html",
         "index.html",
-        "portfolio.html",
-        "services.html"
+        "collection.html",
+        "studio.html"
       ],
-      "title": "Home | XSUS Gallery Studio",
-      "hero": "Discover the portfolio",
-      "screenshotSha256": "155322a159e2e7d04357370cc0a6208eb31052a9c65d370f6d3656b7c8389adc",
+      "archiveSha256": "4dd28bed947a508f26854431dff89f9e9f62642c5b7eb9fa38213c9680d84bfe",
+      "homeSha256": "767f0019787bbb8eee448e8d7ef3318ab19e7cd940ff82c1afe0fa3cd04268d7",
+      "image": "assets/xsus-web/gallery/mare.jpg",
       "viewport": {
         "width": 1200,
         "height": 675
       },
-      "image": "assets/xsus-web/gallery/portfolio.jpg"
+      "screenshotSha256": "011e184a25e02a3953e09872195adbe9814791f1f16885f4b31fdaac43f5cb52",
+      "downloadSha256": "b5c7048b8c33c7bb36b1d4cded5c5f7ae8199f9fd26da6b4243257d1439eaf82"
+    },
+    {
+      "preset": "forma",
+      "title": "FORMA\u00ae",
+      "pages": [
+        "index.html",
+        "collection.html",
+        "studio.html"
+      ],
+      "archiveSha256": "23ea40315e111e2ae8e8b091084e77f032b20862d83d1bbcc46a2ca2eacbd075",
+      "homeSha256": "d296ecfa59aeef479720f1762f553ba13fce2017c13e35ebb526a0c1983714be",
+      "image": "assets/xsus-web/gallery/forma.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotSha256": "17ccafb8f1153d0ad3f37d4cd7184eccf0fdb5c9376256e4e3f3dfacabb4a7d7",
+      "downloadSha256": "684849e14d1dfb1f37931482b1cc3fc8f638806181e902f333e6f7dccd93f2dc"
+    },
+    {
+      "preset": "veloce",
+      "title": "VELOCE",
+      "pages": [
+        "index.html",
+        "collection.html",
+        "studio.html"
+      ],
+      "archiveSha256": "0acf3e7852e73af36a2d6a00d4e12a6efabc18874caf2f7ac270415ecf3c9f33",
+      "homeSha256": "d0e3909daad21e1ccfc42414ad1ce0927cf4efce59b9226ccbd766f89c430437",
+      "image": "assets/xsus-web/gallery/veloce.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotSha256": "a2fba6b4cfbf73bdae8c25f8e0558727ad5a8ebcf0e5c28f2c28e6eb14f19095",
+      "downloadSha256": "7d7532906f92602b82450a6c9e9beea2253f8317ba92f64371669c4968fe4626"
+    },
+    {
+      "preset": "flux",
+      "title": "\u2733 FLUX",
+      "pages": [
+        "index.html",
+        "collection.html",
+        "studio.html"
+      ],
+      "archiveSha256": "ff22e3f725daeac4cbf507616e4dc117c075e484174c4e8f308a7ff645980447",
+      "homeSha256": "f3d2d6320f0c560dc292e5a378f21078304116e3eb47334aa7992078a790566e",
+      "image": "assets/xsus-web/gallery/flux.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotSha256": "a4e6aea83410af515c77c18aecd1a7177f69cbe14775150c441801866842de12",
+      "downloadSha256": "4b8d71d1b5d9775fca89733b84630f763d11fc32dfa8af80859017ade4511264"
     }
   ]
 }
