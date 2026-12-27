@@ -32,6 +32,14 @@ const L={
  'Backup failed':['Veprimi i kopjes dështoi. Rifresko dhe riprovo.','Échec de l’opération. Actualisez et réessayez.'],
  'Delete only this backup? The live project will not be changed.':['Të fshihet vetëm kjo kopje? Projekti aktual nuk ndryshon.','Supprimer uniquement cette sauvegarde ? Le projet actuel ne changera pas.'],
  'Save your changes before creating a backup.':['Ruaj ndryshimet para krijimit të kopjes.','Enregistrez vos modifications avant de créer une sauvegarde.'],
+ 'Recover as private copy':['Rikthe si kopje private','Restaurer comme copie privée'],
+ 'Recover a separate private project from this backup? Your current project and newer records stay unchanged. Members, domains and publication will not be restored.':['Të rikthehet një projekt privat më vete nga kjo kopje? Projekti aktual dhe regjistrat më të rinj mbeten të pandryshuar. Anëtarët, domenet dhe publikimi nuk rikthehen.','Restaurer un projet privé distinct depuis cette sauvegarde ? Le projet actuel et les données plus récentes restent inchangés. Les membres, domaines et la publication ne sont pas restaurés.'],
+ 'Recovering and verifying private project…':['Po rikthehet dhe verifikohet projekti privat…','Restauration et vérification du projet privé…'],
+ 'Recovered private project verified. The original is unchanged.':['Projekti privat i rikthyer u verifikua. Origjinali nuk ndryshoi.','Projet privé restauré et vérifié. L’original est inchangé.'],
+ 'This backup was already recovered. Open the existing copy.':['Kjo kopje është rikthyer tashmë. Hap projektin ekzistues.','Cette sauvegarde a déjà été restaurée. Ouvrez la copie existante.'],
+ 'Open recovered project':['Hap projektin e rikthyer','Ouvrir le projet restauré'],
+ 'Recovery unavailable':['Rikthimi nuk është i disponueshëm','Restauration indisponible'],
+ 'Recovery creates a separate private project from a server backup. It does not activate domains, member access or publication. Review historical business records before publishing.':['Rikthimi krijon një projekt privat më vete nga kopja në server. Nuk aktivizon domene, aksesin e anëtarëve apo publikimin. Kontrollo regjistrat historikë para publikimit.','La restauration crée un projet privé distinct depuis une sauvegarde serveur. Elle n’active ni domaines, ni accès des membres, ni publication. Vérifiez les données métier historiques avant de publier.'],
  'Manual copies':['Kopje manuale','Copies manuelles'],'Automatic copies':['Kopje automatike','Copies automatiques']
 };
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v),hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v),int=v=>Number.isSafeInteger(v)&&v>=0;
@@ -40,6 +48,10 @@ export function checkedBackupIndex(r,id){
  if(!r||r.version!==1||r.projectId!==id||!int(r.revision)||!r.limits||!int(r.limits.manual)||r.limits.manual<1||r.limits.manual>3||!int(r.limits.automatic)||r.limits.automatic<1||r.limits.automatic>2||!int(r.limits.maxArchiveBytes)||r.limits.maxArchiveBytes<1||r.limits.maxArchiveBytes>16777216||!r.automatic||typeof r.automatic.enabled!=='boolean'||!(r.automatic.nextDueAt===null||int(r.automatic.nextDueAt))||!(r.automatic.lastAttempt===null||int(r.automatic.lastAttempt))||!(r.automatic.lastError===null||typeof r.automatic.lastError==='string'&&r.automatic.lastError.length<=100)||!Array.isArray(r.backups)||r.backups.length>5||new Set(r.backups.map(e=>e.id)).size!==r.backups.length||r.backups.some(e=>!uuid(e.id)||!['manual','automatic'].includes(e.kind)||!int(e.createdAt)||!int(e.verifiedAt)||e.verifiedAt<e.createdAt||!int(e.bytes)||e.bytes<1||e.bytes>r.limits.maxArchiveBytes||!int(e.rawBytes)||!hash(e.sha256)||e.sections!==9||!okSummary(e.summary)))throw Error('Invalid backup response');
  if(r.backups.filter(e=>e.kind==='manual').length>r.limits.manual||r.backups.filter(e=>e.kind==='automatic').length>r.limits.automatic)throw Error('Invalid backup limits');return r
 }
+export function checkedRecovery(r,id,entry){
+ if(!r||r.version!==1||r.sourceProjectId!==id||r.backupId!==entry.id||r.publicationAuthorized!==false||typeof r.replayed!=='boolean'||!r.project||!uuid(r.project.id)||r.project.id===id||r.project.status!=='completed'||typeof r.project.name!=='string'||!r.project.name.trim()||r.project.name.length>120||!['en','sq','fr'].includes(r.project.language)||r.project.recoveredFrom?.projectId!==id||r.project.recoveredFrom?.backupId!==entry.id||!okSummary(r.summary)||Object.keys(entry.summary).some(k=>r.summary[k]!==entry.summary[k]))throw Error('Invalid recovery response');
+ return r
+}
 export async function verifyBackupBlob(blob,entry,crypto=globalThis.crypto){
  if(!blob||blob.size!==entry.bytes||!hash(entry.sha256)||typeof blob.arrayBuffer!=='function'||!crypto?.subtle)throw Error('Backup integrity failure');
  const data=await blob.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');if(digest!==entry.sha256)throw Error('Backup integrity failure');return blob
@@ -47,17 +59,18 @@ export async function verifyBackupBlob(blob,entry,crypto=globalThis.crypto){
 export function mountBackupView({document,container,app,hasDraft=()=>false,isBlocked=()=>false,downloadFile}={}){
  const win=document.defaultView,t=k=>(document.documentElement.lang==='sq'?L[k]?.[0]:document.documentElement.lang==='fr'?L[k]?.[1]:k)??k;
  const make=(tag,label)=>{const e=document.createElement(tag);if(label){e.dataset.backupCopy=label;e.textContent=t(label)}return e},button=k=>{const b=make('button',k);b.type='button';return b};
- const root=make('details'),stage=make('section'),create=button('Create manual backup'),refresh=button('Refresh backups'),automatic=button('Enable daily backups (keep newest 2 automatic copies)'),autoText=make('p'),status=make('p'),limits=make('p'),rows=make('div'),warning=make('p');
+ const root=make('details'),stage=make('section'),create=button('Create manual backup'),refresh=button('Refresh backups'),automatic=button('Enable daily backups (keep newest 2 automatic copies)'),autoText=make('p'),status=make('p'),limits=make('p'),rows=make('div'),warning=make('p'),recovery=make('p');
  root.className='studio-editor-options studio-backups';stage.className='studio-pub-stage';status.setAttribute('role','status');
- stage.append(make('p','Back up the saved source, retained versions, business records, media and project settings. Backups are private and do not publish or restore anything.'),make('p','Download and store a copy separately. The archive contains private project data and is not password-encrypted.'),create,refresh,automatic,autoText,limits,warning,rows,status);root.append(make('summary','Project backups'),stage);container.append(root);
- let disposed=false,epoch=0,key=null,busy=false,index=null,statusKey='';
+ stage.append(make('p','Back up the saved source, retained versions, business records, media and project settings. Backups are private and do not publish or restore anything.'),make('p','Download and store a copy separately. The archive contains private project data and is not password-encrypted.'),create,refresh,automatic,autoText,limits,warning,make('p','Recovery creates a separate private project from a server backup. It does not activate domains, member access or publication. Review historical business records before publishing.'),rows,status,recovery);root.append(make('summary','Project backups'),stage);container.append(root);
+ let disposed=false,epoch=0,key=null,busy=false,index=null,statusKey='',recovered=null;
  const say=k=>{statusKey=k;status.textContent=t(k)},formatDate=v=>new Date(v).toLocaleString(document.documentElement.lang),size=n=>(n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(2)+' MiB');
  function changed(){return app.workspace.snapshot().id!==key}
  function blocked(){const s=app.workspace.snapshot();return busy||s.busy||s.dirty||!!s.proposal||hasDraft()||isBlocked()}
  function render(){
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id??null;
-  if(next!==key){key=next;epoch++;busy=false;index=null;root.open=false;say('')}
+  if(next!==key){key=next;epoch++;busy=false;index=null;recovered=null;root.open=false;say('')}
   root.hidden=!app.backups||!s.id;if(root.hidden)return;
+  recovery.replaceChildren();if(recovered){const a=make('a','Open recovered project');a.href='web.html?project='+encodeURIComponent(recovered.project.id)+'#xsus-ai-workspace';recovery.append(document.createTextNode(recovered.project.name+' · '),a)}
   refresh.disabled=busy||!key;create.disabled=blocked()||!index||index.backups.filter(x=>x.kind==='manual').length>=index.limits.manual;automatic.disabled=blocked()||!index;
   const enabled=index?.automatic.enabled===true;automatic.dataset.backupCopy=enabled?'Disable daily backups':'Enable daily backups (keep newest 2 automatic copies)';automatic.textContent=t(automatic.dataset.backupCopy);
   autoText.textContent=index?(t(enabled?'Automatic backups are enabled. The existing maintenance service checks eligible projects. Manual copies are never rotated.':'Automatic backups are off.')+(index.automatic.nextDueAt===null?'':' · '+t('Next eligible backup')+': '+formatDate(index.automatic.nextDueAt))+(index.automatic.lastAttempt===null?'':' · '+t('Last automatic attempt')+': '+formatDate(index.automatic.lastAttempt))+(index.automatic.lastError?' · '+t(index.automatic.lastError):'')):'';
@@ -66,16 +79,23 @@ export function mountBackupView({document,container,app,hasDraft=()=>false,isBlo
   rows.replaceChildren();if(index&&!index.backups.length)rows.append(make('p','No backups yet.'));
   for(const entry of index?.backups??[]){const card=make('section'),title=make('strong'),meta=make('p'),verified=make('p');card.className='studio-pub-stage';title.textContent=t(entry.kind==='manual'?'Manual':'Automatic')+' · '+formatDate(entry.createdAt)+' · '+t('Version')+' '+entry.summary.sourceRevision+' · '+size(entry.bytes);
    meta.textContent=t('Retained versions')+': '+entry.summary.versions+' · '+t('Files')+': '+entry.summary.files+' · '+t('Business records')+': '+entry.summary.records+' · '+t('Media')+': '+entry.summary.mediaItems;verified.textContent=t('Verified')+': '+formatDate(entry.verifiedAt);
-   const v=button('Verify backup'),d=button('Download backup'),del=button('Delete backup');v.disabled=d.disabled=del.disabled=blocked();
+   const v=button('Verify backup'),d=button('Download backup'),del=button('Delete backup'),restore=button('Recover as private copy');v.disabled=d.disabled=del.disabled=restore.disabled=blocked();
    v.addEventListener('click',()=>mutate({action:'verify',backupId:entry.id,sha256:entry.sha256},'Backup integrity verified.'));
    d.addEventListener('click',()=>download(entry));
    del.addEventListener('click',()=>{if(!blocked()&&win.confirm(t('Delete only this backup? The live project will not be changed.')))void mutate({action:'delete',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true},'Backup deleted.')});
-   card.append(title,meta,verified,v,d,del);rows.append(card)
+   restore.addEventListener('click',()=>{if(!blocked()&&win.confirm(t('Recover a separate private project from this backup? Your current project and newer records stay unchanged. Members, domains and publication will not be restored.')))void recover(entry)});
+   card.append(title,meta,verified,v,d,restore,del);rows.append(card)
   }
  }
  function failure(error){const code=error?.code??error?.message;return Object.hasOwn(L,code)?code:'Backup failed'}
  async function load(){if(disposed||busy||changed()||!key||!app.backups||!root.open)return;const e=++epoch,id=key;busy=true;say('Loading backups…');render();try{const result=checkedBackupIndex(await app.backups.list(id),id);if(!disposed&&e===epoch&&!changed()){index=result;say('')}}catch(error){if(!disposed&&e===epoch){index=null;say(failure(error))}}finally{if(!disposed&&e===epoch){busy=false;render()}}}
  async function mutate(input,success){if(disposed||!index||blocked()||changed()||!key)return;const e=++epoch,id=key;busy=true;say(input.action==='create'?'Creating and verifying backup…':'Loading backups…');render();try{const data=checkedBackupIndex(await app.backups.mutate(id,input),id);if(!disposed&&e===epoch&&!changed()){index=data;say(success)}}catch(error){if(!disposed&&e===epoch)say(failure(error))}finally{if(!disposed&&e===epoch){busy=false;render()}}}
+ async function recover(entry){
+  if(disposed||!index||blocked()||changed()||!key)return;const e=++epoch,id=key;busy=true;recovered=null;say('Recovering and verifying private project…');render();
+  try{const result=checkedRecovery(await app.backups.mutate(id,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true}),id,entry);
+   if(!disposed&&e===epoch&&!changed()){recovered=result;say(result.replayed?'This backup was already recovered. Open the existing copy.':'Recovered private project verified. The original is unchanged.')}
+  }catch(error){if(!disposed&&e===epoch)say(failure(error))}finally{if(!disposed&&e===epoch){busy=false;render()}}
+ }
  async function download(entry){
   if(disposed||blocked()||changed()||!key)return;const e=++epoch,id=key;busy=true;say('Loading backups…');render();
   try{const blob=await verifyBackupBlob(await app.backups.download(id,entry.id),entry,win.crypto);if(disposed||e!==epoch||changed())return;
