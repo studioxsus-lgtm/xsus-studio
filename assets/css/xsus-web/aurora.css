@@ -61,20 +61,7 @@ body:has(#xsus-ai-workspace) main #xsus-ai-workspace:not([hidden]):has(.studio-v
 .studio-gallery{padding-top:32px}
 .studio-gallery-heading{max-width:none;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .studio-gallery-heading h2{margin:0;font-size:clamp(24px,3vw,34px)}
-.preview-switch{display:flex;align-items:center;gap:7px;min-height:42px;font-size:14px;color:#bad2e2;cursor:pointer}
-.preview-switch input{width:17px;height:17px;accent-color:#58eadf}
 .studio-gallery-card{background:#0b1826}
 .studio-gallery-image{position:relative}
-.cover-name{display:none}
-.studio-gallery:not(:has(.preview-switch input:checked)) .studio-gallery-image{
- aspect-ratio:1;background:url(../../xsus-web/gallery/covers.webp) var(--pos,0%) center/300% 100% no-repeat
-}
-[data-gallery-preset=shop]{--pos:50%}
-[data-gallery-preset=portfolio]{--pos:100%}
-.studio-gallery:not(:has(.preview-switch input:checked)) .studio-gallery-image img{display:none}
-.studio-gallery:not(:has(.preview-switch input:checked)) .cover-name{
- display:block;text-align:center;padding:6% 0 12%;color:white;font:clamp(28px,4vw,48px) Georgia,serif;background:linear-gradient(#0009,transparent)
-}
-.studio-gallery [data-gallery-preset=shop] .studio-gallery-image .cover-name,.studio-gallery [data-gallery-preset=portfolio] .studio-gallery-image .cover-name{font:500 clamp(20px,3vw,33px) system-ui;letter-spacing:.18em;color:#081324;background:linear-gradient(#ffffff70,transparent)}
 @media(max-width:1024px){.studio-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.studio-gallery-grid{grid-template-columns:minmax(0,1fr)}}
