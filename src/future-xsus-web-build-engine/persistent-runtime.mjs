@@ -43,6 +43,7 @@ import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
 import {createProjectBackups,BACKUP_LIMITS} from './project-backups.mjs';
+import {createWebsiteMonitoring,monitorView,monitoredPaths,platformHead,domainHead} from './website-monitoring.mjs';
 import {createHash} from 'node:crypto';
 import {createMediaLibrary} from './media-library.mjs';
 import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mjs';
@@ -59,7 +60,7 @@ import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},backupAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},backupAdapters={},monitorAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -93,6 +94,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const traffic=createWebsiteTraffic({directory:join(directory,'traffic')});
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
+ const monitorClock=monitorAdapters.clock??Date.now,monitorPlatform=monitorAdapters.platform??platformHead,monitorDomain=monitorAdapters.domain??domainHead;
+ const monitors=createWebsiteMonitoring({directory:join(directory,'monitoring'),clock:monitorClock,diskFreeBytes:()=>diskFreeBytes(directory)});let monitorBusy=false;
  const backups=createProjectBackups({directory:join(directory,'backups'),diskFreeBytes:()=>diskFreeBytes(directory),...backupAdapters});let backupBusy=false;
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
  const subdomains=createManagedSubdomains({directory:join(directory,'managed-subdomains'),...subdomainAdapters});
@@ -172,6 +175,20 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
    throw error
   }finally{recoveryBusy=false}
+ }
+ async function probeWebsite(owner,id,expected,release,mode){
+  if(monitorBusy)throw Error('Monitoring busy');monitorBusy=true;
+  try{
+   const job=await registry.get(owner,id),pub=await publications.status(owner,id);
+   if(job.status!=='completed'||!pub.published){if(mode==='automatic'){await monitors.pause(owner,id);return null}throw Error('Monitoring requires publication')}
+   if(pub.release!==release)throw Error('Revision conflict');
+   const state=await monitors.prepare(owner,id,expected,release,mode),count=state.samples.filter(s=>s.release===release).length;
+   const paths=monitoredPaths(domainPublication(pub,id).paths,count),domain=await primaryWebsiteDomain(id);
+   // HEAD only: no visitor counters, submissions, credentials or arbitrary URL input.
+   const checks=await Promise.all([...paths.map(path=>monitorPlatform({origin:publicationOrigin,projectId:id,release,path})),...(domain?[monitorDomain({domain,release})]:[])]);
+   const current=await publications.status(owner,id);if(!current.published||current.release!==release)throw Error('Revision conflict');
+   const recorded=await monitors.record(owner,id,expected,{release,at:monitorClock(),mode,checks});return monitorView(recorded,current,monitorClock())
+  }finally{monitorBusy=false}
  }
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
  async function collectionContext(token,id){const job=await owned(token,id),history=await versions.list(token,id),files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files,state=collectionSourceState(files);return {owner:job.owner,sourceRevision:history.revision,valid:state.ok,schemas:state.records.map(({id,schema,path})=>({id,schema,path}))}}
@@ -401,7 +418,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const job=await owned(token,id);
   if(!input||!['publish','smart-publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
   if(input.action!=='smart-publish'&&(input.smartPublicationId!==undefined||input.smartPreviewReceipt!==undefined))throw TypeError('Invalid smart publication intent');
-  if(input.action==='unpublish')return publications.unpublish(job.owner,id,input.expectedRelease);
+  if(input.action==='unpublish'){const result=await publications.unpublish(job.owner,id,input.expectedRelease);await monitors.pause(job.owner,id).catch(()=>{});return result}
   if(input.action==='smart-publish'){
    const fields=['action','approved','expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable','smartPublicationId','smartPreviewReceipt'];
    if(Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||typeof input.includeOrders!=='boolean'||typeof input.indexable!=='boolean')throw TypeError('Invalid smart publication intent');
@@ -434,6 +451,32 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   return publications.publish(job.owner,id,spec);
  })},
+ async getMonitoring(token,id){const job=await owned(token,id),[s,pub]=await Promise.all([monitors.get(job.owner,id),publications.status(job.owner,id)]);return monitorView(s,pub,monitorClock())},
+ async mutateMonitoring(token,id,input){return serialProject(id,async()=>{
+  const job=await owned(token,id),pub=await publications.status(job.owner,id),exact=keys=>input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===keys.length&&keys.every(k=>Object.hasOwn(input,k));
+  if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid monitor request');
+  if(input.action==='configure'){
+   if(!exact(['action','expectedRevision','expectedRelease','enabled','approved'])||input.approved!==true||typeof input.enabled!=='boolean')throw TypeError('Invalid monitor setting');
+   if(input.enabled&&!pub.published)throw Error('Monitoring requires publication');
+   if((pub.published?pub.release:null)!==input.expectedRelease)throw Error('Revision conflict');
+   return monitorView(await monitors.configure(job.owner,id,input.expectedRevision,input.enabled),pub,monitorClock())
+  }
+  if(input.action==='check'){
+   if(!exact(['action','expectedRevision','expectedRelease'])||typeof input.expectedRelease!=='string')throw TypeError('Invalid monitor request');
+   if(!pub.published)throw Error('Monitoring requires publication');
+   return probeWebsite(job.owner,id,input.expectedRevision,input.expectedRelease,'manual')
+  }
+  throw TypeError('Invalid monitor request')
+ })},
+ async runMonitorMaintenance(){
+  const due=await monitors.due(5);let completed=0,paused=0,failed=0;
+  for(const item of due){try{const result=await serialProject(item.id,async()=>{
+   const job=await registry.get(item.owner,item.id),pub=await publications.status(item.owner,item.id);
+   if(job.status!=='completed'||!pub.published){await monitors.pause(item.owner,item.id);return null}
+   return probeWebsite(item.owner,item.id,item.revision,pub.release,'automatic')
+  });if(result)completed++;else paused++}catch{failed++}}
+  return {attempted:due.length,completed,paused,failed}
+ },
  async listBackups(token,id){const owner=await identity(token);await backupJob(owner,id);return backups.list(owner,id)},
  async mutateBackups(token,id,input){return serialProject(id,async()=>{
   const owner=await identity(token),job=await backupJob(owner,id);
