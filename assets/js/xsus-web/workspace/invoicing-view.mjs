@@ -1,3 +1,4 @@
+import {paymentSummaryText} from './offline-payments-view.mjs?v=113';
 // Private billing drafts and locked internal records; no fiscal or payment integration.
 const labels={
  'Billing documents':['Dokumentet e faturimit','Documents de facturation'],
@@ -70,10 +71,12 @@ export function mountInvoicingView({document,container,mutate,setError}){
   if([...sku.options].some(o=>o.value===selectedSku))sku.value=selectedSku;else selectedSku=sku.value;
   form.hidden=!b||!source.options.length;create.disabled=blocked||form.hidden;source.disabled=blocked;selectSource();list.replaceChildren();
   for(const d of [...docs].reverse()){
+   const payment=data?.payments?.documents.find(s=>s.documentId===d.id);
    const card=make('article');card.className='studio-ops-record';const title=make('strong');title.textContent=(d.number??t('Draft'))+' · '+d.customer.name;card.append(title);
    for(const value of [t(status(d))+' · '+dateOf(d),...d.lines.map(l=>l.quantity+' × '+l.name+' · '+money(lang(),d.currency,l.grossMinor)),t('Net')+': '+money(lang(),d.currency,d.netMinor)+' · '+t('Tax')+': '+money(lang(),d.currency,d.taxMinor)+' · '+t('Total')+': '+money(lang(),d.currency,d.grossMinor),...(d.voidReason?[d.voidReason==='order_cancelled'?t('Order cancelled'):d.voidReason]:[])]){
     const p=make('p');p.textContent=value;card.append(p);
    }
+   if(payment){const details=make('p');details.textContent=paymentSummaryText(payment,lang());card.append(details)}
    const exportButton=make('button','Download printable HTML');exportButton.type='button';exportButton.disabled=blocked;exportButton.addEventListener('click',()=>download(d));card.append(exportButton);
    if(d.status==='draft'){const lock=make('button','Finalize internal record');lock.type='button';lock.disabled=blocked;lock.addEventListener('click',()=>mutate('invoice.finalize',{id:d.id}));card.append(lock)}
    if(d.status!=='void'){const vf=make('form'),label=make('label'),vr=make('input'),vb=make('button','Void record');vf.className='studio-ops-form';vr.required=true;vr.maxLength=200;label.append(make('span','Void reason'),vr);vb.type='submit';vb.disabled=blocked;vf.append(label,vb);vf.addEventListener('submit',e=>{e.preventDefault();if(!blocked&&vf.checkValidity())void mutate('invoice.void',{id:d.id,reason:vr.value})});card.append(vf)}
