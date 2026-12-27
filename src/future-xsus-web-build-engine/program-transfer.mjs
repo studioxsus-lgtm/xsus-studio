@@ -105,3 +105,7 @@ function runTransfers(copies,preview){
  }
 }
 export const transferScript='('+runTransfers.toString()+')('+JSON.stringify(words)+');';
+
+// Private browser QA invokes the exact reviewed interpreter with a synthetic
+// fragment, never a public navigation. Preserve the published script bytes.
+export const legacyTransferQA='(preview)=>('+runTransfers.toString()+')('+JSON.stringify(words)+',preview)';

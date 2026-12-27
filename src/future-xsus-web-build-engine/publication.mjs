@@ -9,6 +9,7 @@ import {workflowLinks,businessWorkflowScript,businessWorkflowCss} from './busine
 import {tableSortScript} from './table-sort-runtime.mjs';
 import {componentState} from './component-synthesis.mjs';
 import {filterScript,filterSourceState} from './filter-synthesis.mjs';
+import {createTransferBehaviorPlan,privateTransferScript,transferCaseCount} from './transfer-behavior.mjs';
 import {createCalculationBehaviorPlan} from './calculation-behavior.mjs';
 import {createInteractiveBehaviorPlan,privateInteractiveScript} from './filter-behavior.mjs';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript,trustedCalculationRuntime,validCalculationProgram,programUsesFields,isConditionalProgram} from './source-synthesis.mjs';
@@ -182,18 +183,18 @@ export const privateNavigationScript="document.addEventListener('click',e=>{cons
 // This script runs only in the sandboxed private preview. It reports geometry,
 // never visitor data or source. The host verifies the exact iframe sender.
 
-export function privatePublicationPage(release,path,publicOrigin,liveCatalog,behaviorPlan=null,liveBooking=null){
- const behaviorScript=behaviorPlan?privateInteractiveScript(behaviorPlan):null;
+export function privatePublicationPage(release,path,publicOrigin,liveCatalog,behaviorPlan=null,liveBooking=null,transferPlan=null){
+ const behaviorScript=behaviorPlan?privateInteractiveScript(behaviorPlan):null,transferQA=transferPlan?privateTransferScript(transferPlan,release.pages[path].typedPrograms===true):null;
  const prefix='/sites/'+release.id+'/';
- const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'"+(behaviorScript?" 'sha256-"+createHash('sha256').update(behaviorScript).digest('base64')+"'":''):s).join('; ')+"; form-action 'none'";
+ const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'"+(behaviorScript?" 'sha256-"+createHash('sha256').update(behaviorScript).digest('base64')+"'":'')+(transferQA?" 'sha256-"+createHash('sha256').update(transferQA).digest('base64')+"'":''):s).join('; ')+"; form-action 'none'";
  return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog,liveBooking})
-  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+(behaviorPlan?.summary.businessCases?'<meta name="xsus-business-cases" content="'+behaviorPlan.summary.businessCases+'">':'')+(behaviorPlan?.summary.collectionForms?'<meta name="xsus-collection-cases" content="'+behaviorPlan.summary.collectionCases+'">':'')+(behaviorPlan?.summary.programs?'<meta name="xsus-program-cases" content="'+behaviorPlan.summary.programCases+'">':'')+'<script>'+privateLayoutScript+'</script>')
+  .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+(transferPlan?'<meta name="xsus-transfer-qa" content="1">':'')+(behaviorPlan?.summary.businessCases?'<meta name="xsus-business-cases" content="'+behaviorPlan.summary.businessCases+'">':'')+(behaviorPlan?.summary.collectionForms?'<meta name="xsus-collection-cases" content="'+behaviorPlan.summary.collectionCases+'">':'')+(behaviorPlan?.summary.programs?'<meta name="xsus-program-cases" content="'+behaviorPlan.summary.programCases+'">':'')+'<script>'+privateLayoutScript+'</script>')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
   .replace(/<img\b[^>]*>/gi,tag=>tag.replace('loading="lazy"','loading="eager"'))
   .replace(/<input type="hidden" name="release" value="[^"]+">/g,'')
   .replace(/<input type="hidden" name="requestId" value="[^"]+">/g,'')
   .replace(/<button type="submit">/g,'<button type="submit" disabled>')
-  .replace('</body>',()=>'<script>'+privateNavigationScript+'</script>'+(behaviorScript?'<script>'+behaviorScript+'</script>':'')+'</body>');
+  .replace('</body>',()=>'<script>'+privateNavigationScript+'</script>'+(behaviorScript?'<script>'+behaviorScript+'</script>':'')+(transferQA?'<script>'+transferQA+'</script>':'')+'</body>');
 }
 export function cleanPublicLinks(html,id){const prefix='/sites/'+id+'/';return html.replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="'+(value===prefix+'index.html'?'/':'/'+value.slice(prefix.length))+'"':m)}
 export function publicSitemap(release,publicOrigin=defaultPublicOrigin,clean=false){
@@ -280,14 +281,15 @@ function prepareProposalQuality(owner,id,files,revision){
   if(summary.sourceProblems)issues.push({path,code:'interactive_source_problem'});
   if(summary.inconclusive)issues.push({path,code:'calculator_behavior_inconclusive'});
  }
- return {data,operations,quality:{version:1,required:true,sourceRevision:revision,pages:paths,staticPassed:report.ready&&issues.length===0,issues:issues.slice(0,100),issueCount:issues.length}};
+ const transferChecks=report.ready?paths.flatMap(path=>(createTransferBehaviorPlan(files,path)?.edges??[]).map(edge=>({path,target:edge.path,caseCount:transferCaseCount(edge)}))):[];
+ return {data,operations,quality:{version:1,required:true,sourceRevision:revision,pages:paths,staticPassed:report.ready&&issues.length===0,issues:issues.slice(0,100),issueCount:issues.length,...(transferChecks.length?{transferChecks}:{})}};
 }
 export function proposalQualityPlan(owner,id,files,revision){return prepareProposalQuality(owner,id,files,revision).quality}
 export function proposalQualityPreview(owner,id,files,revision,paths,publicOrigin){
  const {data,quality,operations}=prepareProposalQuality(owner,id,files,revision);
  if(!quality.staticPassed||!data)throw Error('Proposal quality blocked');
  if(!Array.isArray(paths)||!paths.length||paths.length>4||new Set(paths).size!==paths.length||paths.some(p=>!quality.pages.includes(p)))throw TypeError('Invalid proposal preview');
- const pages=paths.map(path=>{const behavior=createInteractiveBehaviorPlan(files,path),html=privatePublicationPage(data,path,publicOrigin,operations.catalog,behavior);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,behavior:behavior.summary}});
+ const pages=paths.map(path=>{const behavior=createInteractiveBehaviorPlan(files,path),transfer=createTransferBehaviorPlan(files,path),html=privatePublicationPage(data,path,publicOrigin,operations.catalog,behavior,null,transfer);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,behavior:behavior.summary,...(transfer?{transfer}:{})}});
  if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
  return {projectId:id,verificationMode:'proposal',publicAccess:false,submissionsEnabled:false,sourceRevision:revision,operationsRevision:0,expectedRelease:null,options:{includeCatalog:false,includeOrders:false,indexable:false},pages};
 }
@@ -311,7 +313,7 @@ export function createPublications({directory}){
    const batch=Array.isArray(paths),requested=batch?paths:[path];
    if((batch&&path!==undefined)||!requested.length||requested.length>4||new Set(requested).size!==requested.length||requested.some(p=>typeof p!=='string'||!Object.hasOwn(input.files,p)||!p.endsWith('.html')))throw TypeError('Invalid publication preview');
    const {data}=preparePublication(owner,id,input);
-   const pages=requested.map(path=>{const behavior=batch?createInteractiveBehaviorPlan(input.files,path,data,input.operations.catalog):null;const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog,behavior,input.operations);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,...(behavior?{behavior:behavior.summary}:{})}});
+   const pages=requested.map(path=>{const behavior=batch?createInteractiveBehaviorPlan(input.files,path,data,input.operations.catalog):null;const transfer=batch?createTransferBehaviorPlan(input.files,path):null;const html=privatePublicationPage(data,path,publicOrigin,input.operations.catalog,behavior,input.operations,transfer);if(Buffer.byteLength(html)>2000000)throw Error('Publication quota exceeded');return {path,html,...(behavior?{behavior:behavior.summary}:{}),...(transfer?{transfer}:{})}});
    if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
    const common={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable}};
    return batch?{...common,pages}:{...common,...pages[0]};

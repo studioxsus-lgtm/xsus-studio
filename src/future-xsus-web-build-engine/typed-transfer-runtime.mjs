@@ -87,3 +87,6 @@ export function validTransferDefinitions(records){
   return [...bindings.values()].every(n=>n===2);
  }catch{return false}
 }
+
+// QA adapter only; the public and export scripts remain byte-identical.
+export const typedTransferQA='(preview)=>('+runTypedTransfers.toString()+')('+JSON.stringify(messages)+',preview)';
