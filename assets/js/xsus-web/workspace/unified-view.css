@@ -314,3 +314,12 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-admin-row strong{font-variant-numeric:tabular-nums;color:#a8e8f4}
 #xsus-ai-workspace .studio-admin-row button{width:100%;text-align:left;min-height:44px;white-space:normal;overflow-wrap:anywhere;border-color:#416079}
 #xsus-ai-workspace .studio-admin-currency{display:grid;gap:8px;padding:10px;border:1px solid #33475e;border-radius:8px;min-width:0}
+
+/* V8.9 staff access uses the same responsive, authenticated Studio forms. */
+#xsus-ai-workspace .studio-business-access{margin:12px 0;min-width:0}
+#xsus-ai-workspace .studio-business-access label{display:grid;gap:4px;margin:6px 0;min-width:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-business-access input:not([type=checkbox]){width:100%;min-width:0}
+#xsus-ai-workspace .studio-business-access fieldset{min-width:0;border:1px solid #33475e;border-radius:8px;padding:8px}
+#xsus-ai-workspace .studio-business-access input[type=checkbox]{width:20px;height:20px}
+#xsus-ai-workspace .studio-business-access fieldset label{display:flex;align-items:flex-start;justify-content:space-between}
+#xsus-ai-workspace .studio-business-access button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
