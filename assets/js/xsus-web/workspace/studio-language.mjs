@@ -1,4 +1,5 @@
 const labels = {
+ "Proposal backend verification failed. No changes were saved.":["Verifikimi i backend-it të propozimit dështoi. Asnjë ndryshim nuk u ruajt.","La vérification du backend de la proposition a échoué. Aucune modification enregistrée."],
  "Whole number":["Numër i plotë","Nombre entier"],
  "Autonomous engineering plan":["Plani autonom i zhvillimit", "Plan autonome de développement"],
  "Original generated source matches the plan":["Kodi i gjeneruar përputhet me planin fillestar", "Le code généré correspond au plan initial"],

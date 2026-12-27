@@ -1,10 +1,11 @@
+import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=128';
 import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=126';
 import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=99';
 import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=126';
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=124';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=126';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=128';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=92';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
@@ -113,9 +114,10 @@ export function createRegeneration({editor,propose}={}){
  if(checkedReport?.fixes.some(f=>f.code==='repair-program-transfer-link')&&!repairCycle)throw Error('Autonomous repair evidence required');
  const collectionRepairVerification=result.collectionRepairVerification===undefined?null:checkedCollectionRepairVerification(result.collectionRepairVerification,result.collectionRepairVerification.before?.projectId,qualityVerification?.sourceRevision);
  if(collectionRepairVerification&&(!checkedReport||!qualityVerification?.required))throw Error('Invalid collection repair verification');
+ const developmentCycle=await checkedDevelopmentCycle(result.developmentCycle,base.files,candidate,qualityVerification,repairCycle);
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);
- pending={...(repairCycle?{repairCycle}:{}),...(programRestore?{programRestore:{version:1,revision:programRestore.revision,path:programRestore.path,id:programRestore.id,fieldKeys:[...programRestore.fieldKeys]}}:{}),...(designRestore?{designRestore:{version:1,kind:designRestore.kind,revision:designRestore.revision}}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:visualRepair.version,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ pending={...(developmentCycle?{developmentCycle}:{}),...(repairCycle?{repairCycle}:{}),...(programRestore?{programRestore:{version:1,revision:programRestore.revision,path:programRestore.path,id:programRestore.id,fieldKeys:[...programRestore.fieldKeys]}}:{}),...(designRestore?{designRestore:{version:1,kind:designRestore.kind,revision:designRestore.revision}}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:visualRepair.version,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

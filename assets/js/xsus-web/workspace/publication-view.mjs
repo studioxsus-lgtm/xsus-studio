@@ -1,12 +1,21 @@
+import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
+export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=100';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=126';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=126';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=128';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
+ 'Run development cycle':['Ekzekuto ciklin e zhvillimit','Lancer le cycle de développement'],
+ 'Automatic cycle: server checks, known repair if needed, browser verification. No automatic save or publication.':['Cikli automatik: kontrolle serveri, riparim i njohur nëse duhet, verifikim në shfletues. Pa ruajtje ose publikim automatik.','Cycle automatique : contrôles serveur, réparation connue si nécessaire, vérification navigateur. Aucun enregistrement ni publication automatique.'],
+ 'Development cycle: checking saved source…':['Cikli i zhvillimit: po kontrollohet kodi i ruajtur…','Cycle de développement : contrôle de la source enregistrée…'],
+ 'Development cycle: testing all pages in the browser…':['Cikli i zhvillimit: po testohen faqet në shfletues…','Cycle de développement : test des pages dans le navigateur…'],
+ 'Development cycle passed. Review before publishing.':['Cikli i zhvillimit kaloi. Kontrollo para publikimit.','Cycle de développement réussi. Vérifiez avant publication.'],
+ 'Development cycle stopped. No changes were saved.':['Cikli i zhvillimit u ndal. Asnjë ndryshim nuk u ruajt.','Cycle de développement arrêté. Aucune modification enregistrée.'],
+ 'Development cycle: known repair requested. Review the independently tested proposal.':['Cikli i zhvillimit: u kërkua riparimi i njohur. Kontrollo propozimin e testuar veçmas.','Cycle de développement : réparation connue demandée. Vérifiez la proposition testée séparément.'],
  'Automatic delivery optimization':['Optimizimi automatik i ngarkimit','Optimisation automatique du chargement'],
  'HTML before → after (bytes)':['HTML para → pas (bajt)','HTML avant → après (octets)'],
  'HTML bytes saved':['Bajt HTML të kursyer','Octets HTML économisés'],
@@ -195,18 +204,6 @@ const technicalCodes={invalid_collection_source:'Invalid generated collection so
 function validTechnical(a){return a&&['links','controls','disabledControls','stylesheets','scripts'].every(k=>integer(a[k])&&a[k]<=100000)&&a.disabledControls<=a.controls&&typeof a.viewport==='boolean'&&typeof a.responsiveCss==='boolean'&&['issues','warnings'].every(k=>Array.isArray(a[k])&&a[k].length<=20&&new Set(a[k]).size===a[k].length&&a[k].every(c=>Object.hasOwn(technicalCodes,c)))}
 
 const pagePath=p=>typeof p==='string'&&p.length<=220&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p);
-export function checkedDeliveryOptimization(value,revision,paths,publicHtmlBytes){
- if(value===undefined)return null; // older engine responses remain supported
- const validInteger=n=>integer(n)&&n<=1000000000;
- if(!value||value.version!==1||value.mode!=='target-aware-runtime-delivery'||value.sourceRevision!==revision||value.sourceChanged!==false||!Array.isArray(value.pages)||value.pages.length!==paths.length||new Set(value.pages.map(p=>p.path)).size!==paths.length||!['beforeBytes','afterBytes','savedBytes','removedScripts'].every(k=>validInteger(value[k]))||value.afterBytes!==publicHtmlBytes)throw Error('Invalid delivery optimization evidence');
- const sum={beforeBytes:0,afterBytes:0,savedBytes:0,removedScripts:0};
- for(const p of value.pages){
-  if(!paths.includes(p.path)||!['beforeBytes','afterBytes','savedBytes'].every(k=>validInteger(p[k]))||p.beforeBytes-p.afterBytes!==p.savedBytes||!Array.isArray(p.removed)||p.removed.length>2||new Set(p.removed).size!==p.removed.length||p.removed.some(id=>!['search','basket'].includes(id))||(p.savedBytes>0)!==(p.removed.length>0))throw Error('Invalid page delivery evidence');
-  for(const k of ['beforeBytes','afterBytes','savedBytes'])sum[k]+=p[k];sum.removedScripts+=p.removed.length;
- }
- if(Object.keys(sum).some(k=>sum[k]!==value[k]))throw Error('Invalid delivery optimization totals');
- return value;
-}
 function checkResult(result,id,input,requireBackend=false){
  if(!result||result.projectId!==id||result.publicAccess!==false||result.sourceRevision!==input.sourceRevision||result.operationsRevision!==input.operationsRevision||result.expectedRelease!==input.expectedRelease||typeof result.ready!=='boolean'||!['includeCatalog','includeOrders','indexable'].every(k=>result.options?.[k]===input[k])||!Array.isArray(result.pages)||result.pages.length>100||new Set(result.pages.map(p=>p.path)).size!==result.pages.length||result.pages.some(p=>!pagePath(p.path)||!['ok','metadata','viewport','metadataAdjusted'].every(k=>typeof p[k]==='boolean')||(p.ok?p.reason!==null:!Object.hasOwn(issues,p.reason)))||!['issues','warnings'].every(k=>Array.isArray(result[k])&&result[k].length<=20&&result[k].every(code=>Object.hasOwn(issues,code)))||!['contact','booking','catalog','orders'].every(k=>typeof result.features?.[k]==='boolean')||!integer(result.catalogItems)||result.catalogItems>100||!integer(result.catalogPhotos)||result.catalogPhotos>result.catalogItems||!(result.publicHtmlBytes===null||integer(result.publicHtmlBytes)))throw Error('Invalid publication check');
  if(result.pages.some(p=>p.technical!==undefined&&(!validTechnical(p.technical)||p.ok&&p.technical.issues.length||p.reason==='technical_check_failed'&&!p.technical.issues.length)))throw Error('Invalid technical check');
@@ -238,6 +235,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const qualityRequired=typeof app.publication.qualityPreview==='function';
  const qualityBox=make('section');qualityBox.className='studio-pub-stage studio-pub-quality';qualityBox.hidden=!qualityRequired;
  const qualityButton=make('button','Check all pages on 3 devices');qualityButton.type='button';
+ const cycleButton=make('button','Run development cycle'),cycleStatus=make('p'),cycleNote=make('p','Automatic cycle: server checks, known repair if needed, browser verification. No automatic save or publication.');cycleButton.type='button';cycleStatus.setAttribute('role','status');cycleStatus.hidden=true;checkBox.append(cycleButton,cycleNote,cycleStatus);
  const qualityStatus=make('p'),designQualityBox=make('section'),performanceAccessBox=make('section'),qualityDetails=make('details'),qualityRows=make('ul'),qualityRepairActions=make('div');qualityStatus.setAttribute('role','status');designQualityBox.className='studio-design-quality';performanceAccessBox.className='studio-performance-accessibility';qualityDetails.append(make('summary','Browser results by page'),qualityRows);qualityBox.append(make('h3','Full website quality check'),make('p','Checks actual rendered pages at 390, 768 and 1280 px. No requests are submitted; this is not a guarantee of every interaction.'),qualityStatus,qualityButton,designQualityBox,performanceAccessBox,qualityRepairActions,qualityDetails);checkBox.append(qualityBox,errorPanel);
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
@@ -249,6 +247,8 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const qualityAudit=qualityRequired?mountQualityAudit({document,fetchBatch:(id,request)=>app.publication.qualityPreview(id,request),onUpdate:result=>{qualityResult=result;render()}}):null;
  const realPreview=mountPublicationPreview({document,fetchPage:(id,request)=>app.publication.preview(id,request),onClose:()=>{if(!previewButton.disabled)previewButton.focus()}});
  let publicProof=null,publicResult=null,publicBusy=false,publicError=false;
+ const knownRepair=new Set(['program_transfer_markup_invalid','program_reference_invalid','program_style_reference_invalid','program_runtime_missing','program_style_missing','calculator_reference_missing','calculator_runtime_missing','filter_reference_missing','filter_runtime_missing','table_sort_reference_missing','table_sort_runtime_missing']);
+ let developmentRun=null;
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}
  const signature=JSON.stringify;
@@ -310,7 +310,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   finally{if(!disposed&&gen===epoch&&seq===checkSeq){checkBusy=false;render()}}
  }
  const setStatus=k=>{statusKey=k;status.textContent=t(k)};
- const clear=()=>{invalidate();publicProof=null;publicResult=null;publicBusy=false;publicError=false;state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
+ const clear=()=>{developmentRun=null;invalidate();publicProof=null;publicResult=null;publicBusy=false;publicError=false;state=null;ops=null;approve.checked=catalog.checked=orders.checked=indexing.checked=false;link.hidden=sitemap.hidden=true;link.removeAttribute('href');sitemap.removeAttribute('href')};
  function render(){
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id?s.id+':'+s.revision:null;
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
@@ -320,6 +320,13 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   refresh.disabled=busy||checkBusy||!s.id;approve.disabled=blocked||checkBusy||!state||!ops||!verified()||!qualityVerified();const optionsDisabled=blocked||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;const allowsOrders=!Object.entries(s.source?.files??{}).some(([p,v])=>p.endsWith('.html')&&/<body\b[^>]*\bdata-xs-disabled-features="[^"]*\borders\b[^"]*"[^>]*>/i.test(v));orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked||!allowsOrders;if(!catalog.checked||!allowsOrders)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog||!allowsOrders;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
   previewButton.disabled=blocked||checkBusy||!state||!ops||!verified()||typeof app.publication.preview!=='function';
   qualityButton.disabled=blocked||checkBusy||!state||!ops||!verified()||qualityResult?.status==='running';
+  cycleButton.hidden=cycleNote.hidden=!qualityRequired;if(unsaved&&developmentRun&&developmentRun.stage!=='repair')developmentRun.stage='blocked';cycleButton.disabled=blocked||checkBusy||!state||!ops||!qualityAudit||qualityResult?.status==='running'||developmentRun?.stage==='checking';
+  cycleStatus.hidden=!developmentRun;if(developmentRun){
+   const stage=developmentRun.stage,result=qualityResult;
+   const passed=stage==='browser'&&result?.status==='complete'&&result.passed&&result.signature===developmentRun.signature;
+   const failed=stage==='browser'&&result&&result.status!=='running'&&!passed;
+   cycleStatus.textContent=t(passed?'Development cycle passed. Review before publishing.':failed||stage==='blocked'?'Development cycle stopped. No changes were saved.':stage==='checking'?'Development cycle: checking saved source…':stage==='repair'?'Development cycle: known repair requested. Review the independently tested proposal.':'Development cycle: testing all pages in the browser…');
+  }
   publish.disabled=blocked||checkBusy||!state||!ops||!verified()||!qualityVerified()||!approve.checked;
   unpublish.disabled=busy||isBlocked()||!state?.published;unpublish.hidden=!state?.published;
   info.textContent=state?(state.published?t('Published version')+' '+state.sourceRevision+' · '+t('Saved version')+' '+s.revision+(state.sourceRevision!==s.revision?' · '+t('Draft changes stay private until you publish again.'):''):t('Not published')):'';
@@ -338,7 +345,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   publicVerifyStatus.textContent=!state?.published?'':publicBusy?t('Checking public routes without signing in…'):publicResult?(t(publicResult.passed===publicResult.total?'Public routes verified':'Published, but public route verification is incomplete. Retry verification.')+' · '+publicResult.passed+'/'+publicResult.total):publicError?t('Published, but public route verification is incomplete. Retry verification.'):t(publicProof?'Saved release passed server checks. Verify public routes.':'This publication predates release verification. Publish again to obtain current evidence.');
   if(publicResult)for(const r of publicResult.rows){const li=make('li');li.textContent=r.path+' · '+(r.passed?t('Passed'):r.reason==='not-checked'?t('Not checked'):r.reason);if(!r.passed)li.className='studio-pub-error';publicVerifyRows.append(li)}
   checked();renderQuality();renderErrorIntelligence(document,errorPanel,{source:report?.result?.errorIntelligence,publication:report?.result,browser:qualityResult});
-  const diagnosis=report?.result?.errorIntelligence,knownRepair=new Set(['program_transfer_markup_invalid','program_reference_invalid','program_style_reference_invalid','program_runtime_missing','program_style_missing','calculator_reference_missing','calculator_runtime_missing','filter_reference_missing','filter_runtime_missing','table_sort_reference_missing','table_sort_runtime_missing']);
+  const diagnosis=report?.result?.errorIntelligence;
   if(diagnosis?.complete&&diagnosis.findings.some(f=>f.stage==='source'&&knownRepair.has(f.code))&&typeof onVisualRepair==='function'&&!blocked&&!checkBusy&&report.signature===signature(input())){
    const expected=report,fix=make('button','Repair and retest');fix.type='button';
    fix.addEventListener('click',()=>{const now=app.workspace.snapshot();if(disposed||isBlocked()||now.busy||now.dirty||now.proposal||hasDraft()||report!==expected||signature(input())!==expected.signature)return;onVisualRepair('Check and repair website errors')});
@@ -376,9 +383,23 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Backend publication verification failed'?'Backend verification failed or is inconclusive. No publication allowed.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render();if(action==='publish'&&state?.published&&publicProof)void verifyLive()}}
  }
+ cycleButton.addEventListener('click',async()=>{
+  if(cycleButton.disabled||disposed||!qualityAudit)return;
+  const s=app.workspace.snapshot(),request=input(s),scope={id:s.id,signature:signature(request),stage:'checking'};developmentRun=scope;qualityAudit.reset();qualityResult=null;approve.checked=false;render();
+  await preflight();
+  const now=app.workspace.snapshot();if(disposed||developmentRun!==scope||now.id!==scope.id||now.revision!==request.sourceRevision||signature(input())!==scope.signature||now.dirty||now.proposal||now.busy||hasDraft()||isBlocked()){if(developmentRun===scope){scope.stage='blocked';render()}return}
+  if(verified()){
+   scope.stage='browser';try{qualityAudit.start({id:scope.id,input:request,pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{scope.stage='blocked'}render();return;
+  }
+  const diagnosis=report?.result?.errorIntelligence;
+  if(report?.signature===scope.signature&&diagnosis?.complete&&!diagnosis.truncated&&!diagnosis.findings.some(f=>f.stage==='planning')&&diagnosis.findings.some(f=>f.stage==='source'&&knownRepair.has(f.code))&&typeof onVisualRepair==='function'){
+   scope.stage='repair';render();onVisualRepair('Check and repair website errors');return;
+  }
+  scope.stage='blocked';render();
+ });
  qualityButton.addEventListener('click',()=>{if(!qualityAudit||qualityButton.disabled||!verified())return;try{approve.checked=false;qualityAudit.start({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Browser check unavailable')}});
  previewButton.addEventListener('click',()=>{if(previewButton.disabled||!verified())return;try{realPreview.open({id:app.workspace.snapshot().id,input:input(),pages:report.result.pages.filter(p=>p.ok).map(p=>p.path)})}catch{setStatus('Preview unavailable. Refresh publication checks.')}});
- root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
+ root.addEventListener('toggle',()=>{if(root.open)void load()});refresh.addEventListener('click',load);approve.addEventListener('change',render);const choose=()=>{developmentRun=null;if(!catalog.checked)orders.checked=false;invalidate();render()};catalog.addEventListener('change',choose);indexing.addEventListener('change',choose);orders.addEventListener('change',choose);publish.addEventListener('click',()=>mutate('publish'));unpublish.addEventListener('click',()=>mutate('unpublish'));
  const off=app.workspace.subscribe(render);render();
  return {render,refresh(){if(root.open)void load()},translate(){for(const e of root.querySelectorAll('[data-publish-copy]'))e.textContent=t(e.dataset.publishCopy);setStatus(statusKey);realPreview.translate();qualityAudit?.translate();render()},dispose(){disposed=true;epoch++;realPreview.dispose();qualityAudit?.dispose();off();root.remove()}};
 }

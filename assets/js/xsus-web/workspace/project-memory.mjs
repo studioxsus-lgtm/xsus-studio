@@ -1,3 +1,4 @@
+import {checkedSavedDevelopment} from './development-cycle-view.mjs?v=128';
 import {checkedIntegrationMemory} from './integration-memory-view.mjs?v=123';
 import {checkedDecisionMemory} from './decision-memory-view.mjs?v=122';
 import {validProgramInput} from './program-input-domain.mjs?v=120';
@@ -21,6 +22,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  const f=raw.focus;if(f!==null&&(!f||!raw.focusManaged||Object.keys(f).length!==3||!['page','section','card','filter','faq','table','contact','choice','wizard'].includes(f.kind)||!pathOk(f.path)||!Object.hasOwn(files,f.path)||!f.path.endsWith('.html')||!smallText(f.name)))invalid();
  const c=raw.lastChange;
  if(c!==null&&(!c||!raw.focusManaged||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(c.kind)||!Array.isArray(c.operations)||c.operations.length>8||c.operations.some(x=>!x||!kinds.has(x.kind)||x.path!==undefined&&(!pathOk(x.path)||!Object.hasOwn(files,x.path)))||!Array.isArray(c.changedPaths)||c.changedPaths.length>100||c.changedPaths.some(p=>!pathOk(p))||!(c.restoredFrom===null||int(c.restoredFrom)&&c.restoredFrom>0&&c.restoredFrom<revision)))invalid();
+ if(c?.development)checkedSavedDevelopment(c.development,revision,files);
  const a=raw.analysis;
  if(!a||!int(a.pageCount,500)||!int(a.sectionCount)||!int(a.cardCount)||!int(a.linkCount)||!int(a.issueCount)||!Array.isArray(a.pages)||a.pages.length>100||a.pages.length!==Math.min(a.pageCount,100)||new Set(a.pages.map(p=>p.path)).size!==a.pages.length||a.pages.some(p=>!p||!pathOk(p.path)||!p.path.endsWith('.html')||!Object.hasOwn(files,p.path)||!smallText(p.title)||!int(p.sectionCount)||!int(p.cardCount)||!int(p.linkCount)||!Array.isArray(p.sections)||p.sections.length>20||p.sections.some(x=>!smallText(x))||!Array.isArray(p.cards)||p.cards.length>20||p.cards.some(x=>!smallText(x))||typeof p.valid!=='boolean')||!bools(a.features,['contact','booking','catalog'])||!bools(a.community,['events','support'])||typeof a.ordersAllowed!=='boolean'||typeof a.valid!=='boolean'||typeof a.truncated!=='boolean'||!validList(a.excluded))invalid();
  const o=raw.origin;if(o!==null&&(!o||!['en','sq','fr'].includes(o.language)||!['required','excluded','informationalOnly','conditions'].every(k=>validList(o[k]))||!Array.isArray(o.declaredPages)||o.declaredPages.length>30||o.declaredPages.some(x=>!smallText(x))||!(o.declaredCount===null||int(o.declaredCount,30)&&o.declaredCount>=1)))invalid();

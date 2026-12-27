@@ -1,7 +1,7 @@
-import {proposalQualityPassed} from './proposal-quality.mjs?v=126';
-import {checkedProjectMemory} from './project-memory.mjs?v=124';
+import {proposalQualityPassed} from './proposal-quality.mjs?v=128';
+import {checkedProjectMemory} from './project-memory.mjs?v=128';
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=126';
+import {createRegeneration} from './regeneration.mjs?v=128';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null,focus=null,memory=null;
@@ -41,7 +41,7 @@ export function createWorkspaceController({versions,propose}={}){
   if(dirty||!pending||pending.baseRevision!==expected||editor.snapshot().revision!==expected||proposalServerRevision!==revision)throw Error('Revision conflict');
   if(pending.qualityVerification&&!proposalQualityPassed(pending,id,revision,verification))throw Error('Proposal verification required');
   const projectId=id,serverRevision=revision,next=createSourceEditor(pending.files);
-  return run(async()=>{const result=await versions.save(projectId,pending.files,serverRevision,pending.proposalId,verification?.qualityReceipt);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:result.revision,files:pending.files});return ()=>{install(next);memory=stored;focus=stored?stored.focus:pending.focus??null;revision=result.revision;dirty=false}});
+  return run(async()=>{const result=await versions.save(projectId,pending.files,serverRevision,pending.proposalId,verification?.qualityReceipt);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:result.revision,files:pending.files});if(pending.developmentCycle&&stored?.lastChange?.development?.candidateDigest!==pending.developmentCycle.candidateDigest)throw Error('Saved development evidence unavailable');return ()=>{install(next);memory=stored;focus=stored?stored.focus:pending.focus??null;revision=result.revision;dirty=false}});
  },
  async history(){ready();const projectId=id,expected=revision;const result=await versions.list(projectId);if(id!==projectId||revision!==expected||result.revision!==expected||!Array.isArray(result.versions))throw Error('Revision conflict');return result.versions.map(v=>v.revision).filter(v=>Number.isSafeInteger(v)&&v>0&&v<=expected).sort((a,b)=>b-a)},
  restoreSavedVersion(target){

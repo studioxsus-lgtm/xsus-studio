@@ -1,7 +1,7 @@
 import {checkedCollectionRepairVerification,needsCollectionRepairVerification} from './collection-repair-qa.mjs?v=99';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {createWebClient} from './browser-client.mjs?v=116';
-import {createWorkspaceController} from './workspace-controller.mjs?v=126';
+import {createWorkspaceController} from './workspace-controller.mjs?v=128';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
@@ -13,6 +13,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
  if(!metadata||!state.id)throw Error('Workspace unavailable');
  const result=await client.proposeVersion(state.id,{name:metadata.name,language:metadata.language,prompt:input.prompt,files:input.files,expectedRevision:state.revision,...(requireProposalVerification?{verifyProposal:true}:{}),...(state.memory?.focusManaged?{focus:state.focus??null}:input.focus?{focus:input.focus}:{})});
  if(result?.baseRevision!==state.revision||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal contract');
+ if(result.developmentCycle&&result.developmentCycle.projectId!==state.id)throw Error('Invalid development cycle');
  if(requireProposalVerification&&(result.qualityVerification?.required!==true||result.qualityVerification.sourceRevision!==state.revision))throw Object.assign(Error('Proposal verification unavailable'),{code:'Proposal verification unavailable'});
  if(result.collectionRepairVerification!==undefined||requireProposalVerification&&needsCollectionRepairVerification(result,input.files)){
   if(!result.repairReport||!result.qualityVerification?.required)throw Error('Invalid collection repair verification');

@@ -103,3 +103,18 @@ it('renders measured savings without changing the saved project or publishing',a
  const optimization={version:1,mode:'target-aware-runtime-delivery',sourceRevision:2,sourceChanged:false,beforeBytes:2048,afterBytes:1024,savedBytes:1024,removedScripts:1,pages:[{path:'index.html',beforeBytes:2048,afterBytes:1024,savedBytes:1024,removed:['basket']}]};
  const f=fixture({optimization});await f.open();expect(f.root.textContent).toContain('Automatic delivery optimization');expect(f.root.textContent).toContain('2048 → 1024');expect(f.root.textContent).toContain('1024 (50.00%)');expect(f.root.textContent).toContain('Saved source is unchanged');expect(f.calls.some(c=>c[1]?.action==='publish')).toBe(false);document.documentElement.lang='sq';f.view.translate();expect(f.root.textContent).toContain('Optimizimi automatik i ngarkimit');f.view.dispose()
 });
+
+it('one development cycle automatically runs server checks and browser without saving or publishing',async()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.open=true};HTMLDialogElement.prototype.close=function(){this.open=false};
+ const f=fixture({quality:true});await f.open();const prior=f.checksCalls.length;
+ f.button('Run development cycle').click();await tick();expect(f.checksCalls.length).toBe(prior+1);
+ for(const width of [390,768,1280]){
+  const frame=document.querySelector('.xsus-quality-audit iframe');expect(frame?.style.width).toBe(width+'px');window.dispatchEvent(new MessageEvent('message',{source:frame.contentWindow,origin:'null',data:{type:'xsus-layout-v1',qualityVersion:1,ready:true,width,scrollWidth:width,errors:0,images:0,brokenImages:0,pendingImages:0,fields:0,unlabelledFields:0,controls:1,smallControls:0,mainCount:1,headingCount:1}}));await new Promise(r=>setTimeout(r,340));
+ }
+ expect(f.root.textContent).toContain('Development cycle passed. Review before publishing.');expect(f.checks[0].checked).toBe(false);expect(f.button('Publish saved version').disabled).toBe(true);expect(f.calls.some(c=>c[1]?.action==='publish')).toBe(false);f.view.dispose()
+});
+it('development cycle requests exactly one known repair but stops on unknown source defects',async()=>{
+ const diagnostic={version:1,sourceRevision:2,method:'saved-source-and-finite-transfer-search',complete:true,findingCount:1,truncated:false,findings:[{stage:'source',path:'index.html',code:'program_transfer_markup_invalid'}]};
+ const commands=[];const f=fixture({fail:true,reason:'invalid_program',diagnostic,quality:true,onRepair:c=>commands.push(c)});await f.open();f.button('Run development cycle').click();await tick();expect(commands).toEqual(['Check and repair website errors']);expect(f.root.textContent).toContain('known repair requested');expect(f.button('Publish saved version').disabled).toBe(true);f.view.dispose();
+ const unknown=fixture({fail:true,quality:true,onRepair:c=>commands.push(c)});await unknown.open();unknown.button('Run development cycle').click();await tick();expect(commands.length).toBe(1);expect(unknown.root.textContent).toContain('Development cycle stopped.');unknown.view.dispose()
+});

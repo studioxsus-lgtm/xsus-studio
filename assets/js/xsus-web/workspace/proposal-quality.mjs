@@ -1,7 +1,7 @@
 import {checkedSourceIntelligence} from './error-intelligence-view.mjs?v=126';
 import {expectedTransferEdges} from './transfer-quality.mjs?v=125';
 import {compareDesignRepair} from './design-repair-verification.mjs?v=109';
-import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=126';
+import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=128';
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s);
 const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
@@ -22,6 +22,7 @@ export function qualityInput(proposal,revision){
 }
 export function proposalQualityPassed(proposal,id,serverRevision,verification){
  const plan=proposal?.qualityVerification;
+ if(proposal?.developmentCycle&&(!proposal.developmentCycle.readyForBrowser||proposal.developmentCycle.projectId!==id||proposal.developmentCycle.sourceRevision!==serverRevision))return false;
  if(!plan?.staticPassed||plan.sourceRevision!==serverRevision||!verification||verification.id!==id||verification.signature!==JSON.stringify(qualityInput(proposal,serverRevision))||verification.status!=='complete'||verification.passed!==true||!uuid(verification.qualityReceipt)||verification.total!==plan.pages.length*qualityDevices.length||!Array.isArray(verification.rows)||verification.rows.length!==verification.total)return false;
  const seen=new Set();
  for(const r of verification.rows){
