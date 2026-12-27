@@ -1,0 +1,28 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {randomUUID} from 'node:crypto';
+import {generateFromPrompt} from '../../intelligence.mjs';import {createPersistentRuntime} from '../../persistent-runtime.mjs';import {createPersistentGateway} from '../../persistent-gateway.mjs';import {importArchive} from '../../archive-import.mjs';import {transport} from '../fixtures/v9-typed-program-fixtures.mjs';
+const prompt='Create a professional website with 2 pages: Home, Visits. No online payments.\nData collection: Visit requests\nFields: Name = text; Quantity = integer 1-10\nAccess: public requests\nRules: maximum 30\nBusiness rules: Accept only if Quantity <= 5\nCollection page: Visits';
+test('smart publication requires exact full private rendering ticket, backend retest and explicit approval; stale or forged attempts preserve old release',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-v101-http-')),rt=await createPersistentRuntime({directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:input=>generateFromPrompt(input,transport)}),{server}=createPersistentGateway({runtime:rt});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await rt.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const origin='http://127.0.0.1:'+server.address().port,id=(await rt.generate('owner',{name:'Smart QA',language:'en',prompt})).job.id,files=importArchive((await rt.download('owner',id)).archive).files;await rt.saveVersion('owner',id,files,0);
+ const path=origin+'/projects/'+id+'/publication',send=(suffix,body,token='owner')=>fetch(path+suffix,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)}),options={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
+ assert.equal((await send('/check',{...options,smartPublish:true},'other')).status,404);
+ const pre=await(await send('/check',{...options,smartPublish:true})).json(),ticket=pre.smartPublication;assert(pre.ready);assert.equal(pre.backendVerification.status,'passed');assert.deepEqual(ticket.paths,['index.html','visits.html']);
+ const intent={...options,action:'smart-publish',approved:true,smartPublicationId:ticket.id,smartPreviewReceipt:randomUUID()};
+ assert.equal((await send('',intent)).status,409);assert.equal((await fetch(origin+'/sites/'+id+'/index.html')).status,404);
+ const partial=await(await send('/preview',{...options,smartPublicationId:ticket.id,paths:['index.html']})).json();assert.equal(partial.smartPublicationId,ticket.id);assert.equal(partial.smartPreviewReceipt,undefined);assert.equal(partial.publicAccess,false);assert.equal(partial.submissionsEnabled,false);
+ assert.equal((await send('/preview',{...options,indexable:true,smartPublicationId:ticket.id,paths:['visits.html']})).status,409);
+ assert.equal((await send('/preview',{...options,smartPublicationId:ticket.id,paths:['visits.html']},'other')).status,404);
+ assert.equal((await send('',intent)).status,409);
+ const complete=await(await send('/preview',{...options,smartPublicationId:ticket.id,paths:['visits.html']})).json();assert(complete.smartPreviewReceipt);
+ const commit={...intent,smartPreviewReceipt:complete.smartPreviewReceipt};assert.equal((await send('',{...commit,approved:false})).status,400);
+ assert.equal((await send('',{...commit,indexable:true})).status,409);assert.equal((await send('',{...commit,action:'publish'})).status,400);assert.equal((await fetch(origin+'/sites/'+id+'/index.html')).status,404);
+ const response=await send('',commit);assert.equal(response.status,200,await response.clone().text());const released=await response.json();assert(released.published);assert.equal(released.verification.smartPublishing.intentId,ticket.id);assert.equal(released.verification.smartPublishing.sourceDigest,ticket.sourceDigest);assert.equal(released.verification.smartPublishing.renderedPages,2);assert.equal(released.verification.backend.status,'passed');assert.equal((await send('',commit)).status,409);
+ for(const route of ticket.paths){const head=await fetch(origin+'/sites/'+id+'/'+route,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.get('x-xsus-release'),released.release);const html=await(await fetch(origin+'/sites/'+id+'/'+route)).text();assert.match(html,/noindex,follow/)}
+ // New preflight is tied to current release. A saved edit invalidates it,
+ // even if the old candidate was fully rendered, preserving the old release.
+ const next={...options,expectedRelease:released.release},pre2=await(await send('/check',{...next,smartPublish:true})).json(),rendered=await(await send('/preview',{...next,smartPublicationId:pre2.smartPublication.id,paths:pre2.smartPublication.paths})).json();assert(rendered.smartPreviewReceipt);
+ await rt.saveVersion('owner',id,{...files,'index.html':files['index.html'].replace('</main>','<p>New saved revision</p></main>')},1);
+ assert.equal((await send('',{...next,action:'smart-publish',approved:true,smartPublicationId:pre2.smartPublication.id,smartPreviewReceipt:rendered.smartPreviewReceipt})).status,409);assert.equal((await fetch(origin+'/sites/'+id+'/index.html',{method:'HEAD'})).headers.get('x-xsus-release'),released.release);
+ await send('',{action:'unpublish',expectedRelease:released.release});for(const route of ticket.paths)assert.equal((await fetch(origin+'/sites/'+id+'/'+route)).status,404);
+});

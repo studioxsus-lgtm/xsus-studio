@@ -1,3 +1,4 @@
+import {createSmartPublicationRegistry,smartScope} from './smart-publication.mjs';
 import {orchestrateDevelopment} from './development-orchestrator.mjs';
 import {describeRepairCycle,unresolvedTransferQuestion} from './self-repair-cycle.mjs';
 import {diagnoseSavedRevision} from './source-error-intelligence.mjs';
@@ -60,7 +61,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
- const proposals=createProposalReceipts(),businessEditor=createBusinessEditor();
+ const proposals=createProposalReceipts(),businessEditor=createBusinessEditor(),smartPublications=createSmartPublicationRegistry();
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
  // Compare the exact saved source with compact profiles from the same owner.
  // Incremental indexing bounds IO for pre-V7.14 projects; report coverage honestly.
@@ -284,12 +285,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
  checkPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
-  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable'];
+  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable',...(input?.smartPublish===true?['smartPublish']:[])];
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||!(input.expectedRelease===null||typeof input.expectedRelease==='string')||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision)||!['includeCatalog','includeOrders','indexable'].every(k=>typeof input[k]==='boolean'))throw TypeError('Invalid publication check');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  const report=await publications.check(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  const mediaItems=input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[];
+  const report=await publications.check(job.owner,id,{files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems});
   // Use only the exact saved revision. The isolated runtime disables this
   // gate solely to avoid recursively testing its disposable publication.
   if(qaEnabled&&report.ready){
@@ -298,28 +300,47 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(!['passed','not_applicable'].includes(backendVerification.status)){report.ready=false;report.issues.push('backend_verification_failed')}
   }
   const domain=await domains.get(job.owner,id);
-  return {...report,errorIntelligence:diagnoseSavedRevision(files,history.revision),domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
+  const ticket=input.smartPublish===true&&report.ready&&qaEnabled?smartPublications.issue(smartScope({owner:job.owner,projectId:id,files,...input,mediaItems,domain})):null;
+  return {...report,...(ticket?{smartPublication:ticket}:{}),errorIntelligence:diagnoseSavedRevision(files,history.revision),domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
  })},
  previewPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
   const batch=Array.isArray(input?.paths),requested=batch?input.paths:[input?.path];
-  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable',batch?'paths':'path'];
+  const fields=['expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable',batch?'paths':'path',...(batch&&input?.smartPublicationId!==undefined?['smartPublicationId']:[])];
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||!(input.expectedRelease===null||typeof input.expectedRelease==='string')||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision)||!['includeCatalog','includeOrders','indexable'].every(k=>typeof input[k]==='boolean')||requested.length<1||requested.length>4||new Set(requested).size!==requested.length||requested.some(p=>typeof p!=='string'||p.length>200||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p)))throw TypeError('Invalid publication preview');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
   if(requested.some(p=>!Object.hasOwn(files,p)))throw Error('Not found');
-  return publications.preview(job.owner,id,{...(batch?{paths:requested}:{path:requested[0]}),publicOrigin:publicationOrigin,files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]});
+  const mediaItems=input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[];
+  const scope=input.smartPublicationId!==undefined?smartScope({owner:job.owner,projectId:id,files,...input,mediaItems,domain:await domains.get(job.owner,id)}):null;
+  if(scope)smartPublications.assertPreview(input.smartPublicationId,scope,requested);
+  const result=await publications.preview(job.owner,id,{...(batch?{paths:requested}:{path:requested[0]}),publicOrigin:publicationOrigin,files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable,mediaItems});
+  if(!scope)return result;
+  const receipt=smartPublications.rendered(input.smartPublicationId,scope,requested);
+  return {...result,smartPublicationId:input.smartPublicationId,...(receipt?{smartPreviewReceipt:receipt}:{})};
  })},
  mutatePublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
-  if(!input||!['publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
+  if(!input||!['publish','smart-publish','unpublish'].includes(input.action)||!(input.expectedRelease===null||typeof input.expectedRelease==='string'))throw TypeError('Invalid publication request');
+  if(input.action!=='smart-publish'&&(input.smartPublicationId!==undefined||input.smartPreviewReceipt!==undefined))throw TypeError('Invalid smart publication intent');
   if(input.action==='unpublish')return publications.unpublish(job.owner,id,input.expectedRelease);
+  if(input.action==='smart-publish'){
+   const fields=['action','approved','expectedRelease','sourceRevision','operationsRevision','includeCatalog','includeOrders','indexable','smartPublicationId','smartPreviewReceipt'];
+   if(Object.keys(input).length!==fields.length||fields.some(k=>!Object.hasOwn(input,k))||typeof input.includeOrders!=='boolean'||typeof input.indexable!=='boolean')throw TypeError('Invalid smart publication intent');
+  }
   if(input.approved!==true||typeof input.includeCatalog!=='boolean'||input.includeOrders!==undefined&&typeof input.includeOrders!=='boolean'||input.indexable!==undefined&&typeof input.indexable!=='boolean'||!Number.isSafeInteger(input.sourceRevision)||!Number.isSafeInteger(input.operationsRevision))throw TypeError('Publication approval required');
   const history=await versions.list(token,id),ops=await operations.get(job.owner,id);
   if(history.revision!==input.sourceRevision||ops.revision!==input.operationsRevision)throw Error('Revision conflict');
   const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;
-  const spec={files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true,mediaItems:input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[]};
+  const mediaItems=input.includeCatalog&&ops.catalog.some(p=>p.photoId)?(await media.get(job.owner,id)).items:[];
+  const spec={files,sourceRevision:history.revision,operations:ops,expectedRelease:input.expectedRelease,includeCatalog:input.includeCatalog,includeOrders:input.includeOrders===true,indexable:input.indexable===true,mediaItems};
+  const smart=input.action==='smart-publish';
+  if(smart&&!qaEnabled)throw Error('Smart publication verification required');
+  if(smart){
+   const scope=smartScope({owner:job.owner,projectId:id,files,sourceRevision:history.revision,operationsRevision:ops.revision,expectedRelease:input.expectedRelease,includeCatalog:spec.includeCatalog,includeOrders:spec.includeOrders,indexable:spec.indexable,mediaItems,domain:await domains.get(job.owner,id)});
+   spec.smartPublishing=smartPublications.authorize(input.smartPublicationId,scope,input.smartPreviewReceipt);
+  }
   // Re-run the backend checks at the actual commit boundary, not just
   // in the browser. The project lock prevents changes to this snapshot.
   // Keep the existing source-validation errors for unsupported markup.
@@ -328,7 +349,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(check.ready){
     const backendVerification=await publicationBackendQA(files,id,history.revision);
     if(!['passed','not_applicable'].includes(backendVerification.status))throw Error('Backend publication verification failed');
-    return publications.publish(job.owner,id,{...spec,backendVerification,verificationRequired:true});
+    const result=await publications.publish(job.owner,id,{...spec,backendVerification,verificationRequired:true});if(smart)smartPublications.consume(input.smartPublicationId);return result;
    }
    // The existing publisher independently rejects invalid source/options.
    // Never reach a live release without the server preflight.

@@ -323,7 +323,7 @@ export function createPublications({directory}){
    const common={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:input.sourceRevision,operationsRevision:input.operations.revision,expectedRelease:input.expectedRelease,options:{includeCatalog:input.includeCatalog,includeOrders:input.includeOrders,indexable:input.indexable}};
    return batch?{...common,pages}:{...common,...pages[0]};
   })},
-  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[],backendVerification,verificationRequired=false}){return serial(id,async()=>{
+  publish(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[],backendVerification,verificationRequired=false,smartPublishing}){return serial(id,async()=>{
    if(typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');
    // Source integrity is mandatory also for direct publication API clients.
@@ -335,6 +335,10 @@ export function createPublications({directory}){
     const q=backendVerification,collections=collectionSourceState(files),required=collections.total>0;
     if(q.projectId!==id||q.sourceRevision!==sourceRevision||q.mode!=='isolated-saved-source'||q.productionDataChanged!==false||q.externalRequests!==false||!collections.ok||q.collections!==collections.total||q.status!==(required?'passed':'not_applicable')||q.counts.failed!==0||q.counts.inconclusive!==0||required&&q.counts.passed<1)throw Error('Backend publication verification failed');
     data.verification={version:1,projectId:id,release:data.release,sourceRevision,operationsRevision:operations.revision,options:{includeCatalog,includeOrders,indexable},paths:Object.keys(data.pages).sort(),sourceDigest:hash(JSON.stringify(Object.keys(files).sort().map(p=>[p,files[p]]))),backend:{status:q.status,collections:q.collections,counts:q.counts},verifiedAt:new Date().toISOString()};
+   }
+   if(smartPublishing){
+    if(!data.verification||smartPublishing.version!==1||!uuid(smartPublishing.intentId)||smartPublishing.sourceDigest!==data.verification.sourceDigest||smartPublishing.renderedPages!==data.verification.paths.length||smartPublishing.proof!=='server-preflight-and-preview')throw Error('Smart publication verification required');
+    data.verification.smartPublishing={...smartPublishing};
    }
    await write(id,data);
    const persisted=await read(id);
