@@ -1,8 +1,31 @@
+import {checkedManagedSubdomain,validSubdomainLabel,suggestSubdomainLabel,managedBase} from './managed-subdomain-contract.mjs?v=18';
 import {checkedDomainPublication,checkedDomainReleaseBatch} from './domain-release-view.mjs?v=17';
 import {createSessionAdapter} from '../xsus-web/workspace/auth-session.mjs?v=8';
 import {projectPreferences} from '../xsus-web/workspace/project-preferences.mjs';
-import {createWebClient} from '../xsus-web/workspace/browser-client.mjs?v=15';
+import {createWebClient} from '../xsus-web/workspace/browser-client.mjs?v=132';
 const L={
+ 'XSUS managed subdomain':['Nëndomen i menaxhuar nga XSUS','Sous-domaine géré par XSUS'],
+ 'Reserve a unique XSUS address. A reserved name is not a live website until hosting is verified and the project is published.':['Rezervo një adresë unike XSUS. Emri i rezervuar nuk është website aktiv pa verifikim të hostimit dhe publikim të projektit.','Réservez une adresse XSUS unique. Un nom réservé ne devient un site actif qu’après vérification de l’hébergement et publication du projet.'],
+ 'Subdomain name':['Emri i nëndomenit','Nom du sous-domaine'],
+ 'Reserve subdomain':['Rezervo nëndomenin','Réserver le sous-domaine'],
+ 'No managed subdomain reserved':['Asnjë nëndomen i rezervuar','Aucun sous-domaine réservé'],
+ 'Subdomain reserved; hosting verification pending':['Nëndomeni u rezervua; verifikimi i hostimit në pritje','Sous-domaine réservé ; vérification de l’hébergement en attente'],
+ 'Subdomain hosting verified':['Hostimi i nëndomenit u verifikua','Hébergement du sous-domaine vérifié'],
+ 'Subdomain needs renewed verification':['Nëndomeni kërkon rikonfirmim','Le sous-domaine doit être revérifié'],
+ 'Verify and activate subdomain':['Verifiko dhe aktivizo nëndomenin','Vérifier et activer le sous-domaine'],
+ 'This button approves routing the verified address to this project. A private project stays private. No DNS records or paid services are changed.':['Ky buton miraton lidhjen e adresës së verifikuar me këtë projekt. Projekti privat mbetet privat. Nuk ndryshohen rekordet DNS ose shërbimet me pagesë.','Ce bouton approuve le routage de l’adresse vérifiée vers ce projet. Un projet privé reste privé. Aucun DNS ni service payant n’est modifié.'],
+ 'Hosting administrator must configure the platform wildcard DNS and TLS before a managed address can become active.':['Administratori duhet të konfigurojë wildcard DNS dhe TLS të platformës përpara aktivizimit të adresës.','L’administrateur doit configurer le DNS wildcard et TLS de la plateforme avant l’activation.'],
+ 'Open managed subdomain':['Hap nëndomenin XSUS','Ouvrir le sous-domaine XSUS'],
+ 'Verify public pages on this subdomain':['Verifiko faqet publike në këtë nëndomen','Vérifier les pages publiques sur ce sous-domaine'],
+ 'Release subdomain':['Liro nëndomenin','Libérer le sous-domaine'],
+ 'Releasing stops this route. A previously activated name cannot be reassigned to another project.':['Lirimi ndalon këtë lidhje. Një emër i aktivizuar më parë nuk i kalon një projekti tjetër.','La libération arrête cette route. Un nom précédemment activé ne peut être attribué à un autre projet.'],
+ 'Subdomain already reserved':['Nëndomeni është rezervuar tashmë','Sous-domaine déjà réservé'],
+ 'Invalid or reserved subdomain name.':['Emër nëndomeni i pavlefshëm ose i rezervuar.','Nom de sous-domaine invalide ou réservé.'],
+ 'Subdomain released.':['Nëndomeni u lirua.','Sous-domaine libéré.'],
+ 'Subdomain saved.':['Nëndomeni u ruajt.','Sous-domaine enregistré.'],
+ 'Subdomain operation failed. Refresh and retry.':['Veprimi i nëndomenit dështoi. Rifresko dhe riprovo.','Échec de l’opération du sous-domaine. Actualisez et réessayez.'],
+ 'Subdomain release verified':['Versioni publik në nëndomen u verifikua','Version publique du sous-domaine vérifiée'],
+ 'Subdomain release verification incomplete':['Verifikimi i versionit në nëndomen nuk përfundoi','Vérification de la version du sous-domaine incomplète'],
  'Linked project unavailable. Select another project explicitly.':['Projekti i lidhur nuk është i disponueshëm. Zgjidh vetë një projekt tjetër.','Le projet lié est indisponible. Sélectionnez explicitement un autre projet.'],
  'Select a website project':['Zgjidh një projekt website-i','Sélectionner un projet de site'],
  'Website publication':['Publikimi i website-it','Publication du site'],
@@ -64,11 +87,16 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
  publicLink.target='_blank';publicLink.rel='noopener noreferrer';
  const connected=make('a','Open connected website');connected.target='_blank';connected.rel='noopener noreferrer';
  const publishHint=make('p','Publish the project in XSUS Web to make the connected website accessible.'),end=make('section');end.append(connected,publishHint,make('p','Disconnecting removes the XSUS route only, not DNS, Render configuration or registration.'),disconnect);
- root.append(title,intro,message,login,picker,create,state,dns,hosting,publication,end,web,status);container.append(root);
- let session=null,owner=null,client=null,disposed=false,epoch=0,busy=false,binding=null,projects=[],statusKey='',messageKey='',releaseResult=null,explicitProject=false;
+ const managed=make('section'),managedTitle=make('h3','XSUS managed subdomain'),managedState=make('p'),slug=make('input'),reserve=button('Reserve subdomain'),managedActivate=button('Verify and activate subdomain'),managedRelease=button('Release subdomain'),managedCheck=button('Verify public pages on this subdomain'),managedLink=make('a','Open managed subdomain'),managedCandidate=make('p'),managedNotice=make('p'),managedStatus=make('p'),managedRows=make('ul');
+ slug.type='text';slug.maxLength=40;slug.autocomplete='off';slug.placeholder='my-website';managedLink.target='_blank';managedLink.rel='noopener noreferrer';managedStatus.setAttribute('role','status');
+ const managedControls=make('div');managedControls.className='xsus-domain-fields';managedControls.append(field('Subdomain name',slug),reserve);
+ const activateHint=make('p','This button approves routing the verified address to this project. A private project stays private. No DNS records or paid services are changed.'),releaseHint=make('p','Releasing stops this route. A previously activated name cannot be reassigned to another project.'),adminHint=make('p','Hosting administrator must configure the platform wildcard DNS and TLS before a managed address can become active.');
+ managed.append(managedTitle,make('p','Reserve a unique XSUS address. A reserved name is not a live website until hosting is verified and the project is published.'),managedControls,managedCandidate,managedState,managedNotice,adminHint,activateHint,managedActivate,managedLink,managedCheck,managedStatus,managedRows,releaseHint,managedRelease);
+ root.append(title,intro,message,login,picker,create,state,dns,hosting,publication,managed,end,web,status);container.append(root);
+ let session=null,owner=null,client=null,disposed=false,epoch=0,busy=false,binding=null,projects=[],statusKey='',messageKey='',releaseResult=null,managedResult=null,explicitProject=false;
  const say=k=>{statusKey=k;status.textContent=t(k)};const info=k=>{messageKey=k;message.textContent=t(k)};
- const clear=()=>{binding=null;releaseResult=null;approve.checked=false;domain.value='';txtName.value=txtValue.value=target.value=apex.value='';expiry.textContent='';connected.removeAttribute('href')};
- function valid(r){return r&&['unbound','pending_dns','verified','active'].includes(r.stage)&&Number.isSafeInteger(r.revision)&&r.revision>=0&&(r.stage==='unbound'||validHost(r.domain)&&r.engineRevision&&typeof r.recordName==='string'&&/^xsus-verification=[a-f0-9]{64}$/.test(r.token))}
+ const clear=()=>{binding=null;releaseResult=null;managedResult=null;slug.value='';approve.checked=false;domain.value='';txtName.value=txtValue.value=target.value=apex.value='';expiry.textContent='';connected.removeAttribute('href')};
+ function valid(r){if(r?.managedSubdomain!==undefined)checkedManagedSubdomain(r.managedSubdomain);return r&&['unbound','pending_dns','verified','active'].includes(r.stage)&&Number.isSafeInteger(r.revision)&&r.revision>=0&&(r.stage==='unbound'||validHost(r.domain)&&r.engineRevision&&typeof r.recordName==='string'&&/^xsus-verification=[a-f0-9]{64}$/.test(r.token))}
  function render(){if(disposed)return;const selected=!!project.value,stage=binding?.stage??'unbound',bound=stage!=='unbound';login.hidden=!!owner;picker.hidden=!owner;create.hidden=!owner||!selected||!binding||bound;state.hidden=!owner||!selected||!binding;dns.hidden=!owner||!selected||stage!=='pending_dns';hosting.hidden=!owner||!selected||!['verified','active'].includes(stage);end.hidden=!owner||!selected||!bound;
   state.textContent=t(stage==='pending_dns'?'Waiting for DNS ownership verification':stage==='verified'?'DNS ownership verified; hosting setup pending':stage==='active'?(binding.activeUrl?'Domain connected over HTTPS':'Domain needs re-verification'):'Not connected')+(bound?' · '+binding.domain:'');
   project.disabled=refresh.disabled=busy;domain.disabled=busy;begin.disabled=busy||!domain.value.trim();verifyBtn.disabled=busy||Date.now()>=(binding?.expiresAt??0);renew.disabled=busy||Date.now()<(binding?.expiresAt??0);approve.disabled=busy;activate.disabled=busy||!approve.checked;disconnect.disabled=busy;
@@ -83,8 +111,18 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
     for(const row of r.rows){const li=make('li');li.textContent=(row.path==='index.html'?'/':'/'+row.path)+' · '+(row.passed?t('Passed'):row.reason.startsWith('http-')?row.reason.replace('http-','HTTP '):t(({dns_unresolved:'DNS unavailable or unsafe','release-mismatch':'Wrong published version','content-type':'Invalid response',invalid_response:'Invalid response',tls_or_connection:'HTTPS or connection unavailable',timeout:'Check timed out'})[row.reason]??'Not checked'));releaseRows.append(li)}
   }else releaseStatus.textContent=active?(pub?.verificationAvailable?t('Domain connected; actual public release not checked yet.'):t('Publish or republish a verified version in XSUS Web to check the custom domain.')):''
 
+  const m=binding?.managedSubdomain,mBound=!!m&&m.stage!=='unbound',mActive=m?.activeUrl!==null&&m?.stage==='active';
+  managed.hidden=!owner||!selected||!m;managedControls.hidden=mBound;slug.disabled=busy;reserve.disabled=busy||!validSubdomainLabel(slug.value);
+  managedCandidate.textContent=!mBound&&validSubdomainLabel(slug.value)?'https://'+slug.value+'.'+managedBase+'/':'';
+  managedState.textContent=m?t(m.stage==='unbound'?'No managed subdomain reserved':m.stage==='reserved'?'Subdomain reserved; hosting verification pending':mActive?'Subdomain hosting verified':'Subdomain needs renewed verification')+(mBound?' · '+m.domain:''):'';
+  managedNotice.textContent=m?.hostingReason?t(reasons[m.hostingReason]??'Hosting route or HTTPS is not ready.'):'';
+  adminHint.hidden=!mBound||mActive;activateHint.hidden=managedActivate.hidden=!mBound;managedActivate.disabled=busy;releaseHint.hidden=managedRelease.hidden=!mBound;managedRelease.disabled=busy;
+  managedLink.hidden=!(mActive&&pub?.published);if(!managedLink.hidden)managedLink.href=m.activeUrl;else managedLink.removeAttribute('href');
+  managedCheck.hidden=!(mActive&&pub?.published);managedCheck.disabled=busy||!pub?.verificationAvailable;
+  managedRows.replaceChildren();if(managedResult){managedStatus.textContent=t(managedResult.status)+(managedResult.total?' · '+managedResult.rows.filter(x=>x.passed).length+'/'+managedResult.total:'');for(const row of managedResult.rows){const li=make('li');li.textContent=(row.path==='index.html'?'/':'/'+row.path)+' · '+(row.passed?t('Passed'):row.reason.startsWith('http-')?row.reason.replace('http-','HTTP '):t(({dns_unresolved:'DNS unavailable or unsafe','release-mismatch':'Wrong published version','content-type':'Invalid response',invalid_response:'Invalid response',tls_or_connection:'HTTPS or connection unavailable',timeout:'Check timed out'})[row.reason]??'Not checked'));managedRows.append(li)}}else managedStatus.textContent=mActive?(pub?.verificationAvailable?t('Domain connected; actual public release not checked yet.'):t('Publish or republish a verified version in XSUS Web to check the custom domain.')):''
+
  }
- async function loadProject(){if(!client||!project.value){epoch++;busy=false;clear();render();return}const e=++epoch,id=project.value;busy=true;clear();say('Loading…');render();try{const result=await client.getDomain(id);if(disposed||e!==epoch)return;if(!valid(result))throw Error();checkedDomainPublication(result.publication,id);binding=result;say(reasons[result.hostingReason]??'')}catch{if(!disposed&&e===epoch)say('Domain operation failed. Refresh and retry.')}finally{if(!disposed&&e===epoch){busy=false;render()}}}
+ async function loadProject(){if(!client||!project.value){epoch++;busy=false;clear();render();return}const e=++epoch,id=project.value;busy=true;clear();say('Loading…');render();try{const result=await client.getDomain(id);if(disposed||e!==epoch)return;if(!valid(result))throw Error();checkedDomainPublication(result.publication,id);binding=result;if(!slug.value)slug.value=suggestSubdomainLabel(projects.find(x=>x.id===id)?.name??'');say(reasons[result.hostingReason]??'')}catch{if(!disposed&&e===epoch)say('Domain operation failed. Refresh and retry.')}finally{if(!disposed&&e===epoch){busy=false;render()}}}
  async function refreshProjects(){if(!client||busy)return;const e=++epoch,previous=project.value;busy=true;clear();say('Loading…');render();try{const list=await client.list();if(disposed||e!==epoch)return;let prefs={};try{prefs=projectPreferences(win.localStorage,owner).read()}catch{}
   projects=list.filter(p=>p.status==='completed'&&uuid(p.id));const placeholder=make('option','Select a website project');placeholder.value='';project.replaceChildren(placeholder,...projects.map((p,i)=>{const opt=make('option');opt.value=p.id;opt.textContent=p.name||prefs.projects?.[p.id]?.name||('Website '+(i+1));return opt}));
   const linked=!!initialProject&&!explicitProject;
@@ -92,9 +130,28 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
   else for(const candidate of [previous,prefs.active,projects[0]?.id])if(projects.some(p=>p.id===candidate)){project.value=candidate;break}
   if(!project.value)info(linked?'Linked project unavailable. Select another project explicitly.':'No completed website projects. Create one in XSUS Web.');else info('');say('');
  }catch{if(!disposed&&e===epoch)say('Domain operation failed. Refresh and retry.')}finally{if(!disposed&&e===epoch){busy=false;render();if(project.value)await loadProject()}}}
- async function mutate(action,extra={}){if(!binding||busy||!client||!project.value)return;const e=++epoch,id=project.value;busy=true;releaseResult=null;say('Checking DNS or hosting…');render();try{const result=await client.mutateDomain(id,{action,expectedRevision:binding.revision,...extra});if(disposed||e!==epoch)return;if(!valid(result))throw Error();checkedDomainPublication(result.publication,id);binding=result;approve.checked=false;say(reasons[result.hostingReason]??(result.stage==='unbound'?'Domain disconnected.':'Domain saved.'));if(result.stage==='unbound')domain.value=''
+ async function mutate(action,extra={}){if(!binding||busy||!client||!project.value)return;const e=++epoch,id=project.value;busy=true;releaseResult=null;managedResult=null;say('Checking DNS or hosting…');render();try{const result=await client.mutateDomain(id,{action,expectedRevision:binding.revision,...extra});if(disposed||e!==epoch)return;if(!valid(result))throw Error();checkedDomainPublication(result.publication,id);binding=result;approve.checked=false;say(reasons[result.hostingReason]??(result.stage==='unbound'?'Domain disconnected.':'Domain saved.'));if(result.stage==='unbound')domain.value=''
  }catch(error){if(!disposed&&e===epoch)say(['Domain already reserved','Disconnect domain first','Domain challenge expired'].includes(error?.code)?error.code:error?.status===400?'Invalid domain or action.':'Domain operation failed. Refresh and retry.')}
  finally{if(!disposed&&e===epoch){busy=false;render()}}}
+ async function mutateManaged(action,extra={}){
+  const m=binding?.managedSubdomain,id=project.value;if(!m||busy||!client||!id)return;const e=++epoch;busy=true;managedResult=null;releaseResult=null;say('Checking DNS or hosting…');render();
+  try{const result=await client.mutateDomain(id,{action,expectedRevision:m.revision,...extra});if(disposed||e!==epoch)return;if(!valid(result)||!result.managedSubdomain)throw Error();checkedDomainPublication(result.publication,id);binding=result;say(result.managedSubdomain.stage==='unbound'?'Subdomain released.':'Subdomain saved.');if(result.managedSubdomain.stage==='unbound')slug.value=suggestSubdomainLabel(projects.find(x=>x.id===id)?.name??'')}
+  catch(error){if(!disposed&&e===epoch)say(error?.code==='Subdomain already reserved'?error.code:error?.status===400?'Invalid or reserved subdomain name.':'Subdomain operation failed. Refresh and retry.')}
+  finally{if(!disposed&&e===epoch){busy=false;render()}}
+ }
+ reserve.addEventListener('click',()=>mutateManaged('reserve-subdomain',{label:slug.value}));managedActivate.addEventListener('click',()=>mutateManaged('activate-subdomain',{approved:true}));managedRelease.addEventListener('click',()=>mutateManaged('release-subdomain',{approved:true}));slug.addEventListener('input',()=>{slug.value=slug.value.toLowerCase();render()});
+ managedCheck.addEventListener('click',()=>verifyManagedRelease());
+ async function verifyManagedRelease(){
+  const id=project.value,b=binding?.managedSubdomain,pub=binding?.publication;if(!b||!client||busy||!b.activeUrl||!pub?.published||!pub.verificationAvailable)return;
+  const e=++epoch,rows=[];busy=true;managedResult={status:'Checking HTTPS and the exact published version…',total:pub.paths.length,rows};render();
+  try{
+   for(let i=0;i<pub.paths.length;i+=8){const paths=pub.paths.slice(i,i+8),value=await client.mutateDomain(id,{action:'verify-subdomain-release',expectedRevision:b.revision,expectedRelease:pub.release,paths});if(disposed||e!==epoch)return;rows.push(...checkedDomainReleaseBatch(value,{id,binding:b,pub,paths}));render();if(rows.some(r=>!r.passed))break}
+   const observed=await client.getDomain(id);if(disposed||e!==epoch)return;if(!valid(observed)||!observed.managedSubdomain)throw Error();const current=checkedDomainPublication(observed.publication,id),m=observed.managedSubdomain;binding=observed;
+   if(m.revision!==b.revision||m.activeUrl!==b.activeUrl||m.domain!==b.domain||current.release!==pub.release||current.sourceRevision!==pub.sourceRevision||JSON.stringify(current.paths)!==JSON.stringify(pub.paths)){managedResult={status:'Publication changed. Refresh and check again.',rows:[],total:0};return}
+   managedResult={status:rows.length===pub.paths.length&&rows.every(r=>r.passed)?'Subdomain release verified':'Subdomain release verification incomplete',total:pub.paths.length,rows}
+  }catch(error){if(!disposed&&e===epoch)managedResult={status:error?.status===409?'Publication changed. Refresh and check again.':'Subdomain release verification incomplete',rows:[],total:0}}
+  finally{if(!disposed&&e===epoch){busy=false;render()}}
+ }
  async function verifyRelease(){
   const id=project.value,b=binding,pub=b?.publication;if(!client||busy||!b||b.stage!=='active'||b.activeUrl!=='https://'+b.domain+'/'||!pub?.published||!pub.verificationAvailable)return;
   const e=++epoch,rows=[];busy=true;releaseResult={status:'Checking HTTPS and the exact published version…',total:pub.paths.length,rows};render();

@@ -1,14 +1,15 @@
+import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=131';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=132';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
-import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=131';
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=132';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=131';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=132';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -166,6 +167,10 @@ const labels={
  'Domain ownership verified, hosting not active':['Pronësia e domenit e verifikuar, hostimi joaktiv','Propriété du domaine vérifiée, hébergement non actif'],
  'Domain active according to the saved verification':['Domeni aktiv sipas verifikimit të ruajtur','Domaine actif selon la vérification enregistrée'],
  'Verify domain publication in XSUS Domain':['Verifiko publikimin e domenit në XSUS Domain','Vérifier la publication du domaine dans XSUS Domain'],
+ 'Reserve a managed subdomain in XSUS Domain':['Rezervo një nëndomen në XSUS Domain','Réserver un sous-domaine dans XSUS Domain'],
+ 'Subdomain reserved; DNS/HTTPS not ready':['Nëndomeni u rezervua; DNS/HTTPS nuk është gati','Sous-domaine réservé ; DNS/HTTPS non prêt'],
+ 'Managed subdomain hosting verified':['Hostimi i nëndomenit XSUS u verifikua','Hébergement du sous-domaine XSUS vérifié'],
+ 'Open managed subdomain':['Hap nëndomenin XSUS','Ouvrir le sous-domaine XSUS'],
  'Manage domain in XSUS Domain':['Menaxho domenin në XSUS Domain','Gérer le domaine dans XSUS Domain'],
  'Open active domain':['Hap domenin aktiv','Ouvrir le domaine actif'],
 
@@ -233,7 +238,7 @@ function checkResult(result,id,input,requireBackend=false){
  const backend=checkedPublicationBackend(result.backendVerification,id,input.sourceRevision);
  if(requireBackend&&result.ready&&!backend)throw Error('Publication backend verification unavailable');
  if(backend&&result.ready&&!['passed','not_applicable'].includes(backend.status)||backend&&result.issues.includes('backend_verification_failed')&&['passed','not_applicable'].includes(backend.status)||result.issues.includes('backend_verification_failed')&&!backend)throw Error('Invalid publication backend verification');
- const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');
+ const d=result.domain;if(!d||!['unbound','pending_dns','verified','active'].includes(d.stage)||!(d.domain===null||typeof d.domain==='string'&&d.domain.length<=253&&/^[a-z0-9.-]+$/.test(d.domain))||!(d.activeUrl===null||d.stage==='active'&&d.domain&&d.activeUrl==='https://'+d.domain+'/'))throw Error('Invalid domain status');if(d.managed!==undefined)checkedManagedSubdomain(d.managed);
  checkedDeliveryOptimization(result.deliveryOptimization,input.sourceRevision,result.pages.map(p=>p.path),result.publicHtmlBytes);
  const intelligence=checkedSourceIntelligence(result.errorIntelligence,input.sourceRevision);return {...result,...(intelligence?{errorIntelligence:intelligence}:{})};
 }
@@ -262,9 +267,9 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const smartBox=make('section'),smartButton=make('button','Check and publish saved version'),smartCancel=make('button','Cancel smart publishing'),smartStatus=make('p'),smartSummary=make('p');smartBox.className='studio-pub-stage';smartBox.hidden=!smartRequired;smartButton.type=smartCancel.type='button';smartCancel.hidden=true;smartStatus.setAttribute('role','status');
  smartBox.append(make('h4','Smart publishing'),smartSummary,make('p','Clicking this button approves public access to the saved version and selected options. Server and real browser checks run before publication.'),smartButton,smartCancel,smartStatus,make('p','Checks in progress can be cancelled. After the publication request is sent, check its actual status.'));
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,smartBox,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
- const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;
+ const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;const subdomainStatus=make('p'),subdomainLink=make('a','Open managed subdomain');subdomainLink.target='_blank';subdomainLink.rel='noopener noreferrer';subdomainLink.hidden=true;
  const publicVerify=make('button','Verify public website'),publicVerifyStatus=make('p'),publicVerifyRows=make('ul');publicVerify.type='button';publicVerifyStatus.setAttribute('role','status');
- liveBox.append(make('h3','3. Website and domain'),link,publicVerify,publicVerifyStatus,publicVerifyRows,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,domainLink,activeLink,unpublish);
+ liveBox.append(make('h3','3. Website and domain'),link,publicVerify,publicVerifyStatus,publicVerifyRows,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,subdomainStatus,domainLink,activeLink,subdomainLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let qualityResult=null,smartRun=null;
@@ -304,7 +309,10 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   }
   checkIssues.hidden=!checkIssues.children.length;checkMetrics.hidden=!checkMetrics.children.length;
   const d=r?.domain;domainStatus.textContent=d?(d.domain?d.domain+' · ':'')+t(d.stage==='unbound'?'Domain not connected':d.stage==='pending_dns'?'Domain awaiting verification':d.activeUrl?'Domain active according to the saved verification':'Domain ownership verified, hosting not active'):'';
-  domainLink.dataset.publishCopy=d?.activeUrl&&state?.published?'Verify domain publication in XSUS Domain':d&&d.stage!=='unbound'?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
+  domainLink.dataset.publishCopy=(d?.activeUrl||d?.managed?.activeUrl)&&state?.published?'Verify domain publication in XSUS Domain':d&&(d.stage!=='unbound'||d.managed&&d.managed.stage!=='unbound')?'Manage domain in XSUS Domain':'Connect domain in XSUS Domain';domainLink.textContent=t(domainLink.dataset.publishCopy);activeLink.hidden=!(state?.published&&d?.activeUrl);if(!activeLink.hidden)activeLink.href=d.activeUrl;else activeLink.removeAttribute('href');
+  const m=d?.managed;subdomainStatus.textContent=m?t(m.stage==='unbound'?'Reserve a managed subdomain in XSUS Domain':m.activeUrl?'Managed subdomain hosting verified':'Subdomain reserved; DNS/HTTPS not ready')+(m.domain?' · '+m.domain:''):'';
+  subdomainLink.hidden=!(state?.published&&m?.activeUrl);if(!subdomainLink.hidden)subdomainLink.href=m.activeUrl;else subdomainLink.removeAttribute('href');
+
  }
  const qualityIssues={cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){
@@ -352,7 +360,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   refresh.disabled=busy||checkBusy||smartLock||!s.id;approve.disabled=blocked||checkBusy||smartLock||!state||!ops||!verified()||!qualityVerified();const optionsDisabled=blocked||smartLock||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;const allowsOrders=!Object.entries(s.source?.files??{}).some(([p,v])=>p.endsWith('.html')&&/<body\b[^>]*\bdata-xs-disabled-features="[^"]*\borders\b[^"]*"[^>]*>/i.test(v));orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked||!allowsOrders;if(!catalog.checked||!allowsOrders)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog||!allowsOrders;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
   smartBox.hidden=!smartRequired;smartButton.disabled=blocked||checkBusy||smartLock||!state||!ops||!qualityAudit||!report?.result?.domain||report.signature!==signature(input())||qualityResult?.status==='running';
   smartCancel.hidden=!smartRun||!['checking','browser','commit-pending'].includes(smartRun.stage);
-  smartSummary.textContent=state&&ops?[t(state.published?'Replace existing public release':'Publish as a new public website'),t('Saved version')+' '+s.revision,catalog.checked?t('Catalog items')+': '+ops.catalog.length:t('Catalog excluded'),t(indexing.checked?'Indexing allowed':'Indexing off'),report?.result?.domain?.activeUrl??''].filter(Boolean).join(' · '):'';
+  smartSummary.textContent=state&&ops?[t(state.published?'Replace existing public release':'Publish as a new public website'),t('Saved version')+' '+s.revision,catalog.checked?t('Catalog items')+': '+ops.catalog.length:t('Catalog excluded'),t(indexing.checked?'Indexing allowed':'Indexing off'),report?.result?.domain?.activeUrl??'',report?.result?.domain?.managed?.activeUrl??''].filter(Boolean).join(' · '):'';
   const smartMessages={checking:'Smart publishing: checking saved source and backend…',browser:'Smart publishing: checking all pages on three devices…','commit-pending':'Smart publishing: checking all pages on three devices…',committing:'Smart publishing: committing the approved version…',verifying:'Smart publishing: verifying public routes…',verified:'Smart publishing completed. Public routes verified.',blocked:'Smart publishing stopped before publication. Review the checks.',cancelled:'Smart publishing cancelled before publication.',uncertain:'Publication not confirmed. Refresh the actual status before trying again.','published-unverified':'Published, but public route verification is incomplete.'};
   smartStatus.textContent=smartRun?t(smartMessages[smartRun.stage]):'';smartStatus.className=smartRun?.stage==='verified'?'studio-pub-ready':['blocked','uncertain','published-unverified'].includes(smartRun?.stage)?'studio-pub-error':'';
   previewButton.disabled=blocked||smartLock||checkBusy||!state||!ops||!verified()||typeof app.publication.preview!=='function';
