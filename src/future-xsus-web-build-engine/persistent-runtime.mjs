@@ -1,3 +1,4 @@
+import {parseProgramMemoryRequest,prepareProgramMemoryRestore} from './program-memory-restore.mjs';
 import {createBusinessEditor} from './business-editor.mjs';
 import {createBusinessAccess,eligibleBusinessScopes,activeMember,authorizeBusinessMutation,businessPortalView} from './business-security.mjs';
 import {administrationDashboard} from './administration-dashboard.mjs';
@@ -60,8 +61,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const view=(id,v)=>memoryView({id,revision:v.revision,files:v.files,context:v.context??null,origin:v.origin??null});
  // Compare the exact saved source with compact profiles from the same owner.
  // Incremental indexing bounds IO for pre-V7.14 projects; report coverage honestly.
- async function visualView(job,v,{indexLegacy=false,remember=false}={}){
-  const memory=view(job.id,v),profile=visualProfile(v.files);if(!profile)return memory;
+ async function visualView(token,job,v,{indexLegacy=false,remember=false}={}){
+  const memory=view(job.id,v),decisionMemory=await versions.decisionMemory(token,job.id,v.revision);if(decisionMemory)memory.decisionMemory=decisionMemory;const profile=visualProfile(v.files);if(!profile)return memory;
   try{
    const entries=remember?[{id:job.id,revision:v.revision,profile}]:[];
    if(indexLegacy)for(const id of await registry.legacyVisualProjects(job.owner,job.id)){
@@ -73,7 +74,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }catch{} // A failed optional visual index cannot prevent owner source recovery.
   return memory
  }
- async function versionView(token,job,revision){const v=await versions.get(token,job.id,revision),{context,origin,...entry}=v;return {...entry,memory:await visualView(job,v,{indexLegacy:true})}}
+ async function versionView(token,job,revision){const v=await versions.get(token,job.id,revision),{context,origin,...entry}=v;return {...entry,memory:await visualView(token,job,v,{indexLegacy:true})}}
 
  const businessAccess=createBusinessAccess({directory:join(directory,'business-access')});
  const access=createProjectAccess({directory:join(directory,'access')});
@@ -216,13 +217,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(qualityReceipt!==undefined&&(!proposalId||typeof qualityReceipt!=='string'||! /^[a-f0-9-]{36}$/.test(qualityReceipt)))throw Error('Proposal verification required');
   const context=proposalId!==undefined?proposals.forSave(proposalId,scope,qualityReceipt):proposals.match(scope);
   const result=await versions.save(token,id,files,expected,context??undefined);proposals.clearProject(job.owner,id);
-  return {...result,memory:await visualView(job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}
+  return {...result,memory:await visualView(token,job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}
  })},
- restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{const job=await owned(token,id),result=await versions.restore(token,id,revision,expected);proposals.clearProject(job.owner,id);return {...result,memory:await visualView(job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}})},
+ restoreVersion(token,id,revision,expected){return serialProject(id,async()=>{const job=await owned(token,id),result=await versions.restore(token,id,revision,expected);proposals.clearProject(job.owner,id);return {...result,memory:await visualView(token,job,await versions.get(token,id,result.revision),{remember:true,indexLegacy:true})}})},
  clearProjectFocus(token,id,expected){return serialProject(id,async()=>{
   const job=await owned(token,id);if(!Number.isSafeInteger(expected)||expected<1)throw TypeError('Invalid revision');
   const result=await versions.clearFocus(token,id,expected);proposals.clearProject(job.owner,id);
-  return {...result,memory:await visualView(job,await versions.get(token,id,expected))}
+  return {...result,memory:await visualView(token,job,await versions.get(token,id,expected))}
  })},
  getMedia(token,id){return serialProject(id,async()=>{const job=await owned(token,id);return media.get(job.owner,id)})},
  mutateMedia(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);if(input?.action==='remove'&&(await operations.get(job.owner,id)).catalog.some(item=>item.photoId===input.id))throw Error('Catalog image in use');return media.mutate(job.owner,id,input)})},
@@ -384,12 +385,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(input.focus!==undefined){const suppliedFocus=input.focus===null?null:validateAssistantFocus(authoritative,input.focus);if(savedContext&&JSON.stringify(focus)!==JSON.stringify(suppliedFocus))throw Error('Revision conflict');if(!savedContext)focus=suppliedFocus}
  const supplied=createSourceEditor(input.files).snapshot().files;
  if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
+ const memoryRequest=parseProgramMemoryRequest(input.prompt,input.language??'en');
  const designRequest=parseDesignMemoryRequest(input.prompt,input.language??'en');
  if(designRequest&&(designRequest.revision>=history.revision||!history.versions.some(v=>v.revision===designRequest.revision)))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[input.language??'en']]);
  if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
- const language=input.language??'en';if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
+ const language=input.language??'en';if(memoryRequest){const checkpoint=await versions.decisionCheckpoint(token,id,memoryRequest.revision,history.revision);return prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language,revision:history.revision})}
+ if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
  const historical=parseHistoricalEdit(input.prompt,language);
  if(!historical){
   try{return await regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id})}
@@ -414,7 +417,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(designRequest||result.designRestore!==undefined){
+  if(memoryRequest||result.programRestore!==undefined){
+   if(!memoryRequest)throw TypeError('Invalid program memory proposal');
+   const checkpoint=await versions.decisionCheckpoint(token,id,memoryRequest.revision,history.revision),expected=prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language:input.language??'en',revision:history.revision});
+   if(result.mode!=='targeted-edit'||result.contextualEditing!==true||result.restoredFrom!==expected.restoredFrom||JSON.stringify(result.programRestore)!==JSON.stringify(expected.programRestore)||JSON.stringify(result.programEdit)!==JSON.stringify(expected.programEdit)||JSON.stringify(result.operations)!==JSON.stringify(expected.operations)||JSON.stringify(result.focus)!==JSON.stringify(expected.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid program memory proposal');
+  }else if(designRequest||result.designRestore!==undefined){
    if(!designRequest)throw TypeError('Invalid design memory proposal');
    const previous=await versions.get(token,id,designRequest.revision),expected=prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language:input.language??'en',revision:history.revision});
    if(result.mode!=='targeted-edit'||result.contextualEditing!==true||result.restoredFrom!==expected.restoredFrom||JSON.stringify(result.designRestore)!==JSON.stringify(expected.designRestore)||JSON.stringify(result.operations)!==JSON.stringify(expected.operations)||JSON.stringify(result.focus)!==JSON.stringify(expected.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid design memory proposal');

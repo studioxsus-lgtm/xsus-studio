@@ -2,6 +2,7 @@ import {mkdir,readFile,rename,unlink,open} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
+import {journalLimit,journalEntry,decisionEntries,validateJournal,checkpointAt,journalView} from './decision-journal.mjs';
 import {normalizeOrigin,normalizeVersionContext,sourceDigest,versionContext,changedPaths} from './project-memory.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const seal=(revision,sha256,context)=>hash(JSON.stringify([revision,sha256,context]));
@@ -15,6 +16,11 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
   const data=JSON.parse(raw);if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.versions)||data.versions.length>maxVersions)throw Error('Invalid history');
   if(data.origin!==undefined){if(typeof data.initialDigest!=='string'||!/^[a-f0-9]{64}$/.test(data.initialDigest)||hash(JSON.stringify([data.initialDigest,data.origin]))!==data.originSha256)throw Error('Integrity failure');normalizeOrigin(data.origin)}
   for(const v of data.versions){if(hash(JSON.stringify(v.files))!==v.sha256)throw Error('Integrity failure');if(v.context!==undefined||v.contextSha256!==undefined){if(v.context===undefined||seal(v.revision,v.sha256,v.context)!==v.contextSha256)throw Error('Integrity failure');normalizeVersionContext(v.context,v.files)}}
+  if(data.journal!==undefined||data.journalSha256!==undefined){
+   if(data.journal===undefined||hash(JSON.stringify([data.revision,data.journal]))!==data.journalSha256)throw Error('Integrity failure');
+   validateJournal(data.journal,data.revision);
+   for(const v of data.versions){const e=data.journal.find(x=>x.revision===v.revision);if(!e||e.sha256!==v.sha256)throw Error('Integrity failure')}
+  }
   return data;
  }
  async function locked(path,expected,work){
@@ -29,7 +35,9 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
  }
  function newEntry(data,files,context){
   const revision=data.revision+1,sha256=hash(JSON.stringify(files)),entry={revision,files,sha256,context,contextSha256:seal(revision,sha256,context)};
-  return {next:{...data,revision,versions:[...data.versions,entry].slice(-maxVersions)},value:{revision,sha256,publicationAuthorized:false}};
+  const journal=[...decisionEntries(data),journalEntry(entry)].slice(-journalLimit);
+  validateJournal(journal,revision);
+  return {next:{...data,revision,versions:[...data.versions,entry].slice(-maxVersions),journal,journalSha256:hash(JSON.stringify([revision,journal]))},value:{revision,sha256,publicationAuthorized:false}};
  }
  return Object.freeze({
  // Internal-only read, called after server-side project membership authorization.
@@ -40,6 +48,8 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
   const selected=context?normalizeVersionContext(context,copy):versionContext(copy,data.revision===0&&data.initialDigest===sourceDigest(copy)?'generated':'manual',{changedPaths:changedPaths(before,copy)});
   return newEntry(data,copy,selected)
  })},
+ async decisionMemory(token,id,revision){const d=await read(await location(token,id));if(!d.versions.some(v=>v.revision===revision))throw Error('Version not found');return journalView(d,revision)},
+ async decisionCheckpoint(token,id,revision,expected){const d=await read(await location(token,id));if(d.revision!==expected)throw Error('Revision conflict');return checkpointAt(d,revision)},
  async list(token,id){const d=await read(await location(token,id));return {revision:d.revision,versions:d.versions.map(({revision,sha256})=>({revision,sha256}))}},
  async get(token,id,revision){const d=await read(await location(token,id));const v=d.versions.find(x=>x.revision===revision);if(!v)throw Error('Version not found');const {contextSha256,...entry}=v;return {...entry,...(d.origin?{origin:d.origin}:{}),publicationAuthorized:false}},
  async restore(token,id,revision,expected){return locked(await location(token,id),expected,d=>{const v=d.versions.find(x=>x.revision===revision);if(!v)throw Error('Version not found');const files=createSourceEditor(v.files).snapshot().files,context=versionContext(files,'restore',{focus:v.context?.focus??null,changedPaths:changedPaths(d.versions.at(-1)?.files??{},files),restoredFrom:revision});return newEntry(d,files,context)})},
