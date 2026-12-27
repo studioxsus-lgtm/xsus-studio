@@ -42,6 +42,7 @@ import {communityCapabilities,emptyCommunity} from './community-content.mjs';
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
+import {createProjectBackups} from './project-backups.mjs';
 import {createMediaLibrary} from './media-library.mjs';
 import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mjs';
 import {importArchive} from './archive-import.mjs';
@@ -57,7 +58,7 @@ import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},backupAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -91,6 +92,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const traffic=createWebsiteTraffic({directory:join(directory,'traffic')});
  const publications=createPublications({directory:join(directory,'publications')});
  const publicationOrigin=checkedPublicOrigin(publicOrigin);
+ const backups=createProjectBackups({directory:join(directory,'backups'),diskFreeBytes:()=>diskFreeBytes(directory),...backupAdapters});let backupBusy=false;
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
  const subdomains=createManagedSubdomains({directory:join(directory,'managed-subdomains'),...subdomainAdapters});
  async function domainScope(owner,id){const [custom,managed]=await Promise.all([domains.get(owner,id),subdomains.get(owner,id)]);return {...custom,managed}}
@@ -104,6 +106,22 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   projectChains.set(id,tail);void tail.finally(()=>{if(projectChains.get(id)===tail)projectChains.delete(id)});return task
  }
  async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
+ async function backupJob(owner,id){const job=await registry.get(owner,id);if(!['completed','trashed'].includes(job.status))throw Error('Not found');return job}
+ async function captureBackup(owner,id,expectedSourceRevision,expectedRevision,kind){
+  if(backupBusy)throw Error('Backup busy');backupBusy=true;
+  try{
+   const job=await backupJob(owner,id);if(job.status!=='completed')throw Error('Project unavailable');
+   const history=await versions.snapshotForOwner(owner,id);if(kind==='manual'&&history.revision!==expectedSourceRevision)throw Error('Revision conflict');
+   const [original,operationState,collectionState,mediaState,projectRoles,businessRoles,publicationState,custom,managed]=await Promise.all([storage.readForOwner(owner,job.artifactId),operations.snapshotForOwner(owner,id),collections.snapshotForOwner(owner,id),media.get(owner,id),access.read(id,owner),businessAccess.read(id,owner),publications.snapshotForOwner(owner,id),domains.get(owner,id),subdomains.get(owner,id)]);
+   const originalFiles=importArchive(original.archive).files,files=history.revision?history.versions.at(-1)?.files:originalFiles;if(!files)throw Error('Invalid backup snapshot');
+   const records=['contacts','reservations','catalog','orders'].reduce((n,k)=>n+operationState[k].length,0)+collectionState.collections.reduce((n,c)=>n+c.records.length,0);
+   const domainSummary=d=>({stage:d.stage,domain:d.domain,revision:d.revision}); // Do not export DNS challenge values or route proof tokens.
+   const sections={project:{...job},original:{data:original.archive.toString('base64'),sha256:original.sha256,bytes:original.bytes,fileCount:Object.keys(originalFiles).length},history,operations:operationState,collections:collectionState,media:mediaState,roles:{project:projectRoles,business:businessRoles},publication:publicationState,domainBindings:{custom:domainSummary(custom),managed:domainSummary(managed)}};
+   const summary={sourceRevision:history.revision,projectRevision:job.revision,operationsRevision:operationState.revision,collectionRevision:collectionState.revision,mediaRevision:mediaState.revision,versions:history.versions.length,files:Object.keys(files).length,records,mediaItems:mediaState.items.length,published:publicationState?.published===true};
+   return await backups.create(owner,id,{expectedRevision,kind,sections,summary})
+  }finally{backupBusy=false}
+ }
+
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
  async function collectionContext(token,id){const job=await owned(token,id),history=await versions.list(token,id),files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files,state=collectionSourceState(files);return {owner:job.owner,sourceRevision:history.revision,valid:state.ok,schemas:state.records.map(({id,schema,path})=>({id,schema,path}))}}
  // Access grants apply to exact saved source revision and exact schema fingerprints.
@@ -365,6 +383,31 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   return publications.publish(job.owner,id,spec);
  })},
+ async listBackups(token,id){const owner=await identity(token);await backupJob(owner,id);return backups.list(owner,id)},
+ async mutateBackups(token,id,input){return serialProject(id,async()=>{
+  const owner=await identity(token),job=await backupJob(owner,id);
+  const exact=keys=>input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===keys.length&&keys.every(k=>Object.hasOwn(input,k));
+  if(input?.action==='create'){
+   if(!exact(['action','expectedRevision','expectedSourceRevision'])||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||!Number.isSafeInteger(input.expectedSourceRevision)||input.expectedSourceRevision<0)throw TypeError('Invalid backup request');
+   return captureBackup(owner,id,input.expectedSourceRevision,input.expectedRevision,'manual')
+  }
+  if(input?.action==='verify'){
+   if(!exact(['action','backupId','sha256']))throw TypeError('Invalid backup request');return backups.verify(owner,id,input.backupId,input.sha256)
+  }
+  if(input?.action==='delete'){
+   if(!exact(['action','expectedRevision','backupId','sha256','approved'])||input.approved!==true||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Backup deletion approval required');return backups.remove(owner,id,input.expectedRevision,input.backupId,input.sha256)
+  }
+  if(input?.action==='automatic'){
+   if(!exact(['action','expectedRevision','enabled','approved'])||input.approved!==true||typeof input.enabled!=='boolean'||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||input.enabled&&job.status!=='completed')throw TypeError('Invalid backup setting');return backups.automatic(owner,id,input.expectedRevision,input.enabled)
+  }
+  throw TypeError('Invalid backup request')
+ })},
+ async downloadBackup(token,id,backupId){const owner=await identity(token);await backupJob(owner,id);return backups.download(owner,id,backupId)},
+ async runBackupMaintenance(){
+  await backups.cleanupTemporary();const due=await backups.due(3);let completed=0,failed=0;
+  for(const item of due){try{await serialProject(item.id,()=>captureBackup(item.owner,item.id,null,item.revision,'automatic'));completed++}catch(e){failed++;await backups.automaticFailure(item.owner,item.id,item.revision,e).catch(()=>{})}}
+  return {attempted:due.length,completed,failed}
+ },
  async getDomain(token,id){const job=await owned(token,id);const [binding,managedSubdomain,state]=await Promise.all([domains.get(job.owner,id),subdomains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,managedSubdomain,publication:domainPublication(state,id)}},
  async mutateDomain(token,id,input){
   if(input?.action==='audit-security'){

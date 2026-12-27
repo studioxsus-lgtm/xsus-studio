@@ -135,6 +135,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
+  snapshotForOwner(owner,id){const path=location(owner,id);return serialize(path,async()=>structuredClone(await read(path)))},
   placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);reconcileAutomation(s,now);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
   mutate(owner,id,input,features,mediaItems=[],{visitor=false,staff=null}={}){
    const path=location(owner,id);

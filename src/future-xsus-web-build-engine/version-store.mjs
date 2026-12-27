@@ -41,6 +41,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
  }
  return Object.freeze({
  // Internal-only read, called after server-side project membership authorization.
+ async snapshotForOwner(owner,id){return structuredClone(await read(ownerLocation(owner,id)))},
  async currentForOwner(owner,id){const d=await read(ownerLocation(owner,id));const v=d.versions.at(-1);if(!v||v.revision!==d.revision)throw Error('Not found');return {revision:v.revision,files:v.files}},
  async initialize(token,id,files,origin){const initialDigest=sourceDigest(files),normalized=normalizeOrigin(origin);return locked(await location(token,id),0,data=>{if(data.origin!==undefined)throw Error('Revision conflict');return {next:{...data,origin:normalized,initialDigest,originSha256:hash(JSON.stringify([initialDigest,normalized]))},value:{revision:0}}})},
  async save(token,id,files,expected,context){const copy=createSourceEditor(files).snapshot().files;return locked(await location(token,id),expected,data=>{

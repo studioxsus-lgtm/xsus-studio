@@ -77,6 +77,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,project,active){const path=location(owner,project);return serial(path,async()=>view(await read(path),active))},
+  snapshotForOwner(owner,project){const path=location(owner,project);return serial(path,async()=>structuredClone(await read(path)))},
   mutate(owner,project,active,input,member=null){
    const path=location(owner,project);return serial(path,async()=>{
     if(!input||!uuid(input.requestId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.collectionId!=='string'||!['create','update','review','delete','cancel'].includes(input.action))throw TypeError('Invalid collection request');

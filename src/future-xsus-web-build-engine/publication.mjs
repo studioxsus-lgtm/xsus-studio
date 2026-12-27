@@ -307,6 +307,7 @@ export function createPublications({directory}){
  const status=data=>data?{...(data.published&&data.verification?{verification:data.verification}:{}),published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,bookingTimeZone:data.bookingTimeZone??'UTC',bookingSchedule:data.bookingSchedule??defaultBookingSchedule(),indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
+  snapshotForOwner(owner,id){return serial(id,async()=>{const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return d})},
   check(owner,id,{files,sourceRevision,operations,expectedRelease,includeCatalog,includeOrders=false,indexable=false,mediaItems=[]}){return serial(id,async()=>{
    if(typeof includeCatalog!=='boolean'||typeof indexable!=='boolean'||typeof includeOrders!=='boolean'||includeOrders&&!includeCatalog)throw TypeError('Invalid indexing permission');
    const prior=await read(id);if(prior&&prior.owner!==owner)throw Error('Not found');if((prior?.release??null)!==expectedRelease)throw Error('Revision conflict');

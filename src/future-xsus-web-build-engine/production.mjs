@@ -27,7 +27,7 @@ export async function createPersistentProduction({env,fetchImpl=globalThis.fetch
  const transport=createResilientTransport(createCoreTransport({...config,getToken:async core=>core==='future'?env.XSUS_FUTURE_TOKEN:env.XSUS_HYPER_TOKEN,fetchImpl}));
  const runtime=await createPersistentRuntime({directory:env.XSUS_DATA_DIRECTORY,publicOrigin:env.XSUS_PUBLIC_ORIGIN,verifyIdentity,generate:input=>generateFromPrompt(input,transport),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision}),maxJobs:config.maxJobs,maxConcurrent:config.maxConcurrent});
  const gateway=createPersistentGateway({runtime,onGenerationFailure:failure=>logDiagnostic({event:'generation_rejected',...failure,registry:runtime.diagnostics().registry}),primaryHost:new URL(checkedPublicOrigin(env.XSUS_PUBLIC_ORIGIN)).hostname,maxBodyBytes:1048576,allowedOrigins:(env.XSUS_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean)});
- const maintenance=createMaintenance({work:()=>runtime.cleanupTemporary()});
+ const maintenance=createMaintenance({work:async()=>{await runtime.cleanupTemporary();await runtime.runBackupMaintenance()}});
  return {server:gateway.server,port:config.port,stopAccepting:gateway.stopAccepting,startMaintenance:()=>maintenance.start(),stopMaintenance:()=>maintenance.stop(),diagnostics:()=>({ready:gateway.isReady(),...runtime.diagnostics(),http:gateway.metrics(),cores:transport.diagnostics(),maintenance:maintenance.diagnostics()})};
 }
 
