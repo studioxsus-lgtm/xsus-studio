@@ -44,6 +44,7 @@ import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
 import {createProjectBackups,BACKUP_LIMITS} from './project-backups.mjs';
 import {createWebsiteMonitoring,monitorView,monitoredPaths,platformHead,domainHead} from './website-monitoring.mjs';
+import {auditIntelligentSeo,applyIntelligentSeo} from './intelligent-seo.mjs';
 import {createHash} from 'node:crypto';
 import {createMediaLibrary} from './media-library.mjs';
 import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mjs';
@@ -450,6 +451,21 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    return publications.publish(job.owner,id,{...spec,verificationRequired:true})
   }
   return publications.publish(job.owner,id,spec);
+ })},
+ async getIntelligentSeo(token,id){return serialProject(id,async()=>{
+  const job=await owned(token,id),current=await versions.currentForOwner(job.owner,id),audit=auditIntelligentSeo({projectId:id,sourceRevision:current.revision,files:current.files}),published=await publications.status(job.owner,id);
+  return {...audit,publication:{published:published.published,sourceRevision:published.published?published.sourceRevision:null,indexable:published.published?published.indexable:null}}
+ })},
+ async applyIntelligentSeo(token,id,input){return serialProject(id,async()=>{
+  const keys=['action','expectedRevision','planDigest','paths','approved'];
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==keys.length||keys.some(k=>!Object.hasOwn(input,k))||input.action!=='apply'||input.approved!==true||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||typeof input.planDigest!=='string'||! /^[a-f0-9]{64}$/.test(input.planDigest))throw TypeError('Invalid SEO repair request');
+  const job=await owned(token,id),current=await versions.currentForOwner(job.owner,id);if(current.revision!==input.expectedRevision)throw Error('Revision conflict');
+  const repair=applyIntelligentSeo({projectId:id,sourceRevision:current.revision,files:current.files,planDigest:input.planDigest,paths:input.paths});
+  // No publication: only an exact, verified metadata-only source change is saved.
+  const result=await versions.save(token,id,repair.files,current.revision);proposals.clearProject(job.owner,id);
+  const saved=await versions.currentForOwner(job.owner,id);if(saved.revision!==result.revision||sourceDigest(saved.files)!==repair.after.sourceDigest)throw Error('SEO repair blocked');
+  const publication=await publications.status(job.owner,id);
+  return {version:1,projectId:id,revision:result.revision,changedPaths:[...input.paths],before:repair.before.summary,after:repair.after.summary,sourceDigest:repair.after.sourceDigest,publicationAuthorized:false,publication:{published:publication.published,sourceRevision:publication.published?publication.sourceRevision:null,indexable:publication.published?publication.indexable:null}}
  })},
  async getMonitoring(token,id){const job=await owned(token,id),[s,pub]=await Promise.all([monitors.get(job.owner,id),publications.status(job.owner,id)]);return monitorView(s,pub,monitorClock())},
  async mutateMonitoring(token,id,input){return serialProject(id,async()=>{

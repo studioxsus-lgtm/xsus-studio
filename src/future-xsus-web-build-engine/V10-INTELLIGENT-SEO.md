@@ -1,0 +1,12 @@
+# XSUS Web V10.8 — Intelligent SEO
+
+Owner-authenticated analysis of the exact saved revision, not an external ranking or search-volume service.
+
+- Twelve weighted technical/content signals: title and description quality and uniqueness, visible-document heading hierarchy, declared language, viewport, missing image alt attribute, portable internal routes/anchors, reachability from the homepage, and main-content length. Page and overall scores are deterministic 0–100 heuristics. Length guidance and content count are editorial signals, not search-engine requirements; empty decorative alt attributes are allowed. External links are counted but not fetched. Root-relative links are flagged as non-portable across platform and domain routes.
+- Topic terms are extracted from saved headings and main-page text using bounded EN/SQ/FR token filtering. They are not keyword search-volume or rankings. Script/style/template/comment contents are excluded.
+- Safe, page-specific title and description proposals use actual headings/brand and paragraph text. Existing valid unique metadata is preserved. No invented services, prices, hours, location, alt text or other business facts. If no distinct grounded candidate exists, the issue remains for manual review.
+- A digest binds the plan to project ID, exact saved revision, source digest and proposal set. Owner chooses pages explicitly. The server independently recomputes, only changes the selected title/description tags, preserves all other head bytes, body, navigation, scripts, styles and business records, and refuses repairs that introduce any new audited issue or fail to improve. The saved version history is retained. The browser independently verifies the returned saved file digest and unchanged body/unselected files before installing the revision.
+- Existing published release and indexing permission are not changed. The user must separately review and publish; canonical and Open Graph rendering continue using the actual saved source. Indexing off remains noindex and sitemap unavailable.
+- Up to 100 saved HTML pages. No network lookups, new paid service, or SEO ranking guarantees. EN/SQ/FR panel under SEO and performance → Intelligent SEO.
+
+API: GET /projects/:id/seo-intelligence; POST exact JSON keys `action:"apply", expectedRevision, planDigest, paths, approved:true`. A stale revision or plan, unapproved repair, forged path or unsafe/non-improving metadata is refused.
