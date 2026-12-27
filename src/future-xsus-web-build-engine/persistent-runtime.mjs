@@ -1,3 +1,4 @@
+import {diagnoseSavedRevision} from './source-error-intelligence.mjs';
 import {parseProgramMemoryRequest,prepareProgramMemoryRestore} from './program-memory-restore.mjs';
 import {createBusinessEditor} from './business-editor.mjs';
 import {createBusinessAccess,eligibleBusinessScopes,activeMember,authorizeBusinessMutation,businessPortalView} from './business-security.mjs';
@@ -295,7 +296,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(!['passed','not_applicable'].includes(backendVerification.status)){report.ready=false;report.issues.push('backend_verification_failed')}
   }
   const domain=await domains.get(job.owner,id);
-  return {...report,domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
+  return {...report,errorIntelligence:diagnoseSavedRevision(files,history.revision),domain:{stage:domain.stage,domain:domain.domain,activeUrl:domain.activeUrl}};
  })},
  previewPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
@@ -474,6 +475,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   let quality;
   if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
+   quality.errorIntelligence=diagnoseSavedRevision(candidate,input.expectedRevision);
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }

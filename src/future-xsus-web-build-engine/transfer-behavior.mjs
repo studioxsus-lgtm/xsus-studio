@@ -45,12 +45,12 @@ export function createTransferBehaviorPlan(files,path){
  const all=Object.keys(files).filter(p=>p.endsWith('.html')).flatMap(p=>programState(files,p).records.map(r=>({...r,path:p})));
  const edges=[];
  for(const a of local.records.filter(r=>r.graph.link?.direction==='send')){
-  const l=a.graph.link,b=all.find(r=>r.id===l.peer),accept=[],reject=[];
+  const l=a.graph.link,b=all.find(r=>r.id===l.peer),accept=[],reject=[];let undefinedValues=0;
   if(!b)throw Error('Missing canonical transfer receiver');
   const extra=Object.fromEntries(b.graph.inputs.filter(f=>!l.mapping.some(m=>m.to===f.key)).map(f=>[f.key,samples(f)[0]]));
-  for(const values of vectors(a,b)){
+  const attempted=vectors(a,b);for(const values of attempted){
    const result=outputs(a.graph,values),mapped=Object.fromEntries(l.mapping.map(m=>[m.to,Object.hasOwn(values,m.from)?values[m.from]:result[m.from]===null?null:Number(result[m.from])]));
-   if(Object.values(mapped).some(n=>n===null||!Number.isFinite(n)))continue;
+   if(Object.values(mapped).some(n=>n===null||!Number.isFinite(n))){undefinedValues++;continue}
    const params=new URLSearchParams([['xsus-transfer',l.binding],...Object.entries(mapped).map(([k,v])=>[k,String(v)])]),hash='#'+params.toString();
    const allowed=b.graph.inputs.filter(f=>Object.hasOwn(mapped,f.key)).every(f=>validProgramValue(f,mapped[f.key]));
    const item={values,hash,received:allowed?mapped:null,...(allowed?{extra,outputs:outputs(b.graph,{...mapped,...extra})}:{})};
@@ -61,7 +61,15 @@ export function createTransferBehaviorPlan(files,path){
   const sourceField=a.graph.inputs.find(f=>f.domain);
   if(sourceField)scenarios.push({values:{...(accept[0]?.values??vectors(a,b)[0]),[sourceField.key]:invalid(sourceField)},hash:null,received:null,invalid:true});
   const targetField=b.graph.inputs.find(f=>f.domain&&l.mapping.some(m=>m.to===f.key));
-  edges.push({source:a.id,target:b.id,path:b.path,binding:l.binding,keys:l.mapping.map(m=>m.to),scenarios,inconclusive:accept.length===0,...(targetField?{badReceiver:{key:targetField.key,value:invalid(targetField)}}:{})});
+  let search;
+  if(!accept.length){
+   // A bounded failed search is evidence of an unresolved handoff, never
+   // a mathematical proof that every possible input is impossible.
+   const example=reject[0],params=example?new URLSearchParams(example.hash.slice(1)):null;
+   const field=params?b.graph.inputs.find(f=>params.has(f.key)&&!validProgramValue(f,Number(params.get(f.key)))):null;
+   search={attempted:attempted.length,undefinedValues,receiverRejected:reject.length,...(field?{example:{field:field.key,value:Number(params.get(field.key)),domain:field.domain??null}}:{})};
+  }
+  edges.push({source:a.id,target:b.id,path:b.path,binding:l.binding,keys:l.mapping.map(m=>m.to),scenarios,inconclusive:accept.length===0,...(search?{search}:{}),...(targetField?{badReceiver:{key:targetField.key,value:invalid(targetField)}}:{})});
  }
  return {version:1,records:local.records.filter(r=>r.graph.link).map(r=>({id:r.id,direction:r.graph.link.direction,binding:r.graph.link.binding})),edges};
 }
@@ -79,13 +87,13 @@ function browserTransferProbe(plan,run){
   const m=e.data;if(e.source!==parent||m?.type!=='xsus-transfer-qa-command'||used||!['send','receive'].includes(m.kind)||typeof m.channel!=='string'||! /^[a-f0-9-]{36}$/.test(m.channel)||!plan.records.some(r=>r.id===m.id&&r.direction===m.kind))return;
   used=true;let response={type:'xsus-transfer-qa-result',channel:m.channel,kind:m.kind,ok:false};
   try{
-   const box=document.getElementById(m.id)?.closest('section[data-xs-program]');if(!box)throw Error();
+   const box=document.getElementById(m.id)?.closest('section[data-xs-program]');if(!box){response.reason='component-missing';throw Error()}
    set(box,{});
    if(m.kind==='send'){
     // The frame is disposable, and no external navigation is permitted.
     run({channel:m.channel,hash:'',targets:{}});
     set(box,m.values);
-    const go=box.querySelector('a.xs-program-transfer-go');if(!go)throw Error();
+    const go=box.querySelector('a.xs-program-transfer-go');if(!go){response.reason='link-missing';throw Error()}
     const visible=!go.hidden&&getComputedStyle(go).display!=='none';
     if(visible)go.click();
     response={...response,ok:true,visible};
@@ -98,7 +106,7 @@ function browserTransferProbe(plan,run){
     const result=Object.fromEntries([...box.querySelectorAll('output[data-xs-program-output]')].map(o=>[o.getAttribute('data-xs-program-output'),o.textContent]));
     response={...response,ok:true,received,outputs:result,bad:box.getAttribute('data-xs-program-bad')};
    }
-  }catch{}
+  }catch{if(!response.reason)response.reason='probe-error'}
   parent.postMessage(response,'*');
  });
  const ready=()=>parent.postMessage({type:'xsus-transfer-qa-ready',version:1},'*');

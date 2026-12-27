@@ -91,12 +91,15 @@ export function createCalculationBehaviorPlan(files,path){
 // normal interactive preview or public website. Use the actual known script's
 // event listeners and output; do not call its internal implementation.
 export function browserCalculationProbe(records){
- let passed=0,failed=0,measured=0;
+ let passed=0,failed=0,measured=0;const diagnostics=[];
+  // One bounded structured diagnostic per failed case, never raw DOM text,
+  // submitted fields, exception messages or stack traces.
+  const fail=(record,kind,index,code,field)=>{failed++;if(diagnostics.length<80)diagnostics.push({kind,id:record.collection?'xs-collection-'+record.collection:record.id,caseIndex:index,code,...(field?{field}:{})})};
   for(const record of records){
    if(record.collection){
     const box=document.getElementById('xs-collection-'+record.collection),form=box?.querySelector('form'),controls=form?[...form.querySelectorAll('input,select')]:[],consent=form?.querySelector('input[name="consent"]'),button=form?.querySelector('button[type="submit"]'),fields=record.schema.fields.filter(f=>!['computed','lookup'].includes(f.type));
     const get=f=>controls.find(el=>el.name==='f_'+f.key),before=fields.map(f=>get(f)?.value),consentBefore=consent?.checked;
-    const check=fn=>{measured++;let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else failed++};
+    let caseIndex=0;const check=fn=>{const index=caseIndex++;measured++;let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else fail(record,'collection',index,['collection_structure','collection_invalid_acceptance','collection_valid_rejection','collection_private_safety'][index])};
     check(()=>!!form&&controls.length===fields.length+1&&fields.every(f=>{const el=get(f);return !!el&&el.required===f.required&&(f.type==='choice'?el.tagName==='SELECT'&&JSON.stringify([...el.options].slice(1).map(o=>o.value))===JSON.stringify(f.options):el.type===(['integer','decimal'].includes(f.type)?'number':f.type)&&(!['integer','decimal'].includes(f.type)||Number(el.min)===f.min&&Number(el.max)===f.max&&el.step===(f.type==='integer'?'1':'any')))}));
     check(()=>{consent.checked=false;for(const f of fields)get(f).value='';return !form.checkValidity()});
     check(()=>{consent.checked=true;for(const f of fields)get(f).value=f.type==='email'?'qa@example.invalid':f.type==='date'?'2030-01-02':f.type==='choice'?f.options[0]:['integer','decimal'].includes(f.type)?String(f.min):'QA';return form.checkValidity()});
@@ -107,22 +110,23 @@ export function browserCalculationProbe(records){
     const box=document.getElementById(record.id)?.closest('[data-xs-program]'),inputs=box?[...box.querySelectorAll('input[data-xs-program-input],select[data-xs-program-input]')]:[],outputs=box?[...box.querySelectorAll('output[data-xs-program-output]')]:[];
     const byInput=new Map(inputs.map(el=>[el.getAttribute('data-xs-program-input'),el])),byOutput=new Map(outputs.map(el=>[el.getAttribute('data-xs-program-output'),el])),before=inputs.map(el=>el.value);
     const usable=inputs.length===record.fields.length&&outputs.length===record.outputs.length&&record.fields.every(k=>byInput.has(k))&&record.outputs.every(k=>byOutput.has(k));
-    for(const c of record.cases){measured++;if(!usable){failed++;continue}try{
+    for(const [i,c] of record.cases.entries()){measured++;if(!usable){fail(record,'program',i,'program_controls_missing');continue}try{
      for(const k of record.fields){const el=byInput.get(k);el.value=c.kind==='empty'?'':String(c.values[k]);el.dispatchEvent(new Event('input',{bubbles:true}))}
-     if(record.outputs.every(k=>byOutput.get(k).textContent===((c.kind==='empty'||c.kind==='invalid')?box.getAttribute('data-xs-program-empty'):c.expected[k]===null?box.getAttribute('data-xs-program-bad'):c.expected[k])))passed++;else failed++;
-    }catch{failed++}}
+     const mismatch=record.outputs.find(k=>byOutput.get(k).textContent!==((c.kind==='empty'||c.kind==='invalid')?box.getAttribute('data-xs-program-empty'):c.expected[k]===null?box.getAttribute('data-xs-program-bad'):c.expected[k]));
+     if(!mismatch)passed++;else fail(record,'program',i,c.kind==='empty'||c.kind==='invalid'?'program_input_validation':'program_output_mismatch',mismatch);
+    }catch{fail(record,'program',i,'probe_exception')}}
     try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
     continue;
    }
    const heading=document.getElementById(record.id),box=heading?.closest('[data-xs-calculator="1"]'),output=box?.querySelector('[data-xs-calculation]'),inputs=box?[...box.querySelectorAll('input[data-xs-number]')]:[];const fields=new Map(inputs.map(el=>[el.getAttribute('data-xs-number'),el]));const before=inputs.map(el=>el.value);const usable=!!output&&inputs.length===record.fields.length&&fields.size===inputs.length&&record.fields.every(k=>fields.has(k));
-   for(const c of record.cases){measured++;if(!usable){failed++;continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;let visibility=true;if(record.show){const section=document.getElementById(record.show.id)?.closest('[data-xs-component]');visibility=!!section&&section.getAttribute('data-xs-component')===record.show.kind&&section.hidden===!c.visible&&((getComputedStyle(section).display!=='none')===c.visible)}if(expected!==null&&output.textContent===expected&&visibility)passed++;else failed++}catch{failed++}}
+   for(const [i,c] of record.cases.entries()){measured++;if(!usable){fail(record,'calculator',i,'calculator_controls_missing');continue}try{for(const key of record.fields){const el=fields.get(key);el.value=c.kind==='empty'?'':String(c.values[key]);el.dispatchEvent(new Event('input',{bubbles:true}))}const expected=c.kind==='empty'?output.getAttribute('data-xs-empty'):c.kind==='undefined'?output.getAttribute('data-xs-undefined'):c.expected;let visibility=true;if(record.show){const section=document.getElementById(record.show.id)?.closest('[data-xs-component]');visibility=!!section&&section.getAttribute('data-xs-component')===record.show.kind&&section.hidden===!c.visible&&((getComputedStyle(section).display!=='none')===c.visible)}if(expected!==null&&output.textContent===expected&&visibility)passed++;else fail(record,'calculator',i,!visibility?'calculator_visibility_mismatch':c.kind==='empty'||c.kind==='undefined'?'calculator_input_validation':'calculator_output_mismatch')}catch{fail(record,'calculator',i,'probe_exception')}}
    // Restore the original saved input defaults even though this frame is disposable.
    try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
   }
- return {passed,failed,measured};
+ return {passed,failed,measured,...(diagnostics.length?{diagnostics}:{})};
 }
 function browserCalculationWrapper(plan,probe){
- let sent=false;function run(){if(sent)return;sent=true;const {passed,failed,measured}=probe(plan.records);parent.postMessage({type:'xsus-behavior-v1',behaviorVersion:1,caseCount:measured,passed,failed,ready:true},'*')}
+ let sent=false;function run(){if(sent)return;sent=true;const {passed,failed,measured,diagnostics}=probe(plan.records);parent.postMessage({type:'xsus-behavior-v1',behaviorVersion:1,caseCount:measured,passed,failed,ready:true,...(diagnostics?.length?{diagnosticCases:diagnostics}:{})},'*')}
  if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
 }
 export const privateCalculationScript=plan=>'('+browserCalculationWrapper.toString()+')('+JSON.stringify({records:plan.records}).replace(/</g,'\\u003c')+','+browserCalculationProbe.toString()+');';

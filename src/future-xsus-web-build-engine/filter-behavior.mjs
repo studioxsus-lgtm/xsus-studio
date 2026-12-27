@@ -53,7 +53,7 @@ function browserFilterProbe(records){
 }
 function combinedProbe(plan,calcProbe,filterProbe){
  let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords);
- parent.postMessage({type:'xsus-behavior-v2',behaviorVersion:2,caseCount:c.measured+f.measured,passed:c.passed+f.passed,failed:c.failed+f.failed,ready:true},'*')}
+ parent.postMessage({type:'xsus-behavior-v2',behaviorVersion:2,caseCount:c.measured+f.measured,passed:c.passed+f.passed,failed:c.failed+f.failed,ready:true,...(c.diagnostics?.length?{diagnosticCases:c.diagnostics}:{})},'*')}
  if(document.readyState==='complete')run();else addEventListener('load',run,{once:true});
 }
 // Fixed self-contained native DOM probe, only in the private QA iframe.
@@ -139,7 +139,7 @@ export function browserComponentProbe(records){
 }
 function componentCombinedProbe(plan,calcProbe,filterProbe,componentProbe,businessProbe){
  let sent=false;function run(){if(sent)return;sent=true;const c=calcProbe(plan.records),f=filterProbe(plan.filterRecords),n=componentProbe(plan.componentRecords),b=businessProbe&&plan.businessRecords?.length?businessProbe(plan.businessRecords):{measured:0,passed:0,failed:0,failures:[]};
- parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured+b.measured,passed:c.passed+f.passed+n.passed+b.passed,failed:c.failed+f.failed+n.failed+b.failed,componentFailures:[...n.failures,...b.failures],ready:true},'*')}
+ parent.postMessage({type:'xsus-behavior-v3',behaviorVersion:3,caseCount:c.measured+f.measured+n.measured+b.measured,passed:c.passed+f.passed+n.passed+b.passed,failed:c.failed+f.failed+n.failed+b.failed,componentFailures:[...n.failures,...b.failures],ready:true,...(c.diagnostics?.length?{diagnosticCases:c.diagnostics}:{})},'*')}
  // Load alone can precede the final viewport layout and font metrics in
  // a newly scaled QA iframe. Take one measurement after layout settles,
  // with a bounded timer fallback if animation frames are throttled.
