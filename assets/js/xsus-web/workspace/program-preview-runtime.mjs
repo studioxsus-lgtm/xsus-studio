@@ -1,7 +1,7 @@
-import {hasTypedTransfer,transferScriptV2,validTransferDefinitions} from './typed-transfer-runtime.mjs?v=123';
+import {hasTypedTransfer,transferScriptV2,validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {runTypedPrograms,compiledInputDomains,programScriptV2,hasTypedInputs,validProgramInput} from './program-input-domain.mjs?v=120';
 export {programScriptV2,hasTypedInputs} from './program-input-domain.mjs?v=120';
-import {transferScript} from './program-transfer-preview.mjs?v=123';
+import {transferScript} from './program-transfer-preview.mjs?v=124';
 // Exact mirror of the trusted XSUS program runtime and numeric source emitter.
 function runPrograms(compiled){
  const limit=1e12,checked=n=>{if(!Number.isFinite(n)||Math.abs(n)>limit)throw Error();return n};

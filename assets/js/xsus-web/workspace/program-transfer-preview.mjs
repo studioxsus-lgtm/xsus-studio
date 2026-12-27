@@ -1,5 +1,5 @@
 import {validProgramValue,validProgramInput} from './program-input-domain.mjs?v=120';
-import {domainsOverlap} from './typed-transfer-runtime.mjs?v=123';
+import {domainsOverlap} from './typed-transfer-runtime.mjs?v=124';
 const words={
  en:{go:'Continue with these values',wait:'Complete every transferred value to continue.',received:'Values copied from the preceding tool. Review them; they are editable estimates.',invalid:'No valid transferred values. Enter the values yourself.',preview:'Cross-page transfer works in the published website or exported files. Private preview does not leave the current page.',note:'Only the listed numeric values travel in the link. No data are submitted.'},
  sq:{go:'Vazhdo me këto vlera',wait:'Plotëso çdo vlerë të transferuar për të vazhduar.',received:'Vlerat u morën nga mjeti paraprak. Kontrolloji; janë vlera të ndryshueshme orientuese.',invalid:'Nuk ka vlera të vlefshme nga faqja tjetër. Plotësoji vetë.',preview:'Kalimi ndërmjet faqeve funksionon në website-in e publikuar ose skedarët e eksportuar. Parapamja private nuk largohet nga faqja aktuale.',note:'Vetëm vlerat numerike të listuara kalojnë në lidhje. Asnjë e dhënë nuk dërgohet.'},

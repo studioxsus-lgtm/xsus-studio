@@ -5,7 +5,7 @@ import {checkedEngineeringPlan} from './engineering-plan-view.mjs?v=119';
 import {checkedBusinessIntelligence} from './business-intelligence-view.mjs?v=110';
 import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=109';
 import {checkedDesignMemory} from './design-memory-view.mjs?v=109';
-import {programEditKinds} from './program-edit-contract.mjs?v=123';
+import {programEditKinds} from './program-edit-contract.mjs?v=124';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\u0000-\u001f]/u.test(s);

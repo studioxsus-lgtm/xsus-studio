@@ -1,5 +1,6 @@
+import {expectedTransferEdges} from './transfer-quality.mjs?v=124';
 import {compareDesignRepair} from './design-repair-verification.mjs?v=109';
-import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=123';
+import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=124';
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s);
 const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
@@ -10,7 +11,9 @@ export function checkedProposalPlan(raw,files,proposalId){
  if(raw.comparison!==undefined&&raw.comparison!=='saved-source')invalid();
  const repairs=raw.suggestedRepairs;
  if(repairs!==undefined&&(raw.staticPassed||!Array.isArray(repairs)||!repairs.length||repairs.length>20||repairs.some(r=>!r||!code(r.code)||typeof r.path!=='string'||r.path.length>200||! /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.[a-zA-Z0-9_-]+$/.test(r.path))))invalid();
- return {version:1,required:true,sourceRevision:raw.sourceRevision,pages:[...paths],staticPassed:raw.staticPassed,issueCount:raw.issueCount,issues:raw.issues.map(({code,path})=>({code,...(path?{path}:{})})),...(raw.comparison?{comparison:raw.comparison}:{}),...(repairs?{suggestedRepairs:repairs.map(({code,path})=>({code,path}))}:{})};
+ const transfers=raw.transferChecks;
+ if(raw.staticPassed){const expected=expectedTransferEdges(files);if(expected.length){if(!Array.isArray(transfers)||transfers.length!==expected.length||transfers.some((r,i)=>r.path!==expected[i].path||r.target!==expected[i].target||!int(r.caseCount)||r.caseCount<2||r.caseCount>8))invalid()}else if(transfers!==undefined)invalid()}
+ return {version:1,required:true,sourceRevision:raw.sourceRevision,pages:[...paths],staticPassed:raw.staticPassed,issueCount:raw.issueCount,issues:raw.issues.map(({code,path})=>({code,...(path?{path}:{})})),...(raw.comparison?{comparison:raw.comparison}:{}),...(repairs?{suggestedRepairs:repairs.map(({code,path})=>({code,path}))}:{}),...(raw.staticPassed&&transfers?{transferChecks:structuredClone(transfers)}:{})};
 }
 export function qualityInput(proposal,revision){
  return {proposalId:proposal.proposalId,sourceRevision:revision,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
@@ -23,6 +26,8 @@ export function proposalQualityPassed(proposal,id,serverRevision,verification){
   const device=qualityDevices.find(d=>d.name===r.device);
   if(!device||r.width!==device.width||!plan.pages.includes(r.path)||r.status!=='passed'||r.issues?.length!==0||!r.evidence)return false;
   const key=r.path+'|'+r.device;if(seen.has(key))return false;seen.add(key);
+  const required=(plan.transferChecks??[]).filter(c=>c.path===r.path),checked=r.transferChecks??[];
+  if(!Array.isArray(checked)||checked.length!==required.length||required.some((c,i)=>checked[i]?.path!==c.target||checked[i].caseCount!==c.caseCount||checked[i].passed!==c.caseCount||checked[i].failed!==0||!Array.isArray(checked[i].failures)||checked[i].failures.length))return false;
   const evidence=checkedQualityMeasurement({...r.evidence,type:'xsus-layout-v1',qualityVersion:1},device.width);
   const visualTarget=proposal.visualRepair?.targets?.find(t=>t.path===r.path);
   if(visualTarget&&proposal.visualRepair.version===1){
