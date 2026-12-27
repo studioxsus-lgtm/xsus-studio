@@ -1,3 +1,4 @@
+import {crmView,mutateCrm,pruneCrmLink,validateCrm} from './crm.mjs';
 import {paymentView,mutatePayment,validatePayments,unresolvedOrderPayments} from './offline-payments.mjs';
 import {billingView,mutateBilling,voidOrderBilling,validateBilling} from './invoicing.mjs';
 import {inventoryBalances,inventoryView,validateInventory,mutateInventory,recordInventory} from './inventory.mjs';
@@ -33,7 +34,7 @@ export function websiteFeatures(files){
  const pages=Object.entries(files).filter(([p,v])=>p.endsWith('.html')&&typeof v==='string');
  return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
-const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),inventory:inventoryView(s),billing:billingView(s),payments:paymentView(s),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),inventory:inventoryView(s),billing:billingView(s),payments:paymentView(s),crm:crmView(s),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
 function apply(state,action,p,features,now,mediaItems,visitor=false){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -45,7 +46,7 @@ function apply(state,action,p,features,now,mediaItems,visitor=false){
  }else if(action==='contact.read'){
   keys(p,['id']);const r=find(state.contacts,p.id);r.status='read';
  }else if(action==='contact.remove'){
-  keys(p,['id']);remove(state.contacts,p.id);
+  keys(p,['id']);remove(state.contacts,p.id);pruneCrmLink(state,'contact',p.id,now);
  }else if(action==='booking.configure'){
   enable('booking');const modern=Object.hasOwn(p??{},'timeZone')||Object.hasOwn(p??{},'schedule');keys(p,modern?['capacity','timeZone','schedule']:['capacity']);if(!integer(p.capacity,1,10000))throw TypeError('Invalid capacity');
   const zone=modern?bookingZone(p.timeZone):state.bookingTimeZone,schedule=modern?bookingSchedule(p.schedule):state.bookingSchedule;
@@ -73,7 +74,9 @@ function apply(state,action,p,features,now,mediaItems,visitor=false){
   else throw TypeError('Invalid status');
   r.status=p.status;
  }else if(action==='booking.remove'){
-  keys(p,['id']);const r=find(state.reservations,p.id);if(!['declined','cancelled'].includes(r.status))throw Error('Invalid booking transition');remove(state.reservations,p.id);
+  keys(p,['id']);const r=find(state.reservations,p.id);if(!['declined','cancelled'].includes(r.status))throw Error('Invalid booking transition');remove(state.reservations,p.id);pruneCrmLink(state,'reservation',p.id,now);
+ }else if(action.startsWith('crm.')){
+  if(visitor)throw Error('Unauthorized');mutateCrm(state,action,p,now);
  }else if(action.startsWith('payment.')){
   if(visitor)throw Error('Unauthorized');mutatePayment(state,action,p,now);
  }else if(action.startsWith('invoice.')){
@@ -115,7 +118,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(s.bookingTimeZone===undefined)s.bookingTimeZone='UTC';else bookingZone(s.bookingTimeZone);
   if(s.bookingSchedule===undefined)s.bookingSchedule=defaultBookingSchedule();else s.bookingSchedule=bookingSchedule(s.bookingSchedule);
   if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
-  if(s.community!==undefined)validateCommunity(s.community);validateInventory(s);validateBilling(s);validatePayments(s);
+  if(s.community!==undefined)validateCommunity(s.community);validateInventory(s);validateBilling(s);validatePayments(s);validateCrm(s);
   return s;
  }
  function serialize(path,fn){const previous=chains.get(path)??Promise.resolve();const task=previous.then(fn);const tail=task.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return task}
