@@ -38,4 +38,4 @@ export function changeOrderStatus(state,id,status){
  throw Error('Invalid order transition');
 }
 export const ownerOrder=({requestId,digest,release,...order})=>structuredClone(order);
-export const orderReceipt=order=>({id:order.id,currency:order.currency,totalMinor:order.totalMinor,status:order.status});
+export const orderReceipt=order=>({id:order.id,currency:order.currency,totalMinor:order.totalMinor,status:order.status,items:order.items.map(({name,priceMinor,quantity})=>({name,priceMinor,quantity}))});

@@ -44,7 +44,7 @@ for(const [language,f] of Object.entries(fixtures))test('visitor workflow execut
   assert(badBooking.componentFailures.includes('business-booking-quantity'));assert(badBooking.componentFailures.includes('business-booking-preserve'));
   const badBasket=await measure(qa.html.replace("addAction(box,'order-quantity',w.applyOrder","addAction(box,'broken-order',w.applyOrder"));
   for(const key of ['business-order-quantity','business-order-preserve','business-order-unavailable'])assert(badBasket.componentFailures.includes(key));
-  const badPrivacy=await measure(qa.html.replace('button type="submit" disabled','button type="submit"'));
+  const badPrivacy=await measure(qa.html.replaceAll('button type="submit" disabled','button type="submit"'));
   assert(badPrivacy.componentFailures.includes('business-private-safety'));
  }
 

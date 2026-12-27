@@ -1,3 +1,4 @@
+import {advancedBasketScript} from './advanced-basket.mjs';
 import {collectionPageState} from './collection-source.mjs';
 import {programState,programScript} from './program-source.mjs';
 import {wizardScript} from './wizard-component.mjs';
@@ -31,7 +32,7 @@ function inspect(html){
  const nodes=[],stack=[];
  for(const m of markup.matchAll(/<(\/?)([a-z][\w-]*)([^<>]*)>/gi)){
   const tag=m[2].toLowerCase();if(m[1]){const i=stack.map(x=>x.tag).lastIndexOf(tag);if(i>=0)stack.length=i;continue}
-  const node={tag,a:attrs(m[3]),insideForm:stack.some(x=>x.tag==='form'),insideLabel:stack.some(x=>x.tag==='label')};nodes.push(node);if(!voidTags.has(tag))stack.push(node);
+  const node={tag,a:attrs(m[3]),insideForm:stack.some(x=>x.tag==='form'),insideOrder:stack.some(x=>x.tag==='form'&&has(x.a,'data-order')),insideLabel:stack.some(x=>x.tag==='label')};nodes.push(node);if(!voidTags.has(tag))stack.push(node);
  }
  return nodes;
 }
@@ -41,7 +42,7 @@ export function auditWebsitePage(files,path,{rendered=false,sitePrefix=''}={}){
  for(const {a,tag} of nodes){if(has(a,'id')){if(!a.id||ids.has(a.id))issues.add('duplicate_id');ids.add(a.id)}if(tag==='label'&&a.for)labels.add(a.for)}
  const css=[];const scripts=[],fragmentTargets=new Map();
  const hasFragment=(target,fragment)=>{if(!fragmentTargets.has(target))fragmentTargets.set(target,new Set(inspect(files[target]).map(n=>n.a.id).filter(Boolean)));return fragmentTargets.get(target).has(fragment)};
- for(const {tag,a,insideForm,insideLabel} of nodes){
+ for(const {tag,a,insideForm,insideOrder,insideLabel} of nodes){
   if(tag==='a'){
    result.links++;const href=a.href;
    if(!href||href==='#'){issues.add('inactive_link');continue}
@@ -54,7 +55,7 @@ export function auditWebsitePage(files,path,{rendered=false,sitePrefix=''}={}){
   if(tag==='script'&&a.src){const target=resolve(path,a.src);if(typeof files[target]!=='string')issues.add('missing_script');else scripts.push(files[target])}
   if(tag==='button'||tag==='input'&&['submit','button','reset'].includes(a.type)){
    result.controls++;if(has(a,'disabled'))result.disabledControls++;
-   else if((!insideForm||!['submit','reset'].includes(a.type??'submit'))&&!(tag==='button'&&a.type==='button'&&/^[0-4]$/.test(a['data-xs-sort-column']??'')&&html.includes('data-xs-sortable="1"')&&(rendered?html.includes(tableSortScript):files['xs-table-sort.js']===tableSortScript))&&!(tag==='button'&&a.type==='button'&&['previous','next','reset'].includes(a['data-xs-wizard-nav'])&&html.includes('data-xs-component="wizard"')&&(rendered?html.includes(wizardScript):files['xs-wizard.js']===wizardScript)))issues.add('unwired_control');
+   else if(!(rendered&&insideOrder&&tag==='button'&&a.type==='button'&&(has(a,'data-basket-clear')||['-1','1'].includes(a['data-basket-step']))&&html.includes('<script>'+advancedBasketScript+'</script>'))&&(!insideForm||!['submit','reset'].includes(a.type??'submit'))&&!(tag==='button'&&a.type==='button'&&/^[0-4]$/.test(a['data-xs-sort-column']??'')&&html.includes('data-xs-sortable="1"')&&(rendered?html.includes(tableSortScript):files['xs-table-sort.js']===tableSortScript))&&!(tag==='button'&&a.type==='button'&&['previous','next','reset'].includes(a['data-xs-wizard-nav'])&&html.includes('data-xs-component="wizard"')&&(rendered?html.includes(wizardScript):files['xs-wizard.js']===wizardScript)))issues.add('unwired_control');
   }
   if(['input','textarea','select'].includes(tag)&&!['hidden','submit','button','reset'].includes(a.type)){
    if(!insideLabel&&!labels.has(a.id)&&!a['aria-label']&&!a['aria-labelledby'])warnings.add('unlabelled_field');

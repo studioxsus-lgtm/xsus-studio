@@ -43,3 +43,14 @@ test('publication check and final publication reject duplicate IDs and malformed
  assert.equal((await fetch('http://127.0.0.1:'+server.address().port+'/sites/'+id+'/index.html')).status,404);
  await runtime.saveVersion('owner',id,files(),2);r=await(await call('/check',request(3))).json();assert(r.ready);
 });
+test('basket controls are trusted only in a rendered order form with exact runtime',async()=>{
+ const {advancedBasketScript}=await import('../advanced-basket.mjs');
+ const button='<button type="button" data-basket-step="1">+</button>',f=files();
+ const source=(html,script='')=>f['index.html'].replace('</main>',html+'</main>').replace('</body>',script+'</body>');
+ const wrapped='<form data-order>'+button+'</form>',script='<script>'+advancedBasketScript+'</script>';
+ const assess=(html,rendered)=>auditWebsitePage({...f,'index.html':html},'index.html',{rendered}).issues;
+ assert(assess(source(wrapped,script),false).includes('unwired_control'));
+ assert(assess(source(wrapped),true).includes('unwired_control'));
+ assert(assess(source(button,script),true).includes('unwired_control'));
+ assert(!assess(source(wrapped,script),true).includes('unwired_control'));
+});

@@ -75,7 +75,7 @@ test('opt-in checkout: accurate totals, durable stock reservation, idempotency, 
  assert.equal(release.features.orders,true);
  const page=await(await fetch(f.site+'menu.html')).text();assert.match(page,/Shporta e porosisë/);assert.match(page,new RegExp('name="qty-'+sku+'"'));assert.match(page,/max="4"/);assert.match(page,/Nuk ka pagesë online/);
  const requestId=/name="requestId" value="([^"]+)"/.exec(page)[1],data={release:release.release,requestId,name:'Fictional order',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'3'};
- const first=await f.submit('order',data);assert.equal(first.status,200,await first.clone().text());assert.equal(first.headers.get('x-robots-tag'),'noindex, nofollow');const receipt=await first.text();assert.match(receipt,/Porosia u ruajt/);assert.doesNotMatch(receipt,/qa@example.invalid|Fictional order/);
+ const first=await f.submit('order',data);assert.equal(first.status,200,await first.clone().text());assert.equal(first.headers.get('x-robots-tag'),'noindex, nofollow');const receipt=await first.text();assert.match(receipt,/Porosia u ruajt/);assert.match(receipt,/QA Pizza × 3/);assert.doesNotMatch(receipt,new RegExp('qa@example.invalid|Fictional order|'+sku+'|'+requestId));
  assert.equal((await f.submit('order',data)).status,200);
  assert.equal((await f.submit('order',{...data,['qty-'+sku]:'2'})).status,409);
  const rejected=await f.submit('order',{...data,requestId:randomUUID(),['qty-'+sku]:'2'});assert.equal(rejected.status,409);

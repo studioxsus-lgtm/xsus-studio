@@ -1,3 +1,4 @@
+import {advancedBasketScript,basketReview,basketQuantityControls} from './advanced-basket.mjs';
 import {randomUUID} from 'node:crypto';
 import {matchesOffer} from './order-contract.mjs';
 import {catalogControls,catalogCard} from './catalog-presentation.mjs';
@@ -9,20 +10,23 @@ const words={
 };
 const statusWords={en:{pending:'Pending',confirmed:'Confirmed',fulfilled:'Fulfilled',cancelled:'Cancelled'},sq:{pending:'Në pritje',confirmed:'Konfirmuar',fulfilled:'Përfunduar',cancelled:'Anuluar'},fr:{pending:'En attente',confirmed:'Confirmée',fulfilled:'Exécutée',cancelled:'Annulée'}};
 const money=(lang,n,c)=>new Intl.NumberFormat(lang,{style:'currency',currency:c}).format(n/100);
-export const orderScript="document.querySelectorAll('form[data-order]').forEach(f=>{const out=f.querySelector('output');const update=()=>{const sums=new Map();for(const i of f.querySelectorAll('input[data-price]')){const n=Number(i.value);if(Number.isInteger(n)&&n>0&&n<=Number(i.max)){const c=i.dataset.currency;sums.set(c,(sums.get(c)||0)+n*Number(i.dataset.price))}}out.textContent=[...sums].map(([c,n])=>new Intl.NumberFormat(document.documentElement.lang,{style:'currency',currency:c}).format(n/100)).join(' + ')||'0'};f.addEventListener('input',update);update()});";
+export const orderScript=advancedBasketScript;
 export function orderForm(release,lang,liveCatalog=[]){
  const w=words[lang];let purchasable=0;
  const cards=release.catalog.map(item=>{
   const current=liveCatalog.find(c=>c.id===item.id),available=matchesOffer(current,item)?current.stock:0;
   if(available>0)purchasable++;
-  return catalogCard(item,lang,available>0?'<p>'+w[1]+' (max '+Math.min(100,available)+')</p><label>'+w[1]+' · '+esc(item.name)+'<input type="number" inputmode="numeric" name="qty-'+item.id+'" min="0" max="'+Math.min(100,available)+'" step="1" value="0" required data-price="'+item.priceMinor+'" data-currency="'+item.currency+'"></label>':'<p>'+w[8]+'</p>')
+  const field='<label>'+w[1]+' · '+esc(item.name)+'<input type="number" inputmode="numeric" name="qty-'+item.id+'" min="0" max="'+Math.min(100,available)+'" step="1" value="0" required data-price="'+item.priceMinor+'" data-currency="'+item.currency+'"></label>';
+  return catalogCard(item,lang,available>0?'<p>'+w[1]+' (max '+Math.min(100,available)+')</p>'+basketQuantityControls(lang,item,field):'<p>'+w[8]+'</p>')
  }).join('');
- const contact=purchasable?'<label>'+w[2]+'<input name="name" required maxlength="100" autocomplete="name"></label><label>'+w[3]+'<input name="email" type="email" required maxlength="254" autocomplete="email"></label><p>'+w[4]+': <output aria-live="polite">0</output></p><label><input type="checkbox" name="consent" required> '+w[7]+'</label><button type="submit">'+w[5]+'</button>':'<p>'+w[8]+'</p>';
+ const contact=purchasable?basketReview(lang)+'<label>'+w[2]+'<input name="name" required maxlength="100" autocomplete="name"></label><label>'+w[3]+'<input name="email" type="email" required maxlength="254" autocomplete="email"></label><p>'+w[4]+': <output aria-live="polite">0</output></p><label><input type="checkbox" name="consent" required> '+w[7]+'</label><button type="submit">'+w[5]+'</button>':'<p>'+w[8]+'</p>';
  return '<section class="xsus-public-form xsus-catalog" data-catalog-root><h2>'+w[0]+'</h2><p>'+w[6]+'</p><form data-order method="post" action="/sites/'+release.id+'/order"><input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'">'+catalogControls(release.catalog,lang,{orders:true})+'<div class="xsus-catalog-grid">'+cards+'</div>'+contact+'</form></section>';
 }
 export function orderReceiptPage(release,order,path){
  const lang=release.pages[path].lang,w=words[lang];
- return '<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[9]+'</title><h1>'+w[9]+'</h1><p>'+w[10]+': '+esc(order.id)+'</p><p>'+w[4]+': '+esc(money(lang,order.totalMinor,order.currency))+'</p><p>'+statusWords[lang][order.status]+'</p><p>'+w[12]+'</p><a href="/sites/'+release.id+'/'+path+'">'+w[11]+'</a></html>';
+ const title={en:'Requested products',sq:'Produktet e kërkuara',fr:'Produits demandés'}[lang];
+ const items=Array.isArray(order.items)?'<h2>'+title+'</h2><ul>'+order.items.map(i=>'<li>'+esc(i.name)+' × '+i.quantity+' · '+esc(money(lang,i.priceMinor*i.quantity,order.currency))+'</li>').join('')+'</ul>':'';
+ return '<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+w[9]+'</title><h1>'+w[9]+'</h1><p>'+w[10]+': '+esc(order.id)+'</p>'+items+'<p>'+w[4]+': '+esc(money(lang,order.totalMinor,order.currency))+'</p><p>'+statusWords[lang][order.status]+'</p><p>'+w[12]+'</p><a href="/sites/'+release.id+'/'+path+'">'+w[11]+'</a></html>';
 }
 
 export function orderErrorPage(release,path,reason){
