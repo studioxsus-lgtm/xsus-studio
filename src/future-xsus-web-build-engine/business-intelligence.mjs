@@ -2,6 +2,7 @@
 // operational state and publication remain with their existing owners.
 import {pageWebsiteFeature} from './website-operations.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
+import {parseDeepBusinessRequirements} from './deep-requirements.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/gu,"'").toLowerCase().trim().replace(/\s+/gu,' ');
 const goalHeader=/^(?:business goals?|business objectives?|the business needs to|our business needs to|i want my business to|we want our business to|q[eë]llim(?:et e|i i) biznesit|objektivat e biznesit|biznesi duhet t[eë]|dua q[eë] biznesi im t[eë]|objectifs? (?:de l['’]entreprise|commerciaux?|du site)|l['’]entreprise doit|je veux que mon entreprise puisse)(?=\s|:|$)\s*:?\s*/iu;
 const quote=/["“«][^"”»\n]*["”»]/u;
@@ -43,7 +44,8 @@ const wording={
 const reject=(lang,key)=>({questions:[wording[lang][key]]});
 export function parseBusinessGoals(prompt,language='en'){
  if(typeof prompt!=='string'||!Object.hasOwn(patterns,language))throw TypeError('Invalid business goals');
- const lines=prompt.split(/\r?\n/),base=[],goals=[];
+ const deep=parseDeepBusinessRequirements(prompt,language);if(deep.questions)return deep;
+ const lines=deep.basePrompt.split(/\r?\n/),base=[],goals=[...deep.goals];
  for(const line of lines){
   // Only an explicit goal sentence/field; never infer authority from marketing copy, a quoted title, or ordinary sector names.
   const text=line.trim(),match=goalHeader.exec(text);
@@ -58,7 +60,7 @@ export function parseBusinessGoals(prompt,language='en'){
    if(!goals.includes(id))goals.push(id);
   }
  }
- if(!goals.length)return {goals:[],basePrompt:prompt};
+ if(!goals.length)return {goals:[],basePrompt:deep.basePrompt};
  const basePrompt=base.join('\n').trim();if(!basePrompt)return reject(language,'missing');
  return {goals,basePrompt};
 }

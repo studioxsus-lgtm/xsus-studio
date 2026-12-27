@@ -13,7 +13,10 @@ const generate=input=>generateFromPrompt(input,transport);
 const cases=[
  {language:'en',prompt:'Create a website for a bicycle repair workshop. No online payments.\nBusiness goals: receive quote requests and accept appointment requests',goals:['enquiries','reservations']},
  {language:'sq',prompt:'Krijo website për dyqan biçikletash. Pa pagesa online.\nQëllimet e biznesit: shfaqë produktet dhe menaxhojë stokun',goals:['catalogue','inventory']},
- {language:'fr',prompt:'Créez un site professionnel pour une boutique de poterie. Sans paiement en ligne.\nObjectifs de l’entreprise : accepter des commandes et gérer le stock',goals:['orders','inventory']}
+ {language:'fr',prompt:'Créez un site professionnel pour une boutique de poterie. Sans paiement en ligne.\nObjectifs de l’entreprise : accepter des commandes et gérer le stock',goals:['orders','inventory']},
+ {language:'en',prompt:'Build a website for a piano repair workshop. Customers must be able to request a quote and request an appointment with owner confirmation; the owner must be able to confirm booking requests. Visitors must not be able to submit an order request. No online payments.',goals:['enquiries','reservations'],deep:true},
+ {language:'sq',prompt:'Krijo website për një dyqan qeramike. Klientët duhet të kenë mundësi të shohin produktet dhe çmimet. Pronari duhet të ketë mundësi të menaxhojë stokun. Klientët nuk duhet të kenë mundësi të dërgojnë një kërkesë për porosi. Pa pagesa online.',goals:['catalogue','inventory'],deep:true},
+ {language:'fr',prompt:'Créez un site professionnel pour une boutique de livres. Les visiteurs doivent pouvoir envoyer une demande de commande et le propriétaire doit pouvoir gérer le stock. Les visiteurs ne doivent pas pouvoir payer en ligne.',goals:['orders','inventory'],deep:true}
 ];
 for(const f of cases)test('business objectives connect actual server capabilities '+f.language,async()=>{
  const p=parseBusinessGoals(f.prompt,f.language);assert.deepEqual(p.goals,f.goals);assert(!p.basePrompt.includes('goals:'));
@@ -50,7 +53,7 @@ test('real isolated HTTP operations, persisted source and owner-only goal report
  for(const f of cases){
   const created=await rt.generate('owner',{...f,name:'QA V8 '+f.language}),id=created.job.id;ids.push(id);
   const files=importArchive((await rt.download('owner',id)).archive).files;await rt.saveVersion('owner',id,files,0);
-  const v=await rt.getVersion('owner',id,1);assert.deepEqual(v.memory.origin.businessGoals,f.goals);const bi=v.memory.analysis.businessIntelligence;assert(bi.sourceReady);assert(!bi.configurationVerified);
+  const v=await rt.getVersion('owner',id,1);assert.deepEqual(v.memory.origin.businessGoals,f.goals);if(f.deep)assert(v.memory.origin.excluded.includes('payments'));const bi=v.memory.analysis.businessIntelligence;assert(bi.sourceReady);assert(!bi.configurationVerified);
   await assert.rejects(rt.getVersion('other',id,1),/Not found/);
   const mutate=(action,payload,expectedRevision)=>rt.mutateOperations('owner',id,{action,payload,expectedRevision,sourceRevision:1,requestId:randomUUID()});
   let sku;
@@ -66,6 +69,7 @@ test('real isolated HTTP operations, persisted source and owner-only goal report
    assert.match(html,/data-xs-workflow-form="contact"/);assert.equal((await submit('contact',{message:'Request estimate'})).status,200);
    const slot=new Date(Date.now()+3*86400000).toISOString().slice(0,10)+'T19:00';assert.equal((await submit('booking',{slot,quantity:'4'})).status,200);
    const s=await rt.getOperations('owner',id);assert.equal(s.contacts.length,1);assert.equal(s.reservations[0].status,'pending');
+   if(f.deep){const confirmed=await mutate('booking.status',{id:s.reservations[0].id,status:'confirmed'},s.revision);assert.equal(confirmed.reservations[0].status,'confirmed');assert.equal(ordersAllowed(files),false)}
   }else if(f.language==='fr'){
    assert.match(html,/data-order/);assert.equal((await submit('order',{consent:'on',['qty-'+sku]:'2'})).status,200);
    const s=await rt.getOperations('owner',id);assert.equal(s.catalog[0].stock,2);assert.equal(s.orders[0].totalMinor,1600);
@@ -74,4 +78,44 @@ test('real isolated HTTP operations, persisted source and owner-only goal report
  }
  await rt.flushTraffic();const reopened=await createPersistentRuntime(config);for(const [i,id] of ids.entries())assert.deepEqual((await reopened.getVersion('owner',id,1)).memory.origin.businessGoals,cases[i].goals);
  await reopened.flushTraffic();
+});
+
+test('V9.1 keeps explicit exclusions and mutual contradictions, including an independently declared business goal',async()=>{
+ const prompts=[
+  ['en','Create a shop. Visitors must be able to submit an order request. Visitors must not be able to submit an order request.'],
+  ['sq','Krijo website. Klientët duhet të kenë mundësi të kërkojnë një rezervim. Pa rezervime.'],
+  ['fr','Créez un site. Les visiteurs ne doivent pas pouvoir envoyer une demande de commande.\nObjectifs de l’entreprise : accepter des commandes'],
+  ['en','Create a website with exactly two pages: Home, About. Visitors must be able to request an appointment.'],
+  ['en','Create a website. Visitors must be able to request a quote and send an SMS.'],
+  ['sq','Krijo website. Klientët duhet të kenë mundësi të paguajnë online.'],
+  ['fr','Créez un site. Les visiteurs doivent pouvoir consulter le catalogue ou payer en ligne.'],
+  ['en','Create a site. The owner must not be able to manage inventory.'],
+  ['en','Create a site. Visitors must be able to request an appointment if a doctor is on duty.'],
+  ['fr','Créez un site. Les visiteurs doivent pouvoir envoyer une demande de commande pour 10 euros.'],
+  ['sq','Krijo website. Klientët duhet të kenë mundësi të shohin produktet dhe të kërkojnë një rezervim në faqen "VIP".']
+ ];
+ for(const [language,prompt] of prompts){
+  const r=await generate({name:'QA',prompt,language});
+  assert.equal(r.status,'clarification_required',prompt+' '+JSON.stringify(r.questions));assert.equal(r.publicationAuthorized,false);assert(r.questions.length>0);
+ }
+});
+test('V9.1 parses roles across sentences without converting quoted or labeled copy into requirements',()=>{
+ const copy='Create a website.\nText: Customers must be able to submit an order request. The owner must be able to manage stock.\nHeading: "Visitors must be able to pay online."';
+ assert.deepEqual(parseBusinessGoals(copy,'en'),{goals:[],basePrompt:copy});
+ const cases=[
+  ['en','Create a shop. Visitors must be able to browse products; the owner must be able to manage inventory. Visitors must not be able to pay online.',['catalogue','inventory']],
+  ['sq','Krijo website. Klientët duhet të mund të kërkojnë një ofertë dhe të kërkojnë një takim; pronari duhet të mund të miratojë kërkesat për takime.',['enquiries','reservations']],
+  ['fr','Créez un site. Les visiteurs doivent pouvoir demander un devis; le propriétaire doit pouvoir lire les messages de contact. Les visiteurs ne doivent pas pouvoir demander une réservation.',['enquiries']]
+ ];
+ for(const [language,prompt,goals] of cases)assert.deepEqual(parseBusinessGoals(prompt,language).goals,goals,prompt);
+ const negative=parseBusinessGoals('Create a shop. Visitors must not be able to submit an order request.','en');
+ assert.deepEqual(negative.goals,[]);assert(analyzeWebsiteIntent(negative.basePrompt,'en').excluded.includes('orders'));
+});
+test('V9.1 rejects unclear abilities before allocating a persistent generation job',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-v9-clarity-'));t.after(()=>rm(directory,{recursive:true,force:true}));let calls=0;
+ const rt=await createPersistentRuntime({directory,verifyIdentity:async()=>({id:'owner'}),generate:async input=>{calls++;return generate(input)}});
+ for(const prompt of ['Create a website. Visitors must be able to charge cards.', 'Create a website. Visitors must be able to request a quote and send an SMS.','Create a website. Visitors must be able to request a quote. Visitors must not be able to request a quote.']){
+  await assert.rejects(rt.generate('owner',{name:'QA',language:'en',prompt}),/Clarification required/);
+ }
+ assert.equal(calls,0);assert.equal((await rt.list('owner')).length,0);await rt.flushTraffic();
 });
