@@ -89,14 +89,14 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   const form=new URLSearchParams(Buffer.concat(chunks).toString('utf8')),keys=['release','requestId','consent'],entries=[...form.entries()];
   if(entries.length>11||keys.some(k=>form.getAll(k).length!==1)||form.get('consent')!=='on'||entries.some(([k])=>form.getAll(k).length!==1))throw TypeError('Invalid collection request');
   const values=Object.create(null);for(const [k,v] of entries){if(keys.includes(k))continue;if(!/^f_[a-z][a-z0-9_]{0,23}$/.test(k))throw TypeError('Invalid collection request');values[k.slice(2)]=v}
-  const result=await runtime.publicCollect(collectMatch[1],collectMatch[2],{release:form.get('release'),requestId:form.get('requestId'),values},custom);
+  const result=await runtime.publicCollect(collectMatch[1],collectMatch[2],{release:form.get('release'),requestId:form.get('requestId'),values},custom,{recordAnalytics:true});
   return await publicResponse(result.html,'text/html; charset=utf-8',{receipt:true,status:result.status});
  }
  const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking|order)$/.exec(routeUrl);
  if(publicMatch){
   if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
   const [,id,path]=publicMatch;
-  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);const doc=typeof runtime.publicDocument==='function'?await runtime.publicDocument(id,path,custom):{html:await runtime.publicPage(id,path,custom)};return await publicResponse(doc.html,'text/html; charset=utf-8',{servedRelease:doc.release,indexable:doc.indexable,onSuccess:typeof runtime.recordPageView==='function'?()=>runtime.recordPageView(id,path):undefined})}
+  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);const doc=typeof runtime.publicDocument==='function'?await runtime.publicDocument(id,path,custom):{html:await runtime.publicPage(id,path,custom)};return await publicResponse(doc.html,'text/html; charset=utf-8',{servedRelease:doc.release,indexable:doc.indexable,onSuccess:typeof runtime.recordPageView==='function'?()=>runtime.recordPageView(id,path,custom?'connectedDomain':'platform'):undefined})}
   if(req.method!=='POST'||!['contact','booking','order'].includes(path))return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
@@ -116,7 +116,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
    if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
    payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
   }
-  try{return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom),'text/html; charset=utf-8',{receipt:true})}
+  try{return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom,{recordAnalytics:true}),'text/html; charset=utf-8',{receipt:true})}
   catch(e){if(path==='order'&&typeof runtime.publicOrderFailure==='function'&&(e instanceof TypeError||['Offer changed','Insufficient stock','Mixed order currency','Revision conflict','Request ID conflict'].includes(e.message))){
    const invalid=e instanceof TypeError||e.message==='Mixed order currency';
    return await publicResponse(await runtime.publicOrderFailure(id,invalid?'invalid':'conflict',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})

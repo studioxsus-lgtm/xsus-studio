@@ -141,7 +141,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   })},
   discardRecovery(owner,id){const path=location(owner,id);return serialize(path,async()=>{await rm(path,{force:true});const dir=resolve(path,'..');let files;try{files=await readdir(dir)}catch(e){if(e.code==='ENOENT')return;throw e}for(const name of files)if(name.startsWith(id+'.json.')&&name.endsWith('.tmp'))await rm(join(dir,name),{force:true})})},
   snapshotForOwner(owner,id){const path=location(owner,id);return serialize(path,async()=>structuredClone(await read(path)))},
-  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);reconcileAutomation(s,now);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
+  placeOrder(owner,id,input,{reportReplay=false}={}){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);reconcileAutomation(s,now);s.revision++;await write(path,s)}const receipt=orderReceipt(result.order);return reportReplay?{receipt,replayed:result.replayed}:receipt})},
   mutate(owner,id,input,features,mediaItems=[],{visitor=false,staff=null}={}){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
