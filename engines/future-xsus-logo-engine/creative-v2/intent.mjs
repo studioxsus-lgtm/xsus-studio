@@ -52,10 +52,15 @@ export function interpret(prompt,brief,opts){
   /\b(?:simboli?|simbole|ikone|ikona|logo) (?:origjinale?|unike?|nga zero)\b/,
   /\b(?:symboles?|icones?|logos?) (?:originale?s?|originaux|uniques?|sur mesure)\b/
  ].some(pattern=>pattern.test(fold(wanted)));
- return {originalSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
+ const complexSymbol=[
+  /\b(?:interwoven|interlocking|braided|woven|entrelaces?|entrelacees?|tresses?|nderthurur[ae]?|gershetuar[ae]?)\b/,
+  /\b(?:complex|intricate|detailed) (?:original |abstract |vector )*(?:symbols?|marks?|icons?|shapes?|logos?)\b/,
+  /\b(?:simboli?|simbole|forma?|logo|ikona?|symboles?|formes?|icones?) (?:origjinal |vektoriale? |vectorielles? |te |e |i )*(?:kompleks[eë]?|nderlikuara?|detajuara?|complexes?|detailles?|detaillee?s?)\b/
+ ].some(pattern=>pattern.test(fold(wanted)));
+ return {complexSymbol,originalSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
   selected:picked&&catalogIds.includes(picked)&&!forbidden.has(picked)?picked:null,explicit:!!selector,
   count:opts.count??Number(counted.match(/\b(12|9|6|3)\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep|version|ide|proposition)/iu)?.[1]??3),
-  complexity:/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,
+  complexity:complexSymbol||/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,
   family:matches(wanted,{radial:['radial','radiale'],organic:['organic','organique','organik'],fractal:['fractal','fraktal'],spiral:['spiral','spirale'],modular:['modular','modulaire'],network:['network','réseau','rrjet'],polygon:['polygon','polygone','poligon']})[0],
   negative:/negative space|espace n.gatif|hap.sir. negative/iu.test(wanted),open:/open contour|contour ouvert|kontur t. hapur/iu.test(wanted),
   mirror:/mirror|miroir|pasqyr/iu.test(wanted),culture:wanted.match(/(?:inspired by|inspiré de|frymëzuar nga)\s+([^.;]{1,48})/iu)?.[1]?.trim()};

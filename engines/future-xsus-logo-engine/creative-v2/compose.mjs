@@ -1,3 +1,4 @@
+import {complexSymbol} from './complex-symbol.mjs';
 import {synthesizeSymbol} from './symbol-synthesis.mjs';
 import {galleryDirection} from './gallery-direction.mjs';
 import {ribbonIdentity} from './ribbon-identity.mjs';
@@ -70,6 +71,10 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
     mark=await monogram(intent.glyphs,style,mode);parts=intent.required;
+   }else if(architectural&&intent.complexSymbol&&!intent.open&&!intent.mirror){
+    const symbol=complexSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
+    mark=symbol.paths;
+    generatedDirection=symbol.direction;
    }else if(architectural&&intent.originalSymbol&&!intent.open&&!intent.mirror){
     const symbol=synthesizeSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
     mark=symbol.paths;
@@ -116,7 +121,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(architectural&&intent.traits.style.includes('minimal')&&!intent.negative&&!letterMode)mark=artisticGeometry(mark);
    const contourReview=premiumContourReview(mark,{avoidFragments:intent.avoidFragments,negative:intent.negative});
    if(!contourReview.acceptable)continue;
-   if(generatedDirection?.startsWith('synthesis-')&&intent.negative&&!contourReview.holes)continue;
+   if((generatedDirection?.startsWith('synthesis-')||generatedDirection?.startsWith('complex-'))&&intent.negative&&!contourReview.holes)continue;
    const harmony=geometricHarmony(mark);
    if(architectural&&!harmony.acceptable)continue;
    const rngSkew=architectural?0:(rng()-.5)*.22;
