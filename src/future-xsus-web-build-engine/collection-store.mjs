@@ -1,7 +1,7 @@
 import {workflowSource,workflowPayload} from './collection-workflow.mjs';
 import {capacityLedger} from './collection-capacity.mjs';
 import {createHash,randomUUID} from 'node:crypto';
-import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
+import {mkdir,readFile,open,rename,rm,readdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {schemaFingerprint,validCollectionSchema,validateCollectionValues} from './collection-source.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -77,6 +77,11 @@ export function createCollectionStore({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,project,active){const path=location(owner,project);return serial(path,async()=>view(await read(path),active))},
+  recoverNewProject(owner,project,snapshot){const path=location(owner,project);return serial(path,async()=>{
+   try{await readFile(path);throw Error('Revision conflict')}catch(e){if(e.code!=='ENOENT')throw e}
+   await write(path,structuredClone(snapshot));const result=await read(path);if(JSON.stringify(result)!==JSON.stringify(snapshot))throw Error('Backup integrity failure');return result
+  })},
+  discardRecovery(owner,project){const path=location(owner,project);return serial(path,async()=>{await rm(path,{force:true});const dir=resolve(path,'..');let files;try{files=await readdir(dir)}catch(e){if(e.code==='ENOENT')return;throw e}for(const name of files)if(name.startsWith(project+'.json.')&&name.endsWith('.tmp'))await rm(join(dir,name),{force:true})})},
   snapshotForOwner(owner,project){const path=location(owner,project);return serial(path,async()=>structuredClone(await read(path)))},
   mutate(owner,project,active,input,member=null){
    const path=location(owner,project);return serial(path,async()=>{

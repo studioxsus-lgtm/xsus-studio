@@ -47,6 +47,14 @@ export function createMediaLibrary({directory,maxBytes=50000000}={}){
  }
  return Object.freeze({
   get(owner,project){return serial(async()=>view(await read(owner,project)))},
+  recoverNewProject(owner,project,snapshot){return serial(async()=>{
+   if(!ownerOk(owner)||!idOk(project)||!snapshot||!Array.isArray(snapshot.items))throw Error('Backup integrity failure');
+   try{await readFile(file(project));throw Error('Revision conflict')}catch(e){if(e.code!=='ENOENT')throw e}
+   const data={owner,project,revision:snapshot.revision,items:structuredClone(snapshot.items)};
+   await write(project,data);const checked=view(await read(owner,project));
+   if(checked.revision!==snapshot.revision||JSON.stringify(checked.items)!==JSON.stringify(snapshot.items))throw Error('Backup integrity failure');return checked
+  })},
+  discardRecovery(project){return serial(async()=>{await unlink(file(project)).catch(e=>{if(e.code!=='ENOENT')throw e});let files;try{files=await readdir(directory)}catch(e){if(e.code==='ENOENT')return;throw e}for(const name of files)if(name.startsWith(project+'.json.')&&name.endsWith('.tmp'))await unlink(join(directory,name)).catch(e=>{if(e.code!=='ENOENT')throw e})})},
   mutate(owner,project,input){return serial(async()=>{
    if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid media request');
    if(input.action==='upload'){if(!exact(input,['action','expectedRevision','data','alt']))throw TypeError('Invalid media request')}

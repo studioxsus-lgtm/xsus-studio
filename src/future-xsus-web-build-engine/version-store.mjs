@@ -1,4 +1,4 @@
-import {mkdir,readFile,rename,unlink,open} from 'node:fs/promises';
+import {mkdir,readFile,rename,unlink,open,readdir,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
@@ -42,6 +42,16 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
  return Object.freeze({
  // Internal-only read, called after server-side project membership authorization.
  async snapshotForOwner(owner,id){return structuredClone(await read(ownerLocation(owner,id)))},
+ async recoverNewProject(owner,id,snapshot){
+  const path=ownerLocation(owner,id);
+  await locked(path,0,data=>{if(data.origin!==undefined||data.versions.length)throw Error('Revision conflict');
+   if(!snapshot||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0||!Array.isArray(snapshot.versions)||snapshot.versions.length>maxVersions||snapshot.revision>0&&snapshot.versions.at(-1)?.revision!==snapshot.revision)throw Error('Backup integrity failure');
+   for(const v of snapshot.versions)createSourceEditor(v.files);
+   return {next:structuredClone(snapshot),value:true}
+  });
+  const result=await read(path);if(JSON.stringify(result)!==JSON.stringify(snapshot))throw Error('Backup integrity failure');return result;
+ },
+ async discardRecovery(owner,id){const path=ownerLocation(owner,id),dir=resolve(path,'..');await rm(path,{force:true});await rm(path+'.lock',{force:true});let files;try{files=await readdir(dir)}catch(e){if(e.code==='ENOENT')return;throw e}for(const name of files)if(name.startsWith(id+'.json.')&&name.endsWith('.tmp'))await rm(join(dir,name),{force:true})},
  async currentForOwner(owner,id){const d=await read(ownerLocation(owner,id));const v=d.versions.at(-1);if(!v||v.revision!==d.revision)throw Error('Not found');return {revision:v.revision,files:v.files}},
  async initialize(token,id,files,origin){const initialDigest=sourceDigest(files),normalized=normalizeOrigin(origin);return locked(await location(token,id),0,data=>{if(data.origin!==undefined)throw Error('Revision conflict');return {next:{...data,origin:normalized,initialDigest,originSha256:hash(JSON.stringify([initialDigest,normalized]))},value:{revision:0}}})},
  async save(token,id,files,expected,context){const copy=createSourceEditor(files).snapshot().files;return locked(await location(token,id),expected,data=>{

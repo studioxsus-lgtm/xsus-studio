@@ -70,6 +70,7 @@ export function createProjectBackups({directory,diskFreeBytes,clock=Date.now,lim
     finally{if(!committed){try{const observed=await readIndex(owner,id);if(!observed.entries.some(x=>x.id===entry.id))await rm(path,{force:true})}catch{}}}
    })
   },
+  recoverySnapshot(owner,id,expectedRevision,backupId,digest){return serial(async()=>{const d=await readIndex(owner,id);if(d.revision!==expectedRevision)throw Error('Revision conflict');const e=exactEntry(d,backupId,digest),archive=await verifiedArchive(owner,id,e);return {entry:structuredClone(e),...await verifyProjectBackup(archive,{owner,id,entry:e},limits)}})},
   verify(owner,id,backupId,digest){return serial(async()=>{const d=await readIndex(owner,id),e=exactEntry(d,backupId,digest);await verifiedArchive(owner,id,e);e.verifiedAt=Math.max(clock(),e.createdAt);d.revision++;await writeIndex(d);return publicIndex(d)})},
   download(owner,id,backupId){return serial(async()=>{const d=await readIndex(owner,id),e=d.entries.find(x=>x.id===backupId);if(!e)throw Error('Not found');return {archive:await verifiedArchive(owner,id,e),sha256:e.sha256}})},
   remove(owner,id,expectedRevision,backupId,digest){return serial(async()=>{const d=await readIndex(owner,id);if(d.revision!==expectedRevision)throw Error('Revision conflict');const e=exactEntry(d,backupId,digest);d.entries=d.entries.filter(x=>x.id!==e.id);d.revision++;await writeIndex(d);await rm(archivePath(owner,id,e.id),{force:true}).catch(()=>{});return publicIndex(d)})},

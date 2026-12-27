@@ -66,8 +66,69 @@ test('private dynamic collection records and audit receipts survive the exact ba
  await runtime.saveVersion(owner,id,files,0);const state=await runtime.getCollections(owner,id),collection=state.collections.find(x=>x.schema.title==='Notes');assert(collection);
  const values=Object.fromEntries(collection.schema.fields.map(f=>[f.key,f.type==='integer'?4:'Backup test note']));
  await runtime.mutateCollections(owner,id,{action:'create',collectionId:collection.id,payload:{values},sourceRevision:1,expectedRevision:state.revision,requestId:randomUUID()});
- const snapshot=await runtime.mutateBackups(owner,id,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=snapshot.backups[0],file=await runtime.downloadBackup(owner,id,entry.id),pkg=await verifyProjectBackup(file.archive,{owner,id,entry});assert.equal(pkg.sections.collections.collections[0].records.length,1);assert.equal(pkg.sections.collections.receipts.length,1);assert.equal(entry.summary.records,1);assert.deepEqual(pkg.sections.collections.collections[0].records[0].values,values)
+ const snapshot=await runtime.mutateBackups(owner,id,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=snapshot.backups[0],file=await runtime.downloadBackup(owner,id,entry.id),pkg=await verifyProjectBackup(file.archive,{owner,id,entry});assert.equal(pkg.sections.collections.collections[0].records.length,1);assert.equal(pkg.sections.collections.receipts.length,1);assert.equal(entry.summary.records,1);assert.deepEqual(pkg.sections.collections.collections[0].records[0].values,values);
+ const recovered=await runtime.mutateBackups(owner,id,{action:'recover',expectedRevision:snapshot.revision,backupId:entry.id,sha256:entry.sha256,approved:true}),newId=recovered.project.id;
+ assert.notEqual(newId,id);const restored=await runtime.getCollections(owner,newId);assert.deepEqual(restored.collections.find(x=>x.id===collection.id).records[0].values,values);
+ assert.equal(restored.revision,1);await runtime.mutateCollections(owner,newId,{action:'create',collectionId:collection.id,payload:{values},sourceRevision:1,expectedRevision:restored.revision,requestId:randomUUID()});assert.equal((await runtime.getCollections(owner,newId)).collections.find(x=>x.id===collection.id).records.length,2);assert.equal((await runtime.getCollections(owner,id)).collections.find(x=>x.id===collection.id).records.length,1)
 });
 test('free-disk reserve protects active project and refuses new backup',async t=>{
  const f=await fixture(t,{diskFreeBytes:async()=>BigInt(BACKUP_LIMITS.minFreeBytes)});const result=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1});assert.equal(result.status,507);assert.equal(result.body.error,'Insufficient disk space');assert.equal((await f.call('GET')).body.backups.length,0);assert.equal((await f.runtime.listVersions(owner,f.id)).revision,1)
+});
+test('V10.6 recovers exact history, operations and media into an independently owned private project; original data survives',async t=>{
+ const f=await fixture(t);await f.runtime.mutateOperations(owner,f.id,{action:'contact.create',payload:{name:'First QA',email:'qa@example.invalid',message:'Recovered contact'},expectedRevision:0,sourceRevision:1,requestId:randomUUID()});
+ await f.runtime.mutateMedia(owner,f.id,{action:'upload',expectedRevision:0,data:first,alt:'Recovered media'});
+ const backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0];
+ const changed={...f.files,'index.html':f.files['index.html'].replace('Confirmed index','Changed since backup')};await f.runtime.saveVersion(owner,f.id,changed,1);
+ await f.runtime.mutateOperations(owner,f.id,{action:'contact.create',payload:{name:'Later QA',email:'later@example.invalid',message:'Preserve later work'},expectedRevision:1,sourceRevision:2,requestId:randomUUID()});
+ const req={action:'recover',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256,approved:true};
+ assert.equal((await f.call('POST','',{...req,approved:false})).status,400);
+ assert.equal((await f.call('POST','',req,'other')).status,404);
+ assert.equal((await f.call('POST','',req,null)).status,401);
+ assert.equal((await f.call('POST','',{...req,sha256:'0'.repeat(64)})).status,409);
+ assert.equal((await f.call('POST','',{...req,expectedRevision:0})).status,409);
+ const recovered=await f.call('POST','',req);assert.equal(recovered.status,200,JSON.stringify(recovered.body));assert.equal(recovered.body.publicationAuthorized,false);assert.equal(recovered.body.replayed,false);
+ const clone=recovered.body.project.id;assert.notEqual(clone,f.id);assert.equal(recovered.body.project.name,'Backup QA (Recovered)');assert.equal(recovered.body.project.status,'completed');
+ assert.deepEqual((await f.runtime.getVersion(owner,clone,1)).files,f.files);
+ assert.equal((await f.runtime.getOperations(owner,clone)).contacts.length,1);assert.equal((await f.runtime.getOperations(owner,clone)).contacts[0].message,'Recovered contact');
+ assert.equal((await f.runtime.getMedia(owner,clone)).items[0].data,first);assert.equal((await f.runtime.getPublication(owner,clone)).published,false);
+ assert.equal((await f.runtime.getDomain(owner,clone)).stage,'unbound');assert.equal((await f.runtime.getAccess(owner,clone)).members.length,0);assert.equal((await f.runtime.getBusinessAccess(owner,clone)).members.length,0);assert.equal((await f.runtime.listBackups(owner,clone)).backups.length,0);
+ assert.equal((await f.runtime.getOperations(owner,f.id)).contacts.length,2);assert.deepEqual((await f.runtime.getVersion(owner,f.id,2)).files,changed);
+ await assert.rejects(f.runtime.getVersion('other',clone,1),/Not found/);
+ const retry=await f.call('POST','',req);assert.equal(retry.body.project.id,clone);assert.equal(retry.body.replayed,true);
+ const restarted=await createPersistentRuntime(f.config);assert.deepEqual((await restarted.getVersion(owner,clone,1)).files,f.files);assert.equal((await restarted.getOperations(owner,clone)).contacts.length,1);
+ await restarted.mutateOperations(owner,clone,{action:'contact.create',payload:{name:'Independent QA',email:'clone@example.invalid',message:'New copied project'},expectedRevision:1,sourceRevision:1,requestId:randomUUID()});assert.equal((await restarted.getOperations(owner,clone)).contacts.length,2);assert.equal((await restarted.getOperations(owner,f.id)).contacts[1].message,'Preserve later work');
+});
+test('V10.6 rejects corrupt archives before reserving a recovery project',async t=>{
+ const f=await fixture(t),backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0],file=join(f.directory,'backups',hash(owner),f.id,entry.id+'.json.gz');
+ const raw=await readFile(file);raw[30]^=1;await writeFile(file,raw);
+ const result=await f.call('POST','',{action:'recover',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256,approved:true});assert.equal(result.status,409);assert.equal((await f.runtime.list(owner)).length,1)
+});
+test('V10.6 deliberately does not reactivate public releases or staff membership in recovered copy',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-recovery-security-'));t.after(()=>rm(directory,{force:true,recursive:true}));
+ const a=randomUUID(),staff=randomUUID(),r=await createPersistentRuntime({directory,verifyIdentity:async token=>[a,staff].includes(token)?{id:token}:null,generate:generation,publicOrigin:'https://future-xsus-web-build-engine.onrender.com'});
+ const original=(await r.generate(a,{name:'Recovery Security QA',language:'en',prompt:'restaurant'})).job.id,files=importArchive((await r.download(a,original)).archive).files;await r.saveVersion(a,original,files,0);
+ const expiresOn=new Date(Date.now()+86400000*5).toISOString().slice(0,10);
+ const access=await r.mutateBusinessAccess(a,original,{action:'grant',accountId:staff,scopes:['messages'],expiresOn,sourceRevision:1,expectedRevision:0,approved:true});assert.equal(access.members.length,1);
+ const opts={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false},publication=await r.mutatePublication(a,original,{...opts,action:'publish',approved:true});assert.equal(publication.published,true);
+ const index=await r.mutateBackups(a,original,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=index.backups[0];assert.equal(entry.summary.published,true);
+ const result=await r.mutateBackups(a,original,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true}),id=result.project.id;
+ assert.equal((await r.getPublication(a,id)).published,false);assert.equal((await r.getPublication(a,original)).published,true);assert.equal((await r.getBusinessAccess(a,original)).members.length,1);assert.equal((await r.getBusinessAccess(a,id)).members.length,0);await assert.rejects(r.getBusinessPortal(staff,id),/Not found/);
+ const {server}=createPersistentGateway({runtime:r,allowedOrigins:['https://xsusstudio.com']});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>{server.closeAllConnections();server.close()});
+ const base='http://127.0.0.1:'+server.address().port;assert.equal((await fetch(base+'/sites/'+original+'/index.html')).status,200);assert.equal((await fetch(base+'/sites/'+id+'/index.html')).status,404);
+});
+test('V10.6 restart after a partial recovery removes only abandoned files and permits a fresh verified copy',async t=>{
+ const f=await fixture(t);const index=await f.runtime.mutateBackups(owner,f.id,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=index.backups[0],verified=await f.runtime.downloadBackup(owner,f.id,entry.id);
+ const snapshot=await verifyProjectBackup(verified.archive,{owner,id:f.id,entry});
+ const {openJobRegistry}=await import('../job-registry.mjs'),{createArtifactStorage}=await import('../artifacts.mjs'),{createVersionStore}=await import('../version-store.mjs'),{createWebsiteOperations}=await import('../website-operations.mjs');
+ const registry=await openJobRegistry({directory:join(f.directory,'registry')}),reserved=await registry.reserveRecovery(owner,{name:'Interrupted recovery',language:'en'},f.id,entry.id),id=reserved.job.id;
+ const artifacts=createArtifactStorage({directory:join(f.directory,'artifacts'),verifyIdentity:f.config.verifyIdentity});
+ const files=importArchive(Buffer.from(snapshot.sections.original.data,'base64')).files,manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:hash(files[path])}));
+ await artifacts.save(owner,{status:'draft',publicationAuthorized:false,files,manifest},{recoveryId:id});
+ const versions=createVersionStore({directory:join(f.directory,'versions'),verifyIdentity:f.config.verifyIdentity});await versions.recoverNewProject(owner,id,snapshot.sections.history);
+ const operations=createWebsiteOperations({directory:join(f.directory,'operations')});await operations.recoverNewProject(owner,id,snapshot.sections.operations);
+ const runtime=await createPersistentRuntime(f.config);
+ assert.equal((await runtime.get(owner,id)).status,'interrupted');await assert.rejects(runtime.download(owner,id),/Artifact unavailable/);
+ await assert.rejects(artifacts.readForOwner(owner,id),/Not found/);await assert.rejects(versions.currentForOwner(owner,id),/Not found/);
+ assert.equal((await operations.snapshotForOwner(owner,id)).revision,0);assert.deepEqual((await runtime.getVersion(owner,f.id,1)).files,f.files);
+ const copy=await runtime.mutateBackups(owner,f.id,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true});assert.notEqual(copy.project.id,id);assert.deepEqual((await runtime.getVersion(owner,copy.project.id,1)).files,f.files)
 });

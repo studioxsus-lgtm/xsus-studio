@@ -5,7 +5,7 @@ import {paymentView,mutatePayment,validatePayments,unresolvedOrderPayments} from
 import {billingView,mutateBilling,voidOrderBilling,validateBilling} from './invoicing.mjs';
 import {inventoryBalances,inventoryView,validateInventory,mutateInventory,recordInventory} from './inventory.mjs';
 import {disabledWebsiteFeature} from './requirement-policy.mjs';
-import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
+import {mkdir,readFile,open,rename,rm,readdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {validateCommunity,mutateCommunity} from './community-content.mjs';
@@ -135,6 +135,11 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
+  recoverNewProject(owner,id,snapshot){const path=location(owner,id);return serialize(path,async()=>{
+   try{await readFile(path);throw Error('Revision conflict')}catch(e){if(e.code!=='ENOENT')throw e}
+   await write(path,structuredClone(snapshot));const result=await read(path);if(JSON.stringify(result)!==JSON.stringify(snapshot))throw Error('Backup integrity failure');return result
+  })},
+  discardRecovery(owner,id){const path=location(owner,id);return serialize(path,async()=>{await rm(path,{force:true});const dir=resolve(path,'..');let files;try{files=await readdir(dir)}catch(e){if(e.code==='ENOENT')return;throw e}for(const name of files)if(name.startsWith(id+'.json.')&&name.endsWith('.tmp'))await rm(join(dir,name),{force:true})})},
   snapshotForOwner(owner,id){const path=location(owner,id);return serialize(path,async()=>structuredClone(await read(path)))},
   placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);reconcileAutomation(s,now);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
   mutate(owner,id,input,features,mediaItems=[],{visitor=false,staff=null}={}){

@@ -34,6 +34,23 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  return Object.freeze({
  diagnostics,
  create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
+ // Recovery jobs are never publicly usable until every snapshot has been written
+ // and independently read back. A prior completed copy is returned on retry.
+ reserveRecovery(owner,details,sourceId,backupId){
+  const info=metadata(details.name,details.language);
+  if(typeof owner!=='string'||!owner||owner.length>200||!validId(sourceId)||!validId(backupId))throw TypeError('Invalid recovery identity');
+  return mutate(next=>{
+   const source=next.find(r=>r.id===sourceId&&r.owner===owner&&['completed','trashed'].includes(r.status));if(!source)throw Error('Not found');
+   const prior=next.find(r=>r.owner===owner&&r.recoveredFrom?.projectId===sourceId&&r.recoveredFrom?.backupId===backupId&&['completed','trashed','queued','running'].includes(r.status));
+   if(prior){if(prior.status!=='completed')throw Error('Recovery unavailable');return {replayed:true,job:publicRecord(prior)}}
+   if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');
+   const job={id:randomUUID(),owner,status:'running',revision:0,updatedAt:clock(),artifactId:null,...info,recoveredFrom:{projectId:sourceId,backupId}};
+   next.push(job);return {replayed:false,job}
+  })
+ },
+ // Only failed/interrupted recovery allocations are eligible; a completed copy is never cleaned.
+ async abandonedRecoveries(){await chain;return records.filter(x=>x.recoveredFrom&&['interrupted','failed'].includes(x.status)&&!x.recoveryCleaned).map(x=>({owner:x.owner,id:x.id}))},
+ markRecoveryCleaned(owner,id){return mutate(next=>{const r=next.find(x=>x.owner===owner&&x.id===id&&x.recoveredFrom&&['interrupted','failed'].includes(x.status));if(!r)throw Error('Not found');r.recoveryCleaned=true;return true})},
  // Atomic reservation: concurrent requests for the same owner see running
  // reservations as well as completed projects. Failed jobs do not reserve.
  selectVisual(owner,id,family,base){return mutate(next=>{

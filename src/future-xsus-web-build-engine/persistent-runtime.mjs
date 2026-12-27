@@ -42,7 +42,8 @@ import {communityCapabilities,emptyCommunity} from './community-content.mjs';
 import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
-import {createProjectBackups} from './project-backups.mjs';
+import {createProjectBackups,BACKUP_LIMITS} from './project-backups.mjs';
+import {createHash} from 'node:crypto';
 import {createMediaLibrary} from './media-library.mjs';
 import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mjs';
 import {importArchive} from './archive-import.mjs';
@@ -122,6 +123,56 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }finally{backupBusy=false}
  }
 
+ // Never overwrite active operational data or regrant membership, DNS or public access.
+ // The new registry identity is the commit boundary; no partially recovered project is openable.
+ async function cleanRecovery(owner,id){
+  const results=await Promise.allSettled([versions.discardRecovery(owner,id),operations.discardRecovery(owner,id),collections.discardRecovery(owner,id),media.discardRecovery(id),storage.discardRecovery(owner,id)]);
+  if(results.every(r=>r.status==='fulfilled'))await registry.markRecoveryCleaned(owner,id)
+ }
+ // A process death may leave private staging files. They use the reserved UUID,
+ // so only interrupted recovery allocations can be removed on restart.
+ for(const abandoned of await registry.abandonedRecoveries())await cleanRecovery(abandoned.owner,abandoned.id).catch(()=>{});
+ let recoveryBusy=false;
+ async function recoverBackup(token,owner,id,input){
+  if(recoveryBusy)throw Error('Backup busy');recoveryBusy=true;let job,artifact;
+  try{
+   const {entry,sections:s}=await backups.recoverySnapshot(owner,id,input.expectedRevision,input.backupId,input.sha256);
+   const archive=Buffer.from(s.original.data,'base64'),original=importArchive(archive).files;
+   const source=s.history.revision?s.history.versions.at(-1).files:original;
+   createSourceEditor(source);
+   if(s.media?.projectId!==id||s.media.publicAccess!==false||!collectionSourceState(source).ok)throw Error('Backup integrity failure');
+   const available=await diskFreeBytes(directory);
+   if(typeof available!=='bigint'||available<0n)throw Error('Disk availability unknown');
+   if(available<BigInt(BACKUP_LIMITS.minFreeBytes+entry.rawBytes*2+120000))throw Error('Insufficient disk space');
+   const language=s.project.language??'en',suffix={en:' (Recovered)',sq:' (Rikthyer)',fr:' (Restauré)'}[language]??' (Recovered)';
+   const details={name:(s.project.name||'Website').slice(0,120-suffix.length)+suffix,language};
+   const reservation=await registry.reserveRecovery(owner,details,id,entry.id);
+   if(reservation.replayed)return {version:1,project:reservation.job,backupId:entry.id,sourceProjectId:id,summary:entry.summary,replayed:true,publicationAuthorized:false};
+   job=reservation.job;
+   const manifest=Object.keys(original).sort().map(path=>({path,bytes:Buffer.byteLength(original[path]),sha256:createHash('sha256').update(original[path]).digest('hex')}));
+   artifact=await storage.save(token,{status:'draft',publicationAuthorized:false,files:original,manifest},{recoveryId:job.id});
+   if(artifact.sha256!==s.original.sha256||(await storage.readForOwner(owner,artifact.id)).sha256!==s.original.sha256)throw Error('Backup integrity failure');
+   await versions.recoverNewProject(owner,job.id,s.history);
+   await operations.recoverNewProject(owner,job.id,s.operations);
+   await collections.recoverNewProject(owner,job.id,s.collections);
+   await media.recoverNewProject(owner,job.id,s.media);
+   // Deliberately absent: old membership, publication payload, domain proofs, traffic and schedules.
+   const [publication,custom,managed,projectRoles,businessRoles]=await Promise.all([publications.status(owner,job.id),domains.get(owner,job.id),subdomains.get(owner,job.id),access.read(job.id,owner),businessAccess.read(job.id,owner)]);
+   if(publication.published||custom.stage!=='unbound'||managed.stage!=='unbound'||projectRoles.members.length||businessRoles.members.length)throw Error('Backup integrity failure');
+   job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(source),visualProfile(source));
+   return {version:1,project:job,backupId:entry.id,sourceProjectId:id,summary:entry.summary,replayed:false,publicationAuthorized:false}
+  }catch(error){
+   if(job?.status==='running'){
+    // Do not clean up if registry persistence actually succeeded despite an I/O response failure.
+    const observed=await registry.get(owner,job.id).catch(()=>null);
+    if(observed?.status==='running'){
+     const failed=await registry.transition(owner,job.id,observed.revision,'failed').catch(()=>null);
+     if(failed)await cleanRecovery(owner,job.id).catch(()=>{})
+    }
+   }
+   throw error
+  }finally{recoveryBusy=false}
+ }
  async function operationalContext(token,id){const job=await owned(token,id),history=await versions.list(token,id);const files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files;return {owner:job.owner,sourceRevision:history.revision,features:websiteFeatures(files),communityFeatures:communityCapabilities(files)}}
  async function collectionContext(token,id){const job=await owned(token,id),history=await versions.list(token,id),files=history.revision?(await versions.get(token,id,history.revision)).files:importArchive((await storage.read(token,job.artifactId)).archive).files,state=collectionSourceState(files);return {owner:job.owner,sourceRevision:history.revision,valid:state.ok,schemas:state.records.map(({id,schema,path})=>({id,schema,path}))}}
  // Access grants apply to exact saved source revision and exact schema fingerprints.
@@ -390,6 +441,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(input?.action==='create'){
    if(!exact(['action','expectedRevision','expectedSourceRevision'])||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||!Number.isSafeInteger(input.expectedSourceRevision)||input.expectedSourceRevision<0)throw TypeError('Invalid backup request');
    return captureBackup(owner,id,input.expectedSourceRevision,input.expectedRevision,'manual')
+  }
+  if(input?.action==='recover'){
+   if(!exact(['action','expectedRevision','backupId','sha256','approved'])||input.approved!==true||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Recovery approval required');
+   return recoverBackup(token,owner,id,input)
   }
   if(input?.action==='verify'){
    if(!exact(['action','backupId','sha256']))throw TypeError('Invalid backup request');return backups.verify(owner,id,input.backupId,input.sha256)
