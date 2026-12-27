@@ -1,14 +1,14 @@
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=129';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=130';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
-import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=129';
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=130';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=129';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=130';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -452,7 +452,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
    if(disposed||epoch!==generation)return;
    if(result?.published!==(action==='publish')||typeof result.release!=='string'||action==='publish'&&result.sourceRevision!==s.revision)throw Error('Invalid publication response');
    if(result.published)app.publication.url(s.id,result.path);
-   publicProof=checkedReleaseVerification(result,s.id);publicResult=null;publicError=false;state=result;approve.checked=false;catalog.checked=result.features?.catalog===true;orders.checked=result.features?.orders===true;indexing.checked=result.indexable===true;setStatus(result.published?(typeof app.publication.verifyPublicRelease==='function'?(publicProof?'Saved release passed server checks. Verify public routes.':'This publication predates release verification. Publish again to obtain current evidence.'):'Publication verified.'):'Website is no longer public.');
+   publicProof=checkedReleaseVerification(result,s.id);publicResult=null;publicError=false;state=result;smartRun=null;approve.checked=false;catalog.checked=result.features?.catalog===true;orders.checked=result.features?.orders===true;indexing.checked=result.indexable===true;setStatus(result.published?(typeof app.publication.verifyPublicRelease==='function'?(publicProof?'Saved release passed server checks. Verify public routes.':'This publication predates release verification. Publish again to obtain current evidence.'):'Publication verified.'):'Website is no longer public.');
   }catch(e){if(!disposed&&epoch===generation){clear();setStatus(['Catalog image not found','Catalog image quota exceeded'].includes(e?.code)?'Catalog photo unavailable or too large. Refresh and review the catalog.':e?.status===409?'Data changed. Refresh and review before publishing.':e?.code==='Backend publication verification failed'?'Backend verification failed or is inconclusive. No publication allowed.':e?.code==='Unsupported public source'?'Unsupported public source. Review custom markup.':'Publication failed. Check the saved source and refresh.')}}
   finally{if(!disposed&&epoch===generation){busy=false;render();if(action==='publish'&&state?.published&&publicProof)void verifyLive()}}
  }
