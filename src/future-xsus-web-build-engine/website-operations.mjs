@@ -1,3 +1,4 @@
+import {automationView,mutateAutomation,reconcileAutomation,validateAutomation} from './business-automation.mjs';
 import {staffAuditView,validateStaffAudit,recordStaffAction} from './business-security.mjs';
 import {crmView,mutateCrm,pruneCrmLink,validateCrm} from './crm.mjs';
 import {paymentView,mutatePayment,validatePayments,unresolvedOrderPayments} from './offline-payments.mjs';
@@ -19,7 +20,7 @@ const email=v=>{const s=string(v,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))t
 const keys=(p,allowed)=>{if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==allowed.length||allowed.some(k=>!Object.hasOwn(p,k)))throw TypeError('Invalid operational payload')};
 const find=(records,id)=>{if(!uuid(id))throw TypeError('Invalid record ID');const r=records.find(r=>r.id===id);if(!r)throw Error('Not found');return r};
 const empty=()=>({version:1,revision:0,capacity:null,bookingTimeZone:'UTC',bookingSchedule:defaultBookingSchedule(),contacts:[],reservations:[],catalog:[],receipts:[],orders:[]});
-const MAX_BYTES=262144,MAX_RECORDS=100;
+const MAX_BYTES=262144,MAX_AUTOMATION_BYTES=131072,MAX_RECORDS=100;
 export function hasWebsiteFeature(source,feature){
  if(typeof source!=='string'||!['contact','booking','catalog'].includes(feature)||disabledWebsiteFeature(source,feature))return false;
  return new RegExp('<section\\b[^>]*data-xs-feature="'+feature+'"[^>]*>').test(source);
@@ -35,7 +36,7 @@ export function websiteFeatures(files){
  const pages=Object.entries(files).filter(([p,v])=>p.endsWith('.html')&&typeof v==='string');
  return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
-const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),inventory:inventoryView(s),billing:billingView(s),payments:paymentView(s),crm:crmView(s),...(s.staffAudit!==undefined?{staffAudit:staffAuditView(s)}:{}),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),inventory:inventoryView(s),billing:billingView(s),payments:paymentView(s),crm:crmView(s),automation:automationView(s),...(s.staffAudit!==undefined?{staffAudit:staffAuditView(s)}:{}),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
 function apply(state,action,p,features,now,mediaItems,visitor=false){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -76,6 +77,8 @@ function apply(state,action,p,features,now,mediaItems,visitor=false){
   r.status=p.status;
  }else if(action==='booking.remove'){
   keys(p,['id']);const r=find(state.reservations,p.id);if(!['declined','cancelled'].includes(r.status))throw Error('Invalid booking transition');remove(state.reservations,p.id);pruneCrmLink(state,'reservation',p.id,now);
+ }else if(action.startsWith('automation.')){
+  if(visitor)throw Error('Unauthorized');mutateAutomation(state,action,p,now);
  }else if(action.startsWith('crm.')){
   if(visitor)throw Error('Unauthorized');mutateCrm(state,action,p,now);
  }else if(action.startsWith('payment.')){
@@ -111,7 +114,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  function location(owner,id){if(typeof owner!=='string'||!owner||owner.length>200||!uuid(id))throw TypeError('Invalid project identity');return join(root,hash(owner),id+'.json')}
  async function read(path){
   let raw;try{raw=await readFile(path,'utf8')}catch(e){if(e.code==='ENOENT')return empty();throw e}
-  if(Buffer.byteLength(raw)>MAX_BYTES)throw Error('Invalid operational storage');
+  if(Buffer.byteLength(raw)>MAX_BYTES+MAX_AUTOMATION_BYTES)throw Error('Invalid operational storage');
   const envelope=JSON.parse(raw),s=envelope.state;
   if(!s||s.version!==1||!integer(s.revision,0,Number.MAX_SAFE_INTEGER)||s.capacity!==null&&!integer(s.capacity,1,10000)||!['contacts','reservations','catalog','receipts'].every(k=>Array.isArray(s[k])&&s[k].length<=MAX_RECORDS)||hash(JSON.stringify(s))!==envelope.sha256)throw Error('Invalid operational storage');
   // Older on-disk envelopes are checked before adding the new field.
@@ -119,30 +122,31 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(s.bookingTimeZone===undefined)s.bookingTimeZone='UTC';else bookingZone(s.bookingTimeZone);
   if(s.bookingSchedule===undefined)s.bookingSchedule=defaultBookingSchedule();else s.bookingSchedule=bookingSchedule(s.bookingSchedule);
   if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
-  if(s.community!==undefined)validateCommunity(s.community);validateInventory(s);validateBilling(s);validatePayments(s);validateCrm(s);validateStaffAudit(s);
+  if(s.community!==undefined)validateCommunity(s.community);validateInventory(s);validateBilling(s);validatePayments(s);validateCrm(s);validateStaffAudit(s);validateAutomation(s);
   return s;
  }
  function serialize(path,fn){const previous=chains.get(path)??Promise.resolve();const task=previous.then(fn);const tail=task.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return task}
  async function write(path,s){
   const raw=JSON.stringify({state:s,sha256:hash(JSON.stringify(s))});
-  if(Buffer.byteLength(raw)>MAX_BYTES)throw Error('Operational record quota exceeded');
+  const {automation,...domain}=s;
+  if(Buffer.byteLength(JSON.stringify({state:domain,sha256:hash(JSON.stringify(domain))}))>MAX_BYTES||Buffer.byteLength(raw)>MAX_BYTES+MAX_AUTOMATION_BYTES)throw Error('Operational record quota exceeded');
   await mkdir(resolve(path,'..'),{recursive:true,mode:0o700});const temp=path+'.'+randomUUID()+'.tmp';let h;
   try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{if(h)await h.close();await rm(temp,{force:true})}
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
-  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
+  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);reconcileAutomation(s,now);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
   mutate(owner,id,input,features,mediaItems=[],{visitor=false,staff=null}={}){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
-   const {requestId,expectedRevision,action,payload}=input,digest=hash(JSON.stringify(staff?[action,payload,staff.accountId]:[action,payload]));
+   const {requestId,expectedRevision,action,payload}=input;if((visitor||staff)&&action.startsWith('automation.'))throw Error('Unauthorized');const digest=hash(JSON.stringify(staff?[action,payload,staff.accountId]:[action,payload]));
    return serialize(path,async()=>{
     const s=await read(path),prior=s.receipts.find(x=>x.id===requestId);
     if(prior){if(prior.digest!==digest)throw Error('Request ID conflict');return {...publicView(s),replayed:true}}
     if(s.revision!==expectedRevision)throw Error('Revision conflict');const before=inventoryBalances(s),now=clock();apply(s,action,payload,features,now,mediaItems,visitor);
     const kind=action==='order.status'?'order.'+payload.status:action;
     recordInventory(s,before,kind,now,action==='order.status'?payload.id:action==='inventory.receive'||action==='inventory.adjust'?payload.reference:null);s.revision++;
-    if(staff)recordStaffAction(s,staff,input,now);
+    if(staff)recordStaffAction(s,staff,input,now);reconcileAutomation(s,now);
     s.receipts=[...s.receipts,{id:requestId,digest}].slice(-MAX_RECORDS);
     await write(path,s);return {...publicView(s),replayed:false};
    });
