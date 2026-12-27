@@ -1,3 +1,4 @@
+import {committedDevelopment,normalizeDevelopmentCommit} from './development-orchestrator.mjs';
 import {integrationAnalysis} from './integration-memory.mjs';
 import {normalizeEngineeringPlan} from './engineering-plan.mjs';
 import {normalizeBusinessGoals,businessGoalAnalysis} from './business-intelligence.mjs';
@@ -42,7 +43,7 @@ export function normalizeOrigin(origin){
 }
 export function normalizeVersionContext(context,files){
  if(!context||typeof context!=='object'||!['generated','manual','targeted-edit','replacement-draft','restore'].includes(context.kind)||!Array.isArray(context.operations)||context.operations.length>8||context.operations.some(o=>!o||!kinds.has(o.kind)||o.path!==undefined&&(!pathOk(o.path)||!Object.hasOwn(files,o.path)))||!Array.isArray(context.changedPaths)||context.changedPaths.length>100||context.changedPaths.some(p=>!pathOk(p))||!(context.restoredFrom===null||Number.isSafeInteger(context.restoredFrom)&&context.restoredFrom>0))throw Error('Invalid project memory');
- return {kind:context.kind,focus:checkedFocus(files,context.focus),operations:context.operations.map(({kind,path})=>({kind,...(path?{path}:{})})),changedPaths:uniq(context.changedPaths,100),restoredFrom:context.restoredFrom};
+ return {kind:context.kind,focus:checkedFocus(files,context.focus),operations:context.operations.map(({kind,path})=>({kind,...(path?{path}:{})})),changedPaths:uniq(context.changedPaths,100),restoredFrom:context.restoredFrom,...(context.development?{development:normalizeDevelopmentCommit(context.development,files)}:{})};
 }
 export function versionContext(files,kind='manual',{focus=null,operations=[],changedPaths=[],restoredFrom=null}={}){
  return normalizeVersionContext({kind,focus,operations,changedPaths:changedPaths.slice(0,100),restoredFrom},files);
@@ -79,7 +80,7 @@ export function analyzeProject(files){
  return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),...(integrations?{integrations}:{}),designMemory:analyzeDesignMemory(files),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
- return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:{...analyzeProject(files),...(origin?.businessGoals?{businessIntelligence:businessGoalAnalysis(files,origin.businessGoals)}:{}),...(origin?.engineeringPlan?{engineeringPlan:{...origin.engineeringPlan,sourceMatches:sourceDigest(files)===origin.engineeringDigest}}:{})},publicAccess:false};
+ return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom,...(context.development?{development:context.development}:{})}:null,origin,analysis:{...analyzeProject(files),...(origin?.businessGoals?{businessIntelligence:businessGoalAnalysis(files,origin.businessGoals)}:{}),...(origin?.engineeringPlan?{engineeringPlan:{...origin.engineeringPlan,sourceMatches:sourceDigest(files)===origin.engineeringDigest}}:{})},publicAccess:false};
 }
 // Pending proposals belong to a user, project, exact revision and exact candidate.
 // They are intentionally transient; only accepted version metadata persists on disk.
@@ -88,11 +89,12 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
  const pending=new Map();
  function prune(){const now=clock();for(const [id,p] of pending)if(p.expiresAt<=now)pending.delete(id)}
  return Object.freeze({
- issue({owner,projectId,revision,before,result,quality}){
+ issue({owner,projectId,revision,before,result,quality,developmentCycle}){
   prune();if(!result||result.reviewRequired!==true||result.executable!==false||result.publicationAuthorized!==false||result.baseRevision!==revision||!['targeted-edit','replacement-draft'].includes(result.mode))throw Error('Invalid proposal');
   const files=createSourceEditor(result.files).snapshot().files,context=versionContext(files,result.mode,{focus:result.focus??null,operations:result.operations??[],changedPaths:changedPaths(before,files),restoredFrom:result.restoredFrom??null});
   while(pending.size>=max)pending.delete(pending.keys().next().value);
-  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,expiresAt:clock()+ttlMs,...(quality?{quality:{ready:quality.staticPassed,paths:[...quality.pages],rendered:new Set(),receipt:null,comparison:quality.comparison==='saved-source'}}:{})});return id;
+  if(developmentCycle&&(developmentCycle.projectId!==projectId||developmentCycle.sourceRevision!==revision||developmentCycle.candidateDigest!==sourceDigest(files)||developmentCycle.readyForBrowser!==quality?.staticPassed))throw Error('Invalid development cycle');
+  const id=randomUUID();pending.set(id,{owner,projectId,revision,digest:sourceDigest(files),context,...(developmentCycle?{developmentCycle}:{}),expiresAt:clock()+ttlMs,...(quality?{quality:{ready:quality.staticPassed,paths:[...quality.pages],rendered:new Set(),receipt:null,comparison:quality.comparison==='saved-source'}}:{})});return id;
  },
  get(id,{owner,projectId,revision,files}){
   prune();const p=pending.get(id);if(!p||p.owner!==owner||p.projectId!==projectId||p.revision!==revision)throw Error('Proposal expired');
@@ -114,7 +116,8 @@ export function createProposalReceipts({clock=Date.now,max=100,ttlMs=15*60*1000}
   const context=this.get(id,scope),q=pending.get(id).quality;
   if(q&&(!q.ready||!q.receipt||q.receipt!==qualityReceipt))throw Error('Proposal verification required');
   if(!q&&qualityReceipt!==undefined)throw Error('Proposal verification required');
-  return context;
+  const development=pending.get(id).developmentCycle;
+  return development?{...context,development:committedDevelopment(development,q.rendered.size)}:context;
  },
  match({owner,projectId,revision,files}){
   prune();const digest=sourceDigest(files),matches=[...pending.values()].filter(p=>p.owner===owner&&p.projectId===projectId&&p.revision===revision&&p.digest===digest);

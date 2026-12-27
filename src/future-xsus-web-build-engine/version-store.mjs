@@ -15,7 +15,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
   let raw;try{raw=await readFile(path,'utf8')}catch(e){if(e.code==='ENOENT')return {revision:0,versions:[]};throw e}
   const data=JSON.parse(raw);if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.versions)||data.versions.length>maxVersions)throw Error('Invalid history');
   if(data.origin!==undefined){if(typeof data.initialDigest!=='string'||!/^[a-f0-9]{64}$/.test(data.initialDigest)||hash(JSON.stringify([data.initialDigest,data.origin]))!==data.originSha256)throw Error('Integrity failure');normalizeOrigin(data.origin)}
-  for(const v of data.versions){if(hash(JSON.stringify(v.files))!==v.sha256)throw Error('Integrity failure');if(v.context!==undefined||v.contextSha256!==undefined){if(v.context===undefined||seal(v.revision,v.sha256,v.context)!==v.contextSha256)throw Error('Integrity failure');normalizeVersionContext(v.context,v.files)}}
+  for(const v of data.versions){if(hash(JSON.stringify(v.files))!==v.sha256)throw Error('Integrity failure');if(v.context!==undefined||v.contextSha256!==undefined){if(v.context===undefined||seal(v.revision,v.sha256,v.context)!==v.contextSha256)throw Error('Integrity failure');normalizeVersionContext(v.context,v.files);if(v.context.development&&v.context.development.baseRevision!==v.revision-1)throw Error('Integrity failure')}}
   if(data.journal!==undefined||data.journalSha256!==undefined){
    if(data.journal===undefined||hash(JSON.stringify([data.revision,data.journal]))!==data.journalSha256)throw Error('Integrity failure');
    validateJournal(data.journal,data.revision);
@@ -46,6 +46,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
  async save(token,id,files,expected,context){const copy=createSourceEditor(files).snapshot().files;return locked(await location(token,id),expected,data=>{
   const before=data.versions.at(-1)?.files??{};
   const selected=context?normalizeVersionContext(context,copy):versionContext(copy,data.revision===0&&data.initialDigest===sourceDigest(copy)?'generated':'manual',{changedPaths:changedPaths(before,copy)});
+  if(selected.development&&selected.development.baseRevision!==expected)throw Error('Revision conflict');
   return newEntry(data,copy,selected)
  })},
  async decisionMemory(token,id,revision){const d=await read(await location(token,id));if(!d.versions.some(v=>v.revision===revision))throw Error('Version not found');return journalView(d,revision)},

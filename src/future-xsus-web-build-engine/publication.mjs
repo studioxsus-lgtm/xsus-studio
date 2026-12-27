@@ -287,7 +287,7 @@ function prepareProposalQuality(owner,id,files,revision){
   if(summary.inconclusive)issues.push({path,code:'calculator_behavior_inconclusive'});
  }
  const transferChecks=report.ready?paths.flatMap(path=>(createTransferBehaviorPlan(files,path)?.edges??[]).map(edge=>({path,target:edge.path,caseCount:transferCaseCount(edge)}))):[];
- return {data,operations,quality:{version:1,required:true,sourceRevision:revision,pages:paths,staticPassed:report.ready&&issues.length===0,issues:issues.slice(0,100),issueCount:issues.length,...(transferChecks.length?{transferChecks}:{})}};
+ return {data,operations,quality:{version:1,required:true,sourceRevision:revision,pages:paths,staticPassed:report.ready&&issues.length===0,issues:issues.slice(0,100),issueCount:issues.length,...(report.ready?{deliveryOptimization:report.deliveryOptimization}:{}),...(transferChecks.length?{transferChecks}:{})}};
 }
 export function proposalQualityPlan(owner,id,files,revision){return prepareProposalQuality(owner,id,files,revision).quality}
 export function proposalQualityPreview(owner,id,files,revision,paths,publicOrigin){

@@ -1,3 +1,4 @@
+import {orchestrateDevelopment} from './development-orchestrator.mjs';
 import {describeRepairCycle,unresolvedTransferQuestion} from './self-repair-cycle.mjs';
 import {diagnoseSavedRevision} from './source-error-intelligence.mjs';
 import {parseProgramMemoryRequest,prepareProgramMemoryRestore} from './program-memory-restore.mjs';
@@ -477,7 +478,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
-  let quality,repairCycle;
+  let quality,repairCycle,developmentCycle;
   if(isRepairRequest(input.prompt)&&result.repairReport&&(input.verifyProposal===true||result.repairReport.generatedRecovery===true)){repairCycle=describeRepairCycle(authoritative,candidate,input.expectedRevision,result.repairReport);if(repairCycle.after.findingCount){const unresolved=unresolvedTransferQuestion(candidate,input.expectedRevision,input.language??'en');throw clarificationError(unresolved??[{en:'The candidate has unresolved diagnostic findings. No changes were saved.',sq:'Propozimi ende ka probleme të pazgjidhura. Nuk u ruajt asnjë ndryshim.',fr:'La proposition présente des problèmes non résolus. Aucune modification enregistrée.'}[input.language??'en']])}}
   if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
@@ -486,8 +487,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
-  const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality});
-  return {...result,proposalId,dependencyImpact,functionalImpact,...(repairCycle?{repairCycle}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
+  if(input.verifyProposal===true&&quality){
+   developmentCycle=await orchestrateDevelopment({projectId:id,revision:input.expectedRevision,before:authoritative,candidate,quality,repairCycle,collectionRepairVerification,backendCheck:publicationBackendQA});
+   if(quality.staticPassed&&!developmentCycle.readyForBrowser){
+    // No browser receipt can be issued for inconclusive or failed backend tests.
+    if(repairCycle)throw clarificationError([{en:'Candidate backend verification did not pass. No changes were saved.',sq:'Verifikimi i backend-it të propozimit nuk kaloi. Nuk u ruajt asnjë ndryshim.',fr:'La vérification du backend de la proposition a échoué. Aucune modification enregistrée.'}[input.language??'en']]);
+    quality.staticPassed=false;quality.issues=[{code:'candidate_backend_failed'}];quality.issueCount=1;
+   }
+  }
+  const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality,developmentCycle});
+  return {...result,proposalId,dependencyImpact,functionalImpact,...(developmentCycle?{developmentCycle}:{}),...(repairCycle?{repairCycle}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
  });
  }finally{clearTimeout(timer);active--}
  },
