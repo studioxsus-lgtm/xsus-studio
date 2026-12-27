@@ -1,3 +1,4 @@
+import {renderErrorIntelligence} from './error-intelligence-view.mjs?v=125';
 import {integrationMemoryPanel} from './integration-memory-view.mjs?v=123';
 import {decisionMemoryPanel} from './decision-memory-view.mjs?v=122';
 import {engineeringPlanPanel} from './engineering-plan-view.mjs?v=119';
@@ -10,12 +11,12 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=124';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=124';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=125';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=125';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
 import {studioText,localizeStudio} from './studio-language.mjs?v=123';
 import {mountWebsiteOperations} from './operations-view.mjs?v=118';
-import {mountPublication} from './publication-view.mjs?v=124';
+import {mountPublication} from './publication-view.mjs?v=125';
 import {mountSeoView} from './seo-view.mjs?v=44';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=124';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
@@ -55,7 +56,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  if(!app.manageProject){buttons['Save current project'].hidden=buttons['Move project to trash'].hidden=trashPanel.hidden=true}
  const advanced=make('details');advanced.className='studio-advanced';
  const advancedTitle=make('summary','More options');
- const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';const proposalQualityStatus=make('p'),proposalQualityRetry=make('button','Retry proposal verification');proposalQualityStatus.setAttribute('role','status');proposalQualityStatus.hidden=true;proposalQualityRetry.type='button';proposalQualityRetry.dataset.copy='Retry proposal verification';proposalQualityRetry.hidden=true;review.append(reviewHeading,reviewNotice,changes,proposalQualityStatus,proposalQualityRetry,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
+ const review=make('section'),reviewHeading=make('h3','Review proposed changes'),reviewNotice=make('p','Current website is unchanged until you accept.'),proposalPages=make('select'),proposalSurface=make('div');review.className='studio-proposal-review';review.hidden=true;reviewHeading.dataset.copy='Review proposed changes';reviewNotice.dataset.copy='Current website is unchanged until you accept.';proposalPages.dataset.labelKey='Proposal preview';proposalSurface.className='studio-proposal-preview';const proposalErrorPanel=make('section');proposalErrorPanel.className='studio-pub-stage';proposalErrorPanel.hidden=true;const proposalQualityStatus=make('p'),proposalQualityRetry=make('button','Retry proposal verification');proposalQualityStatus.setAttribute('role','status');proposalQualityStatus.hidden=true;proposalQualityRetry.type='button';proposalQualityRetry.dataset.copy='Retry proposal verification';proposalQualityRetry.hidden=true;review.append(reviewHeading,reviewNotice,changes,proposalQualityStatus,proposalErrorPanel,proposalQualityRetry,proposalPages,proposalSurface,buttons['Accept proposal'],buttons['Reject proposal']);
  const history=make('details'),historyTitle=make('summary','Version history'),savedVersions=make('select'),restore=make('button','Restore selected version');history.className='studio-version-history';historyTitle.dataset.copy='Version history';savedVersions.dataset.labelKey='Saved version';restore.type='button';restore.dataset.copy='Restore selected version';history.append(historyTitle,savedVersions,restore);advanced.append(advancedTitle,history);
  buttons['Propose changes'].className='studio-edit-button';buttons['Propose changes'].hidden=true;
  const assistantHelp=make('details'),assistantTitle=make('summary','Examples of changes'),assistantIntro=make('p','Use the exact page, section or card name and write the text you want. Review before accepting.');
@@ -181,6 +182,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const plan=s.proposal?.qualityVerification,key=plan?s.id+':'+s.proposal.proposalId:null;
   if(key!==proposalQualityKey){candidateAudit?.reset();proposalQualityKey=key;proposalQualityResult=null;proposalQualityStarted=false}
   proposalQualityStatus.hidden=!plan;proposalQualityRetry.hidden=true;
+  renderErrorIntelligence(document,proposalErrorPanel,{source:plan?.errorIntelligence,browser:proposalQualityResult});
   if(!plan)return;
   // This guard is also enforced in the controller before issuing a save.
   buttons['Accept proposal'].disabled||=!proposalQualityPassed(s.proposal,s.id,s.revision,proposalQualityResult);

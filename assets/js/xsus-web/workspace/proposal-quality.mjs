@@ -1,6 +1,7 @@
-import {expectedTransferEdges} from './transfer-quality.mjs?v=124';
+import {checkedSourceIntelligence} from './error-intelligence-view.mjs?v=125';
+import {expectedTransferEdges} from './transfer-quality.mjs?v=125';
 import {compareDesignRepair} from './design-repair-verification.mjs?v=109';
-import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=124';
+import {qualityDevices,checkedQualityMeasurement,qualityOutcome} from './quality-audit-view.mjs?v=125';
 const uuid=s=>typeof s==='string'&&/^[a-f0-9-]{36}$/.test(s);
 const int=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const code=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s);
@@ -13,7 +14,8 @@ export function checkedProposalPlan(raw,files,proposalId){
  if(repairs!==undefined&&(raw.staticPassed||!Array.isArray(repairs)||!repairs.length||repairs.length>20||repairs.some(r=>!r||!code(r.code)||typeof r.path!=='string'||r.path.length>200||! /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.[a-zA-Z0-9_-]+$/.test(r.path))))invalid();
  const transfers=raw.transferChecks;
  if(raw.staticPassed){const expected=expectedTransferEdges(files);if(expected.length){if(!Array.isArray(transfers)||transfers.length!==expected.length||transfers.some((r,i)=>r.path!==expected[i].path||r.target!==expected[i].target||!int(r.caseCount)||r.caseCount<2||r.caseCount>8))invalid()}else if(transfers!==undefined)invalid()}
- return {version:1,required:true,sourceRevision:raw.sourceRevision,pages:[...paths],staticPassed:raw.staticPassed,issueCount:raw.issueCount,issues:raw.issues.map(({code,path})=>({code,...(path?{path}:{})})),...(raw.comparison?{comparison:raw.comparison}:{}),...(repairs?{suggestedRepairs:repairs.map(({code,path})=>({code,path}))}:{}),...(raw.staticPassed&&transfers?{transferChecks:structuredClone(transfers)}:{})};
+ const intelligence=checkedSourceIntelligence(raw.errorIntelligence,raw.sourceRevision);
+ return {version:1,required:true,sourceRevision:raw.sourceRevision,pages:[...paths],staticPassed:raw.staticPassed,issueCount:raw.issueCount,issues:raw.issues.map(({code,path})=>({code,...(path?{path}:{})})),...(raw.comparison?{comparison:raw.comparison}:{}),...(repairs?{suggestedRepairs:repairs.map(({code,path})=>({code,path}))}:{}),...(raw.staticPassed&&transfers?{transferChecks:structuredClone(transfers)}:{}),...(intelligence?{errorIntelligence:intelligence}:{})};
 }
 export function qualityInput(proposal,revision){
  return {proposalId:proposal.proposalId,sourceRevision:revision,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};

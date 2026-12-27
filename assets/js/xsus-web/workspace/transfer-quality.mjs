@@ -1,4 +1,4 @@
-import {validProgramValue} from './program-input-domain.mjs?v=120';
+import {validProgramValue,validProgramDomain} from './program-input-domain.mjs?v=120';
 // V9.7 - drive the real private publication frames, one scenario at a time.
 // The host never follows a URL emitted by a frame. Only validated peer pages
 // from the authenticated, revision-bound batch are loaded.
@@ -41,9 +41,15 @@ export function checkedTransferPlan(raw,markup,path){
    if(c.received!==null){if(!map(c.received,4,number)||!eq(c.received,Object.fromEntries(e.keys.map(k=>[k,Number(p.get(k))])))||!map(c.extra,8,number)||Object.keys(c.extra).some(k=>e.keys.includes(k))||!map(c.outputs,6,n=>n===null||typeof n==='string'&&n.length<=40&&number(Number(n))))throw Error('Invalid receiving value contract');accepted++}
    else if(c.extra!==undefined||c.outputs!==undefined)throw Error('Unexpected receiver expectation');
   }
+  if(e.search!==undefined&&!validSearch(e.search,e.keys,e.inconclusive))throw Error('Invalid transfer search evidence');
   if(empty!==1||invalid!==(r.graph.inputs.some(f=>f.domain)?1:0)||accepted>2||e.inconclusive!==(accepted===0)||e.badReceiver!==undefined&&(!e.badReceiver||!e.keys.includes(e.badReceiver.key)||!number(e.badReceiver.value)))throw Error('Incomplete cross-page scenario plan');
  }
  return structuredClone(raw);
+}
+export function validSearch(search,keys,inconclusive=true){
+ if(!inconclusive||!search||!['attempted','undefinedValues','receiverRejected'].every(k=>Number.isSafeInteger(search[k])&&search[k]>=0&&search[k]<=10000)||search.attempted<1||search.undefinedValues+search.receiverRejected!==search.attempted)return false;
+ const e=search.example;
+ return search.receiverRejected===0?e===undefined:!!e&&keys.includes(e.field)&&number(e.value)&&validProgramDomain(e.domain)&&!validProgramValue({domain:e.domain},e.value);
 }
 export function assertTransferPeer(source,edge,target){
  const s=source.transfer?.records.find(r=>r.id===edge.source&&r.direction==='send'),t=target.transfer?.records.find(r=>r.id===edge.target&&r.direction==='receive');
@@ -53,6 +59,7 @@ export function assertTransferPeer(source,edge,target){
  if(!r||!sender||r.graph.link.peer!==s.id||JSON.stringify(r.graph.link.mapping)!==JSON.stringify(sender.graph.link.mapping))throw Error('Unverified receiving mapping');
  const mappedFields=r.graph.inputs.filter(f=>edge.keys.includes(f.key));
  const typedField=mappedFields.find(f=>f.domain);
+ if(edge.search?.example){const e=edge.search.example,f=mappedFields.find(x=>x.key===e.field),rejected=edge.scenarios.find(c=>c.hash&&c.received===null);if(!f||JSON.stringify(f.domain)!==JSON.stringify(e.domain)||!rejected||Number(new URLSearchParams(rejected.hash.slice(1)).get(e.field))!==e.value)throw Error('Unverified transfer diagnosis')}
  if(!!typedField!==!!edge.badReceiver||typedField&&(edge.badReceiver.key!==typedField.key||validProgramValue(typedField,edge.badReceiver.value)))throw Error('Invalid receiving boundary probe');
  for(const c of edge.scenarios.filter(c=>c.hash!==null)){
   const p=new URLSearchParams(c.hash.slice(1)),valid=mappedFields.every(f=>validProgramValue(f,Number(p.get(f.key))));
@@ -76,7 +83,8 @@ export function expectedTransferEdges(files){
  return edges;
 }
 export const transferCaseCount=edge=>edge.scenarios.length+(edge.inconclusive?1:2+(edge.badReceiver?1:0));
-export function checkedTransferResult(result,edge){return result?.path===edge.path&&result.caseCount===transferCaseCount(edge)&&Number.isSafeInteger(result.passed)&&result.passed>=0&&Number.isSafeInteger(result.failed)&&result.failed>=0&&result.passed+result.failed===result.caseCount&&Array.isArray(result.failures)&&result.failures.length===result.failed}
+const reasons=new Set(['component-missing','link-missing','probe-error','frame-not-ready','frame-timeout','missing-evidence','source-hidden','source-no-fragment','source-fragment-mismatch','unexpected-transfer','receiver-controls-missing','receiver-non-atomic','receiver-value-mismatch','receiver-output-mismatch','no-valid-witness','prerequisite-missing']);
+export function checkedTransferResult(result,edge){return result?.path===edge.path&&result.caseCount===transferCaseCount(edge)&&Number.isSafeInteger(result.passed)&&result.passed>=0&&Number.isSafeInteger(result.failed)&&result.failed>=0&&result.passed+result.failed===result.caseCount&&Array.isArray(result.failures)&&result.failures.length===result.failed&&(result.details===undefined||Array.isArray(result.details)&&result.details.length===result.failed&&result.details.every((d,i)=>d?.code===result.failures[i]&&reasons.has(d.reason)&&[edge.source,edge.target].includes(d.component)&&Number.isSafeInteger(d.scenario)&&d.scenario>=0&&d.scenario<result.caseCount&&(d.field===undefined||key(d.field))))}
 const abortError=()=>Object.assign(Error('Quality check cancelled'),{name:'AbortError'});
 // Use a fresh opaque-origin frame for each command. A timeout, malformed
 // message or missing actual click is a failed measurement, not success.
@@ -103,37 +111,42 @@ export function transferCommand({document,stage,surface,device,signal,page,kind,
    if(d.type==='xsus-transfer-qa-result'&&d.kind===kind){
     // postMessage delivery from a single frame is ordered; a sender reports
     // result after its native click has queued the transfer message.
-    finish(d.ok===true&&!duplicate?{...d,actualHash}:null);
+    finish(d.ok===true&&!duplicate?{...d,actualHash}:{ok:false,reason:reasons.has(d.reason)?d.reason:'probe-error'});
    }
   }
-  win.addEventListener('message',onMessage);signal.addEventListener('abort',cancel,{once:true});timer=win.setTimeout(()=>finish(null),timeoutMs);frame.srcdoc=page.html;stage.replaceChildren(frame);
+  win.addEventListener('message',onMessage);signal.addEventListener('abort',cancel,{once:true});timer=win.setTimeout(()=>finish({ok:false,reason:started?'frame-timeout':'frame-not-ready'}),timeoutMs);frame.srcdoc=page.html;stage.replaceChildren(frame);
  });
 }
 export async function measureTransferEdge(args,source,edge,target,command=transferCommand){
  const targetKeys=assertTransferPeer(source,edge,target);
- let passed=0,failed=0,goodHash=null;const failures=[];
- const check=(ok,code)=>{if(ok)passed++;else{failed++;failures.push(code)}};
+ let passed=0,failed=0,goodHash=null,scenario=0;const failures=[],details=[];
+ const check=(ok,code,reason,component,field)=>{if(ok)passed++;else{failed++;failures.push(code);details.push({code,reason,component,scenario,...(field?{field}:{})})}scenario++};
  const receiver=async(hash,expectation)=>{
   const r=await command({...args,page:target,kind:'receive',id:edge.target,hash,extra:expectation?.extra??{}});
-  if(!r?.received||!map(r.received,8,v=>typeof v==='string'&&v.length<=80)||!eq(Object.fromEntries(targetKeys.map(k=>[k,true])),Object.fromEntries(Object.keys(r.received).map(k=>[k,true]))))return false;
-  if(!expectation)return Object.values(r.received).every(v=>v==='');
+  if(!r||r.ok===false)return {ok:false,reason:reasons.has(r?.reason)?r.reason:'missing-evidence'};
+  if(!r.received||!map(r.received,8,v=>typeof v==='string'&&v.length<=80)||!eq(Object.fromEntries(targetKeys.map(k=>[k,true])),Object.fromEntries(Object.keys(r.received).map(k=>[k,true]))))return {ok:false,reason:'receiver-controls-missing'};
+  if(!expectation){const field=targetKeys.find(k=>r.received[k]!=='');return field?{ok:false,reason:'receiver-non-atomic',field}:{ok:true}}
   const expected=Object.fromEntries(Object.entries(expectation.received).map(([k,v])=>[k,String(v)]));
   for(const k of Object.keys(expectation.extra))expected[k]='';
-  return eq(r.received,expected)&&eq(r.outputs,Object.fromEntries(Object.entries(expectation.outputs).map(([k,v])=>[k,v===null?r.bad:v])));
+  const field=targetKeys.find(k=>r.received[k]!==expected[k]);if(field)return {ok:false,reason:'receiver-value-mismatch',field};
+  const outputs=Object.fromEntries(Object.entries(expectation.outputs).map(([k,v])=>[k,v===null?r.bad:v]));
+  if(!eq(r.outputs,outputs)){const output=Object.keys(outputs).find(k=>r.outputs?.[k]!==outputs[k]);return {ok:false,reason:'receiver-output-mismatch',field:output}}
+  return {ok:true};
  };
+ const checkReceiver=async(hash,expectation,code)=>{const r=await receiver(hash,expectation);check(r.ok,code,r.reason,edge.target,r.field)};
  for(const c of edge.scenarios){
   const s=await command({...args,page:source,kind:'send',id:edge.source,values:c.values});
-  if(c.hash===null){check(s?.visible===false&&s.actualHash===null,c.invalid?'invalid-source':'empty-source');continue}
-  if(s?.visible!==true||s.actualHash!==c.hash){check(false,'source-click-or-fragment');continue}
-  const ok=await receiver(s.actualHash,c.received===null?null:c);
-  check(ok,c.received===null?'recipient-rejection':'recipient-values-or-calculation');
+  const failure=!s||s.ok===false?(reasons.has(s?.reason)?s.reason:'missing-evidence'):null;
+  if(c.hash===null){check(!failure&&s?.visible===false&&s.actualHash===null,c.invalid?'invalid-source':'empty-source',failure??'unexpected-transfer',edge.source);continue}
+  if(failure||s.visible!==true||s.actualHash!==c.hash){check(false,'source-click-or-fragment',failure??(s.visible!==true?'source-hidden':s.actualHash===null?'source-no-fragment':'source-fragment-mismatch'),edge.source);continue}
+  await checkReceiver(s.actualHash,c.received===null?null:c,c.received===null?'recipient-rejection':'recipient-values-or-calculation');
   if(c.received!==null&&goodHash===null)goodHash=s.actualHash;
  }
- if(edge.inconclusive){check(false,'no-valid-handoff')}
+ if(edge.inconclusive){check(false,'no-valid-handoff','no-valid-witness',edge.source)}
  else if(goodHash){
-  const p=new URLSearchParams(goodHash.slice(1));p.append(edge.keys[0],p.get(edge.keys[0]));check(await receiver('#'+p.toString(),null),'duplicate-fragment');
-  const wrong=new URLSearchParams(goodHash.slice(1));wrong.set('xsus-transfer',edge.binding==='00000000-0000-0000-0000-000000000000'?'11111111-1111-1111-1111-111111111111':'00000000-0000-0000-0000-000000000000');check(await receiver('#'+wrong.toString(),null),'wrong-binding');
-  if(edge.badReceiver){const bad=new URLSearchParams(goodHash.slice(1));bad.set(edge.badReceiver.key,String(edge.badReceiver.value));check(await receiver('#'+bad.toString(),null),'recipient-invalid-domain')}
- }else{check(false,'duplicate-fragment');check(false,'wrong-binding');if(edge.badReceiver)check(false,'recipient-invalid-domain')}
- return {path:edge.path,caseCount:passed+failed,passed,failed,failures};
+  const p=new URLSearchParams(goodHash.slice(1));p.append(edge.keys[0],p.get(edge.keys[0]));await checkReceiver('#'+p.toString(),null,'duplicate-fragment');
+  const wrong=new URLSearchParams(goodHash.slice(1));wrong.set('xsus-transfer',edge.binding==='00000000-0000-0000-0000-000000000000'?'11111111-1111-1111-1111-111111111111':'00000000-0000-0000-0000-000000000000');await checkReceiver('#'+wrong.toString(),null,'wrong-binding');
+  if(edge.badReceiver){const bad=new URLSearchParams(goodHash.slice(1));bad.set(edge.badReceiver.key,String(edge.badReceiver.value));await checkReceiver('#'+bad.toString(),null,'recipient-invalid-domain')}
+ }else{check(false,'duplicate-fragment','prerequisite-missing',edge.target);check(false,'wrong-binding','prerequisite-missing',edge.target);if(edge.badReceiver)check(false,'recipient-invalid-domain','prerequisite-missing',edge.target)}
+ return {path:edge.path,caseCount:passed+failed,passed,failed,failures,...(details.length?{details}:{})};
 }

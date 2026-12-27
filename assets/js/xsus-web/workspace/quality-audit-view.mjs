@@ -1,4 +1,4 @@
-import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=124';
+import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=125';
 import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
 import {checkedDesignMeasurement} from './design-quality-score.mjs?v=109';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=124';
@@ -21,12 +21,14 @@ export function checkedBehaviorPlan(raw){
  if(!integer(collectionForms)||collectionForms>4||!integer(collectionCases)||collectionCases!==collectionForms*4||raw.collectionForms===undefined&&raw.collectionCases!==undefined||!integer(programs)||programs>4||!integer(programCases)||programCases%8||programCases>programs*8||programCases<Math.max(0,programs-raw.sourceProblems)*8||raw.programs===undefined&&raw.programCases!==undefined||!integer(businessCases)||businessCases>components*9||raw.businessCases!==undefined&&(raw.version!==3||businessCases<1)||!integer(ruleCases)||ruleCases>raw.calculators*6||!integer(sortCases)||sortCases%2||sortCases>components*10||sortCases>0&&sortCases<4||raw.version!==3&&raw.sortCases!==undefined||!integer(filters)||filters>4||!integer(components)||components>6||raw.version===3&&components<1||raw.version===2&&filters<1||raw.version===1&&raw.filters!==undefined||raw.version!==3&&raw.components!==undefined||raw.sourceProblems>raw.calculators+filters+components+programs||raw.caseCount>raw.calculators*4+ruleCases+filters*7+components*4+sortCases+businessCases+programCases+collectionCases||raw.caseCount<Math.max(0,raw.calculators-raw.sourceProblems-raw.inconclusive)*4+Math.max(0,filters-raw.sourceProblems)*7+Math.max(0,components-raw.sourceProblems)*4+sortCases+ruleCases+businessCases+programCases+collectionCases)return null;
  return {version:raw.version,calculators:raw.calculators,...(raw.version>=2?{filters}:{}),...(raw.version===3?{components}:{}),...(collectionForms?{collectionForms,collectionCases}:{}),...(programs?{programs,programCases}:{}),...(sortCases?{sortCases}:{}),...(ruleCases?{ruleCases}:{}),...(businessCases?{businessCases}:{}),caseCount:raw.caseCount,sourceProblems:raw.sourceProblems,inconclusive:raw.inconclusive};
 }
-export function checkedBehaviorMeasurement(data,expected){
+export function checkedBehaviorMeasurement(data,expected,knownIds=null){
  if(!expected||!data||data.type!=='xsus-behavior-v'+expected.version||data.behaviorVersion!==expected.version||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
  const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled','choice-content','choice-initial','choice-switch','choice-reset','wizard-content','wizard-validation','wizard-summary','wizard-reset','business-contact-copy','business-contact-limit','business-catalog-inquiry','business-booking-quantity','business-booking-preserve','business-order-quantity','business-order-preserve','business-order-unavailable','business-private-safety']);
  const failures=data.componentFailures;
  if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4+(expected.sortCases??0)+(expected.businessCases??0))||failures.some(code=>!allowed.has(code))||failures.filter(code=>code.startsWith('business-')).length>(expected.businessCases??0)))return null;
- return {caseCount:data.caseCount,passed:data.passed,failed:data.failed,...(failures?{componentFailures:[...failures]}:{})};
+ const diagnostics=data.diagnosticCases,diagnosticCodes={program:['program_controls_missing','program_input_validation','program_output_mismatch','probe_exception'],calculator:['calculator_controls_missing','calculator_input_validation','calculator_output_mismatch','calculator_visibility_mismatch','probe_exception'],collection:['collection_structure','collection_invalid_acceptance','collection_valid_rejection','collection_private_safety']};
+ if(diagnostics!==undefined&&(!Array.isArray(diagnostics)||diagnostics.length>Math.min(data.failed,80)||diagnostics.some(d=>!d||!Object.hasOwn(diagnosticCodes,d.kind)||!diagnosticCodes[d.kind].includes(d.code)||typeof d.id!=='string'||! /^xs-(?:program|calculation|collection)-[a-zA-Z0-9_-]{1,60}$/.test(d.id)||knownIds&&!knownIds.has(d.id)||!integer(d.caseIndex)||d.caseIndex>=80||d.field!==undefined&&! /^[a-z][a-z0-9_]{0,23}$/.test(d.field))||new Set(diagnostics.map(d=>d.id+'|'+d.caseIndex)).size!==diagnostics.length))return null;
+ return {caseCount:data.caseCount,passed:data.passed,failed:data.failed,...(failures?{componentFailures:[...failures]}:{}),...(diagnostics?.length?{diagnosticCases:diagnostics.map(({kind,id,caseIndex,code,field})=>({kind,id,caseIndex,code,...(field?{field}:{})}))}:{})};
 }
 export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasurement=null){
  if(!evidence||!evidence.ready||evidence.pendingImages)return {status:'unavailable',issues:['measurement_unavailable'],warnings:[]};
@@ -62,7 +64,7 @@ export function checkQualityBatch(result,id,input,paths){
 // Mount the exact private rendering directly at the selected viewport. Only
 // a verified opaque-frame message is evidence; never infer pass from load.
 export function measurePrivatePage({document,stage,surface,html,device,signal,behavior=null,timeoutMs=5000,settleMs=300}){
- const win=document.defaultView;
+ const win=document.defaultView,knownIds=new Set([...html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').matchAll(/\bid="(xs-(?:program|calculation|collection)-[a-zA-Z0-9_-]{1,60})"/g)].map(m=>m[1]));
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(abortError());return}
   const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Private quality preview';
@@ -76,7 +78,7 @@ export function measurePrivatePage({document,stage,surface,html,device,signal,be
   function cancel(){finish(null,abortError())}
   function message(e){
    if(e.source!==frame.contentWindow||e.origin!=='null')return;
-   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;evidence=checked}
+   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior,knownIds);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;evidence=checked}
    win.clearTimeout(settle);if(evidence?.ready&&!evidence.pendingImages&&(!behavior||functional))settle=win.setTimeout(()=>finish(qualityOutcome(evidence,behavior,functional)),settleMs);
   }
   win.addEventListener('message',message);win.addEventListener('resize',fit);signal.addEventListener('abort',cancel,{once:true});
@@ -107,19 +109,20 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
  function reset(){stop(false);snapshot=null;if(dialog.open)dialog.close();stage.replaceChildren()}
  function closeDialog(){stop(true);if(dialog.open)dialog.close()}
  async function run(task){
-  const {id,input,pages,controller,compareBaseline}=task;
+  const {id,input,pages,controller,compareBaseline}=task;let stageName='preview-batch',activePath=null;
   try{
    let qualityReceipt=null;const peers=new Map();
    const batchSize=compareBaseline?2:4;for(let i=0;i<pages.length;i+=batchSize){
     if(active!==task||controller.signal.aborted)throw abortError();
-    const requested=pages.slice(i,i+batchSize),payload=await fetchBatch(id,{...input,paths:requested});
+    stageName='preview-batch';const requested=pages.slice(i,i+batchSize);activePath=requested[0];const payload=await fetchBatch(id,{...input,paths:requested});
     if(active!==task||controller.signal.aborted)throw abortError();
-    const batch=checkQualityBatch(payload,id,input,requested);for(const page of batch)if(page.transfer)peers.set(page.path,page);
+    stageName='preview-contract';const batch=checkQualityBatch(payload,id,input,requested);for(const page of batch)if(page.transfer)peers.set(page.path,page);
     if(compareBaseline&&(payload.comparison!=='saved-source'||!Array.isArray(payload.baseline)))throw Error('Missing design comparison');
     if(!compareBaseline&&(payload.comparison!==undefined||payload.baseline!==undefined))throw Error('Unexpected design comparison');
     const baseline=compareBaseline?checkQualityBatch({...payload,pages:payload.baseline},id,input,requested):null;
     if(input.proposalId&&payload.qualityReceipt){if(qualityReceipt&&qualityReceipt!==payload.qualityReceipt)throw Error('Invalid proposal quality preview');qualityReceipt=payload.qualityReceipt}
     for(const page of batch)for(const device of qualityDevices){
+     activePath=page.path;stageName='browser-measurement';
      if(active!==task||controller.signal.aborted)throw abortError();
      status.textContent=t('Checking real private previews…')+' '+page.path+' · '+t(device.name)+' ('+snapshot.rows.length+'/'+snapshot.total+')';
      let before; if(baseline){const original=baseline.find(p=>p.path===page.path);if(!original)throw Error('Missing baseline page');before=await measure({document,stage,surface,html:original.html,device,behavior:original.behavior,signal:controller.signal});if(active!==task||controller.signal.aborted)throw abortError()}
@@ -137,7 +140,7 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
         if(input.proposalId&&extra.qualityReceipt){if(qualityReceipt&&qualityReceipt!==extra.qualityReceipt)throw Error('Invalid proposal quality preview');qualityReceipt=extra.qualityReceipt}
         peer=checkQualityBatch(extra,id,input,[edge.path])[0];peers.set(edge.path,peer);
        }
-       const result=await measureTransfer({document,stage,surface,device,signal:controller.signal},page,edge,peer);
+       stageName='cross-page-measurement';const result=await measureTransfer({document,stage,surface,device,signal:controller.signal},page,edge,peer);
        if(active!==task||controller.signal.aborted)throw abortError();
        if(!checkedTransferResult(result,edge))throw Error('Invalid cross-page measurement');transferChecks.push(result);
       }
@@ -148,7 +151,7 @@ export function mountQualityAudit({document,fetchBatch,onUpdate=()=>{},measure=m
     }
    }
    if(active===task){active=null;const passed=snapshot.rows.length===snapshot.total&&snapshot.rows.every(r=>r.status==='passed')&&(!input.proposalId||!!qualityReceipt);emit({...snapshot,status:'complete',passed,...(input.proposalId&&qualityReceipt?{qualityReceipt}:{})});status.textContent=t('Quality check completed')+' · '+snapshot.rows.filter(r=>r.status==='passed').length+'/'+snapshot.total;stage.replaceChildren();if(dialog.open)dialog.close()}
-  }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
+  }catch{if(active===task){active=null;controller.abort();stage.replaceChildren();emit({...snapshot,status:'failed',passed:false,interruption:{stage:stageName,path:activePath}});status.textContent=t('Quality check interrupted');if(dialog.open)dialog.close()}}
  }
  close.addEventListener('click',closeDialog);dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog()});dialog.addEventListener('close',()=>{if(!dialog.open)stop(true)});
  return Object.freeze({start({id,input,pages,compareBaseline=false}){
