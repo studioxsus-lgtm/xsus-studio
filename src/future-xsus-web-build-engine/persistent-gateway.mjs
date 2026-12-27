@@ -119,12 +119,12 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   catch(e){if(path==='order'&&typeof runtime.publicOrderFailure==='function'&&(e instanceof TypeError||['Offer changed','Insufficient stock','Mixed order currency','Revision conflict','Request ID conflict'].includes(e.message))){
    const invalid=e instanceof TypeError||e.message==='Mixed order currency';
    return await publicResponse(await runtime.publicOrderFailure(id,invalid?'invalid':'conflict',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})
-  }if(path==='booking'&&typeof runtime.publicBookingFailure==='function'&&(e instanceof TypeError||['Booking settings changed','Outside booking hours','Booking capacity not configured','Revision conflict'].includes(e.message))){
+  }if(path==='booking'&&typeof runtime.publicBookingFailure==='function'&&(e instanceof TypeError||['Booking settings changed','Outside booking hours','Booking capacity not configured','Revision conflict','Insufficient capacity'].includes(e.message))){
    // An unpublished or disabled booking route stays a normal API error; a published
    // booking form gets a localized, private-data-free failure/return page.
    if(e instanceof TypeError&&!['Invalid booking hour','Ambiguous or nonexistent booking hour'].includes(e.message))throw e;
    const settings=['Booking settings changed','Booking capacity not configured','Revision conflict'].includes(e.message);
-   return await publicResponse(await runtime.publicBookingFailure(id,settings?'settings':'hour',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})
+   return await publicResponse(await runtime.publicBookingFailure(id,settings?'settings':e.message==='Insufficient capacity'?'capacity':'hour',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})
   }throw e}
  }
  if(custom)return send(404,{error:'Not found'});

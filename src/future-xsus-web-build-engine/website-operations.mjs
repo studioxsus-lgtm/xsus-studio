@@ -31,7 +31,7 @@ export function websiteFeatures(files){
  return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
 const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
-function apply(state,action,p,features,now,mediaItems){
+function apply(state,action,p,features,now,mediaItems,visitor=false){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
  const enable=kind=>{if(!features[kind])throw Error('Feature not available for this website')};
@@ -56,6 +56,7 @@ function apply(state,action,p,features,now,mediaItems){
   if(modern&&bookingZone(p.timeZone)!==state.bookingTimeZone||!modern&&state.bookingTimeZone!=='UTC')throw Error('Booking settings changed');
   const local=p.slot,utc=futureBookingUtc(localBookingToUtc(local,state.bookingTimeZone),now);
   if(!withinSchedule(local,state.bookingSchedule))throw Error('Outside booking hours');
+  if(visitor){if(state.capacity===null)throw Error('Booking capacity not configured');const used=state.reservations.filter(r=>r.status==='confirmed'&&r.slot===utc).reduce((n,r)=>n+r.quantity,0);if(used+p.quantity>state.capacity)throw Error('Insufficient capacity')}
   add(state.reservations,{name:string(p.name,100),email:email(p.email),slot:utc,timeZone:state.bookingTimeZone,quantity:p.quantity,status:'pending'});
  }else if(action==='booking.status'){
   keys(p,['id','status']);const r=find(state.reservations,p.id);
@@ -118,14 +119,14 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
   placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path);const result=checkout(s,input,clock());if(!result.replayed){s.revision++;await write(path,s)}return orderReceipt(result.order)})},
-  mutate(owner,id,input,features,mediaItems=[]){
+  mutate(owner,id,input,features,mediaItems=[],{visitor=false}={}){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
    const {requestId,expectedRevision,action,payload}=input,digest=hash(JSON.stringify([action,payload]));
    return serialize(path,async()=>{
     const s=await read(path),prior=s.receipts.find(x=>x.id===requestId);
     if(prior){if(prior.digest!==digest)throw Error('Request ID conflict');return {...publicView(s),replayed:true}}
-    if(s.revision!==expectedRevision)throw Error('Revision conflict');apply(s,action,payload,features,clock(),mediaItems);s.revision++;
+    if(s.revision!==expectedRevision)throw Error('Revision conflict');apply(s,action,payload,features,clock(),mediaItems,visitor);s.revision++;
     s.receipts=[...s.receipts,{id:requestId,digest}].slice(-MAX_RECORDS);
     await write(path,s);return {...publicView(s),replayed:false};
    });

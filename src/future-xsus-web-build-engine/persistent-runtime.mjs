@@ -304,7 +304,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async getDomain(token,id){const job=await owned(token,id);return domains.get(job.owner,id)},
  mutateDomain(token,id,input){return serialProject(id,async()=>{const job=await owned(token,id);return domains.mutate(job.owner,id,input)})},
  async domainRoute(host,path){return domains.route(host,path)},
- async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),liveCatalog=release.features.orders===true?(await operations.get(release.owner,id)).catalog:[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog})}},
+ async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await domains.activeForProject(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
  async publicSitemap(id){await publicActive(id);const binding=await domains.activeForProject(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
@@ -317,7 +317,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     if(input.kind==='booking'&&ops.capacity===null)throw Error('Booking capacity not configured');
     if(input.kind==='booking'&&((d.bookingTimeZone??'UTC')!==ops.bookingTimeZone||JSON.stringify(d.bookingSchedule??defaultBookingSchedule())!==JSON.stringify(ops.bookingSchedule)))throw Error('Booking settings changed');
     const payload=input.kind==='booking'&&d.bookingTimeZone!==undefined?{...input.payload,timeZone:d.bookingTimeZone}:input.payload;
-    try{await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload,expectedRevision:ops.revision,requestId:input.requestId},d.features);return}
+    try{await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload,expectedRevision:ops.revision,requestId:input.requestId},d.features,[],{visitor:true});return}
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
   });const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt

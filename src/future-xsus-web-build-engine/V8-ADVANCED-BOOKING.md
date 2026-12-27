@@ -1,0 +1,9 @@
+# XSUS Web V8 phase 3 — Advanced Booking Engine
+
+The generated visitor form now offers a 14-day booking calendar in EN/SQ/FR. It uses the owner's existing timezone, weekly schedule and current confirmed reservations; it does not invent opening hours or availability. Every page load reads the durable server state. Pending requests remain requests, not guaranteed bookings; only confirmed reservations consume capacity. Closed, past, ambiguous DST and nonexistent local hours are omitted. Full slots and slots too small for the party are disabled. The original date/time field remains available for a later date or when JavaScript is unavailable.
+
+Public submissions now check current capacity inside the same serialized storage transaction that creates the request. They reject a stale or forged request for a full hour, even if the visitor bypasses browser validation. Owner confirmation retains its atomic capacity check. A cancellation restores availability without republishing. Changed timezone/schedule requires a new release, and old pages cannot accept reservations under changed settings.
+
+No private reservation identifiers, visitor names, email addresses or reservation records are embedded in the calendar: only local hour and remaining capacity. Private preview uses the same server-calculated snapshot but does not permit submission or publish the project. The browser runtime is fixed and hash-authorized by CSP. No network request or payment is initiated by the calendar; availability is explicitly as of page load.
+
+Tests include DST, Nepal's fractional offset, closed days, capacity aggregation, private preview, actual HTTP creation/confirmation/rejection/cancellation, and Chromium at 390/768/1280 widths in all supported languages. The optional pilot is `node tests/v8-booking-pilot.mjs` with playwright-core and @sparticuz/chromium installed at the repository root, against a disposable service with fixture upstream interpretation and planning.

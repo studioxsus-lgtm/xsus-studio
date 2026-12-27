@@ -65,9 +65,12 @@ test('generated restaurant workflow: private preview, real authenticated owner r
  assert.equal((await submit('order',{...visitor,consent:'on',['qty-'+pizza]:'2'})).status,200);
  assert.equal((await submit('order',{...visitor,consent:'on',['qty-'+pizza]:'3'})).status,409);
  state=await runtime.getOperations('owner',id);assert.equal(state.contacts[0].message,contact.message);assert.equal(state.reservations[0].quantity,4);assert.equal(state.reservations[0].status,'pending');assert.equal(state.orders[0].totalMinor,1600);assert.equal(state.catalog[0].stock,2);
- const booking=state.reservations[0].id;state=await mutate('booking.status',{id:booking,status:'confirmed'},state.revision);
+ const booking=state.reservations[0].id;
+ // Pending requests do not reserve capacity; owner confirmation remains atomic.
  assert.equal((await submit('booking',{...visitor,slot,quantity:'2'})).status,200);
- state=await runtime.getOperations('owner',id);
+ state=await runtime.getOperations('owner',id);state=await mutate('booking.status',{id:booking,status:'confirmed'},state.revision);
+ assert.equal((await submit('booking',{...visitor,slot,quantity:'2'})).status,409);
+ assert.equal((await runtime.getOperations('owner',id)).reservations.length,2);
  await assert.rejects(mutate('booking.status',{id:state.reservations[1].id,status:'confirmed'},state.revision),/Insufficient capacity/);
  await assert.rejects(runtime.getOperations('other',id),/Not found/);
  const restored=await createPersistentRuntime(config);assert.deepEqual((await restored.getOperations('owner',id)).contacts,state.contacts);

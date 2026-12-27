@@ -21,10 +21,13 @@ function localMinute(ms,fmt){
 }
 export function utcToBookingLocal(v,zone){return localMinute(parseMinute(v),formatter(zone))}
 export function localBookingToUtc(v,zone){
- const nominal=parseMinute(v);if(!v.endsWith(':00'))throw TypeError('Invalid booking hour');const fmt=formatter(zone),candidates=new Set();
+ return localBookingWithFormatter(v,formatter(zone));
+}
+function localBookingWithFormatter(v,fmt,offsets){
+ const nominal=parseMinute(v);if(!v.endsWith(':00'))throw TypeError('Invalid booking hour');const candidates=new Set();
  // Sample offsets on both sides of any nearby zone transition, then round trip
  // each candidate. Ambiguous fall-back and nonexistent spring-forward hours fail closed.
- for(let h=-36;h<=36;h+=6){const sample=nominal+h*3600000,offset=parseMinute(localMinute(sample,fmt))-sample,candidate=nominal-offset;if(localMinute(candidate,fmt)===v)candidates.add(candidate)}
+ for(const offset of offsets??nearbyOffsets(nominal,fmt)){const candidate=nominal-offset;if(localMinute(candidate,fmt)===v)candidates.add(candidate)}
  if(candidates.size!==1)throw TypeError('Ambiguous or nonexistent booking hour');
  return minute([...candidates][0]);
 }
@@ -39,4 +42,29 @@ export function scheduleLabel(schedule,lang){
  const days=schedule.days.map(i=>new Intl.DateTimeFormat(lang,{timeZone:'UTC',weekday:'short'}).format(new Date(Date.UTC(2024,0,7+i)))).join(', ');
  const hour=n=>String(n).padStart(2,'0')+':00';
  return days+' · '+hour(schedule.startHour)+'–'+hour(schedule.endHour);
+}
+
+function nearbyOffsets(nominal,fmt){
+ const offsets=new Set();
+ for(let h=-36;h<=36;h+=6){const sample=nominal+h*3600000;offsets.add(parseMinute(localMinute(sample,fmt))-sample)}
+ return offsets;
+}
+// Enumerate business-local calendar days without ever guessing a DST offset.
+// Only full, future, unambiguous hours are offered; the server still validates submissions.
+export function bookingCalendarHours(zone,schedule,now=Date.now(),days=14){
+ const fmt=formatter(zone),today=localMinute(now,fmt).slice(0,10),start=parseMinute(today+'T00:00'),rows=[];
+ if(!Number.isInteger(days)||days<1||days>31)throw TypeError('Invalid calendar horizon');
+ for(let i=0;i<days;i++){
+  const day=start+i*86400000,date=minute(day).slice(0,10),hours=[];
+  if(schedule.days.includes(new Date(day).getUTCDay())){
+   const offsets=nearbyOffsets(day+12*3600000,fmt);
+   for(let h=schedule.startHour;h<schedule.endHour;h++){
+    const local=minute(day+h*3600000);let utc;
+    try{utc=localBookingWithFormatter(local,fmt,offsets);futureBookingUtc(utc,now)}catch(e){if(e instanceof TypeError)continue;throw e}
+    hours.push({local,utc});
+   }
+  }
+  rows.push({date,hours});
+ }
+ return rows;
 }
