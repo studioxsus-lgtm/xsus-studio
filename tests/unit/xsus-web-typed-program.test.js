@@ -25,3 +25,17 @@ describe('V9.3 typed generation preserves exact trusted source contracts',()=>{
   expect(validProgramInput({...graph.inputs[0],domain:{kind:'integer',min:2,max:1}})).toBe(false);
  });
 });
+
+it('reviews the exact before/after range and choice values and rejects forged scope',async()=>{
+ const {checkedProgramEdit}=await import('../../assets/js/xsus-web/workspace/program-edit-contract.mjs');
+ const {typedProgramCss}=await import('../../assets/js/xsus-web/workspace/program-input-domain.mjs');
+ const next=structuredClone(graph);next.inputs[0].domain.max=45;next.inputs[1].domain.options[1].value=25;next.outputs[1].program=['$base',5,'+'];
+ const before={...files(),'design.css':'body{color:black}'+typedProgramCss},after={...files(next),'design.css':before['design.css']};
+ const metadata={version:1,targets:[{path:'index.html',id:'xs-program-1',title:'Quote',operations:3}]},focus={kind:'section',path:'index.html',name:'Quote'},ops=['program-range','program-option-value','program-formula'].map(kind=>({kind,path:'index.html'}));
+ const reviewed=checkedProgramEdit(metadata,before,after,ops,focus);
+ expect(reviewed.domainChanges).toEqual([{path:'index.html',title:'Quote',field:'Days',before:'1 … 30',after:'1 … 45'},{path:'index.html',title:'Quote',field:'Package',before:'Basic = 10 | Premium = 20',after:'Basic = 10 | Premium = 25'}]);
+ expect(()=>checkedProgramEdit(metadata,before,after,ops.map(o=>({...o,kind:'program-formula'})),focus)).toThrow('Invalid program edit proposal');
+ expect(()=>checkedProgramEdit(metadata,before,{...after,'xs-program.js':after['xs-program.js']+'\nfetch("https://example.invalid")'},ops,focus)).toThrow('Invalid program edit proposal');
+ const unchanged={...files({...graph,outputs:next.outputs}),'design.css':before['design.css']};
+ expect(()=>checkedProgramEdit(metadata,before,unchanged,ops,focus)).toThrow('Invalid program edit proposal');
+});

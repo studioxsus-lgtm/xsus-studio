@@ -2,7 +2,8 @@ import {hasTypedInputs,validProgramInput,typedProgramCss} from './program-input-
 import {compileProgramArtifact} from './program-preview-runtime.mjs?v=120';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer']);
+const domainEditKinds=['program-range','program-option-value','program-option-add','program-option-remove','program-option-rename'];
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer',...domainEditKinds]);
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
@@ -62,6 +63,20 @@ export function checkedProgramEdit(raw,before,after,operations,focus){
   const expectedCss=next.some(r=>r.graph.layout)&&!before['design.css'].includes(programLayoutCss)?before['design.css']+programLayoutCss:before['design.css'];
   if(after['design.css']!==expectedCss)throw Error();
   const last=raw.targets.at(-1);if(focus?.kind!=='section'||focus.path!==last.path||focus.name!==last.title)throw Error();
-  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations}))};
+  // Derive the exact reviewed domain differences from checked source, not
+  // from a free-form server description. Display these before approval.
+  const domainChanges=[];
+  const describe=d=>d.kind==='choice'?d.options.map(o=>o.label+' = '+o.value).join(' | '):String(d.min)+' … '+String(d.max);
+  for(const r of old.filter(r=>ids.has(r.id))){
+   const n=next.find(x=>x.id===r.id);
+   for(const f of r.graph.inputs){
+    const changed=n.graph.inputs.find(x=>x.key===f.key);
+    if(!changed||JSON.stringify(f.domain)===JSON.stringify(changed.domain))continue;
+    if(!f.domain||!changed.domain||f.domain.kind!==changed.domain.kind||!operations.some(o=>o.path===r.path&&(f.domain.kind==='choice'?domainEditKinds.slice(1).includes(o.kind):o.kind==='program-range')))throw Error();
+    domainChanges.push({path:r.path,title:n.graph.title,field:changed.label,before:describe(f.domain),after:describe(changed.domain)});
+   }
+  }
+  if(operations.some(o=>domainEditKinds.includes(o.kind)&&!domainChanges.some(c=>c.path===o.path)))throw Error();
+  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{})};
  }catch{throw Error('Invalid program edit proposal')}
 }
