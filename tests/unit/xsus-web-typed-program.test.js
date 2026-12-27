@@ -39,3 +39,16 @@ it('reviews the exact before/after range and choice values and rejects forged sc
  const unchanged={...files({...graph,outputs:next.outputs}),'design.css':before['design.css']};
  expect(()=>checkedProgramEdit(metadata,before,unchanged,ops,focus)).toThrow('Invalid program edit proposal');
 });
+
+it('accepts a memory recall only when exact fields change and the current formula remains intact',async()=>{
+ const {checkedProgramEdit}=await import('../../assets/js/xsus-web/workspace/program-edit-contract.mjs');
+ const {typedProgramCss}=await import('../../assets/js/xsus-web/workspace/program-input-domain.mjs');
+ const current=structuredClone(graph);current.inputs[0].domain.max=45;current.inputs[1].domain.options[1].value=25;current.outputs[1].program=['$base',5,'+'];
+ const restored=structuredClone(current);restored.inputs=structuredClone(graph.inputs);
+ const before={...files(current),'design.css':typedProgramCss},after={...files(restored),'design.css':typedProgramCss};
+ const ops=[{kind:'program-memory-restore',path:'index.html'}],meta={version:1,targets:[{path:'index.html',id:'xs-program-1',title:'Quote',operations:1}]},focus={kind:'section',path:'index.html',name:'Quote'},recall={version:1,revision:1,path:'index.html',id:'xs-program-1',fieldKeys:['days','package']};
+ expect(checkedProgramEdit(meta,before,after,ops,focus,recall).domainChanges).toHaveLength(2);
+ expect(()=>checkedProgramEdit(meta,before,after,ops,focus)).toThrow('Invalid program edit proposal');
+ expect(()=>checkedProgramEdit(meta,before,after,ops,focus,{...recall,fieldKeys:['days']})).toThrow('Invalid program edit proposal');
+ expect(()=>checkedProgramEdit(meta,before,{...files(graph),'design.css':typedProgramCss},ops,focus,recall)).toThrow('Invalid program edit proposal');
+});

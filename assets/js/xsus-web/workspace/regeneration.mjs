@@ -1,9 +1,9 @@
 import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=99';
-import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=121';
-import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=121';
+import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=122';
+import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=122';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=121';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=122';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=92';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
@@ -51,7 +51,7 @@ export function createRegeneration({editor,propose}={}){
     changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||c.path.endsWith('.html')&&(op.path==='design.css'||op.path===c.path)&&strip(candidate[c.path])===strip(base.files[c.path])))||
     !changes.some(c=>c.path.endsWith('.html'))||op.path==='design.css'&&result.focus!==undefined||op.path!=='design.css'&&(result.focus?.kind!=='page'||result.focus?.path!==op.path))throw Error('Invalid creative redesign proposal');
  }
- const programEdit=checkedProgramEdit(result.programEdit,base.files,candidate,checkedOperations,result.focus);
+ const programEdit=checkedProgramEdit(result.programEdit,base.files,candidate,checkedOperations,result.focus,result.programRestore);
  if(programEdit&&result.contextualEditing!==true)throw Error('Invalid program edit proposal');
  const coordinatedEdit=checkedCoordinatedEdit(result.coordinatedEdit,base.files,candidate,checkedOperations);
  if(coordinatedEdit&&(result.contextualEditing!==true||result.focus!==undefined))throw Error('Invalid coordinated edit proposal');
@@ -103,6 +103,8 @@ export function createRegeneration({editor,propose}={}){
  const qualityVerification=checkedProposalPlan(result.qualityVerification,candidate,result.proposalId);
  if(designRestore&&(!qualityVerification?.required||qualityVerification.sourceRevision<=designRestore.revision))throw Error('Design memory verification required');
  if(programEdit&&!qualityVerification?.required)throw Error('Program edit verification required');
+ const programRestore=result.programRestore;
+ if(programRestore&&(!qualityVerification?.required||qualityVerification.sourceRevision<=programRestore.revision||result.restoredFrom!==programRestore.revision))throw Error('Invalid program memory proposal');
  if(repairVisual&&(!qualityVerification?.required||(visualRepair.version===2)!==(qualityVerification.comparison==='saved-source')))throw Error('Visual repair verification required');
  if(redesign&&!qualityVerification?.required)throw Error('Creative redesign verification required');
  if(checkedReport&&(checkedReport.historyRevision||checkedReport.runtimeUpgraded||checkedReport.generatedRecovery)&&(!qualityVerification?.required||checkedReport.historyRevision&&qualityVerification.sourceRevision!==checkedReport.historyRevision+1))throw Error('Invalid repair history verification');
@@ -110,7 +112,7 @@ export function createRegeneration({editor,propose}={}){
  if(collectionRepairVerification&&(!checkedReport||!qualityVerification?.required))throw Error('Invalid collection repair verification');
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);
- pending={...(designRestore?{designRestore:{version:1,kind:designRestore.kind,revision:designRestore.revision}}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:visualRepair.version,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
+ pending={...(programRestore?{programRestore:{version:1,revision:programRestore.revision,path:programRestore.path,id:programRestore.id,fieldKeys:[...programRestore.fieldKeys]}}:{}),...(designRestore?{designRestore:{version:1,kind:designRestore.kind,revision:designRestore.revision}}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(repairVisual?{visualRepair:{version:visualRepair.version,targets:visualRepair.targets.map(t=>({path:t.path,kinds:[...t.kinds]}))}}:{}),...(programEdit?{programEdit}:{}),...(coordinatedEdit?{coordinatedEdit}:{}),...(qualityVerification?{qualityVerification}:{}),...(functionalImpact?{functionalImpact}:{}),...(dependencyImpact?{dependencyImpact}:{}),...(checkedReport?{repairReport:checkedReport}:{}),...(result.proposalId?{proposalId:result.proposalId}:{}),...(nextFocus?{focus:{kind:nextFocus.kind,path:nextFocus.path,name:nextFocus.name}}:{}),baseRevision:base.revision,files:candidate,changes,...(checkedOperations?.length?{operations:checkedOperations}:{}),contextualEditing:result.contextualEditing===true,reviewRequired:true,publicationAuthorized:false};
  return structuredClone(pending);
  }finally{busy=false}
  },

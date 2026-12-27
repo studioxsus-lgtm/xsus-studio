@@ -1,9 +1,10 @@
+import {checkedDecisionMemory} from './decision-memory-view.mjs?v=122';
 import {validProgramInput} from './program-input-domain.mjs?v=120';
 import {checkedEngineeringPlan} from './engineering-plan-view.mjs?v=119';
 import {checkedBusinessIntelligence} from './business-intelligence-view.mjs?v=110';
 import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=109';
 import {checkedDesignMemory} from './design-memory-view.mjs?v=109';
-import {programEditKinds} from './program-edit-contract.mjs?v=121';
+import {programEditKinds} from './program-edit-contract.mjs?v=122';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';
 const pathOk=p=>typeof p==='string'&&p.length<=200&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.(html|css|js|mjs)$/.test(p);
 const smallText=s=>typeof s==='string'&&s.length>0&&s.length<=200&&!/[\u0000-\u001f]/u.test(s);
@@ -58,5 +59,10 @@ export function checkedProjectMemory(raw,{id,revision,files}){
   analysis.components={version:1,total:components.total,complete:components.complete,components:rows};
  }
  // Only the known contract is kept. No arbitrary server HTML is rendered.
- return structuredClone({version:1,projectId:id,revision,focusManaged:raw.focusManaged,focus:f,lastChange:c,origin:o,analysis,publicAccess:false});
+ const decisionMemory=checkedDecisionMemory(raw.decisionMemory,revision,kinds);
+ if(decisionMemory&&analysis.programs?.complete===true){
+  const current=analysis.programs.programs.filter(p=>p.inputs.some(f=>f.domain)).map(({id,path,title,inputs})=>({id,path,title,inputs:inputs.filter(f=>f.domain)}));
+  if(JSON.stringify(current)!==JSON.stringify(decisionMemory.entries.at(-1).programs))invalid();
+ }
+ return structuredClone({version:1,projectId:id,revision,focusManaged:raw.focusManaged,focus:f,lastChange:c,origin:o,analysis,...(decisionMemory?{decisionMemory}:{}),publicAccess:false});
 }

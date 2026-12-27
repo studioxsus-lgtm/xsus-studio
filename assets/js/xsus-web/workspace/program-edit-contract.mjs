@@ -3,7 +3,7 @@ import {compileProgramArtifact} from './program-preview-runtime.mjs?v=120';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
 const domainEditKinds=['program-range','program-option-value','program-option-add','program-option-remove','program-option-rename'];
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer',...domainEditKinds]);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds]);
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
@@ -23,9 +23,9 @@ function scan(files){
  return records;
 }
 function stripped(html,records){for(const r of [...records].sort((a,b)=>b.index-a.index))html=html.slice(0,r.index)+'__XSUS_PROGRAM_'+r.id+'__'+html.slice(r.index+r.block.length);return html}
-export function checkedProgramEdit(raw,before,after,operations,focus){
+export function checkedProgramEdit(raw,before,after,operations,focus,restore){
  const requested=operations?.some(o=>programEditKinds.includes(o.kind))===true;
- if(!requested&&raw===undefined)return null;
+ if(!requested&&raw===undefined&&restore===undefined)return null;
  try{
   if(!requested||!raw||raw.version!==1||!Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>4||new Set(raw.targets.map(t=>t.id)).size!==raw.targets.length||!operations.every(o=>programEditKinds.includes(o.kind))||raw.targets.some(t=>!t||!idOk(t.id)||!label(t.title)||typeof t.path!=='string'||!t.path.endsWith('.html')||!Number.isSafeInteger(t.operations)||t.operations<1||t.operations>8)||raw.targets.reduce((n,t)=>n+t.operations,0)!==operations.length)throw Error();
   const old=scan(before),next=scan(after),ids=new Set(raw.targets.map(t=>t.id));
@@ -63,6 +63,18 @@ export function checkedProgramEdit(raw,before,after,operations,focus){
   const expectedCss=next.some(r=>r.graph.layout)&&!before['design.css'].includes(programLayoutCss)?before['design.css']+programLayoutCss:before['design.css'];
   if(after['design.css']!==expectedCss)throw Error();
   const last=raw.targets.at(-1);if(focus?.kind!=='section'||focus.path!==last.path||focus.name!==last.title)throw Error();
+  const recalling=operations.some(o=>o.kind==='program-memory-restore');
+  if(recalling!==(restore!==undefined))throw Error();
+  if(recalling){
+   if(!restore||restore.version!==1||!Number.isSafeInteger(restore.revision)||restore.revision<1||operations.length!==1||raw.targets.length!==1||restore.id!==raw.targets[0].id||restore.path!==raw.targets[0].path||!Array.isArray(restore.fieldKeys)||!restore.fieldKeys.length||restore.fieldKeys.length>8||new Set(restore.fieldKeys).size!==restore.fieldKeys.length||restore.fieldKeys.some(k=>!fieldKey(k)))throw Error();
+   const a=old.find(r=>r.id===restore.id),b=next.find(r=>r.id===restore.id),copy=structuredClone(b.graph);
+   for(const key of restore.fieldKeys){
+    const from=a.graph.inputs.find(f=>f.key===key),to=copy.inputs.find(f=>f.key===key);
+    if(!from?.domain||!to?.domain||from.domain.kind!==to.domain.kind||JSON.stringify(from.domain)===JSON.stringify(to.domain))throw Error();
+    to.domain=structuredClone(from.domain);
+   }
+   if(JSON.stringify(a.graph)!==JSON.stringify(copy)||before['design.css']!==after['design.css'])throw Error();
+  }
   // Derive the exact reviewed domain differences from checked source, not
   // from a free-form server description. Display these before approval.
   const domainChanges=[];
@@ -72,7 +84,7 @@ export function checkedProgramEdit(raw,before,after,operations,focus){
    for(const f of r.graph.inputs){
     const changed=n.graph.inputs.find(x=>x.key===f.key);
     if(!changed||JSON.stringify(f.domain)===JSON.stringify(changed.domain))continue;
-    if(!f.domain||!changed.domain||f.domain.kind!==changed.domain.kind||!operations.some(o=>o.path===r.path&&(f.domain.kind==='choice'?domainEditKinds.slice(1).includes(o.kind):o.kind==='program-range')))throw Error();
+    if(!f.domain||!changed.domain||f.domain.kind!==changed.domain.kind||!operations.some(o=>o.path===r.path&&(o.kind==='program-memory-restore'||(f.domain.kind==='choice'?domainEditKinds.slice(1).includes(o.kind):o.kind==='program-range'))))throw Error();
     domainChanges.push({path:r.path,title:n.graph.title,field:changed.label,before:describe(f.domain),after:describe(changed.domain)});
    }
   }

@@ -145,3 +145,18 @@ it('displays the V8 goal plan in the private project memory without claiming act
  const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
  const panel=document.querySelector('.studio-project-memory');expect(panel.textContent).toContain('Business intelligence · 1');expect(panel.textContent).toContain('Accept reservation requests');expect(panel.textContent).toContain('Online payments are inactive');expect(panel.textContent).not.toContain('secret');view.dispose();
 });
+
+it('shows compact accepted decision history even after an old full source snapshot expires',async()=>{
+ const m=makeMemory(3);m.decisionMemory={version:1,limit:100,oldestRevision:1,truncated:false,entries:[
+  {revision:1,kind:'generated',operations:[],changedPaths:['index.html','visits.html'],restoredFrom:null,sourceRetained:false,recallable:false,programs:[]},
+  {revision:2,kind:'targeted-edit',operations:[{kind:'rename-page',path:'visits.html'}],changedPaths:['visits.html'],restoredFrom:null,sourceRetained:true,recallable:false,programs:[]},
+  {revision:3,kind:'targeted-edit',operations:[{kind:'text',path:'visits.html'}],changedPaths:['visits.html'],restoredFrom:null,sourceRetained:true,recallable:false,programs:[]}
+ ]};
+ expect(checkedProjectMemory(m,{id,revision:3,files}).decisionMemory).toEqual(m.decisionMemory);
+ const forged=structuredClone(m);forged.decisionMemory.entries[1].operations[0].kind='delete-account';expect(()=>checkedProjectMemory(forged,{id,revision:3,files})).toThrow('Invalid project decision memory');
+ const missing=structuredClone(m);missing.decisionMemory.entries.splice(1,1);expect(()=>checkedProjectMemory(missing,{id,revision:3,files})).toThrow('Invalid project decision memory');
+ document.body.innerHTML='<section id="workspace"></section>';document.documentElement.lang='en';
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:3}),get:async()=>({files,memory:m}),save:async()=>{}},propose:async()=>draft});
+ const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
+ const panel=document.querySelector('.studio-decision-memory');expect(panel.textContent).toContain('Project decision memory · 3');expect(panel.textContent).toContain('Decision memory only');expect(panel.textContent).toContain('Rename page');view.dispose();
+});
