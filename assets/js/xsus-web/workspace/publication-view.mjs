@@ -3,8 +3,8 @@ import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=100';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=122';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=122';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=123';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=123';
 const labels={
  'Improve measured design':['Përmirëso dizajnin e matur','Améliorer le design mesuré'],
  'The suggested repairs will be compared with the saved design on all three devices before approval.':['Korrigjimet e propozuara krahasohen me dizajnin e ruajtur në tri pajisje para miratimit.','Les réparations proposées sont comparées au design enregistré sur les trois appareils avant approbation.'],

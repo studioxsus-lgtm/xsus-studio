@@ -1,6 +1,7 @@
+import {hasTypedTransfer,transferScriptV2,validTransferDefinitions} from './typed-transfer-runtime.mjs?v=123';
 import {runTypedPrograms,compiledInputDomains,programScriptV2,hasTypedInputs,validProgramInput} from './program-input-domain.mjs?v=120';
 export {programScriptV2,hasTypedInputs} from './program-input-domain.mjs?v=120';
-import {transferScript} from './program-transfer-preview.mjs?v=91';
+import {transferScript} from './program-transfer-preview.mjs?v=123';
 // Exact mirror of the trusted XSUS program runtime and numeric source emitter.
 function runPrograms(compiled){
  const limit=1e12,checked=n=>{if(!Number.isFinite(n)||Math.abs(n)>limit)throw Error();return n};
@@ -58,7 +59,7 @@ export function compileProgramArtifact(records){
   return JSON.stringify(id)+':{'+graph.outputs.map(n=>JSON.stringify(n.key)+':(values,check)=>check('+emitNode(n.program)+')').join(',\n')+'}';
  });
  const typed=records.some(r=>hasTypedInputs(r.graph));
- return '('+(typed?runTypedPrograms:runPrograms).toString()+')({\n'+bodies.join(',\n')+'\n}'+(typed?','+JSON.stringify(compiledInputDomains(records)):'')+');'+(records.some(r=>r.graph.link)?'\n'+transferScript:'');
+ return '('+(typed?runTypedPrograms:runPrograms).toString()+')({\n'+bodies.join(',\n')+'\n}'+(typed?','+JSON.stringify(compiledInputDomains(records)):'')+');'+(records.some(r=>r.graph.link)?'\n'+(hasTypedTransfer(records)?transferScriptV2:transferScript):'');
 }
 
 // Only the checked interpreter is executed in the sandbox; never project JS.
@@ -68,8 +69,8 @@ export function validProgramArtifact(document,files){
   for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort()){
    const page=parser.parseFromString(files[path],'text/html');
    const boxes=[...page.querySelectorAll('section[data-xs-program]')];if(boxes.length>4)return false;if(boxes.length){const src='../'.repeat(path.split('/').length-1)+'xs-program.js';if(![...page.querySelectorAll('script[src]')].some(s=>s.getAttribute('src')===src&&s.hasAttribute('defer')))return false;}
-   for(const box of boxes){const id=box.getAttribute('aria-labelledby'),graph=JSON.parse(box.getAttribute('data-xs-program'));if(!/^xs-program-[1-9][0-9]*$/.test(id)||!Array.isArray(graph.inputs)||graph.inputs.length>8||graph.inputs.some(f=>!validProgramInput(f))||graph.link&&hasTypedInputs(graph)||!Array.isArray(graph.outputs)||graph.outputs.length>6||graph.outputs.some(n=>typeof n.key!=='string'||!Array.isArray(n.program)&&typeof n.program!=='object'))return false;records.push({id,graph})}
+   for(const box of boxes){const id=box.getAttribute('aria-labelledby'),graph=JSON.parse(box.getAttribute('data-xs-program'));if(!/^xs-program-[1-9][0-9]*$/.test(id)||!Array.isArray(graph.inputs)||graph.inputs.length>8||graph.inputs.some(f=>!validProgramInput(f))||!Array.isArray(graph.outputs)||graph.outputs.length>6||graph.outputs.some(n=>typeof n.key!=='string'||!Array.isArray(n.program)&&typeof n.program!=='object'))return false;records.push({id,path,graph})}
   }
-  return records.length>0&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length&&files['xs-program.js']===compileProgramArtifact(records);
+  return records.length>0&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length&&validTransferDefinitions(records)&&files['xs-program.js']===compileProgramArtifact(records);
  }catch{return false}
 }

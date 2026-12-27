@@ -56,3 +56,30 @@ it('accepts a new reciprocal link only when both created definitions are authori
  expect(checkedProgramEdit(raw,standalone,files,ops,{kind:'section',path:'index.html',name:'Quote'})).toEqual(raw);
  expect(()=>checkedProgramEdit(raw,standalone,files,[{...ops[0],kind:'program-formula'},ops[1]],{kind:'section',path:'index.html',name:'Quote'})).toThrow('Invalid program edit proposal');
 });
+
+it('validates typed destinations and rejects whole invalid copied payloads',async()=>{
+ const {typedInputMarkup,programScriptV2}=await import('../../assets/js/xsus-web/workspace/program-input-domain.mjs');
+ const {previewTypedTransferScript,transferScriptV2,validTransferDefinitions}=await import('../../assets/js/xsus-web/workspace/typed-transfer-runtime.mjs');
+ const {previewTypedTargets}=await import('../../assets/js/xsus-web/workspace/program-transfer-preview.mjs');
+ const {checkedIntegrationMemory}=await import('../../assets/js/xsus-web/workspace/integration-memory-view.mjs');
+ const {integrationGraph}=await import('../../assets/js/xsus-web/workspace/integration-contract.mjs');
+ const from=structuredClone(a),to=structuredClone(b);
+ from.inputs[0].domain={kind:'integer',min:1,max:30};to.inputs[0].domain={kind:'decimal',min:0,max:100};to.inputs[1].domain={kind:'choice',options:[{label:'Standard',value:8},{label:'Plus',value:12}]};
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html=(g,id)=>markup(g,id).replace('<input type="number" data-xs-program-input="'+g.inputs[0].key+'">',typedInputMarkup(g.inputs[0],'en',esc)).replace(/<input type="number" data-xs-program-input="extra">/,()=>g.inputs[1]?.domain?typedInputMarkup(g.inputs[1],'en',esc):'');
+ const records=[{id:'xs-program-2',path:'estimate.html',graph:to},{id:'xs-program-1',path:'index.html',graph:from}];
+ const linked={'index.html':html(from,'xs-program-1'),'estimate.html':html(to,'xs-program-2'),'xs-program.js':compileProgramArtifact(records)};
+ const {window}=new JSDOM('<main></main>');expect(validProgramArtifact(window.document,linked)).toBe(true);expect(validTransferDefinitions(records)).toBe(true);expect(linked['xs-program.js'].endsWith(transferScriptV2)).toBe(true);
+ expect(previewTransferRoute(window.document,linked,'index.html',hash)).toEqual({path:'estimate.html',hash});
+ expect(previewTransferRoute(window.document,linked,'index.html',hash.replace('72','120'))).toBeNull();
+ const targets=previewTypedTargets(window.document,linked,'index.html');expect(targets[binding].amount.max).toBe(100);
+ const report=integrationGraph(records,[]);expect(checkedIntegrationMemory(report,linked)).toEqual(report);
+ expect(()=>checkedIntegrationMemory({...report,edges:[{...report.edges[0],to:{...report.edges[0].to,path:'forged.html'}}]},linked)).toThrow('Invalid integration memory');
+ const src=new JSDOM(html(from,'xs-program-1'),{runScripts:'outside-only',url:'https://example.invalid/index.html'}),w=src.window;w.eval(programScriptV2);w.eval(previewTypedTransferScript('abc','',targets));
+ const days=w.document.querySelector('input'),go=w.document.querySelector('a');
+ const set=(el,v)=>{el.value=String(v);el.dispatchEvent(new w.Event('input',{bubbles:true}))};
+ set(days,3);expect(go.hidden).toBe(false);set(days,5);expect(go.hidden).toBe(true);expect(w.document.querySelector('.xs-program-transfer-status').textContent).toContain('receiving field limits');set(days,31);expect(go.hidden).toBe(true);
+ const dst=new JSDOM(html(to,'xs-program-2'),{runScripts:'outside-only',url:'https://example.invalid/estimate.html'});dst.window.eval(programScriptV2);dst.window.eval(previewTypedTransferScript('def',hash,{}));const fields=dst.window.document.querySelectorAll('input,select');expect(fields[0].value).toBe('72');expect(fields[1].value).toBe('');fields[1].value='8';fields[1].dispatchEvent(new dst.window.Event('change',{bubbles:true}));expect([...dst.window.document.querySelectorAll('output')].map(o=>o.textContent)).toEqual(['80','88']);
+ const bad=new JSDOM(html(to,'xs-program-2'),{runScripts:'outside-only',url:'https://example.invalid/estimate.html'});bad.window.eval(programScriptV2);bad.window.eval(previewTypedTransferScript('def',hash.replace('72','120'),{}));expect([...bad.window.document.querySelectorAll('input,select')].every(e=>e.value==='')).toBe(true);
+ window.close();src.window.close();dst.window.close();bad.window.close();
+});

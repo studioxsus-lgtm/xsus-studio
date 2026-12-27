@@ -1,5 +1,6 @@
+import {validTransferDefinitions} from './typed-transfer-runtime.mjs?v=123';
 import {hasTypedInputs,validProgramInput,typedProgramCss} from './program-input-domain.mjs?v=120';
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=120';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=123';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
 const domainEditKinds=['program-range','program-option-value','program-option-add','program-option-remove','program-option-rename'];
@@ -15,11 +16,11 @@ function scan(files){
   const blocks=[...visible.matchAll(/<section\b[^>]*\bdata-xs-program="([^"]*)"[^>]*>[\s\S]*?<\/section>/gi)];
   if(blocks.length!==[...visible.matchAll(/\bdata-xs-program\s*=/gi)].length)throw Error();
   for(const b of blocks){const id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1],graph=JSON.parse(decode(b[1]));
-   if(!idOk(id)||!label(graph.title)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||graph.inputs.some(f=>!validProgramInput(f))||graph.link&&hasTypedInputs(graph)||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||[...graph.inputs,...graph.outputs].some(n=>!n||!fieldKey(n.key)||!label(n.label)))throw Error();
+   if(!idOk(id)||!label(graph.title)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||graph.inputs.some(f=>!validProgramInput(f))||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||[...graph.inputs,...graph.outputs].some(n=>!n||!fieldKey(n.key)||!label(n.label)))throw Error();
    records.push({id,path,graph,block:b[0],index:b.index});
   }
  }
- if(!records.length||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||compileProgramArtifact(records)!==files['xs-program.js']||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.some(r=>hasTypedInputs(r.graph))&&!files['design.css']?.includes(typedProgramCss))throw Error();
+ if(!records.length||records.length>4||!validTransferDefinitions(records)||new Set(records.map(r=>r.id)).size!==records.length||compileProgramArtifact(records)!==files['xs-program.js']||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.some(r=>hasTypedInputs(r.graph))&&!files['design.css']?.includes(typedProgramCss))throw Error();
  return records;
 }
 function stripped(html,records){for(const r of [...records].sort((a,b)=>b.index-a.index))html=html.slice(0,r.index)+'__XSUS_PROGRAM_'+r.id+'__'+html.slice(r.index+r.block.length);return html}

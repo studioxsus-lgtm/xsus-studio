@@ -1,3 +1,5 @@
+import {validProgramValue,validProgramInput} from './program-input-domain.mjs?v=120';
+import {domainsOverlap} from './typed-transfer-runtime.mjs?v=123';
 const words={
  en:{go:'Continue with these values',wait:'Complete every transferred value to continue.',received:'Values copied from the preceding tool. Review them; they are editable estimates.',invalid:'No valid transferred values. Enter the values yourself.',preview:'Cross-page transfer works in the published website or exported files. Private preview does not leave the current page.',note:'Only the listed numeric values travel in the link. No data are submitted.'},
  sq:{go:'Vazhdo me këto vlera',wait:'Plotëso çdo vlerë të transferuar për të vazhduar.',received:'Vlerat u morën nga mjeti paraprak. Kontrolloji; janë vlera të ndryshueshme orientuese.',invalid:'Nuk ka vlera të vlefshme nga faqja tjetër. Plotësoji vetë.',preview:'Kalimi ndërmjet faqeve funksionon në website-in e publikuar ose skedarët e eksportuar. Parapamja private nuk largohet nga faqja aktuale.',note:'Vetëm vlerat numerike të listuara kalojnë në lidhje. Asnjë e dhënë nuk dërgohet.'},
@@ -66,7 +68,27 @@ export function previewTransferRoute(document,files,current,hash){
   const m=a.graph.link.mapping;if(!Array.isArray(m)||!m.length||m.length>4)return null;
   const keys=['xsus-transfer',...m.map(x=>x.to)];
   if(new Set(keys).size!==keys.length||params.size!==keys.length||keys.some(k=>params.getAll(k).length!==1))return null;
-  for(const x of m){const v=params.get(x.to);if(!/^[a-z][a-z0-9_]{0,23}$/.test(x.to)||!b.graph.inputs.some(n=>n.key===x.to)||![...a.graph.inputs,...a.graph.outputs].some(n=>n.key===x.from)||typeof v!=='string'||! /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)||!Number.isFinite(Number(v))||Math.abs(Number(v))>1e12)return null}
+  for(const x of m){const v=params.get(x.to);if(!/^[a-z][a-z0-9_]{0,23}$/.test(x.to)||!b.graph.inputs.some(n=>n.key===x.to)||![...a.graph.inputs,...a.graph.outputs].some(n=>n.key===x.from)||typeof v!=='string'||! /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)||!Number.isFinite(Number(v))||Math.abs(Number(v))>1e12||!validProgramValue(b.graph.inputs.find(n=>n.key===x.to),Number(v))||a.graph.inputs.some(n=>n.key===x.from&&!validProgramValue(n,Number(v))))return null}
   return {path:b.path,hash};
  }catch{return null}
+}
+
+// The preview can validate the receiving domain before navigation too. Only
+// use canonical, reciprocal in-project graphs; never use a frame-supplied URL.
+export function previewTypedTargets(document,files,current){
+ const parser=new document.defaultView.DOMParser(),records=[];
+ try{
+  for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort())for(const box of parser.parseFromString(files[path],'text/html').querySelectorAll('section[data-xs-program]')){
+   const graph=JSON.parse(box.getAttribute('data-xs-program'));if(graph.link){if(!Array.isArray(graph.inputs)||graph.inputs.some(f=>!validProgramInput(f)))return {};records.push({path,graph,id:box.getAttribute('aria-labelledby')})}
+  }
+  const targets=Object.create(null);
+  for(const a of records.filter(r=>r.path===current&&r.graph.link.direction==='send')){
+   const l=a.graph.link,m=l.mapping,b=records.find(r=>r.id===l.peer&&r.graph.link.direction==='receive'&&r.graph.link.peer===a.id&&r.graph.link.binding===l.binding&&JSON.stringify(r.graph.link.mapping)===JSON.stringify(m));
+   if(!b||a.path===b.path||!Array.isArray(m)||!m.length||m.length>4)continue;
+   if(!a.graph.inputs.some(f=>f.domain)&&!b.graph.inputs.some(f=>f.domain))continue;
+   const dest=Object.create(null);
+   for(const x of m){const f=b.graph.inputs.find(n=>n.key===x.to);if(f?.domain&&domainsOverlap(a.graph.inputs.find(n=>n.key===x.from)?.domain,f.domain))dest[x.to]=f.domain}
+   targets[l.binding]=dest;
+  }return targets;
+ }catch{return {}}
 }
