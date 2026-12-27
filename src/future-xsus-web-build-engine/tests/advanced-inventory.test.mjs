@@ -1,0 +1,55 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
+import {createWebsiteOperations} from '../website-operations.mjs';import {inventoryView,recordInventory,inventoryBalances,validateInventory} from '../inventory.mjs';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';import {createPersistentGateway} from '../persistent-gateway.mjs';import {generateFromPrompt} from '../intelligence.mjs';import {importArchive} from '../archive-import.mjs';
+const features={catalog:true,contact:false,booking:false},product={name:'QA cup',description:'QA',priceMinor:800,currency:'EUR',stock:10};
+test('real durable inventory receipt, threshold, reservations, cancellation, fulfillment, correction, idempotency and isolation',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-stock-'));t.after(()=>rm(directory,{recursive:true,force:true}));let store=createWebsiteOperations({directory}),id=randomUUID(),other=randomUUID(),state=await store.get('owner',id);
+ const mutate=(action,payload,requestId=randomUUID(),expectedRevision=state.revision)=>store.mutate('owner',id,{action,payload,requestId,expectedRevision},features);
+ assert.deepEqual(state.inventory,{version:1,products:[],movements:[],omitted:0});
+ state=await mutate('catalog.create',product);const sku=state.catalog[0].id,offer=state.catalog[0],release=randomUUID(),check=(available,reserved,physical,low)=>assert.deepEqual(state.inventory.products[0],{id:sku,available,reserved,onHand:physical,threshold:3,low});
+ state=await mutate('inventory.configure',{id:sku,threshold:3});check(10,0,10,false);
+ const req=randomUUID(),before=state.revision;state=await mutate('inventory.receive',{id:sku,quantity:5,reference:'QA delivery 1'},req);check(15,0,15,false);
+ const replay=await mutate('inventory.receive',{id:sku,quantity:5,reference:'QA delivery 1'},req,before);assert.equal(replay.replayed,true);assert.equal(replay.inventory.movements.length,2);
+ await assert.rejects(mutate('inventory.receive',{id:sku,quantity:6,reference:'QA delivery 1'},req,before),/Request ID conflict/);
+ await assert.rejects(mutate('inventory.adjust',{id:sku,stock:2,reference:'count'},randomUUID(),before),/Revision conflict/);
+ const order=async quantity=>store.placeOrder('owner',id,{requestId:randomUUID(),release,payload:{name:'PRIVATE visitor',email:'private@example.invalid',items:[{id:sku,quantity}]},offers:[offer]});
+ const a=await order(12);state=await store.get('owner',id);check(3,12,15,true);
+ await assert.rejects(mutate('inventory.adjust',{id:sku,stock:1000000,reference:'over limit'}),/Stock reconciliation/);
+ state=await mutate('order.status',{id:a.id,status:'cancelled'});check(15,0,15,false);
+ const b=await order(4);state=await store.get('owner',id);check(11,4,15,false);
+ state=await mutate('order.status',{id:b.id,status:'confirmed'});check(11,4,15,false);
+ state=await mutate('order.status',{id:b.id,status:'fulfilled'});check(11,0,11,false);
+ state=await mutate('inventory.adjust',{id:sku,stock:2,reference:'QA physical count'});check(2,0,2,true);
+ assert.deepEqual(state.inventory.movements.map(m=>m.kind),['catalog.create','inventory.receive','order.reserve','order.cancelled','order.reserve','order.fulfilled','inventory.adjust']);
+ assert.doesNotMatch(JSON.stringify(state.inventory),/PRIVATE|example.invalid/);
+ const snapshot=structuredClone(state);delete snapshot.replayed;store=createWebsiteOperations({directory});assert.deepEqual(await store.get('owner',id),snapshot);
+ assert.equal((await store.get('owner',other)).inventory.products.length,0);assert.equal((await store.get('other',id)).inventory.products.length,0);
+ state=await mutate('inventory.configure',{id:sku,threshold:null});assert.equal(state.inventory.products[0].low,false);
+ state=await mutate('catalog.remove',{id:sku});assert.equal(state.inventory.products.length,0);assert.equal(state.inventory.movements.at(-1).after,null);
+});
+test('bounded ledger records only new movements and marks omitted history',()=>{
+ const id=randomUUID(),state={catalog:[{...product,id}],orders:[]};assert.equal(inventoryView(state).movements.length,0);
+ for(let i=0;i<161;i++){const before=inventoryBalances(state);state.catalog[0].stock++;recordInventory(state,before,'inventory.receive',Date.now(),'QA')}
+ validateInventory(state);const v=inventoryView(state);assert.equal(v.movements.length,150);assert.equal(v.omitted,11);assert.equal(v.products[0].available,171);
+});
+test('authenticated HTTP inventory integrates with live order page and hides thresholds, references and ledger from visitors',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-inventory-http-')),transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
+ const runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>token==='owner'||token==='other'?{id:token}:null,generate:input=>generateFromPrompt(input,transport)}),{server}=createPersistentGateway({runtime});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{recursive:true,force:true})});
+ const id=(await runtime.generate('owner',{name:'QA stock',language:'en',prompt:'Create a ceramic shop website. No online payments.\nBusiness goals: accept order requests and manage stock'})).job.id,files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
+ const url='http://127.0.0.1:'+server.address().port,op=url+'/projects/'+id+'/operations',get=()=>fetch(op,{headers:{Authorization:'Bearer owner'}}),post=(action,payload,expectedRevision,token='owner')=>fetch(op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,payload,expectedRevision,sourceRevision:1,requestId:randomUUID()})});
+ let state=await(await post('catalog.create',{...product,stock:2},0)).json(),sku=state.catalog[0].id;
+ state=await(await post('inventory.configure',{id:sku,threshold:3},1)).json();assert.equal(state.inventory.products[0].low,true);
+ assert.equal((await post('inventory.receive',{id:sku,quantity:5,reference:'QA private supplier'},2,'other')).status,404);
+ assert.equal((await fetch(op)).status,401);
+ let res=await post('inventory.receive',{id:sku,quantity:5,reference:'QA private supplier'},2);assert.equal(res.status,200);state=await res.json();assert.equal(state.catalog[0].stock,7);assert.equal(state.inventory.products[0].low,false);
+ const route=(await runtime.getVersion('owner',id,1)).memory.analysis.businessIntelligence.goals[0].routes[0],site=url+'/sites/'+id+'/',options={sourceRevision:1,operationsRevision:3,expectedRelease:null,includeCatalog:true,includeOrders:true,indexable:false};
+ const pre=await runtime.previewPublication('owner',id,{...options,path:route});assert.doesNotMatch(pre.html,/QA private supplier|inventory\.receive/);
+ const release=await runtime.mutatePublication('owner',id,{...options,action:'publish',approved:true});
+ const html=await(await fetch(site+route)).text();assert.match(html,/max="7"/);assert.doesNotMatch(html,/QA private supplier|inventory\.receive|low-stock threshold/i);
+ const order=await fetch(site+'order',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({release:release.release,requestId:randomUUID(),name:'QA',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'4'})});assert.equal(order.status,200);
+ state=await(await get()).json();assert.equal(state.inventory.products[0].low,true);assert.equal(state.inventory.products[0].reserved,4);
+ assert.match(await(await fetch(site+route)).text(),/max="3"/);assert.doesNotMatch(await(await fetch(site+route)).text(),/QA private supplier|order.reserve/);
+ state=await(await post('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision)).json();assert.equal(state.catalog[0].stock,7);assert.equal(state.inventory.products[0].reserved,0);
+ await runtime.mutatePublication('owner',id,{...options,operationsRevision:state.revision,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(site+route)).status,404);
+});

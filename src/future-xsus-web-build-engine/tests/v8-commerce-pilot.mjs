@@ -37,10 +37,10 @@ try{
   }
   await page.locator('form[data-order] input[name="name"]').fill('QA isolated guest');await page.locator('form[data-order] input[name="email"]').fill('qa@example.invalid');await page.locator('form[data-order] input[name="consent"]').check();
   const response=await Promise.all([page.waitForNavigation(),page.locator('form[data-order] button[type="submit"]').click()]);assert.equal(response[0]?.status(),200);assert((await page.locator('body').innerText()).includes('QA Cup × 2'));assert(!(await page.locator('body').innerText()).includes('qa@example.invalid'));
-  state=await runtime.getOperations('owner',id);assert.equal(state.orders[0].totalMinor,2800);assert.equal(state.catalog[0].stock,3);assert.equal(state.catalog[1].stock,3);assert.equal(state.orders[0].status,'pending');
-  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.catalog[0].stock,5);assert.equal(state.catalog[1].stock,4);assert(!errors.length,errors.join(';'));
+  state=await runtime.getOperations('owner',id);assert.equal(state.orders[0].totalMinor,2800);assert.equal(state.catalog[0].stock,3);assert.equal(state.catalog[1].stock,3);assert.equal(state.orders[0].status,'pending');assert.equal(state.inventory.products[0].reserved,2);assert.equal(state.inventory.products[0].onHand,5);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.reserve').length,2);
+  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.catalog[0].stock,5);assert.equal(state.catalog[1].stock,4);assert.equal(state.inventory.products[0].reserved,0);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.cancelled').length,2);assert(!errors.length,errors.join(';'));
   await runtime.mutatePublication('owner',id,{...options,operationsRevision:state.revision,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(url)).status,404);await page.close();
-  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],privatePreviewLocked:true,withdrawn:true,errors});
+  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],inventoryLedgerVerified:true,privatePreviewLocked:true,withdrawn:true,errors});
  }
  console.log(JSON.stringify(results,null,2));if(process.argv[2])await writeFile(process.argv[2],JSON.stringify(results,null,2));
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

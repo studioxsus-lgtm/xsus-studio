@@ -1,3 +1,4 @@
+import {inventoryBalances,inventoryView,validateInventory,mutateInventory,recordInventory} from './inventory.mjs';
 import {disabledWebsiteFeature} from './requirement-policy.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
@@ -30,7 +31,7 @@ export function websiteFeatures(files){
  const pages=Object.entries(files).filter(([p,v])=>p.endsWith('.html')&&typeof v==='string');
  return Object.fromEntries(['contact','booking','catalog'].map(feature=>[feature,pages.some(([p,v])=>pageWebsiteFeature(p,v,feature))]));
 }
-const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
+const publicView=s=>({revision:s.revision,capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),contacts:structuredClone(s.contacts),reservations:structuredClone(s.reservations),catalog:structuredClone(s.catalog),orders:s.orders.map(ownerOrder),inventory:inventoryView(s),...(s.community!==undefined?{community:structuredClone(s.community)}:{})});
 function apply(state,action,p,features,now,mediaItems,visitor=false){
  const stamp=new Date(now).toISOString();
  const limit=records=>{if(records.length>=MAX_RECORDS)throw Error('Operational record quota exceeded')};
@@ -71,6 +72,8 @@ function apply(state,action,p,features,now,mediaItems,visitor=false){
   r.status=p.status;
  }else if(action==='booking.remove'){
   keys(p,['id']);const r=find(state.reservations,p.id);if(!['declined','cancelled'].includes(r.status))throw Error('Invalid booking transition');remove(state.reservations,p.id);
+ }else if(action.startsWith('inventory.')){
+  enable('catalog');mutateInventory(state,action,p);
  }else if(action==='catalog.create'||action==='catalog.update'){
   enable('catalog');const required=action==='catalog.create'?['name','description','priceMinor','currency','stock']:['id','name','description','priceMinor','currency','stock'];
   if(!p||typeof p!=='object'||Array.isArray(p)||required.some(k=>!Object.hasOwn(p,k))||Object.keys(p).some(k=>!required.includes(k)&&!['category','photoId'].includes(k)))throw TypeError('Invalid operational payload');
@@ -106,7 +109,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
   if(s.bookingTimeZone===undefined)s.bookingTimeZone='UTC';else bookingZone(s.bookingTimeZone);
   if(s.bookingSchedule===undefined)s.bookingSchedule=defaultBookingSchedule();else s.bookingSchedule=bookingSchedule(s.bookingSchedule);
   if(!Array.isArray(s.orders)||s.orders.length>MAX_RECORDS)throw Error('Invalid operational storage');
-  if(s.community!==undefined)validateCommunity(s.community);
+  if(s.community!==undefined)validateCommunity(s.community);validateInventory(s);
   return s;
  }
  function serialize(path,fn){const previous=chains.get(path)??Promise.resolve();const task=previous.then(fn);const tail=task.catch(()=>{});chains.set(path,tail);void tail.finally(()=>{if(chains.get(path)===tail)chains.delete(path)});return task}
@@ -118,7 +121,7 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
-  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path);const result=checkout(s,input,clock());if(!result.replayed){s.revision++;await write(path,s)}return orderReceipt(result.order)})},
+  placeOrder(owner,id,input){const path=location(owner,id);return serialize(path,async()=>{const s=await read(path),before=inventoryBalances(s),now=clock();const result=checkout(s,input,now);if(!result.replayed){recordInventory(s,before,'order.reserve',now,result.order.id);s.revision++;await write(path,s)}return orderReceipt(result.order)})},
   mutate(owner,id,input,features,mediaItems=[],{visitor=false}={}){
    const path=location(owner,id);
    if(!input||!uuid(input.requestId)||!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER)||typeof input.action!=='string'||input.action.length>40||!features)throw TypeError('Invalid operational request');
@@ -126,7 +129,9 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
    return serialize(path,async()=>{
     const s=await read(path),prior=s.receipts.find(x=>x.id===requestId);
     if(prior){if(prior.digest!==digest)throw Error('Request ID conflict');return {...publicView(s),replayed:true}}
-    if(s.revision!==expectedRevision)throw Error('Revision conflict');apply(s,action,payload,features,clock(),mediaItems,visitor);s.revision++;
+    if(s.revision!==expectedRevision)throw Error('Revision conflict');const before=inventoryBalances(s),now=clock();apply(s,action,payload,features,now,mediaItems,visitor);
+    const kind=action==='order.status'?'order.'+payload.status:action;
+    recordInventory(s,before,kind,now,action==='order.status'?payload.id:action==='inventory.receive'||action==='inventory.adjust'?payload.reference:null);s.revision++;
     s.receipts=[...s.receipts,{id:requestId,digest}].slice(-MAX_RECORDS);
     await write(path,s);return {...publicView(s),replayed:false};
    });
