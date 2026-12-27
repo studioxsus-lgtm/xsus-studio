@@ -1,3 +1,4 @@
+import {integrationAnalysis} from './integration-memory.mjs';
 import {normalizeEngineeringPlan} from './engineering-plan.mjs';
 import {normalizeBusinessGoals,businessGoalAnalysis} from './business-intelligence.mjs';
 import {analyzeDesignMemory} from './design-memory.mjs';
@@ -74,8 +75,8 @@ export function analyzeProject(files){
   return {path,title:clean(seo.heading||seo.title||path),sectionCount,cardCount,linkCount,sections:sectionHeads.slice(0,20),cards:cardHeads.slice(0,20),valid:audit?.pages.find(p=>p.path===path)?.issues.length===0};
  });
  const excluded=['contact','booking','catalog','orders'].filter(k=>paths.some(p=>disabledWebsiteFeature(files[p],k)));
- const businessFlow=businessIntentAnalysis(files),programs=programAnalysis(files);
- return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),designMemory:analyzeDesignMemory(files),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
+ const businessFlow=businessIntentAnalysis(files),programs=programAnalysis(files),integrations=integrationAnalysis(files);
+ return {...(businessFlow?{businessFlow}:{}),...(programs?{programs}:{}),...(integrations?{integrations}:{}),designMemory:analyzeDesignMemory(files),components:componentAnalysis(files),calculations:calculationAnalysis(files),dependencies:analyzeSourceDependencies(files).summary,pageCount:paths.length,sectionCount:sections,cardCount:cards,linkCount:links,pages:summaries,features:websiteFeatures(files),community:communityCapabilities(files),ordersAllowed:ordersAllowed(files),excluded,valid:base.valid&&audit?.valid===true,issueCount:base.errors.length+(audit?.errors.length??0),truncated:paths.length>100};
 }
 export function memoryView({id,revision,files,context=null,origin=null}){
  return {version:1,projectId:id,revision,focusManaged:context!==null,focus:context?.focus??null,lastChange:context?{kind:context.kind,operations:context.operations,changedPaths:context.changedPaths,restoredFrom:context.restoredFrom}:null,origin,analysis:{...analyzeProject(files),...(origin?.businessGoals?{businessIntelligence:businessGoalAnalysis(files,origin.businessGoals)}:{}),...(origin?.engineeringPlan?{engineeringPlan:{...origin.engineeringPlan,sourceMatches:sourceDigest(files)===origin.engineeringDigest}}:{})},publicAccess:false};

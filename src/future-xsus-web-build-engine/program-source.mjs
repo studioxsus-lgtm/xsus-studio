@@ -1,3 +1,4 @@
+import {hasTypedTransfer,transferScriptV2} from './typed-transfer-runtime.mjs';
 import {parseProgramInput,validProgramInput,hasTypedInputs,typedProgramCss,typedInputMarkup,runTypedPrograms,compiledInputDomains,programScriptV2} from './program-input-domain.mjs';
 export {programScriptV2,typedProgramCss,hasTypedInputs} from './program-input-domain.mjs';
 // Compositional compiler for original, bounded numeric applications. A request
@@ -51,7 +52,7 @@ function validateGraph(graph){
   const [node]=pending.splice(next,1);for(const dep of programFields(node.program))used.add(dep);available.add(node.key);order.push(node);
  }
  if(graph.inputs.some(n=>!used.has(n.key)))throw Error('Unused input');
- if(!validTransfer(graph)||graph.link&&hasTypedInputs(graph))throw Error('Invalid transfer');
+ if(!validTransfer(graph))throw Error('Invalid transfer');
  return order;
 }
 export function compileProgramExpression(rawExpression,nodes){
@@ -140,7 +141,7 @@ export function compileProgramArtifact(records){
   return JSON.stringify(id)+':{'+graph.outputs.map(n=>JSON.stringify(n.key)+':(values,check)=>check('+emitNode(n.program)+')').join(',\n')+'}';
  });
  const typed=records.some(r=>hasTypedInputs(r.graph));
- return '('+(typed?runTypedPrograms:runPrograms).toString()+')({\n'+bodies.join(',\n')+'\n}'+(typed?','+JSON.stringify(compiledInputDomains(records)):'')+');'+(records.some(r=>r.graph.link)?'\n'+transferScript:'');
+ return '('+(typed?runTypedPrograms:runPrograms).toString()+')({\n'+bodies.join(',\n')+'\n}'+(typed?','+JSON.stringify(compiledInputDomains(records)):'')+');'+(records.some(r=>r.graph.link)?'\n'+(hasTypedTransfer(records)?transferScriptV2:transferScript):'');
 }
 
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
@@ -198,7 +199,6 @@ export function synthesizeProgramSource(project,plans,lang){
   let n=1;
   const allocated=plans.map(p=>{const path=resolveAssistantPage(files,p.page);while(Object.values(files).some(s=>s.includes('id="xs-program-'+n+'"')))n++;return {...p,path,id:'xs-program-'+n++}});
   bindTransfers(allocated);
-  if(allocated.some(r=>r.graph.link&&hasTypedInputs(r.graph)))return {status:'clarification_required',questions:[{en:'Typed choice or bounded number inputs are local to a tool for now. Cross-page transfers require ordinary numeric tools.',sq:'Fushat e zgjedhjes ose numrat me kufij funksionojnë brenda një mjeti për momentin. Transferimi ndërmjet faqeve kërkon mjete me fusha numerike të zakonshme.',fr:'Les choix ou champs numériques bornés restent locaux à un outil. Les transferts entre pages nécessitent des outils numériques ordinaires.'}[lang]]};
   for(const p of allocated){const path=p.path,html=files[path],siteLang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1]??lang;
    if(html.split('</main>').length!==2||html.split('</body>').length!==2)throw Error();
    const src=posix.relative(posix.dirname(path),'xs-program.js');

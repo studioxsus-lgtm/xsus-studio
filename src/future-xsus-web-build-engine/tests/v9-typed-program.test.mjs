@@ -14,12 +14,12 @@ for(const [language,c] of Object.entries(cases))test('dynamic typed source, plan
  const tampered={...files,'index.html':files['index.html'].replace('<option value="20">','<option value="999">')};assert.equal(programState(tampered,'index.html').ok,false);assert.equal(inspectPublicationSource(tampered,'index.html').ok,false);
  const missingCss={...files,'design.css':files['design.css'].replace(typedProgramCss,'')};assert(diagnoseGeneratedContracts(missingCss).some(e=>e.code==='program_style_missing'));
 });
-test('invalid domains, unknown price, duplicate options and typed transfers fail before generation',async()=>{
+test('invalid domains, unknown price, duplicate options and unknown transfer fields fail before generation',async()=>{
  const p=cases.en.prompt;for(const invalid of [p.replace('1..30','30..1'),p.replace('1..30','1.5..30'),p.replace('Basic=10|Premium=20','Basic=10|Premium=10'),p.replace('Basic=10|Premium=20','Basic=10|basic=20'),p.replace('Basic=10|Premium=20','Basic=10|Premium'),p.replace('Basic=10|Premium=20','Basic=10|Premium=NaN'),p.replace('decimal 0..50','decimal 0..10000000000'),p.replace('choice Basic=10|Premium=20','choice Basic=<script>|Premium=20')]){
   assert(parseProgramRequests(invalid,'en').questions);const r=await gen(invalid);assert.equal(r.status,'clarification_required',invalid);
  }
- const transfer=p.replace('Create a website for a bicycle rental.','Create a website with 2 pages: Home, Review.').replace('Tool page: index.html','Tool page: index.html\nTransfer to: Review; Total = Value')+'\nInteractive tool: Review\nFields: Value\nResults: A = Value times 2; B = A plus 1\nTool page: Review';
- const declined=await gen(transfer);assert.equal(declined.status,'clarification_required');assert.match(declined.questions.join(' '),/Cross-page transfers require ordinary numeric tools/);
+ const transfer=p.replace('Create a website for a bicycle rental.','Create a website with 2 pages: Home, Review.').replace('Tool page: index.html','Tool page: index.html\nTransfer to: Review; Missing = Value')+'\nInteractive tool: Review\nFields: Value\nResults: A = Value times 2; B = A plus 1\nTool page: Review';
+ const declined=await gen(transfer);assert.equal(declined.status,'clarification_required');assert(declined.questions.length>0);
 });
 test('legacy interpreter remains byte-identical and typed artifact is deterministic and original',()=>{
  assert.equal(hash(programScript),'4a0e530ef3ea38d1f52e16f63333b15ad26fe5cc14fe938414467e64472b40d6');

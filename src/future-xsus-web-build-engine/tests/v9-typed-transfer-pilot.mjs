@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {chromium} from 'playwright-core';import chromiumBinary from '@sparticuz/chromium';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';import {createPersistentGateway} from '../persistent-gateway.mjs';import {importArchive} from '../archive-import.mjs';import {programAnalysis} from '../program-source.mjs';import {cases,combinedPrompt,generate} from './fixtures/v9-typed-transfer-fixtures.mjs';
+const dir=await mkdtemp(join(tmpdir(),'xsus-v96-')),rt=await createPersistentRuntime({directory:dir,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generate(input.prompt,input.language)}),{server}=createPersistentGateway({runtime:rt});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({executablePath:await chromiumBinary.executablePath(),args:chromiumBinary.args,headless:true}),results=[];
+try{
+ for(const [language,c] of Object.entries(cases)){
+  const id=(await rt.generate('owner',{name:'QA Integration '+language,language,prompt:combinedPrompt(language)})).job.id,files=importArchive((await rt.download('owner',id)).archive).files;await rt.saveVersion('owner',id,files,0);
+  const rows=programAnalysis(files).programs,a=rows.find(p=>p.link.direction==='send'),b=rows.find(p=>p.link.direction==='receive'),base=origin+'/sites/'+id+'/',opts={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};assert((await rt.checkPublication('owner',id,opts)).ready);const release=await rt.mutatePublication('owner',id,{...opts,action:'publish',approved:true}),evidence=[];
+  for(const width of [390,768,1280]){
+   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+   await page.goto(base+a.path);const fields=c.keys.map(k=>page.locator('[data-xs-program-input="'+k+'"]')),go=page.locator('.xs-program-transfer-go');assert(await go.isHidden());await fields[0].fill('3');await fields[1].selectOption('20');assert(await go.isVisible());await fields[0].fill('31');assert(await go.isHidden());await fields[0].fill('3');assert(await go.isVisible());await go.click();await page.waitForURL(u=>u.pathname.endsWith('/'+b.path));
+   const target=c.dest.map(k=>page.locator('[data-xs-program-input="'+k+'"]')),out=page.locator('[data-xs-program-output]');assert.equal(await target[0].inputValue(),'72');assert.equal(await target[2].inputValue(),'3');assert.equal(await target[3].inputValue(),'20');await target[1].fill('8');assert.deepEqual(await out.allTextContents(),['80','103']);
+   const good=page.url();await page.goto(good.replace(c.dest[3]+'=20',c.dest[3]+'=99'));await page.reload();assert.deepEqual(await Promise.all(target.map(f=>f.inputValue())),['','','','']);
+   await page.goto(base+a.path);await fields[0].fill('21');await fields[1].selectOption('20');await go.click();await page.waitForURL(u=>u.pathname.endsWith('/'+b.path));assert.deepEqual(await Promise.all(target.map(f=>f.inputValue())),['','','','']);
+   const geometry=await page.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert(geometry.scroll<=geometry.w+2,JSON.stringify(geometry));assert.equal(errors.length,0,errors.join(';'));evidence.push({width,views:4,tests:10,geometry});await page.close();
+  }
+  await rt.mutatePublication('owner',id,{...opts,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(base+a.path)).status,404);assert.equal((await fetch(base+b.path)).status,404);results.push({language,evidence,withdrawn:true});
+ }
+ console.log(JSON.stringify(results,null,2))
+}finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await rt.flushTraffic();await rm(dir,{recursive:true,force:true})}

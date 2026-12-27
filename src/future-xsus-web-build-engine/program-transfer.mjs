@@ -2,6 +2,7 @@
 // network request, private data, automatic submission or trusted price.
 import {posix} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {domainsOverlap} from './typed-transfer-runtime.mjs';
 const key=/^[a-z][a-z0-9_]{0,23}$/;
 const programId=/^xs-program-[1-9][0-9]*$/;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -51,7 +52,10 @@ export function verifyTransfers(records){
   const l=r.graph.link;if(!l)continue;
   const peer=ids.get(l.peer),p=peer?.graph.link;
   if(!peer||peer.path===r.path||!p||l.direction===p.direction||p.peer!==r.id||p.binding!==l.binding||JSON.stringify(l.mapping)!==JSON.stringify(p.mapping))throw Error('Unpaired transfer');
-  if(l.direction==='send'&&posix.relative(posix.dirname(r.path),peer.path)!==l.path)throw Error('Wrong transfer destination');
+  if(l.direction==='send'){
+   if(posix.relative(posix.dirname(r.path),peer.path)!==l.path)throw Error('Wrong transfer destination');
+   for(const m of l.mapping){const a=r.graph.inputs.find(f=>f.key===m.from),b=peer.graph.inputs.find(f=>f.key===m.to);if(!domainsOverlap(a?.domain,b?.domain))throw Error('Incompatible numeric domains')}
+  }
   bindings.set(l.binding,(bindings.get(l.binding)??0)+1);
  }
  if([...bindings.values()].some(n=>n!==2))throw Error('Duplicate binding');
