@@ -1,7 +1,9 @@
+import {recoverTransferAnchor} from './transfer-repair-contract.mjs?v=126';
+import {validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {hasTypedInputs,typedProgramCss} from './program-input-domain.mjs?v=120';
 import {compileProgramArtifact} from './program-preview-runtime.mjs?v=124';
 import {programLayoutCss} from './program-edit-contract.mjs?v=124';
-export const generatedRepairCodes=['repair-program-definition','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity'];
+export const generatedRepairCodes=['repair-program-definition','repair-program-transfer-link','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity'];
 // Exact mirror of the known base program stylesheet; no raw source JS is run.
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
 const visible=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));
@@ -17,7 +19,7 @@ function blockFor(html,f,reference=html){
   const matches=[...visible(html).matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)].filter(b=>slot(b[0],'id').skeleton===expected.skeleton);
   if(matches.length!==1)throw Error();return matches[0]
  }
- const attr=f.code==='repair-program-definition'?'aria-labelledby':'id';
+ const attr=['repair-program-definition','repair-program-transfer-link'].includes(f.code)?'aria-labelledby':'id';
  const matches=[...visible(html).matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)].filter(b=>b[0].match(/^<section\b[^>]*>/i)?.[0].includes(attr+'="'+f.componentId+'"'));
  if(matches.length!==1)throw Error();return matches[0]
 }
@@ -33,11 +35,11 @@ function scanPrograms(files){
   for(const b of blocks){const id=/\baria-labelledby="(xs-program-[1-9][0-9]*)"/.exec(b[0])?.[1],graph=JSON.parse(decode(b[1]));
    if(!id||!Array.isArray(graph.inputs)||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length>6)throw Error();records.push({id,path,graph})}
  }
- if(records.length>4||new Set(records.map(r=>r.id)).size!==records.length||records.length&&files['xs-program.js']!==compileProgramArtifact(records))throw Error();
+ if(records.length>4||new Set(records.map(r=>r.id)).size!==records.length||!validTransferDefinitions(records)||records.length&&files['xs-program.js']!==compileProgramArtifact(records))throw Error();
  return records;
 }
 function strip(html,path,fixes,reference){
- const edits=[];for(const f of fixes.filter(x=>['repair-program-definition','repair-collection-definition','repair-collection-identity'].includes(x.code))){const b=blockFor(html,f,reference);edits.push({index:b.index,length:b[0].length,replacement:'__XSUS_REPAIR_'+f.componentId+'__'})}
+ const edits=[];for(const f of fixes.filter(x=>['repair-program-definition','repair-program-transfer-link','repair-collection-definition','repair-collection-identity'].includes(x.code))){const b=blockFor(html,f,reference);edits.push({index:b.index,length:b[0].length,replacement:'__XSUS_REPAIR_'+f.componentId+'__'})}
  if(fixes.some(f=>f.code==='repair-program-reference'))for(const m of reservedLinks(html,path))edits.push({index:m.index,length:m[0].length,replacement:''});
  if(fixes.some(f=>f.code==='repair-program-style-reference'))for(const m of reservedStyles(html,path))edits.push({index:m.index,length:m[0].length,replacement:''});
  for(const e of edits.sort((a,b)=>b.index-a.index))html=html.slice(0,e.index)+e.replacement+html.slice(e.index+e.length);return html;
@@ -59,6 +61,12 @@ export function checkedGeneratedRepair(report,before,after){
     const old=slot(blockFor(before[f.path],f)[0],name),next=slot(blockFor(after[f.path],f)[0],name);
     if(old.skeleton!==next.skeleton||old.value===next.value||next.value===null)throw Error();
     JSON.parse(decode(next.value));
+   }else if(f.code==='repair-program-transfer-link'){
+    const record=records.find(r=>r.id===f.componentId&&r.path===f.path);
+    if(!record||record.graph.link?.direction!=='send')throw Error();
+    const old=blockFor(before[f.path],f)[0],next=blockFor(after[f.path],f)[0];
+    const declaration=slot(next,'data-xs-program');if(JSON.stringify(JSON.parse(decode(declaration.value)))!==JSON.stringify(record.graph))throw Error();
+    if(recoverTransferAnchor(old,next,record.graph)?.block!==next)throw Error();
    }else if(f.code==='repair-collection-identity'){
     if(typeof f.componentId!=='string'||!/^xs-collection-[a-f0-9]{24}$/.test(f.componentId)||!f.path.endsWith('.html'))throw Error();
     const old=slot(blockFor(before[f.path],f,after[f.path])[0],'id'),next=slot(blockFor(after[f.path],f)[0],'id');

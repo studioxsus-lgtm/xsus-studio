@@ -67,7 +67,7 @@ const messageKey=f=>{
  if(c==='invalid_script_syntax'||c==='invalid_css_structure'||c==='invalid_html_structure')return 'syntax';
  if(/runtime|reference_invalid|reference_missing|style_missing/.test(c))return 'runtime';
  if(/definition_invalid|collection_definition|invalid_program_source|invalid_collection_source/.test(c))return 'schema';
- if(['MISSING_TARGET','missing_link','missing_fragment','missing_stylesheet','missing_script','inactive_link','UNSUPPORTED_REFERENCE'].includes(c))return 'reference';
+ if(['program_transfer_markup_invalid','MISSING_TARGET','missing_link','missing_fragment','missing_stylesheet','missing_script','inactive_link','UNSUPPORTED_REFERENCE'].includes(c))return 'reference';
  return 'symbol';
 };
 export function buildErrorIntelligence({source=null,publication=null,browser=null}={}){

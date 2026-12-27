@@ -291,6 +291,7 @@ const labels = {
   'Generated interactive programs':['Programe interaktive të gjeneruara','Programmes interactifs générés'],
   'Computed results follow the declared dependency graph. No data is sent.':['Rezultatet ndjekin lidhjet e deklaruara të llogaritjeve. Nuk dërgohen të dhëna.','Les résultats suivent les dépendances déclarées. Aucune donnée n’est envoyée.'],
   "Repair generated code":["Riparo kodin e gjeneruar", "Réparer le code généré"],
+  "Restore generated transfer link":["Rikthe lidhjen e gjeneruar ndërmjet faqeve","Restaurer le lien de transfert généré"],
   "Restore verified program declaration":["Rikthe përkufizimin e verifikuar të programit", "Restaurer la déclaration vérifiée du programme"],
   "Recompile verified program JavaScript":["Rikompilo JavaScript-in e verifikuar", "Recompiler le JavaScript vérifié"],
   "Restore program stylesheet link":["Rikthe lidhjen e CSS","Restaurer le lien de la feuille CSS"],
