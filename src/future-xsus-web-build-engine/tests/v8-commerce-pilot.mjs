@@ -37,18 +37,18 @@ try{
   }
   await page.locator('form[data-order] input[name="name"]').fill('QA isolated guest');await page.locator('form[data-order] input[name="email"]').fill('qa@example.invalid');await page.locator('form[data-order] input[name="consent"]').check();
   const response=await Promise.all([page.waitForNavigation(),page.locator('form[data-order] button[type="submit"]').click()]);assert.equal(response[0]?.status(),200);assert((await page.locator('body').innerText()).includes('QA Cup × 2'));assert(!(await page.locator('body').innerText()).includes('qa@example.invalid'));
-  state=await runtime.getOperations('owner',id);assert.equal(state.orders[0].totalMinor,2800);assert.equal(state.catalog[0].stock,3);assert.equal(state.catalog[1].stock,3);assert.equal(state.orders[0].status,'pending');assert.equal(state.inventory.products[0].reserved,2);assert.equal(state.inventory.products[0].onHand,5);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.reserve').length,2);
+  state=await runtime.getOperations('owner',id);assert.equal(state.orders[0].totalMinor,2800);assert.equal(state.catalog[0].stock,3);assert.equal(state.catalog[1].stock,3);assert.equal(state.orders[0].status,'pending');assert.equal(state.administration.orders.pending,1);assert.equal(state.administration.inventory.reservedProducts,2);assert.equal(state.inventory.products[0].reserved,2);assert.equal(state.inventory.products[0].onHand,5);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.reserve').length,2);
   state=await mutate('order.status',{id:state.orders[0].id,status:'confirmed'},state.revision);
   state=await mutate('invoice.create',{orderId:state.orders[0].id,items:[],seller:{name:'QA Seller',address:'QA address',taxId:'QA ID'},customer:{name:'QA Customer',address:'QA billing address',taxId:'',email:'qa@example.invalid'},taxRateBps:2100,taxReason:'',dueDate:new Date(Date.now()+7*86400000).toISOString().slice(0,10)},state.revision);
   assert.equal(state.billing.documents[0].grossMinor,2800);assert.equal(state.billing.documents[0].netMinor,2314);assert.equal(state.billing.documents[0].taxMinor,486);
   state=await mutate('invoice.finalize',{id:state.billing.documents[0].id},state.revision);assert.equal(state.billing.documents[0].number,'BILL-000001');
   const documentId=state.billing.documents[0].id,date=new Date().toISOString().slice(0,10);
-  state=await mutate('payment.record',{documentId,amountMinor:1000,method:'cash',date,reference:'QA offline 1'},state.revision);assert.equal(state.payments.documents[0].balanceMinor,1800);
+  state=await mutate('payment.record',{documentId,amountMinor:1000,method:'cash',date,reference:'QA offline 1'},state.revision);assert.equal(state.payments.documents[0].balanceMinor,1800);assert.equal(state.administration.finances[0].outstandingMinor,1800);
   state=await mutate('payment.record',{documentId,amountMinor:1800,method:'bank_transfer',date,reference:'QA offline 2'},state.revision);assert.equal(state.payments.documents[0].status,'paid');
   assert.equal(state.payments.onlineEnabled,false);
   assert.equal(state.crm.suggestions.find(s=>s.email==='qa@example.invalid').count,2);
   state=await mutate('crm.create',{name:'QA isolated guest',email:'qa@example.invalid',stage:'lead',note:'QA private CRM followup',followUpDate:date},state.revision);const cid=state.crm.profiles[0].id;
-  assert.equal(state.crm.profiles[0].history.length,0);assert.equal(state.crm.profiles[0].candidates.length,2);
+  assert.equal(state.crm.profiles[0].history.length,0);assert.equal(state.administration.crm.followUpDue,1);assert.equal(state.crm.profiles[0].candidates.length,2);
   state=await mutate('crm.link',{id:cid,kind:'order',recordId:state.orders[0].id},state.revision);
   state=await mutate('crm.link',{id:cid,kind:'billing',recordId:documentId},state.revision);
   assert.equal(state.crm.profiles[0].history.length,2);assert.equal(state.crm.profiles[0].history.find(r=>r.kind==='billing').paymentStatus,'paid');
@@ -56,12 +56,12 @@ try{
 
 
   assert.doesNotMatch(await(await fetch(url)).text(),/QA billing address|BILL-000001/);
-  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.billing.documents[0].status,'void');assert.equal(state.payments.documents[0].status,'void_review');
+  state=await mutate('order.status',{id:state.orders[0].id,status:'cancelled'},state.revision);assert.equal(state.billing.documents[0].status,'void');assert.equal(state.payments.documents[0].status,'void_review');assert.equal(state.administration.billing.voidReview,1);assert.equal(state.administration.finances[0].voidReviewMinor,2800);assert.equal(state.administration.finances[0].outstandingMinor,0);
   for(const entry of state.payments.entries.filter(e=>e.kind==='receive'))state=await mutate('payment.refund',{receiptId:entry.id,amountMinor:entry.amountMinor,method:entry.method,date,reference:'QA refund '+entry.id.slice(0,8)},state.revision);
-  assert.equal(state.payments.documents[0].status,'void_clear');assert.equal(state.payments.documents[0].netPaidMinor,0);assert.equal(state.crm.profiles[0].history.find(r=>r.kind==='billing').paymentStatus,'void_clear');
+  assert.equal(state.payments.documents[0].status,'void_clear');assert.equal(state.administration.billing.voidReview,0);assert.equal(state.administration.finances[0].netRecordedMinor,0);assert.equal(state.administration.finances[0].refundedMinor,2800);assert.equal(state.payments.documents[0].netPaidMinor,0);assert.equal(state.crm.profiles[0].history.find(r=>r.kind==='billing').paymentStatus,'void_clear');
 assert.equal(state.catalog[0].stock,5);assert.equal(state.catalog[1].stock,4);assert.equal(state.inventory.products[0].reserved,0);assert.equal(state.inventory.movements.filter(m=>m.kind==='order.cancelled').length,2);assert(!errors.length,errors.join(';'));
   await runtime.mutatePublication('owner',id,{...options,operationsRevision:state.revision,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(url)).status,404);await page.close();
-  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],crmVerified:true,offlinePaymentVerified:true,billingVerified:true,invoiceGrossMinor:2800,invoiceNetMinor:2314,invoiceTaxMinor:486,inventoryLedgerVerified:true,privatePreviewLocked:true,withdrawn:true,errors});
+  results.push({language,views,subtotalMinor:2800,stockBefore:[5,4],reserved:[3,3],restored:[5,4],administrationVerified:true,crmVerified:true,offlinePaymentVerified:true,billingVerified:true,invoiceGrossMinor:2800,invoiceNetMinor:2314,invoiceTaxMinor:486,inventoryLedgerVerified:true,privatePreviewLocked:true,withdrawn:true,errors});
  }
  console.log(JSON.stringify(results,null,2));if(process.argv[2])await writeFile(process.argv[2],JSON.stringify(results,null,2));
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

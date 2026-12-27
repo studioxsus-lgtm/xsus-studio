@@ -1,3 +1,4 @@
+import {administrationDashboard} from '../administration-dashboard.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
@@ -190,7 +191,7 @@ test('private publication preview is authenticated, uses real visitor rendering 
  assert.match((await(await preview('reservations.html')).json()).html,/Kërko rezervim/);
  assert.doesNotMatch((await(await preview('menu.html',{includeCatalog:false,includeOrders:false})).json()).html,/Preview Pizza|Shporta e porosisë/);
  assert.equal((await f.runtime.getPublication('owner',f.id)).published,false);assert.equal((await fetch(f.site+'menu.html')).status,404);
- assert.deepEqual(await f.runtime.getOperations('owner',f.id),state);assert.equal((await f.runtime.getAnalytics('owner',f.id)).firstDay,null);
+ const after=await f.runtime.getOperations('owner',f.id);assert(after.administration.asOf>=state.administration.asOf);assert.deepEqual(after,{...state,administration:administrationDashboard(state,after.administration.asOf)});assert.equal((await f.runtime.getAnalytics('owner',f.id)).firstDay,null);
 });
 test('visitor reservation form and private preview share approved local hours; stale settings and closed hours cannot create a record',async t=>{
  const f=await fixture(t),date=new Date(Date.now()+3*86400000).toISOString().slice(0,10),day=new Date(date+'T00:00Z').getUTCDay();

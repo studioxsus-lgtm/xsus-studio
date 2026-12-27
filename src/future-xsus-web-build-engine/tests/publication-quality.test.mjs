@@ -1,3 +1,4 @@
+import {administrationDashboard} from '../administration-dashboard.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateUnifiedProject} from '../pipeline.mjs';
@@ -34,7 +35,7 @@ test('real HTTP batch preview verifies owner, exact saved revision, ordered page
 test('successful private batches do not alter owner data; existing publication remains separately approved and does not receive private probe',{timeout:30000},async t=>{
  const {id,call,input,runtime}=await owner(t),prior=await runtime.getOperations('owner',id);
  const response=await call('/projects/'+id+'/publication/preview',{...input,paths:['index.html','contact.html']});assert.equal(response.status,200);
- const post=await runtime.getOperations('owner',id);assert.deepEqual(prior,post);
+ const post=await runtime.getOperations('owner',id);assert(post.administration.asOf>=prior.administration.asOf);assert.deepEqual(post,{...prior,administration:administrationDashboard(prior,post.administration.asOf)});
  const published=await call('/projects/'+id+'/publication',{...input,action:'publish',approved:true});assert.equal(published.status,200,await published.clone().text());
  const html=await(await call('/sites/'+id+'/contact.html')).text();assert(!html.includes('qualityVersion:1'));assert(html.includes('XSUS publication usability'));assert.match(html,/button type="submit">/);
 });
