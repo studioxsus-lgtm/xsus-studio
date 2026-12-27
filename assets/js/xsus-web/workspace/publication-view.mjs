@@ -1,15 +1,15 @@
 import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=132';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=133';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
-import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=132';
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=133';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=132';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=133';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -171,6 +171,7 @@ const labels={
  'Subdomain reserved; DNS/HTTPS not ready':['Nëndomeni u rezervua; DNS/HTTPS nuk është gati','Sous-domaine réservé ; DNS/HTTPS non prêt'],
  'Managed subdomain hosting verified':['Hostimi i nëndomenit XSUS u verifikua','Hébergement du sous-domaine XSUS vérifié'],
  'Open managed subdomain':['Hap nëndomenin XSUS','Ouvrir le sous-domaine XSUS'],
+ 'SSL and security in XSUS Domain':['SSL dhe siguria në XSUS Domain','SSL et sécurité dans XSUS Domain'],
  'Manage domain in XSUS Domain':['Menaxho domenin në XSUS Domain','Gérer le domaine dans XSUS Domain'],
  'Open active domain':['Hap domenin aktiv','Ouvrir le domaine actif'],
 
@@ -255,7 +256,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const previewButton=make('button','Real publication preview');previewButton.type='button';
  const publish=make('button','Publish saved version'),refresh=make('button','Check saved version again'),unpublish=make('button','Unpublish website');publish.type=refresh.type=unpublish.type='button';
  const sitemap=make('a','Open XML sitemap');sitemap.target='_blank';sitemap.rel='noopener noreferrer';sitemap.hidden=true;
- const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';
+ const domainLink=make('a','Connect domain in XSUS Domain');domainLink.className='studio-domain-link';const sslLink=make('a','SSL and security in XSUS Domain');sslLink.className='studio-domain-link';
  const link=make('a','Open public website');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
  const checkBox=make('section');checkBox.className='studio-pub-stage';const checkStatus=make('p');checkStatus.setAttribute('role','status');const checkMetrics=make('div');checkMetrics.className='studio-pub-metrics';const checkIssues=make('ul');checkIssues.className='studio-pub-issues';const technicalNote=make('p','Static checks do not prove all interactions. Open real publication preview to measure layout on each device.');technicalNote.hidden=true;const checkedPages=make('details');checkedPages.className='studio-pub-pages';const pageRows=make('ul');checkedPages.append(make('summary','Checked pages'),pageRows);checkBox.append(make('h3','1. Automatic check'),checkStatus,checkMetrics,checkIssues,checkedPages,technicalNote,refresh,make('p','Review all pages visually too. The check is not a speed or SEO ranking guarantee.'));
  const errorPanel=make('section');errorPanel.className='studio-pub-stage';errorPanel.hidden=true;
@@ -269,7 +270,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  const optionsBox=make('section');optionsBox.className='studio-pub-stage';optionsBox.append(make('h3','2. Publication options'),features,communityNote,catalogLabel,ordersLabel,indexLabel,smartBox,previewButton,approvalLabel,publish,make('p','No online payments. Reservation requests require owner confirmation.'));
  const liveBox=make('section');liveBox.className='studio-pub-stage';const domainStatus=make('p'),activeLink=make('a','Open active domain');activeLink.target='_blank';activeLink.rel='noopener noreferrer';activeLink.hidden=true;const subdomainStatus=make('p'),subdomainLink=make('a','Open managed subdomain');subdomainLink.target='_blank';subdomainLink.rel='noopener noreferrer';subdomainLink.hidden=true;
  const publicVerify=make('button','Verify public website'),publicVerifyStatus=make('p'),publicVerifyRows=make('ul');publicVerify.type='button';publicVerifyStatus.setAttribute('role','status');
- liveBox.append(make('h3','3. Website and domain'),link,publicVerify,publicVerifyStatus,publicVerifyRows,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,subdomainStatus,domainLink,activeLink,subdomainLink,unpublish);
+ liveBox.append(make('h3','3. Website and domain'),link,publicVerify,publicVerifyStatus,publicVerifyRows,orderStatus,indexStatus,sitemap,make('p','Domain is optional; the public website gets its own link.'),domainStatus,subdomainStatus,domainLink,sslLink,activeLink,subdomainLink,unpublish);
  root.append(make('summary','Publish website'),note,info,checkBox,optionsBox,liveBox,status);
  container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
  let qualityResult=null,smartRun=null;
@@ -355,7 +356,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   if(disposed)return;const s=app.workspace.snapshot(),next=s.id?s.id+':'+s.revision:null;
   if(next!==key){key=next;epoch++;busy=false;clear();setStatus('');if(root.open&&key)void load()}
   root.hidden=!s.id;
-  domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');
+  domainLink.hidden=!s.id||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s.id);if(!domainLink.hidden)domainLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else domainLink.removeAttribute('href');sslLink.hidden=domainLink.hidden;if(!sslLink.hidden)sslLink.href='domain.html?project='+encodeURIComponent(s.id)+'#connect-website';else sslLink.removeAttribute('href');
   const unsaved=s.dirty||!!s.proposal||hasDraft();if(unsaved&&!priorDraft)invalidate();priorDraft=unsaved;const blocked=busy||s.busy||unsaved||isBlocked();if((unsaved||isBlocked()||s.busy)&&smartRun&&['checking','browser','commit-pending'].includes(smartRun.stage)){cancelPendingSmart();qualityAudit?.reset();qualityResult=null}const smartLock=smartActive();
   refresh.disabled=busy||checkBusy||smartLock||!s.id;approve.disabled=blocked||checkBusy||smartLock||!state||!ops||!verified()||!qualityVerified();const optionsDisabled=blocked||smartLock||!state||!ops;catalog.disabled=optionsDisabled||!ops?.features.catalog;indexing.disabled=optionsDisabled;const allowsOrders=!Object.entries(s.source?.files??{}).some(([p,v])=>p.endsWith('.html')&&/<body\b[^>]*\bdata-xs-disabled-features="[^"]*\borders\b[^"]*"[^>]*>/i.test(v));orders.disabled=optionsDisabled||!ops?.features.catalog||!catalog.checked||!allowsOrders;if(!catalog.checked||!allowsOrders)orders.checked=false;ordersLabel.hidden=!ops?.features.catalog||!allowsOrders;orderStatus.textContent=state?.published?t(state.features?.orders===true?'Order requests enabled (no payment)':'Order requests disabled'):'';
   smartBox.hidden=!smartRequired;smartButton.disabled=blocked||checkBusy||smartLock||!state||!ops||!qualityAudit||!report?.result?.domain||report.signature!==signature(input())||qualityResult?.status==='running';
