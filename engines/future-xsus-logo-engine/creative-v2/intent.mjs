@@ -47,7 +47,12 @@ export function interpret(prompt,brief,opts){
  if(/\bsans-serif\b/i.test(wanted)&&!/\bserif\b/i.test(wanted.replace(/\bsans-serif\b/gi,'')))traits.typography=traits.typography.filter(k=>k!=='serif');
  const numbers={three:3,tri:3,tre:3,trois:3,six:6,gjashte:6,nine:9,neuf:9,nente:9,twelve:12,douze:12,dymbedhjete:12};
  const counted=fold(wanted).replace(/(three|tri|tre|trois|six|gjashte|nine|neuf|nente|twelve|douze|dymbedhjete)(?=\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep|version|ide|proposition))/giu,w=>numbers[w.toLowerCase()]);
- return {avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
+ const originalSymbol=[
+  /\b(?:(?:original|unique|custom|bespoke) (?:abstract )?(?:symbols?|marks?|icons?)|(?:symbols?|icons?|marks?|logos?) from scratch)\b/,
+  /\b(?:simboli?|simbole|ikone|ikona|logo) (?:origjinale?|unike?|nga zero)\b/,
+  /\b(?:symboles?|icones?|logos?) (?:originale?s?|originaux|uniques?|sur mesure)\b/
+ ].some(pattern=>pattern.test(fold(wanted)));
+ return {originalSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
   selected:picked&&catalogIds.includes(picked)&&!forbidden.has(picked)?picked:null,explicit:!!selector,
   count:opts.count??Number(counted.match(/\b(12|9|6|3)\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep|version|ide|proposition)/iu)?.[1]??3),
   complexity:/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,

@@ -1,3 +1,4 @@
+import {synthesizeSymbol} from './symbol-synthesis.mjs';
 import {galleryDirection} from './gallery-direction.mjs';
 import {ribbonIdentity} from './ribbon-identity.mjs';
 import {sculptedDirections} from './sculpted-direction.mjs';
@@ -69,6 +70,10 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
     mark=await monogram(intent.glyphs,style,mode);parts=intent.required;
+   }else if(architectural&&intent.originalSymbol&&!intent.open&&!intent.mirror){
+    const symbol=synthesizeSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
+    mark=symbol.paths;
+    generatedDirection=symbol.direction;
    }else if(architectural&&concept.directions.length){generatedDirection=galleryDirection(concept.directions,slot,attempt,revision,intent.count);mark=optimizeConcept(generatedDirection,brandConceptSeed(stamp,brief.name),intent.negative,ribbonIdentity(brief.name)).paths;const theme=abstractionTheme(prompt);if(theme&&!intent.negative&&!sculptedDirections.includes(generatedDirection)&&index%6===0){const abstract=abstractMark(theme,brandConceptSeed(stamp,brief.name));if(abstract){mark=abstract;generatedDirection='semantic-'+theme;}}}
    else if(architectural){const direction=architectures.indexOf(directions[index%directions.length]);mark=intent.negative?negativeArchitecture(direction,stamp):architecturalMark(direction,stamp);}
    else mark=baseId?shape(baseId,stamp,intent.complexity):procedure(family,stamp,intent.complexity);
@@ -111,6 +116,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(architectural&&intent.traits.style.includes('minimal')&&!intent.negative&&!letterMode)mark=artisticGeometry(mark);
    const contourReview=premiumContourReview(mark,{avoidFragments:intent.avoidFragments,negative:intent.negative});
    if(!contourReview.acceptable)continue;
+   if(generatedDirection?.startsWith('synthesis-')&&intent.negative&&!contourReview.holes)continue;
    const harmony=geometricHarmony(mark);
    if(architectural&&!harmony.acceptable)continue;
    const rngSkew=architectural?0:(rng()-.5)*.22;
