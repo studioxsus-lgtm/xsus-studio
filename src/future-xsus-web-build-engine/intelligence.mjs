@@ -1,3 +1,4 @@
+import {createEngineeringPlan,executeEngineeringPlan,completeEngineeringPlan,planningClarification} from './engineering-plan.mjs';
 import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals,businessGoalAnalysis,businessReviewPrompt} from './business-intelligence.mjs';
 import {applyOriginalVisualComposition,originalCompositionEnabled} from './original-visual-composition.mjs';
 import {parseBrandPreference,resolveBrandIdentity,applyBrandIdentity} from './brand-identity.mjs';
@@ -128,13 +129,21 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
 
- const result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(color.status==='generated'?{colorTheme:color.palette}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(siteArchitecture&&Object.keys(siteArchitecture.pages).length?{siteArchitecture}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});
- if(synthesis.plans.length){const generated=synthesizeCalculationSource(result.project,synthesis.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
- if(filters.plans.length){const generated=synthesizeFilterSource(result.project,filters.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
- if(components.plans.length){const generated=synthesizeComponents(result.project,components.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
- if(businessIntent.steps.length){const compiled=compileBusinessIntent(result.project,businessIntent,requirements,language,{strictStructure:!!flexible||!!brief});if(compiled.questions)return {status:'clarification_required',questions:compiled.questions,executable:false,publicationAuthorized:false};result.project=compiled;}
- if(programs.plans.length){const generated=synthesizeProgramSource(result.project,programs.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
- if(collections.plans.length){const generated=synthesizeCollections(result.project,collections.plans,language);if(generated.status==='clarification_required')return {...generated,executable:false,publicationAuthorized:false};result.project=generated;}
+ let engineering;try{engineering=createEngineeringPlan({language,pages,calculators:synthesis.plans,filters:filters.plans,components:components.plans,journey:businessIntent.steps,programs:programs.plans,collections:collections.plans,operations:businessGoals.goals,resources:spec.resources??[],capabilities:spec.capabilities??[]})}catch{return planningClarification(language)}
+ let result;
+ const executed=executeEngineeringPlan(engineering,{
+   site:()=>{result=generateCustomWebsite({name:grounded.name,language,pages,resources:spec.resources,capabilities:spec.capabilities,design:{...design,...(inlineTheme?{inlineTheme}:{}),...(color.status==='generated'?{colorTheme:color.palette}:{}),...(originalComposition&&Object.keys(originalComposition.pages).length?{originalComposition}:{}),...(siteArchitecture&&Object.keys(siteArchitecture.pages).length?{siteArchitecture}:{}),...(requirements.disabled.length?{requirementPolicy:requirements.disabled}:{}),...(brief?{structuredBrief:brief}:{}),...(flexible?{flexibleBrief:flexible,flexPresentation,...(flexPresentation.palette?{palette:flexPresentation.palette}:{}),motion:flexPresentation.motion}:{}),...(creativeDirection?{creativeDirection,...(creativeDirection.palette?{palette:creativeDirection.palette}:{}),...(!flexible&&!design.visualProfile&&!design.advancedStyle?{advancedStyle:'balanced'}:{})}:{})}});return result.project},
+   calculators:project=>synthesizeCalculationSource(project,synthesis.plans,language),
+   filters:project=>synthesizeFilterSource(project,filters.plans,language),
+   components:project=>synthesizeComponents(project,components.plans,language),
+   journey:project=>compileBusinessIntent(project,businessIntent,requirements,language,{strictStructure:!!flexible||!!brief}),
+   programs:project=>synthesizeProgramSource(project,programs.plans,language),
+   collections:project=>synthesizeCollections(project,engineering.collectionOrder.map(i=>collections.plans[i]),language),
+   operations:project=>validateBusinessGoals(project.files,businessGoals.goals,language,requirements)??project
+  });
+ if(executed.project.questions)return {status:'clarification_required',questions:executed.project.questions,executable:false,publicationAuthorized:false};
+ if(executed.project.status!=='draft')return {status:executed.project.status,result:{...result,project:executed.project},reviewRequired:true,executable:false,publicationAuthorized:false};
+ result.project=executed.project;
  const dynamic=applyDynamicLayout(result.project,request.prompt);result.project=dynamic.project;
  const animationPlan=resolveAnimationPlan(motionPreference,{seed:animationSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector});
  const motion=applyAnimationIntelligence(result.project,animationPlan);result.project=motion.project;
@@ -156,5 +165,6 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(businessGoalConflict)return {status:'clarification_required',questions:businessGoalConflict.questions,executable:false,publicationAuthorized:false};
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  const visualIntelligence={...visualBusiness,originalVisualComposition:{applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})},brandIdentity:{...brandPlan,applied:identity.applied,pages:identity.pages??[]},responsiveIntelligence:{applied:responsive.applied,...responsive.plan},depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,originalVisual.fallbackAxes?.[k]??creativeDirection[k]])):null};
- return {status:result.project.status,result,visualIntelligence,...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
+ return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

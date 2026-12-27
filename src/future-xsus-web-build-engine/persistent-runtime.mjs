@@ -30,7 +30,7 @@ import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
 import {compareFunctionalImpact} from './functional-impact.mjs';
-import {createProposalReceipts,requirementSummary,memoryView} from './project-memory.mjs';
+import {createProposalReceipts,requirementSummary,memoryView,sourceDigest} from './project-memory.mjs';
 import {validateAssistantFocus} from './assistant-edits.mjs';
 import {analyzeWebsiteIntent,clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {communityCapabilities,emptyCommunity} from './community-content.mjs';
@@ -180,7 +180,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  artifact=await storage.save(token,result.result.project);
- try{await versions.initialize(token,job.id,result.result.project.files,requirementSummary(requirements,input.language??'en'));job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
+ try{await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
  }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--}
  },
