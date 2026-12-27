@@ -1,5 +1,5 @@
-import {mountMonitoringView} from './monitoring-view.mjs?v=136';
-import {mountBackupView} from './backup-view.mjs?v=136';
+import {mountMonitoringView} from './monitoring-view.mjs?v=137';
+import {mountBackupView} from './backup-view.mjs?v=137';
 import {galleryPresets} from './gallery-presets.mjs';
 import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=128';
 import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=126';
@@ -16,13 +16,13 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=99';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=136';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=136';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=137';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=137';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=136';
+import {studioText,localizeStudio} from './studio-language.mjs?v=137';
 import {mountWebsiteOperations} from './operations-view.mjs?v=118';
-import {mountPublication} from './publication-view.mjs?v=136';
-import {mountSeoView} from './seo-view.mjs?v=44';
+import {mountPublication} from './publication-view.mjs?v=137';
+import {mountSeoView} from './seo-view.mjs?v=137';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=124';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
 import {mountMediaLibrary} from './media-library-view.mjs?v=102';
@@ -131,7 +131,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
 
  media=mountMediaLibrary({document,container:editor,app,isBlocked:()=>draft||busy||visualBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){mediaBusy=value;updateSourceLock();render()}});
  visualEditor=mountVisualEditor({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||mediaBusy||visualBusy||seoBusy,onDraftChange(value){visualDraft=value;updateSourceLock();render()},onBusy(value){visualEditorBusy=value;updateSourceLock();render()}});
- seo=mountSeoView({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy,onBusy(value){seoBusy=value;updateSourceLock();render()}});
+ seo=mountSeoView({document,container:editor,workspace:app.workspace,intelligence:app.seoIntelligence,isBlocked:()=>draft||busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy,onBusy(value){seoBusy=value;updateSourceLock();render()}});
  function renderProposal(s){
   review.hidden=!s.proposal;
   if(!s.proposal){proposalView?.dispose();proposalView=null;proposalKey=null;proposalPages.replaceChildren();return}

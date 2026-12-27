@@ -1,7 +1,7 @@
-import {proposalQualityPassed} from './proposal-quality.mjs?v=136';
+import {proposalQualityPassed} from './proposal-quality.mjs?v=137';
 import {checkedProjectMemory} from './project-memory.mjs?v=128';
 import {createSourceEditor} from './source-editor.mjs';
-import {createRegeneration} from './regeneration.mjs?v=136';
+import {createRegeneration} from './regeneration.mjs?v=137';
 export function createWorkspaceController({versions,propose}={}){
  if(!versions||['list','get','save'].some(k=>typeof versions[k]!=='function')||typeof propose!=='function')throw TypeError('Invalid workspace adapters');
  let editor=null,regeneration=null,id=null,revision=0,dirty=false,busy=false,epoch=0,proposalServerRevision=null,focus=null,memory=null;
@@ -22,6 +22,21 @@ export function createWorkspaceController({versions,propose}={}){
   ready();if(dirty||regeneration.snapshot()||editor.snapshot().revision!==expectedSource||revision!==expectedRevision)throw Error('Revision conflict');
   const next=createSourceEditor(files),projectId=id,serverRevision=revision;
   return run(async()=>{const result=await versions.save(projectId,next.snapshot().files,serverRevision);if(result.revision!==serverRevision+1)throw Error('Invalid saved revision');const stored=checkedProjectMemory(result.memory,{id:projectId,revision:result.revision,files:next.snapshot().files});return ()=>{install(next);revision=result.revision;dirty=false;memory=stored;focus=stored?.focus??null}})
+ },
+ applyIntelligentSeo(input){
+  ready();if(dirty||regeneration.snapshot()||typeof versions.applyIntelligentSeo!=='function'||!input||input.expectedRevision!==revision||input.approved!==true||input.action!=='apply'||!Array.isArray(input.paths)||!input.paths.length)throw Error('Revision conflict');
+  const projectId=id,expected=revision,before=editor.snapshot().files,selected=[...input.paths];
+  return run(async()=>{const result=await versions.applyIntelligentSeo(projectId,input);
+   if(result?.version!==1||result.projectId!==projectId||result.revision!==expected+1||result.publicationAuthorized!==false||!Array.isArray(result.changedPaths)||JSON.stringify(result.changedPaths)!==JSON.stringify(selected)||typeof result.sourceDigest!=='string'||! /^[a-f0-9]{64}$/.test(result.sourceDigest))throw Error('Invalid SEO repair response');
+   const saved=await versions.get(projectId,result.revision),next=createSourceEditor(saved.files),files=next.snapshot().files;
+   if(saved.revision!==result.revision||Object.keys(before).length!==Object.keys(files).length||Object.keys(before).some(path=>!Object.hasOwn(files,path)||!selected.includes(path)&&before[path]!==files[path]))throw Error('Invalid SEO repair response');
+   for(const path of selected){const old=before[path],updated=files[path],end=/<\/head\s*>/i.exec(old),newEnd=/<\/head\s*>/i.exec(updated);if(!end||!newEnd||old.slice(end.index)!==updated.slice(newEnd.index))throw Error('Invalid SEO repair response')}
+   const payload=new TextEncoder().encode(JSON.stringify(Object.keys(files).sort().map(p=>[p,files[p]])));
+   if(!globalThis.crypto?.subtle)throw Error('SEO integrity verification unavailable');
+   const digest=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',payload)),x=>x.toString(16).padStart(2,'0')).join('');if(digest!==result.sourceDigest)throw Error('Invalid SEO repair response');
+   const stored=checkedProjectMemory(saved.memory,{id:projectId,revision:result.revision,files});
+   return ()=>{install(next);revision=result.revision;dirty=false;memory=stored;focus=stored?.focus??null}
+  })
  },
  prepare(prompt){ready();if(dirty)throw Error('Unsaved changes');const r=regeneration,expected=revision;proposalServerRevision=null;return run(async()=>{await r.prepare(prompt,focus);return ()=>{proposalServerRevision=expected}})},
  restoreFocus(saved,expected){
