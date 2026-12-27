@@ -1,7 +1,7 @@
 // Evidence-bound repairs for generated program graphs and backend schemas.
 // Definitions are recovered only from a prior canonical block whose OTHER
 // bytes match exactly. A valid newer declaration is never silently reverted.
-import {readProgramPage,programState,programOrder,programScriptReferences,programStyleReferences,compileProgramArtifact,programCss,programLayoutCss} from './program-source.mjs';
+import {readProgramPage,programState,programOrder,programScriptReferences,programStyleReferences,compileProgramArtifact,programCss,programLayoutCss,typedProgramCss,hasTypedInputs} from './program-source.mjs';
 import {collectionPageState,collectionSourceState,validCollectionSchema} from './collection-source.mjs';
 import {balancedCss} from './quality-audit.mjs';
 const paths=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort();
@@ -62,7 +62,7 @@ export function diagnoseGeneratedContracts(files){
   const expected=compileProgramArtifact(defs.records);
   if(!Object.hasOwn(files,'xs-program.js'))result.push({path:'xs-program.js',code:'program_runtime_missing'});
   else if(files['xs-program.js']!==expected)result.push({path:'xs-program.js',code:'program_runtime_mismatch'});
-  if(!files['design.css']?.includes(programCss)||defs.records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss))result.push({path:'design.css',code:'program_style_missing'});
+  if(!files['design.css']?.includes(programCss)||defs.records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||defs.records.some(r=>hasTypedInputs(r.graph))&&!files['design.css']?.includes(typedProgramCss))result.push({path:'design.css',code:'program_style_missing'});
  }
  if(!collections.ok){
   const local=paths(files).filter(p=>!collectionPageState(files[p]).ok);
@@ -110,6 +110,7 @@ export function repairGeneratedContracts(original,{history}={}){
    // Restore complete absent engine blocks, not modified custom styles.
    if(!css.includes(programCss)){if(css.includes('.xs-program{'))return fail();css+=programCss}
    if(defs.records.some(r=>r.graph.layout)&&!css.includes(programLayoutCss)){if(css.includes('/* XSUS generated program layout */'))return fail();css+=programLayoutCss}
+   if(defs.records.some(r=>hasTypedInputs(r.graph))&&!css.includes(typedProgramCss)){if(css.includes('/* XSUS typed program inputs */'))return fail();css+=typedProgramCss}
    if(css!==files['design.css']){files['design.css']=css;changes.push({path:'design.css',code:'repair-program-style'})}
   }
   if(diagnoseGeneratedContracts(files).length)return fail();

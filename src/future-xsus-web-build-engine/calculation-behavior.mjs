@@ -1,3 +1,4 @@
+import {hasTypedInputs,validProgramValue} from './program-input-domain.mjs';
 import {collectionPageState} from './collection-source.mjs';
 import {programState,programOrder} from './program-source.mjs';
 // Private browser QA: deterministic synthetic input vectors and an independent
@@ -58,9 +59,19 @@ export function createCalculationBehaviorPlan(files,path){
  for(const {id,graph} of state.records){
   const fields=graph.inputs.map(f=>f.key),outputs=graph.outputs.map(n=>n.key),order=programOrder(graph);
   const vectors=[i=>i+2,i=>2*i+7,i=>i+.5,i=>-(i+3),i=>i===0?0:i+1,i=>i===1?0:i+5,i=>0];
-  const cases=[{kind:'empty'}];
-  for(const vector of vectors){
-   const values=Object.fromEntries(fields.map((k,i)=>[k,vector(i)])),known=Object.assign(Object.create(null),values);
+  const typed=hasTypedInputs(graph),cases=[{kind:'empty'}];
+  // Six valid vectors cover all choice values (at most six) and both
+  // endpoints of every bounded range; one negative probe verifies rejection.
+  for(const [j,vector] of vectors.entries()){
+   const values=Object.fromEntries(graph.inputs.map((f,i)=>{
+    const d=f.domain;if(!typed||!d)return [f.key,vector(i)];
+    if(d.kind==='choice')return [f.key,d.options[j%d.options.length].value];
+    const midpoint=d.kind==='integer'?Math.floor((d.min+d.max)/2):(d.min+d.max)/2;
+    return [f.key,[d.min,d.max,midpoint,d.max,d.min,midpoint][j%6]];
+   }));
+   if(typed&&j===6){const f=graph.inputs.find(f=>f.domain),d=f.domain;values[f.key]=d.kind==='choice'?1000000001:d.min-1;cases.push({kind:'invalid',values});continue}
+   if(graph.inputs.some(f=>!validProgramValue(f,values[f.key])))throw Error('Invalid QA vector');
+   const known=Object.assign(Object.create(null),values);
    const expected=Object.create(null);
    for(const node of order){const answer=evaluateCalculationOracle(node.program,known);expected[node.key]=answer;
     // The oracle returns rounded display strings; use its full-precision
@@ -93,12 +104,12 @@ export function browserCalculationProbe(records){
     try{for(let i=0;i<fields.length;i++)get(fields[i]).value=before[i]??'';consent.checked=consentBefore}catch{}continue;
    }
    if(record.outputs){
-    const box=document.getElementById(record.id)?.closest('[data-xs-program]'),inputs=box?[...box.querySelectorAll('input[data-xs-program-input]')]:[],outputs=box?[...box.querySelectorAll('output[data-xs-program-output]')]:[];
+    const box=document.getElementById(record.id)?.closest('[data-xs-program]'),inputs=box?[...box.querySelectorAll('input[data-xs-program-input],select[data-xs-program-input]')]:[],outputs=box?[...box.querySelectorAll('output[data-xs-program-output]')]:[];
     const byInput=new Map(inputs.map(el=>[el.getAttribute('data-xs-program-input'),el])),byOutput=new Map(outputs.map(el=>[el.getAttribute('data-xs-program-output'),el])),before=inputs.map(el=>el.value);
     const usable=inputs.length===record.fields.length&&outputs.length===record.outputs.length&&record.fields.every(k=>byInput.has(k))&&record.outputs.every(k=>byOutput.has(k));
     for(const c of record.cases){measured++;if(!usable){failed++;continue}try{
      for(const k of record.fields){const el=byInput.get(k);el.value=c.kind==='empty'?'':String(c.values[k]);el.dispatchEvent(new Event('input',{bubbles:true}))}
-     if(record.outputs.every(k=>byOutput.get(k).textContent===(c.kind==='empty'?box.getAttribute('data-xs-program-empty'):c.expected[k]===null?box.getAttribute('data-xs-program-bad'):c.expected[k])))passed++;else failed++;
+     if(record.outputs.every(k=>byOutput.get(k).textContent===((c.kind==='empty'||c.kind==='invalid')?box.getAttribute('data-xs-program-empty'):c.expected[k]===null?box.getAttribute('data-xs-program-bad'):c.expected[k])))passed++;else failed++;
     }catch{failed++}}
     try{for(let i=0;i<inputs.length;i++){inputs[i].value=before[i];inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
     continue;

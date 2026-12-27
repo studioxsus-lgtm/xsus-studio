@@ -1,0 +1,6 @@
+export const cases={
+ en:{prompt:'Create a website for a bicycle rental. No online payments.\nInteractive tool: Rental estimate\nFields: Days [integer 1..30]; Package [choice Basic=10|Premium=20]; Extra [decimal 0..50]\nResults: Base = Days times Package; Total = Base plus Extra\nTool page: index.html',keys:['days','package','extra']},
+ sq:{prompt:'Krijo website për një servis biçikletash. Pa pagesa online.\nMjet interaktiv: Oferta\nFushat: Ditët [numër i plotë 1..30]; Paketa [zgjedhje Bazë=10|Premium=20]; Shtesa [dhjetor 0..50]\nRezultatet: Baza = Ditët shumëzuar me Paketa; Totali = Baza plus Shtesa\nFaqja e mjetit: index.html',keys:['ditet','paketa','shtesa']},
+ fr:{prompt:'Créez un site professionnel pour un atelier. Sans paiement en ligne.\nOutil interactif: Estimation\nChamps: Jours [entier 1..30]; Offre [choix Base=10|Premium=20]; Supplément [décimal 0..50]\nRésultats: Base = Jours multiplié par Offre; Total = Base plus Supplément\nPage de l’outil: index.html',keys:['jours','offre','supplement']}
+};
+export const transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'QA'}]}]}})};

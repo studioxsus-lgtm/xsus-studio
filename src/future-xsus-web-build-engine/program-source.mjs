@@ -1,3 +1,5 @@
+import {parseProgramInput,validProgramInput,hasTypedInputs,typedProgramCss,typedInputMarkup,runTypedPrograms,compiledInputDomains,programScriptV2} from './program-input-domain.mjs';
+export {programScriptV2,typedProgramCss,hasTypedInputs} from './program-input-domain.mjs';
 // Compositional compiler for original, bounded numeric applications. A request
 // defines its own dependency graph, not a sector-specific calculator template.
 import {posix} from 'node:path';
@@ -40,7 +42,7 @@ function normalize(expression,nodes){
 function validateGraph(graph){
  if(!graph||Object.keys(graph).length!==3+(graph.layout===undefined?0:1)+(graph.link===undefined?0:1)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!label(graph.title)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||graph.inputs.length+graph.outputs.length>12)throw Error('Invalid graph shape');
  const nodes=[...graph.inputs,...graph.outputs];if(nodes.some(n=>!n||typeof n.key!=='string'||!key.test(n.key)||['if','and','or'].includes(n.key)||!label(n.label))||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Invalid graph identifiers');
- if(graph.inputs.some(n=>Object.keys(n).length!==2)||graph.outputs.some(n=>Object.keys(n).length!==3||!validCalculationProgram(n.program)||n.program?.show))throw Error('Invalid program');
+ if(graph.inputs.some(n=>!validProgramInput(n))||graph.outputs.some(n=>Object.keys(n).length!==3||!validCalculationProgram(n.program)||n.program?.show))throw Error('Invalid program');
  const aliases=new Map();for(const n of nodes){for(const alias of [fold(n.label),n.key]){if(aliases.has(alias)&&aliases.get(alias)!==n.key)throw Error('Ambiguous field alias');aliases.set(alias,n.key)}}
  const available=new Set(graph.inputs.map(n=>n.key)),used=new Set();
  const pending=[...graph.outputs],order=[];
@@ -49,7 +51,7 @@ function validateGraph(graph){
   const [node]=pending.splice(next,1);for(const dep of programFields(node.program))used.add(dep);available.add(node.key);order.push(node);
  }
  if(graph.inputs.some(n=>!used.has(n.key)))throw Error('Unused input');
- if(!validTransfer(graph))throw Error('Invalid transfer');
+ if(!validTransfer(graph)||graph.link&&hasTypedInputs(graph))throw Error('Invalid transfer');
  return order;
 }
 export function compileProgramExpression(rawExpression,nodes){
@@ -61,14 +63,14 @@ export function compileProgramExpression(rawExpression,nodes){
  return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys);
 }
 export function parseProgramRequests(prompt,lang){
- const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question]});
+ const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question,{en:'Optional explicit domains: Days [integer 1..30]; Package [choice Basic=10|Premium=20].',sq:'Kufijtë opsionalë: Ditët [numër i plotë 1..30]; Paketa [zgjedhje Bazë=10|Premium=20].',fr:'Domaines facultatifs : Jours [entier 1..30]; Offre [choix Base=10|Premium=20].'}[lang]]});
  for(let i=0;i<lines.length;i++){
   const line=lines[i].trim(),m=headers.title.exec(line);
   if(!m){if(/^(?:transfer to|lidh mjetin me|transférer vers|transferer vers)\s*:/iu.test(line)||/^(?:mjet interaktiv|interactive tool|outil interactif)\s*:/iu.test(line))return question();base.push(lines[i]);continue}
   try{
    if(plans.length>=4)throw Error();
    const title=m[1].trim(),fields=headers.fields.exec(lines[++i]?.trim()??''),results=headers.results.exec(lines[++i]?.trim()??'');if(!fields||!results)throw Error();
-   const inputs=fields[1].split(';').map(s=>{const text=s.trim(),f=idLabel.exec(text);return f?{key:f[1],label:f[2].trim()}:{key:programIdentifier(text),label:text}});
+   const inputs=fields[1].split(';').map(s=>parseProgramInput(s,programIdentifier));
    const definitions=results[1].split(';').map(s=>{const text=s.trim(),f=/^([a-z][a-z0-9_]{0,23})\s*=\s*([^:]+):\s*(.+)$/u.exec(text);if(f)return {key:f[1],label:f[2].trim(),expression:f[3]};const n=/^([^=]+)=\s*(.+)$/u.exec(text);if(!n)throw Error();const label=n[1].trim();return {key:programIdentifier(label),label,expression:n[2]}});
    const outputs=definitions.map(({key:id,label,expression})=>({key:id,label,program:compileProgramExpression(expression,[...inputs,...definitions])}));
    const graph={title,inputs,outputs};validateGraph(graph);
@@ -137,14 +139,15 @@ export function compileProgramArtifact(records){
  const bodies=records.map(({id,graph})=>{validateGraph(graph);
   return JSON.stringify(id)+':{'+graph.outputs.map(n=>JSON.stringify(n.key)+':(values,check)=>check('+emitNode(n.program)+')').join(',\n')+'}';
  });
- return '('+runPrograms.toString()+')({\n'+bodies.join(',\n')+'\n});'+(records.some(r=>r.graph.link)?'\n'+transferScript:'');
+ const typed=records.some(r=>hasTypedInputs(r.graph));
+ return '('+(typed?runTypedPrograms:runPrograms).toString()+')({\n'+bodies.join(',\n')+'\n}'+(typed?','+JSON.stringify(compiledInputDomains(records)):'')+');'+(records.some(r=>r.graph.link)?'\n'+transferScript:'');
 }
 
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 export function programMarkup(graph,id,lang){
  const w=words[lang];validateGraph(graph);
- return '<section class="xs-program'+(graph.layout?' xs-program-'+graph.layout:'')+'" data-xs-program="'+escape(JSON.stringify(graph))+'" data-xs-program-empty="'+escape(w.empty)+'" data-xs-program-bad="'+escape(w.bad)+'" aria-labelledby="'+id+'"><h2 id="'+id+'">'+escape(graph.title)+'</h2><div class="xs-program-inputs">'+graph.inputs.map(f=>'<label>'+escape(f.label)+'<input type="number" data-xs-program-input="'+f.key+'" step="any" min="-1000000000000" max="1000000000000"></label>').join('')+'</div><div class="xs-program-results">'+graph.outputs.map(o=>'<article><strong>'+escape(o.label)+'</strong><output aria-live="polite" data-xs-program-output="'+o.key+'">'+escape(w.empty)+'</output></article>').join('')+'</div><p>'+escape(w.note)+'</p>'+transferMarkup(graph,lang)+'</section>';
+ return '<section class="xs-program'+(graph.layout?' xs-program-'+graph.layout:'')+'" data-xs-program="'+escape(JSON.stringify(graph))+'" data-xs-program-empty="'+escape(w.empty)+'" data-xs-program-bad="'+escape(w.bad)+'" aria-labelledby="'+id+'"><h2 id="'+id+'">'+escape(graph.title)+'</h2><div class="xs-program-inputs">'+graph.inputs.map(f=>'<label>'+escape(f.label)+(f.domain?typedInputMarkup(f,lang,escape):'<input type="number" data-xs-program-input="'+f.key+'" step="any" min="-1000000000000" max="1000000000000">')+'</label>').join('')+'</div><div class="xs-program-results">'+graph.outputs.map(o=>'<article><strong>'+escape(o.label)+'</strong><output aria-live="polite" data-xs-program-output="'+o.key+'">'+escape(w.empty)+'</output></article>').join('')+'</div><p>'+escape(w.note)+'</p>'+transferMarkup(graph,lang)+'</section>';
 }
 export function programScriptReferences(files,path){
  const html=(files[path]??'').replace(/<!--[\s\S]*?-->/g,m=>' '.repeat(m.length));
@@ -184,7 +187,7 @@ export function programState(files,path){
  const all=Object.keys(files).filter(p=>p.endsWith('.html')).sort().map(path=>({path,...readProgramPage(files,path)}));
  const records=all.flatMap(x=>x.records.map(r=>({...r,path:x.path})));
  try{verifyTransfers(records)}catch{return {ok:false,records:[],total:local.total}}
- if(all.some(x=>!x.ok)||!files['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
+ if(all.some(x=>!x.ok)||!files['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!files['design.css']?.includes(programLayoutCss)||records.some(r=>hasTypedInputs(r.graph))&&!files['design.css']?.includes(typedProgramCss)||records.length>4||new Set(records.map(r=>r.id)).size!==records.length||files['xs-program.js']!==compileProgramArtifact(records))return {ok:false,records:[],total:local.total};
  return local;
 }
 export function synthesizeProgramSource(project,plans,lang){
@@ -195,13 +198,14 @@ export function synthesizeProgramSource(project,plans,lang){
   let n=1;
   const allocated=plans.map(p=>{const path=resolveAssistantPage(files,p.page);while(Object.values(files).some(s=>s.includes('id="xs-program-'+n+'"')))n++;return {...p,path,id:'xs-program-'+n++}});
   bindTransfers(allocated);
+  if(allocated.some(r=>r.graph.link&&hasTypedInputs(r.graph)))return {status:'clarification_required',questions:[{en:'Typed choice or bounded number inputs are local to a tool for now. Cross-page transfers require ordinary numeric tools.',sq:'Fushat e zgjedhjes ose numrat me kufij funksionojnë brenda një mjeti për momentin. Transferimi ndërmjet faqeve kërkon mjete me fusha numerike të zakonshme.',fr:'Les choix ou champs numériques bornés restent locaux à un outil. Les transferts entre pages nécessitent des outils numériques ordinaires.'}[lang]]};
   for(const p of allocated){const path=p.path,html=files[path],siteLang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1]??lang;
    if(html.split('</main>').length!==2||html.split('</body>').length!==2)throw Error();
    const src=posix.relative(posix.dirname(path),'xs-program.js');
    files[path]=html.replace('</main>',()=>programMarkup(p.graph,p.id,siteLang)+'</main>');
    if(!files[path].includes('<script src="'+src+'" defer></script>'))files[path]=files[path].replace('</body>','<script src="'+src+'" defer></script></body>');
   }
-  files['xs-program.js']=compileProgramArtifact(Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(p=>readProgramPage(files,p).records));if(!files['design.css'].includes(programCss))files['design.css']+=programCss;
+  files['xs-program.js']=compileProgramArtifact(Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(p=>readProgramPage(files,p).records));if(!files['design.css'].includes(programCss))files['design.css']+=programCss;if(allocated.some(r=>hasTypedInputs(r.graph))&&!files['design.css'].includes(typedProgramCss))files['design.css']+=typedProgramCss;
   if(Object.keys(files).filter(p=>p.endsWith('.html')).some(p=>!programState(files,p).ok))throw Error();
   const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
   if(!validation.valid)return {...project,status:'validation_failed',validation};
@@ -223,7 +227,7 @@ export function recompileProgramSource(files,changes){
    next[state.path]=next[state.path].slice(0,record.index)+programMarkup(graph,record.id,lang)+next[state.path].slice(record.index+record.block.length);
   }
  }
- if(changes.some(c=>c.graph.layout)&&!next['design.css'].includes(programLayoutCss))next['design.css']+=programLayoutCss;
+ if(changes.some(c=>c.graph.layout)&&!next['design.css'].includes(programLayoutCss))next['design.css']+=programLayoutCss;if(changes.some(c=>hasTypedInputs(c.graph))&&!next['design.css'].includes(typedProgramCss))next['design.css']+=typedProgramCss;
  const rebuilt=paths.map(p=>readProgramPage(next,p));if(rebuilt.some(s=>!s.ok))throw Error('Invalid program edit');
  next['xs-program.js']=compileProgramArtifact(rebuilt.flatMap(s=>s.records));
  if(paths.some(p=>!programState(next,p).ok)||!validateProject(next).valid||!auditGeneratedWebsite(next).valid)throw Error('Invalid program edit');
