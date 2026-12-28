@@ -2,13 +2,13 @@ import {catalogIds,catalogVariants} from '../symbol-catalog.mjs';
 import {fit,combine,regular,line,flatten,transform,area,box} from './contours.mjs';
 import {procedure} from './procedural.mjs';
 export const subjects={
- lion:['lion','luan','luani','luanin'],crown:['crown','crowns','couronne','kurorë','kurorën'],
- eagle:['eagle','aigle','shqiponjë','shqiponjën'],shield:['shield','bouclier','mburojë','mburojën'],
- mountain:['mountain','montagne','mal','mali'],sun:['sun','soleil','diell','diellin'],
- river:['river','rivière','lumë','lumi'],tree:['tree','arbre','pemë','pemën'],
+ lion:['lion','luan','luani','luanin'],crown:['crown','crowns','couronne','kurorë','kurorën', 'kurora'],
+ eagle:['eagle','aigle','shqiponjë','shqiponjën'],shield:['shield','bouclier','mburojë','mburojën', 'mburoja'],
+ mountain:['mountain','montagne','mal','mali', 'malin', 'malet', 'mountains', 'montagnes'],sun:['sun','soleil','diell','diellin', 'dielli'],
+ river:['river','rivière','lumë','lumi', 'lumin'],tree:['tree','arbre','pemë','pemën'],
  circuit:['circuit','electronic circuit','qark','qarqe'],network:['neural network','network','réseau neuronal','rrjet neural','rrjet nervor'],
- book:['book','livre','libër','libri'],bulb:['lightbulb','light bulb','bulb','ampoule','llambë','llambën'],
- heart:['heart','cœur','zemër','zemrën'],wave:['wave','pulse','onde','valë','puls']
+ book:['book','livre','libër','libri', 'librin'],bulb:['lightbulb','light bulb','bulb','ampoule','llambë','llambën'],
+ heart:['heart','cœur','zemër','zemrën', 'zemra', 'coeur'],wave:['wave','pulse','onde','valë','puls', 'pulsin', 'pulsi', 'pouls', 'heartbeat']
 };
 export function shape(id,seed,detail){
  if(id==='lion'){

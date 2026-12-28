@@ -1,3 +1,4 @@
+import {artisticFusion} from './artistic-fusion.mjs';
 import {interlacedInitials} from './interlaced-initials.mjs';
 import {brandVariety} from './brand-variety.mjs';
 import {diningSymbol} from './dining-symbols.mjs';
@@ -81,7 +82,11 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const architectural=!intent.glyphs&&!intent.required.length&&!intent.explicit&&!intent.family&&!intent.forbidden.some(k=>!Object.hasOwn(inks,k)&&k!=='crown');
    const woven=interlace?await interlacedInitials(intent.glyphs,style,index,brandConceptSeed(stamp,brief.name)):null;
    if(interlace&&!woven)continue;
-   if(woven){
+   const fused=intent.fusion&&!intent.glyphs&&!intent.negative&&!intent.open&&!intent.mirror&&!intent.avoidFragments&&slot<3?
+    artisticFusion(intent.required,index,brandConceptSeed(stamp,brief.name),intent.complexity):null;
+   if(fused){
+    mark=fused.paths;parts=[];generatedDirection=fused.direction;
+   }else if(woven){
     mark=woven.paths;
     generatedDirection='interlaced-'+index%12;
    }else if(intent.glyphs){
@@ -131,7 +136,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
      if(ink>0&&remaining/ink>=.88&&remaining/ink<.995&&geometricHarmony(carved).acceptable)mark=carved;
     }
    }
-   if(!woven&&!architectural&&!parts.length&&!freeMonogram&&(!customInitials||index>=3))mark=vary(mark,mode,rng);if(!mark.length)continue;
+   if(!fused&&!woven&&!architectural&&!parts.length&&!freeMonogram&&(!customInitials||index>=3))mark=vary(mark,mode,rng);if(!mark.length)continue;
    const cleanup=architectural?cleanVector(mark):null;
    if(cleanup?.accepted)mark=cleanup.paths;
    const minimal=architectural?minimalistRefinement(mark):null;
@@ -144,7 +149,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if((generatedDirection?.startsWith('synthesis-')||generatedDirection?.startsWith('complex-'))&&intent.negative&&!contourReview.holes)continue;
    const harmony=geometricHarmony(mark);
    if(architectural&&!harmony.acceptable)continue;
-   const rngSkew=architectural||woven?0:(rng()-.5)*.22;
+   const rngSkew=architectural||woven||fused?0:(rng()-.5)*.22;
    const signature=fit(transform(mark,(x,y)=>[x+y*rngSkew,y]),180,180);
    const architecture=letterMode?`monogram:${letterMode}`:generatedDirection??(architectural?directions[index%directions.length]:null);
    if(!diversityCheck(signature,signatures,{architecture,attempt}))continue;
@@ -154,9 +159,10 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const final=fit(signature,horizontal?169:246,horizontal?180:234,cx,cy);
    try{
     let layers=[layer('creative-mark',final,primary)];
-    if(woven){
-     layers=[layer('creative-mark',final.slice(0,woven.boundary),primary),
-      layer('creative-accent',final.slice(woven.boundary),intent.colors.length>1?secondary:primary)];
+    if(woven||fused){
+     const boundary=(woven||fused).boundary;
+     layers=[layer('creative-mark',final.slice(0,boundary),primary),
+      layer('creative-accent',final.slice(boundary),intent.colors.length>1?secondary:primary)];
     }else if(secondary!==primary && (intent.colors.length>1||(!customInitials&&index%2===1)) && (intent.colors.length>1||contrast(primary,secondary)>=1.4)){
      const split=generatedDirection?structuralColor(final,index):colorPartition(final,index);
      if(split)layers=[layer('creative-mark',split.main,primary),layer('creative-accent',split.accent,secondary)];
@@ -168,7 +174,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
       fontWeight:intent.traits.typography.includes('bold')?700:[500,600,700][index%3]});
     }
     const document={version:'1.0.0',width:512,height:512,layers,creative:{version:'2.0.0',seed,slot,count:intent.count,revision,attempt,
-     brief:prompt,language,name:brief.name,family,style,mode,...(woven?{architecture}:{}),...(architectural?{architecture,...(generatedDirection?{conceptDomain:concept.domain}: {})}:{}),...(letterMode?{letterFusion:letterMode,initial}:{}),complexity:intent.complexity,subjects:intent.required,...(intent.glyphs?{glyphs:intent.glyphs}:{}),category:profile?.id??null,
+     brief:prompt,language,name:brief.name,family,style,mode,...(woven||fused?{architecture}:{}),...(architectural?{architecture,...(generatedDirection?{conceptDomain:concept.domain}: {})}:{}),...(letterMode?{letterFusion:letterMode,initial}:{}),complexity:intent.complexity,subjects:intent.required,...(intent.glyphs?{glyphs:intent.glyphs}:{}),category:profile?.id??null,
      audience:intent.traits.audience,mood:intent.traits.mood,culture:intent.culture,usage:intent.traits.usage}};
     const fidelity=reviewCandidate(document,intent,brief.name);
     if(!fidelity.acceptable)continue;
