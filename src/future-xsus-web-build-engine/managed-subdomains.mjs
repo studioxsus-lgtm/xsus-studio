@@ -67,16 +67,16 @@ export function createManagedSubdomains({directory,clock=Date.now,probe=verifyHo
    }
    throw TypeError('Invalid subdomain action')
   },
-  async route(host,path){
+  async route(host,path,{includeOwner=false}={}){
    if(!managedHost(host)||host===MANAGED_SUBDOMAIN_BASE)return null;const label=host.slice(0,-MANAGED_SUBDOMAIN_BASE.length-1);
    try{normalizeSubdomainLabel(label)}catch{return null}
    const r=(await read()).rows.find(x=>x.label===label&&x.stage!=='unbound');if(!r)return null;
    // Proof is available before public access, only to the exact random route.
-   if(path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof};
-   if(r.stage!=='active')return null;if(r.verifiedUntil>clock())return {project:r.project,domain:host};
+   if(path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof,...(includeOwner?{owner:r.owner,project:r.project}:{})};
+   if(r.stage!=='active')return null;if(r.verifiedUntil>clock())return {project:r.project,domain:host,...(includeOwner?{owner:r.owner}:{})};
    let pending=revalidating.get(host);if(!pending){pending=activate(r.owner,r.project,r.revision,r).catch(()=>null).finally(()=>revalidating.delete(host));revalidating.set(host,pending)}
-   const result=await pending;return result?.activeUrl?{project:r.project,domain:host}:null
+   const result=await pending;return result?.activeUrl?{project:r.project,domain:host,...(includeOwner?{owner:r.owner}:{})}:null
   },
-  async activeForProject(id){const r=(await read()).rows.find(x=>x.project===id&&x.stage==='active'&&x.verifiedUntil>clock());return r?hostname(r.label):null}
+  async activeForProject(id,owner){const r=(await read()).rows.find(x=>x.project===id&&(owner===undefined||x.owner===owner)&&x.stage==='active'&&x.verifiedUntil>clock());return r?hostname(r.label):null}
  })
 }

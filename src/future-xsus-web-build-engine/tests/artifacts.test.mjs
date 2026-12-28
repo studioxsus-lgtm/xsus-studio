@@ -28,3 +28,12 @@ test('cleanup empty storage',async t=>{const {store}=await fixture(t);assert.dee
 test('cleanup preserves completed artifacts and removes only stale temporary files',async t=>{const {store,directory}=await fixture(t);const a=await store.save('a',draft());const p=join(directory,createHash('sha256').update('a').digest('hex'),a.id+'.json.tmp');await writeFile(p,'stale');assert.deepEqual(await store.cleanupTemporary({now:Date.now()+90000000}),{removed:1,bytes:5});assert.equal((await store.read('a',a.id)).sha256,a.sha256)});
 test('fresh temporary file preserved',async t=>{const {store,directory}=await fixture(t);const a=await store.save('a',draft());const p=join(directory,createHash('sha256').update('a').digest('hex'),a.id+'.json.tmp');await writeFile(p,'fresh');assert.equal((await store.cleanupTemporary()).removed,0);assert.equal(await readFile(p,'utf8'),'fresh')});
 test('unsafe cleanup interval rejected',async t=>{const {store}=await fixture(t);await assert.rejects(store.cleanupTemporary({olderThanMs:0}))});
+
+test('tenant seal rejects valid archive copied across tenants, legacy archive remains readable',async t=>{
+ const {mkdir}=await import('node:fs/promises'),{store,directory}=await fixture(t),hash=s=>createHash('sha256').update(s).digest('hex');
+ const a=await store.save('a',draft()),src=join(directory,hash('a'),a.id+'.json'),raw=await readFile(src,'utf8');
+ await mkdir(join(directory,hash('b')),{recursive:true});await writeFile(join(directory,hash('b'),a.id+'.json'),raw);
+ await assert.rejects(store.read('b',a.id),/integrity/);
+ const legacy=JSON.parse(raw);delete legacy.tenantSeal;await writeFile(src,JSON.stringify(legacy));
+ assert.equal((await store.read('a',a.id)).sha256,a.sha256);
+});

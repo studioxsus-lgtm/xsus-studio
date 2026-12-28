@@ -99,3 +99,16 @@ test('timeout preserves resource lease until actual generation settles; cancelle
  await timedOut;assert.equal(lease,1);assert.equal(scheduler.snapshot().active,1);assert.deepEqual(await r.list('b'),[]);
  unblock();for(let i=0;i<100&&lease;i++)await new Promise(r=>setTimeout(r,5));assert.equal(lease,0);assert.equal((await r.list('a'))[0].status,'failed');
 });
+
+test('public publication is fail-closed when valid disk envelope belongs to a different tenant than the registry',async t=>{
+ const {readFile,writeFile}=await import('node:fs/promises'),{createHash,randomUUID}=await import('node:crypto'),{importArchive}=await import('../archive-import.mjs');
+ const {r,config}=await fixture(t,{generate:async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'QA contact',pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'Welcome'}]},{path:'contact.html',title:'Contact',sections:[{kind:'hero',title:'Contact'}]}]})}})});
+ const a=await r.generate('owner',input),b=await r.generate('other',input),id=a.job.id,files=importArchive((await r.download('owner',id)).archive).files;
+ await r.saveVersion('owner',id,files,0);const release=await r.mutatePublication('owner',id,{action:'publish',approved:true,sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});
+ assert.match(await r.publicPage(id,'index.html'),/Welcome/);
+ const path=join(config.directory,'publications',id+'.json'),envelope=JSON.parse(await readFile(path,'utf8'));envelope.data.owner='other';envelope.sha256=createHash('sha256').update(JSON.stringify(envelope.data)).digest('hex');await writeFile(path,JSON.stringify(envelope));
+ await assert.rejects(r.publicPage(id,'index.html'),/Not found/);
+ await assert.rejects(r.publicSitemap(id),/Not found/);
+ await assert.rejects(r.publicSubmit(id,{kind:'contact',release:release.release,requestId:randomUUID(),payload:{name:'Foreign',email:'qa@example.invalid',message:'Foreign submission'}}),/Not found/);
+ assert.equal((await r.getOperations('owner',id)).contacts.length,0);assert.equal((await r.getOperations('other',b.job.id)).contacts.length,0);
+});

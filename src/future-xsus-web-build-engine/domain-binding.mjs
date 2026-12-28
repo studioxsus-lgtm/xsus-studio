@@ -74,16 +74,16 @@ export function createDomainBindings({directory,clock=Date.now,challenge=createO
    }
    throw TypeError('Invalid domain action')
   },
-  async route(host,path){
+  async route(host,path,{includeOwner=false}={}){
    let domain;try{domain=hostName(host)}catch{return null}
    const r=(await read()).find(x=>x.domain===domain);if(!r)return null;
    // Proof is available only for a TXT verified binding and only on its exact host.
-   if(['verified','active'].includes(r.stage)&&r.verifiedAt+VERIFIED_PENDING>clock()&&path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof};
-   if(r.stage!=='active')return null;if(r.verifiedUntil>clock())return {project:r.project,domain:r.domain};
+   if(['verified','active'].includes(r.stage)&&r.verifiedAt+VERIFIED_PENDING>clock()&&path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof,...(includeOwner?{owner:r.owner,project:r.project}:{})};
+   if(r.stage!=='active')return null;if(r.verifiedUntil>clock())return {project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner}:{})};
    // Re-check the persistent TXT record once per lease after expiry. No fail-open.
    let pending=revalidating.get(r.domain);if(!pending){pending=(async()=>{const result=await proof(r,true);return await replace(r.owner,r.project,r.revision,(rows,current)=>update(rows,current,{...current,revision:current.revision+1,verifiedAt:result.status==='verified'?clock():current.verifiedAt,stage:result.status==='verified'?'active':'verified',verifiedUntil:result.status==='verified'?clock()+LEASE:0,hostingReason:result.status==='verified'?null:'txt_not_verified'}))})().catch(()=>null).finally(()=>revalidating.delete(r.domain));revalidating.set(r.domain,pending)}
-   const result=await pending;return result?.activeUrl?{project:r.project,domain:r.domain}:null
+   const result=await pending;return result?.activeUrl?{project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner}:{})}:null
   },
-  async activeForProject(id){const r=(await read()).find(x=>x.project===id&&x.stage==='active'&&x.verifiedUntil>clock());return r?.domain??null}
+  async activeForProject(id,owner){const r=(await read()).find(x=>x.project===id&&(owner===undefined||x.owner===owner)&&x.stage==='active'&&x.verifiedUntil>clock());return r?.domain??null}
  })
 }

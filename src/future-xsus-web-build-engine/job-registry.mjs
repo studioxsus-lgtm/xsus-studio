@@ -111,6 +111,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
   r.revision++;r.updatedAt=clock();return publicRecord(r)
  })},
  async isCompleted(id){await chain;return records.some(r=>r.id===id&&r.status==='completed')},
+ async completedOwner(id){await chain;return records.find(r=>r.id===id&&r.status==='completed')?.owner??null},
  async get(owner,id){await chain;const r=records.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');return structuredClone(publicRecord(r))},
  async list(owner){await chain;return structuredClone(records.filter(r=>r.owner===owner).map(publicRecord))}
  });

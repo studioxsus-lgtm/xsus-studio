@@ -104,7 +104,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const domains=createDomainBindings({directory:join(directory,'domains'),...domainAdapters});
  const subdomains=createManagedSubdomains({directory:join(directory,'managed-subdomains'),...subdomainAdapters});
  async function domainScope(owner,id){const [custom,managed]=await Promise.all([domains.get(owner,id),subdomains.get(owner,id)]);return {...custom,managed}}
- async function primaryWebsiteDomain(id){return await domains.activeForProject(id)??await subdomains.activeForProject(id)}
+ async function primaryWebsiteDomain(id,owner){return await domains.activeForProject(id,owner)??await subdomains.activeForProject(id,owner)}
 
  async function owned(token,id){const job=await registry.get(await identity(token),id);if(job.status==='trashed')throw Error('Not found');if(job.status!=='completed')throw Error('Artifact unavailable');return job;}
  // Serialize changes to the same project so publication/domain activation and trash cannot race.
@@ -113,7 +113,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const task=(projectChains.get(id)??Promise.resolve()).then(fn),tail=task.catch(()=>{});
   projectChains.set(id,tail);void tail.finally(()=>{if(projectChains.get(id)===tail)projectChains.delete(id)});return task
  }
- async function publicActive(id){if(!await registry.isCompleted(id))throw Error('Not found')}
+ async function publicActive(id){const owner=await registry.completedOwner(id);if(!owner)throw Error('Not found');return owner}
  async function backupJob(owner,id){const job=await registry.get(owner,id);if(!['completed','trashed'].includes(job.status))throw Error('Not found');return job}
  async function captureBackup(owner,id,expectedSourceRevision,expectedRevision,kind){
   if(backupBusy)throw Error('Backup busy');backupBusy=true;
@@ -241,6 +241,15 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
+ // HTTP boundary preflight: authenticate before parsing payloads, allocating heavy
+ // resources or entering a project transaction. Runtime methods still enforce
+ // their own authorization (including exact revision and delegated scopes).
+ async authorizeRequest(token,id,scope='owner'){
+  if(!['owner','portal','business-portal'].includes(scope))throw TypeError('Invalid authorization scope');
+  if(scope==='portal'){await memberContext(token,id);return}
+  if(scope==='business-portal'){await businessMemberContext(token,id);return}
+  const owner=await identity(token);if(id!==null&&id!==undefined)await registry.get(owner,id);
+ },
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
@@ -374,7 +383,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false}})},
  mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false}})},
  publicCollect(id,collection,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{
-  await publicActive(id);const release=await publications.get(id);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
+  const owner=await publicActive(id),release=await publications.get(id,owner);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
   const entries=Object.entries(release.pages).flatMap(([path,page])=>(page.collections??[]).map(record=>({record,path,lang:page.lang}))).filter(x=>x.record.id===collection);
   if(entries.length!==1)throw Error('Not found');const {record,path,lang}=entries[0];
   let status=200,accepted=false;
@@ -564,13 +573,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    const state=await publications.status(owner,id);return {...binding,managedSubdomain,publication:domainPublication(state,id)}
   });
  },
- async domainRoute(host,path){return managedHost(host)?subdomains.route(host,path):domains.route(host,path)},
- async publicDocument(id,path,cleanLinks=false){await publicActive(id);const binding=await primaryWebsiteDomain(id),release=await publications.get(id),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
+ async domainRoute(host,path){
+  const result=await (managedHost(host)?subdomains:domains).route(host,path,{includeOwner:true});
+  if(!result||await registry.completedOwner(result.project)!==result.owner)return null;
+  return result.proof?{proof:result.proof}:{project:result.project,domain:result.domain}
+ },
+ async publicDocument(id,path,cleanLinks=false){const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner),release=await publications.get(id,owner),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
- async publicSitemap(id){await publicActive(id);const binding=await primaryWebsiteDomain(id);return publicSitemap(await publications.get(id),binding?'https://'+binding:publicationOrigin,!!binding)},
- async publicOrderFailure(id,reason,cleanLinks=false){await publicActive(id);const html=orderFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
- async publicBookingFailure(id,reason,cleanLinks=false){await publicActive(id);const html=bookingFailurePage(await publications.get(id),reason);return cleanLinks?cleanPublicLinks(html,id):html},
- publicSubmit(id,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{await publicActive(id);
+ async publicSitemap(id){const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner);return publicSitemap(await publications.get(id,owner),binding?'https://'+binding:publicationOrigin,!!binding)},
+ async publicOrderFailure(id,reason,cleanLinks=false){const owner=await publicActive(id);const html=orderFailurePage(await publications.get(id,owner),reason);return cleanLinks?cleanPublicLinks(html,id):html},
+ async publicBookingFailure(id,reason,cleanLinks=false){const owner=await publicActive(id);const html=bookingFailurePage(await publications.get(id,owner),reason);return cleanLinks?cleanPublicLinks(html,id):html},
+ publicSubmit(id,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{const owner=await publicActive(id);
   let order,accepted=false;const release=await publications.submit(id,input,async d=>{
    if(input.kind==='order'){const result=await operations.placeOrder(d.owner,id,{requestId:input.requestId,release:d.release,payload:input.payload,offers:d.catalog},{reportReplay:true});order=result.receipt;accepted=result.replayed===false;return}
    for(let attempt=0;attempt<5;attempt++){
@@ -581,7 +594,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     try{const result=await operations.mutate(d.owner,id,{action:input.kind==='contact'?'contact.create':'booking.request',payload,expectedRevision:ops.revision,requestId:input.requestId},d.features,[],{visitor:true});accepted=result.replayed===false;return}
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
-  });if(recordAnalytics&&accepted)await insights.recordAction(id,{contact:'contacts',booking:'reservations',order:'orders'}[input.kind]).catch(()=>{});const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
+  },owner);if(recordAnalytics&&accepted)await insights.recordAction(id,{contact:'contacts',booking:'reservations',order:'orders'}[input.kind]).catch(()=>{});const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
  })},
  previewProposalQuality(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);

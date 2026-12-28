@@ -20,12 +20,12 @@ import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {secureHeaders,publicPermissions} from './public-security-policy.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},resources=null,managedGeneration=false}={}){
+export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},onIsolationDenial=()=>{},resources=null,managedGeneration=false}={}){
  // Source-bearing authenticated requests need room for bounded local font CSS.
  // A caller-supplied limit is respected exactly; production already sets 1 MiB.
  // Generation and non-source routes retain the 64 KiB default.
  const sourceBodyBytes=maxBodyBytes===undefined?262144:maxBodyBytes;maxBodyBytes??=65536;
- if(typeof onGenerationFailure!=='function')throw TypeError('Invalid diagnostic listener');
+ if(typeof onGenerationFailure!=='function'||typeof onIsolationDenial!=='function')throw TypeError('Invalid diagnostic listener');
  if(resources&&['acquireRequest','acquireWork'].some(k=>typeof resources[k]!=='function'))throw TypeError('Invalid resource governor');
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
@@ -159,9 +159,20 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(requested.some(x=>!['authorization','content-type'].includes(x)))return send(403,{error:'Preflight forbidden'});
  res.writeHead(204,{...headers,'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'600'});return res.end();
  }
+ headers['Vary']=headers['Vary']?'Origin, Authorization':'Authorization';
  const auth=/^Bearer ([^\s]{1,8192})$/.exec(req.headers.authorization||'');if(!auth)return send(401,{error:'Unauthorized'});
  release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
+ // All recognized private project routes share the same early tenant check.
+ // The two delegated portals are the only exceptions to owner-only access.
+ if(typeof runtime.authorizeRequest==='function'){
+  const target=[accessMatch,collectionTestsMatch,collectionsMatch,analyticsMatch,mediaMatch,projectManagementMatch,seoIntelligenceMatch,monitoringMatch,backupMatch,domainMatch,publicationMatch,operationsMatch,memoryMatch,proposalMatch,versionMatch,match].find(Boolean);
+  const scope=accessMatch&&['portal','business-portal'].includes(accessMatch[2])?accessMatch[2]:'owner';
+  try{await runtime.authorizeRequest(token,target?.[1]??null,scope)}catch(e){
+   if(['Unauthorized','Not found'].includes(e?.message))try{onIsolationDenial({scope,status:e.message==='Unauthorized'?401:404})}catch{}
+   throw e
+  }
+ }
  if(accessMatch){
   const [,id,kind]=accessMatch,get={access:'getAccess',portal:'getPortal','business-access':'getBusinessAccess','business-portal':'getBusinessPortal'}[kind],mutate={access:'mutateAccess',portal:'mutatePortal','business-access':'mutateBusinessAccess','business-portal':'mutateBusinessPortal'}[kind];
   if(typeof runtime[get]!=='function'||typeof runtime[mutate]!=='function')return send(503,{error:'Access service unavailable'});

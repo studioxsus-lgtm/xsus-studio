@@ -347,7 +347,7 @@ export function createPublications({directory}){
    return status(persisted)
   })},
   unpublish(owner,id,expectedRelease){return serial(id,async()=>{const d=await read(id);if(!d||d.owner!==owner)throw Error('Not found');if(d.release!==expectedRelease)throw Error('Revision conflict');const {verification,...previous}=d;const next={...previous,release:randomUUID(),published:false,pages:{},catalog:[],...(d.community?{community:{events:null,support:null}}:{})};await write(id,next);return status(next)})},
-  async get(id){const d=await read(id);if(!d?.published)throw Error('Not found');return d},
-  submit(id,input,work){return serial(id,async()=>{const d=await read(id);if(!d?.published)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
+  async get(id,expectedOwner){const d=await read(id);if(!d?.published||expectedOwner!==undefined&&d.owner!==expectedOwner)throw Error('Not found');return d},
+  submit(id,input,work,expectedOwner){return serial(id,async()=>{const d=await read(id);if(!d?.published||expectedOwner!==undefined&&d.owner!==expectedOwner)throw Error('Not found');if(d.release!==input.release)throw Error('Revision conflict');if(!['contact','booking','order'].includes(input.kind)||!d.features[input.kind==='order'?'orders':input.kind]||!uuid(input.requestId))throw TypeError('Invalid visitor request');await work(d);return d})}
  });
 }

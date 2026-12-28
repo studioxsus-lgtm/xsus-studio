@@ -73,3 +73,15 @@ test('concurrent reservations are atomic, and releasing requires exact owner and
  await assert.rejects(store.mutate(winner.owner,winner.id,input),/Revision conflict/);
  const restored=await createManagedSubdomains({directory}).get(winner.owner,winner.id);assert.equal(restored.revision,2);assert.equal(restored.stage,'unbound')
 });
+
+test('tenant boundary rejects domain mapping whose owner disagrees with the project registry',async t=>{
+ const {readFile,writeFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto');
+ const f=await fixture(t);const reserved=managed(await f.mutate('reserve-subdomain',{label:'qa-v103-site',expectedRevision:0}));
+ f.ready();assert.equal(managed(await f.mutate('activate-subdomain',{approved:true,expectedRevision:reserved.revision})).stage,'active');
+ await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ assert.equal((await f.call('/',{host:hostname})).status,200);
+ const path=join(f.config.directory,'managed-subdomains','managed.json'),env=JSON.parse(await readFile(path,'utf8'));env.data.rows[0].owner='other';env.sha256=createHash('sha256').update(JSON.stringify(env.data)).digest('hex');await writeFile(path,JSON.stringify(env));
+ assert.equal((await f.call('/',{host:hostname})).status,404);
+ assert.equal((await f.call('/.well-known/xsus-domain/'+env.data.rows[0].proof,{host:hostname})).status,404);
+ assert.equal((await f.call('/sites/'+f.id+'/index.html')).status,200);
+});

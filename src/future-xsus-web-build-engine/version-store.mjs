@@ -1,5 +1,5 @@
 import {mkdir,readFile,rename,unlink,open,readdir,rm} from 'node:fs/promises';
-import {resolve,join} from 'node:path';
+import {resolve,join,relative} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
 import {journalLimit,journalEntry,decisionEntries,validateJournal,checkpointAt,journalView} from './decision-journal.mjs';
@@ -13,7 +13,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
  async function location(token,id){const user=await verifyIdentity(token);if(typeof user?.id!=='string'||!user.id)throw Error('Unauthorized');return ownerLocation(user.id,id)}
  async function read(path){
   let raw;try{raw=await readFile(path,'utf8')}catch(e){if(e.code==='ENOENT')return {revision:0,versions:[]};throw e}
-  const data=JSON.parse(raw);if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.versions)||data.versions.length>maxVersions)throw Error('Invalid history');
+  const {tenantSeal,...data}=JSON.parse(raw);if(tenantSeal!==undefined&&tenantSeal!==hash(JSON.stringify([relative(root,path),data])))throw Error('Integrity failure');if(!Number.isSafeInteger(data.revision)||!Array.isArray(data.versions)||data.versions.length>maxVersions)throw Error('Invalid history');
   if(data.origin!==undefined){if(typeof data.initialDigest!=='string'||!/^[a-f0-9]{64}$/.test(data.initialDigest)||hash(JSON.stringify([data.initialDigest,data.origin]))!==data.originSha256)throw Error('Integrity failure');normalizeOrigin(data.origin)}
   for(const v of data.versions){if(hash(JSON.stringify(v.files))!==v.sha256)throw Error('Integrity failure');if(v.context!==undefined||v.contextSha256!==undefined){if(v.context===undefined||seal(v.revision,v.sha256,v.context)!==v.contextSha256)throw Error('Integrity failure');normalizeVersionContext(v.context,v.files);if(v.context.development&&v.context.development.baseRevision!==v.revision-1)throw Error('Integrity failure')}}
   if(data.journal!==undefined||data.journalSha256!==undefined){
@@ -28,7 +28,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20}={})
   try{lock=await open(path+'.lock','wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('Revision conflict');throw e}
   const temp=path+'.'+randomUUID()+'.tmp';let h;
   try{
-   const data=await read(path);if(data.revision!==expected)throw Error('Revision conflict');const result=work(data),raw=JSON.stringify(result.next);
+   const data=await read(path);if(data.revision!==expected)throw Error('Revision conflict');const result=work(data),raw=JSON.stringify({...result.next,tenantSeal:hash(JSON.stringify([relative(root,path),result.next]))});
    if(Buffer.byteLength(raw)>30000000)throw Error('History quota exceeded');
    h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path);return result.value;
   }finally{if(h)await h.close();try{await unlink(temp)}catch(e){if(e.code!=='ENOENT')throw e}finally{await lock.close();await unlink(path+'.lock')}}

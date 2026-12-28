@@ -16,3 +16,20 @@ test('unsafe project id',async t=>{const {store}=await setup(t);await assert.rej
 test('tampered source detected',async t=>{const {store,directory}=await setup(t);await store.save('a','p',files,0);const [owner]=await readdir(directory);const path=join(directory,owner,'p.json');const d=JSON.parse(await readFile(path,'utf8'));d.versions[0].files['index.html']='tampered';await writeFile(path,JSON.stringify(d));await assert.rejects(store.get('a','p',1),/Integrity failure/)});
 test('concurrent writes cannot both succeed',async t=>{const {store}=await setup(t);const results=await Promise.allSettled([store.save('a','p',files,0),store.save('a','p',files,0)]);assert.equal(results.filter(x=>x.status==='fulfilled').length,1)});
 test('publication remains disabled',async t=>{const {store}=await setup(t);assert.equal((await store.save('a','p',files,0)).publicationAuthorized,false)});
+
+test('tenant seal rejects a valid history copied to another owner or project; legacy data survives and is sealed on next write',async t=>{
+ const {createHash}=await import('node:crypto'),{mkdir}=await import('node:fs/promises');
+ const {store,directory}=await setup(t),hash=s=>createHash('sha256').update(s).digest('hex');
+ await store.save('a','p',files,0);
+ const src=join(directory,hash('a'),'p.json'),raw=await readFile(src,'utf8');
+ await mkdir(join(directory,hash('b')),{recursive:true});
+ await writeFile(join(directory,hash('b'),'p.json'),raw);
+ await writeFile(join(directory,hash('a'),'q.json'),raw);
+ await assert.rejects(store.get('b','p',1),/Integrity failure/);
+ await assert.rejects(store.get('a','q',1),/Integrity failure/);
+ const legacy=JSON.parse(raw);delete legacy.tenantSeal;await writeFile(src,JSON.stringify(legacy));
+ assert.deepEqual((await store.get('a','p',1)).files,files);
+ await store.save('a','p',files,1);
+ assert.match(JSON.parse(await readFile(src,'utf8')).tenantSeal,/^[a-f0-9]{64}$/);
+ assert.equal((await store.list('a','p')).revision,2);
+});
