@@ -1,3 +1,4 @@
+import {brandPresentation} from './graphic-v3/brand-presentation.mjs';
 import {automaticQuality} from './graphic-v3/automatic-quality.mjs';
 import {premiumGalleryGate} from './graphic-v3/premium-gallery-gate.mjs';
 import {artDirectionRequested,directArt,designCritique} from './graphic-v3/art-director.mjs';
@@ -112,6 +113,7 @@ export function createOrchestrator({interpret,plan}={}){
    if(premiumGate)result.kit.premiumGalleryGate=premiumGalleryGate(result.kit.variants);
    result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
    result.kit.designCritique=designCritique(result.kit.variants);
+   result.kit.brandPresentation=brandPresentation(result.kit);
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
     if(Buffer.byteLength(JSON.stringify([docs,docs[0]]))>1750000)throw RangeError('graphic_budget');
    }catch(e){if(!['graphic_budget','type_budget','missing_glyph','graphic_outside_artboard'].includes(e.message))throw e;
