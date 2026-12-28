@@ -1,3 +1,4 @@
+import {precisionCurves} from './precision-curves.mjs';
 import {repairWordmark} from './wordmark-repair.mjs';
 import {harmonize} from './visual-harmony.mjs';
 import {materialRequest,applyMaterial} from './materials.mjs';
@@ -65,7 +66,7 @@ export function enhance(kit,p,prompt=''){
    const adjust=(x,y)=>[place.cx+((x-mx)*style.ratio+(y-my)*style.slant)*scale,place.cy+(y-my)*scale].map(v=>Math.round(v*100)/100);
    const freeMonogram=!!old.creative?.glyphs&&old.creative?.style==='futuristic';
    const curvedMark=sculptedDirections.includes(old.creative?.architecture)||freeMonogram;
-   const shared=mark.length===2&&curvedMark&&!style.stroke&&!style.hollow&&!p.finish&&!choices.includes('gradient')?sharedRibbonCubics(mark):null;
+   const shared=precisionCurves(mark,old.creative?.architecture)??(mark.length===2&&curvedMark&&!style.stroke&&!style.hollow&&!p.finish&&!choices.includes('gradient')?sharedRibbonCubics(mark):null);
    for(const [i,l] of mark.entries()){
     const organic=['botanical','halo','silk','organic-orbit','organic-bloom'].includes(old.creative?.architecture);
     const source=shared?.[i]??(mark.length===1&&curvedMark?ribbonCubics(l.commands):mark.length===1&&organic?cubicContour(l.commands):old.creative?.conceptDomain&&mark.length===1&&choices.includes('rounded')?softenCorners(l.commands):l.commands);
