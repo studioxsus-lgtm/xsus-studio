@@ -28,3 +28,24 @@ test('rejects unsafe editor colors before exporting',async()=>{
  const doc=structuredClone(document);doc.layers[0].fill='url(external)';
  await assert.rejects(preparePresentation(doc,dom),/invalid_color/);
 });
+test('V11 background and print exports retain geometry and the editor palette',async()=>{
+ const before=JSON.stringify(document);
+ const render=await preparePresentation(document,dom);
+ assert.equal(render.hasIcon,false);
+ assert.throws(()=>render('icon'),/unsupported_surface/);
+ for(const key of ['light','dark','mono-black','mono-white']){
+  const out=render(key);
+  assert.match(out.svg,/<circle .*cx="16" +cy="16" +r="8"/);
+  assert.equal(out.background,['light','mono-black'].includes(key)?'#ffffff':'#101522');
+ }
+ assert.match(render('mono-white').svg,/fill="#ffffff"/);
+ assert.equal(JSON.stringify(document),before);
+});
+test('V11 does not export a wordmark as a separate symbol',async()=>{
+ const d={...document,graphic:{...document.graphic,layout:'text'},layers:[
+  {type:'path',id:'letter',fill:'#ffffff',commands:[['M',4,4],['L',20,4],['L',12,20],['Z']]}
+ ]};
+ const render=await preparePresentation(d,dom);
+ assert.equal(render.hasIcon,false);
+ assert.equal(render('dark').reviewContrast,false);
+});

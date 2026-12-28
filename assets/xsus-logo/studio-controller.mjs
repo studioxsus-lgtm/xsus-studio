@@ -1,14 +1,14 @@
-import {mountPresentation} from './presentation-v10.mjs';
+import {mountPresentation} from './presentation-v10.mjs?v=professional11.10';
 import {brandPanel} from './brand-v5/panel.mjs';
 import {intelligencePanel} from './intelligence-v4/panel.mjs?v=4.0.1';
 import {professionalPanel} from './graphic-v3/panel.mjs';
-import {mountStudioView} from './studio-view.mjs?v=professional10.10';
-import {createWorkspace} from './workspace.mjs?v=professional10.10';
+import {mountStudioView} from './studio-view.mjs?v=professional11.10';
+import {createWorkspace} from './workspace.mjs?v=professional11.10';
 import {mountVector,renderVector} from './vector-canvas.mjs?v=graphic3';
 import {applyLanguage,translate} from './i18n.mjs?v=graphic3';
 export function mountStudio(root,supabase){
  const dom=root.ownerDocument,{get}=mountStudioView(root);
- root.setAttribute('data-build','professional10.10');const build=dom.createElement('small');build.textContent='XSUS Logo Engine V10.10';root.append(build);
+ root.setAttribute('data-build','professional11.10');const build=dom.createElement('small');build.textContent='XSUS Logo Engine V11.10';root.append(build);
  const language=dom.getElementById('language-select');
  const compact=dom.defaultView.matchMedia('(max-width:700px)');
  const fitProjects=()=>{get('projects').open=!compact.matches};

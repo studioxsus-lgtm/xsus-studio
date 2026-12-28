@@ -2,17 +2,10 @@ import {renderGraphic} from './graphic-v3/scene.mjs';
 
 // Rebuild from the current validated editor document, including edits and restored projects.
 // Keep the four surface layouts aligned with graphic-v3/brand-presentation in the engine.
-function luminance(c){
- const v=c.slice(1).match(/../g).map(h=>parseInt(h,16)/255).map(t=>t<=.04045?t/12.92:((t+.055)/1.055)**2.4);
- return .2126*v[0]+.7152*v[1]+.0722*v[2];
-}
-function contrast(a,b){
- const x=luminance(a),y=luminance(b);
- return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
-}
-async function measure(svg,d,dom){
- const w=Math.max(1,Math.round(256*d.width/Math.max(d.width,d.height)));
- const h=Math.max(1,Math.round(256*d.height/Math.max(d.width,d.height)));
+import {inkModes,labelContrast,prepareInks,contrast} from './brand-inks-v11.mjs';
+async function measure(svg,d,dom,fixed,size=256){
+ const w=Math.max(1,Math.round(size*d.width/Math.max(d.width,d.height)));
+ const h=Math.max(1,Math.round(size*d.height/Math.max(d.width,d.height)));
  const canvas=dom.createElement('canvas'),image=dom.createElement('img');
  canvas.width=w;canvas.height=h;
  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
@@ -20,13 +13,15 @@ async function measure(svg,d,dom){
  const ctx=canvas.getContext('2d');
  ctx.drawImage(image,0,0,w,h);
  const pixels=ctx.getImageData(0,0,w,h).data;
- const backgrounds=['#ffffff','#101522','#787878'];
+ const backgrounds=fixed?[fixed]:['#ffffff','#101522','#787878'];
  const visible=backgrounds.map(()=>0);
- let left=w,right=0,top=h,bottom=0,mass=0;
+ let left=w,right=0,top=h,bottom=0,mass=0,inkArea=0,edge=false;
  const cache=new Map();
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=4*(y*w+x),a=pixels[i+3]/255;
   if(!a)continue;
+  inkArea+=a;
+  if(!x||!y||x===w-1||y===h-1)edge=true;
   left=Math.min(left,x);right=Math.max(right,x+1);
   top=Math.min(top,y);bottom=Math.max(bottom,y+1);
   // Count opaque interiors for contrast.
@@ -39,7 +34,7 @@ async function measure(svg,d,dom){
  if(right<=left||bottom<=top)throw RangeError('empty_artwork');
  const best=visible.indexOf(Math.max(...visible));
  const fraction=mass?visible[best]/mass:0;
- return {background:backgrounds[best],contrastCoverage:fraction,reviewContrast:fraction<.95,
+ return {edge,coverage:inkArea/(w*h),background:backgrounds[best],contrastCoverage:fraction,reviewContrast:fraction<.95,
   bounds:[left*d.width/w,top*d.height/h,(right-left)*d.width/w,(bottom-top)*d.height/h]};
 }
 
@@ -47,9 +42,47 @@ const rect=(x,y,w,h,fill,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h
 const gradient=(id,a,b)=>`<linearGradient id="${id}" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 export const surfaces=Object.freeze(['card','bag','sign','mobile']);
 
+const inner=svg=>svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+function fit([x,y,w,h],cx,cy,width,height){
+ const scale=Math.min(width/w,height/h);
+ return `translate(${cx} ${cy}) scale(${scale}) translate(${-x-w/2} ${-y-h/2})`;
+}
+
+// Only separate a contiguous symbol followed by ordinary outlined labels.
+// A material wordmark may consist entirely of paths and has no independent icon.
+async function compactArtwork(d,dom){
+ if(d.graphic.layout==='text'||d.layers.some(l=>l.group==='material-wordmark'))return null;
+ const split=d.layers.findIndex(l=>l.type==='text');
+ const mark=split<0?d.layers:d.layers.slice(0,split);
+ const labels=d.layers.slice(mark.length);
+ const name=labels.find(l=>l.id==='brand-name');
+ if(!mark.length||!mark.every(l=>l.type==='path')||
+    labels.some(l=>l.type!=='text'||!['brand-name','brand-slogan'].includes(l.id))||
+    (labels.length&&(!name?.outline||name.curve||name.along)))return null;
+ const symbol=renderGraphic({...d,layers:mark},'symbol');
+ const evidence=await measure(symbol,d,dom);
+ const iconTransform=fit(evidence.bounds,256,256,400,400);
+ const icon=`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><g transform="${iconTransform}">${inner(symbol)}</g></svg>`;
+ for(const size of [32,64,128]){
+  const check=await measure(icon,{width:512,height:512},dom,undefined,size);
+  if(check.edge||check.coverage<.025)return null;
+ }
+ const title=name?renderGraphic({...d,layers:[name]},'title'):null;
+ const titleBounds=title?(await measure(title,d,dom)).bounds:null;
+ // Do not substitute tiny lettering for the original composition.
+ if(titleBounds&&titleBounds[3]*164/titleBounds[2]<9)return {icon,evidence};
+ const text=title?`<g transform="${fit(titleBounds,360,315,164,34)}">${inner(title)}</g>`:'';
+ const mobile=`<use xlink:href="#symbol" transform="${fit(evidence.bounds,360,title?212:238,136,136)}"/>`+text;
+ const full=`<g id="symbol">${inner(symbol)}</g>`+(labels.length?inner(renderGraphic({...d,layers:labels},'labels')):'');
+ return {icon,evidence,full,mobile,mode:title?'symbol-name':'symbol'};
+}
+
 export async function preparePresentation(d,dom){
  const svg=renderGraphic(d,'identity');
  const evidence=await measure(svg,d,dom),bg=evidence.background;
+ let compact;
+ try{compact=await compactArtwork(d,dom)}catch{compact=null}
+ if(labelContrast(d,bg).some(l=>!l.pass))evidence.reviewContrast=true;
  const palette=[...new Set(d.layers.flatMap(l=>[
   ...(l.hollow?[]:l.gradient?l.gradient.stops.map(s=>s.color):[l.fill]),...(l.stroke?[l.stroke]:[])
  ]))];
@@ -62,7 +95,7 @@ export async function preparePresentation(d,dom){
  };
  const defs='<clipPath id="frame"><rect width="720" height="500"/></clipPath>'+gradient('paper','#edeae4','#b9b3a9')+gradient('stone','#cbc7c0','#f4f2ee')+
   gradient('dusk','#424855','#141922')+gradient('brand',ink,accent)+
-  '<g id="logo">'+svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</g>';
+  '<g id="logo">'+(compact?.full??inner(svg))+'</g>';
  const shadow=(x,y,w,h,r)=>[18,12,6].map(n=>`<g opacity=".09">${rect(x-n/2,y+n/2,w+n,h+n,'#090d18',r+n/2)}</g>`).join('');
  const scenes={
   card:rect(0,0,720,500,'url(#paper)')+
@@ -81,9 +114,17 @@ export async function preparePresentation(d,dom){
   mobile:rect(0,0,720,500,'url(#brand)')+
    '<circle cx="115" cy="455" r="264" opacity=".12" fill="#fff"/><circle cx="652" cy="0" r="212" opacity=".12" fill="#fff"/>'+
    shadow(245,25,230,450,38)+rect(245,25,230,450,'#090b0f',38)+rect(253,33,214,434,bg,32)+
-   rect(321,44,78,18,'#060608',9)+logo(360,238,166,185)+rect(311,448,98,4,ink,2)
+   rect(321,44,78,18,'#060608',9)+(compact?.mobile??logo(360,238,166,185))+rect(311,448,98,4,ink,2)
  };
- return surface=>{
+ const render=surface=>{
+ if(surface==='icon'&&compact)return {...compact.evidence,svg:compact.icon,palette,typography:[],surface,width:512,height:512};
+ if(inkModes.includes(surface)){
+  const {document,background}=prepareInks(d,surface);
+  const output=renderGraphic(document,'identity');
+  return {svg:output,surface,width:d.width,height:d.height,background,typography,
+   palette:[...new Set(document.layers.flatMap(l=>l.gradient?l.gradient.stops.map(s=>s.color):[l.fill]))],
+   reviewContrast:labelContrast(document,background).some(l=>!l.pass)};
+ }
  if(surface!=='board'&&!surfaces.includes(surface))throw TypeError('unsupported_surface');
  const board=surface==='board',width=board?1452:720,height=board?1012:500;
  const body=board?rect(0,0,width,height,'#fafafa')+surfaces.map((s,i)=>
@@ -91,8 +132,15 @@ export async function preparePresentation(d,dom){
  return {palette,typography,
   ...evidence,surface,surfaces,width,height,
   svg:`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>${body}</svg>`};
+};
+ render.hasIcon=!!compact;
+ return render;
 }
-}
+const extras={
+ en:['App icon','Light background','Dark background','Black ink','White ink'],
+ fr:['Icône','Fond clair','Fond sombre','Noir','Blanc'],
+ sq:['Ikonë','Sfond i çelët','Sfond i errët','E zezë','E bardhë']
+};
 const labels={
  en:['Brand presentation','Overview','Business card','Bag','Sign','Phone','Download SVG','Check contrast before printing.','Preview unavailable'],
  fr:['Présentation de marque','Ensemble','Carte de visite','Sac','Enseigne','Téléphone','Télécharger le SVG','Vérifiez le contraste avant impression.','Aperçu indisponible'],
@@ -107,19 +155,33 @@ export function mountPresentation(anchor){
  img.style.cssText='width:100%;height:auto;border-radius:10px;margin-top:10px';
  info.style.cssText='overflow-wrap:anywhere;font-size:13px';
  save.type='button';
- for(const key of ['board',...surfaces]){
+ for(const key of ['board',...surfaces,'icon',...inkModes]){
   const option=make('option');option.value=key;pick.append(option);
  }
  box.append(title,pick,img,info,save);anchor.after(box);
  let key,revision=0,prepare,source,words,busy;
- function show(){
+ let selection=0;
+ async function show(){
   if(!prepare)return;
+  const ticket=++selection;
+  const icon=pick.options[5];
+  icon.hidden=icon.disabled=!prepare.hasIcon;
+  if(icon.disabled&&pick.value==='icon')pick.value='board';
+  source=null;save.disabled=true;img.hidden=true;
+  try{
   const result=prepare(pick.value);
+  if(inkModes.includes(pick.value)){
+   const check=await measure(result.svg,result,dom,result.background);
+   if(ticket!==selection)return;
+   result.reviewContrast||=check.reviewContrast;
+  }
+  img.style.backgroundColor=result.background;
   source=result.svg;
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
-  img.alt=words[0]+' · '+words[pick.selectedIndex+1];
+  img.alt=words[0]+' · '+pick.selectedOptions[0].textContent;
   img.hidden=false;save.disabled=busy;
   info.textContent=[...result.palette.slice(0,8),...new Set(result.typography.map(t=>t.font).filter(Boolean)),result.reviewContrast?words[7]:''].filter(Boolean).join(' · ');
+  }catch{if(ticket===selection){source=null;save.disabled=true;img.hidden=true;info.textContent=words[8]}}
  }
  pick.onchange=show;
  save.onclick=()=>{
@@ -144,12 +206,12 @@ export function mountPresentation(anchor){
   words=labels[lang]??labels.en;busy=locked;
   title.textContent=words[0];save.textContent=words[6];
   pick.setAttribute('aria-label',words[0]);
-  Array.from(pick.options).forEach((o,i)=>o.textContent=words[i+1]);
+  Array.from(pick.options).forEach((o,i)=>o.textContent=i<5?words[i+1]:(extras[lang]??extras.en)[i-5]);
   current=doc?.graphic&&doc.layers.length?doc:null;
   box.hidden=!current;
   const signature=JSON.stringify(current);
   if(signature===key){save.disabled=busy||!source;if(prepare)show();return}
-  key=signature;revision++;prepare=null;source=null;
+  key=signature;revision++;selection++;prepare=null;source=null;
   save.disabled=true;img.hidden=true;img.removeAttribute('src');info.textContent='';
   refresh();
  };
