@@ -97,7 +97,8 @@ const orders={
 export function synthesizeSymbol(intent,domain,seed,index){
  const rng=random(seed);
  const style=intent.traits.style[0];
- if(!intent.negative&&(intent.artisticSymbol||style==="luxury"||intent.traits.audience.includes("premium"))&&index%12<6)return artisticSymbol(seed,index);
+ if(!intent.negative&&(intent.artisticSymbol||intent.artStyle))return artisticSymbol(seed,index,intent.artStyle);
+ if(!intent.negative&&(style==="luxury"||intent.traits.audience.includes("premium"))&&index%12<6)return artisticSymbol(seed,index);
  const soft=style==='rounded'||intent.traits.mood.includes('calm');
  const sharp=style==='angular'||style==='futuristic';
  const order=soft?orders.soft:sharp?orders.sharp:

@@ -2,7 +2,7 @@ import {area,combine,flatten,integerPaths} from '../creative-v2/contours.mjs';
 import {contourEvidence} from '../creative-v2/artistic-geometry.mjs';
 import C from 'clipper-lib';
 
-const organic=new Set(['lotus','pinwheel','plume','crescent'].map(k=>'synthesis-art-'+k));
+const organic=new Set(['lotus','pinwheel','plume','crescent','tide','flame','iris','vortex','wing'].map(k=>'synthesis-art-'+k));
 const delta=(a,b)=>[b[0]-a[0],b[1]-a[1]];
 const unit=v=>v.map(x=>x/(Math.hypot(...v)||1));
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];

@@ -21,6 +21,58 @@ const radial=(p,n)=>Array.from({length:n},(_,i)=>{
 });
 const jewel=(x,y)=>[[0,-y],[x,0],[0,y],[-x,0]];
 const designs={
+ tide(t,b){
+  const bend=82+32*t,step=47+b*6;
+  return [-1,0,1].map(i=>{
+   const w=i?85:106,y=i*step;
+   return contour([-w,y+17],[0,y-bend,10,y+52,w,y-23],
+    [20,y+89,0,y-18,-w,y+17]);
+  });
+ },
+ flame(t,b){
+  const h=94+18*t,w=74+10*b;
+  return [contour([8,-h],[24,-25,-90,14,-23,91],[-136,21,-24,-39,8,-h]),
+   contour([43,-68],[45,-8,-57,37,8,100],[-9,47,98,18,43,-68]),
+   contour([w,-18],[109,36,64,80,27,90],[36,54,76,37,w,-18])];
+ },
+ iris(t,b){
+  const n=7+Math.floor(t*2),w=22+5*b;
+  return radial(contour([0,-109],[w,-84,w,-49,0,-28],[-w,-49,-w,-84,0,-109]),n);
+ },
+ prism(t,b){
+  const w=83+13*t,y=20+10*b;
+  return [[[0,-104],[w,-50],[0,2],[-w,-50]],
+   ...pair([[7,14],[w,-36],[w,y],[7,96]])];
+ },
+ axis(t,b){
+  const a=32+8*t,h=96+10*b;
+  return [jewel(a,a),...pair([[-h,0],[-10,-h+5],[-10,-h+43],[40-h,0],[-10,h-43],[-10,h-5]])];
+ },
+ summit(t,b){
+  const w=96+12*t,h=89+11*b;
+  return [[[0,-h],[w,75],[w-35,75],[0,-h+60],[35-w,75],[-w,75]],
+   [[0,-h+87],[w-51,75],[51-w,75]]];
+ },
+ vortex(t,b){
+  const w=46+14*t,h=92+12*b;
+  return radial(contour([0,-h],[w,-h,107,-50,89,12],[64,-33,17,-15,-9,-41],[-25,-57,-16,-81,0,-h]),3);
+ },
+ sprint(t,b){
+  const lean=54+t*18,y=70+18*b;
+  return [-1,0,1].map(i=>{
+   const x=i*55,h=i?y*.72:y;
+   return [[x-lean/2-22,h],[x+lean/2-11,-h],[x+lean/2+22,-h],[x-lean/2+11,h]];
+  });
+ },
+ wing(t,b){
+  const w=92+13*t,h=77+14*b;
+  return [0,1,2].map(i=>{
+   const x=-w+i*23,y=-h+i*51,r=w-i*22;
+   return contour([x,y],[x+54,y+31,r-37,y+11,r,y-9],
+    [r-33,y+49,x+48,y+72,x,y]);
+  });
+ },
+
  lotus(t,b){
   const w=30+t*12,h=98+b*16;
   return [contour([0,-h],[w,-52,w,1,0,45],[-w,1,-w,-52,0,-h]),
@@ -49,8 +101,18 @@ const designs={
   return [jewel(28+t*7,28+t*7),...radial([[0,-108],[27+b*5,-39],[0,-56],[-27-b*5,-39]],4)];
  }
 };
-const names=Object.keys(designs);
-export function artisticSymbol(seed,index){
+const classic=['lotus','pinwheel','ascent','plume','crescent','compass'];
+const families={
+ fluid:['tide','flame','iris','lotus','plume','crescent'],
+ geometric:['prism','axis','summit','compass','ascent','sprint'],
+ dynamic:['vortex','sprint','wing','pinwheel','flame','plume']
+};
+const defaults=[...classic,'tide','prism','vortex','iris','axis','wing'];
+// Keep the first requests on theme and avoid recycling families in a 12-slot gallery.
+const orders=Object.fromEntries(Object.entries(families).map(([key,first])=>
+ [key,[...new Set([...first,...defaults,...Object.keys(designs)])].slice(0,12)]));
+export function artisticSymbol(seed,index,style){
+ const names=Object.hasOwn(orders,style)?orders[style]:defaults;
  const rng=random(seed),name=names[index%names.length];
  const paths=designs[name](rng(),rng());
  const stretch=.91+.18*rng();
