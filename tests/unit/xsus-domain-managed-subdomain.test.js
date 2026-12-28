@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {it,expect} from 'vitest';
 import {mountDomainConnections} from '../../assets/js/xsus-domain/website-connections.mjs';
-import {checkedManagedSubdomain,suggestSubdomainLabel,validSubdomainLabel,managedBase} from '../../assets/js/xsus-domain/managed-subdomain-contract.mjs';
+import {checkedManagedSubdomain,checkedHostingRenewal,suggestSubdomainLabel,validSubdomainLabel,managedBase} from '../../assets/js/xsus-domain/managed-subdomain-contract.mjs';
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',release='33333333-3333-4333-8333-333333333333',tick=()=>new Promise(r=>setTimeout(r,0)),label='atelier-qa',hostname=label+'.'+managedBase;
 const initial=()=>({version:1,base:managedBase,stage:'unbound',revision:0,label:null,domain:null,activeUrl:null,verifiedAt:null,hostingReason:null});
 function fixture({published=false,failCheck=false}={}){
@@ -17,7 +17,7 @@ function fixture({published=false,failCheck=false}={}){
   return Response.json(info(id))
  };
  const view=mountDomainConnections({document,container,auth,fetchImpl,initialProject:a}),root=container.querySelector('section'),button=k=>[...root.querySelectorAll('button')].find(x=>x.textContent===k),link=k=>[...root.querySelectorAll('a')].find(x=>x.textContent===k),input=root.querySelector('input[placeholder="my-website"]');
- return {view,root,calls,button,link,input,fill(v){input.value=v;input.dispatchEvent(new Event('input'))},ready(){ready=true},publish(){published=true},withdraw(){published=false}}
+ return {view,root,calls,button,link,input,renewal(value){rows[a]={...rows[a],renewal:value}},fill(v){input.value=v;input.dispatchEvent(new Event('input'))},ready(){ready=true},publish(){published=true},withdraw(){published=false}}
 }
 it('reserves the exact owner project, refuses unready DNS, exposes no public URL until activation and publication, verifies all pages and releases',async()=>{
  const f=fixture();try{await tick();await tick();expect(f.input.value).toBe(label);expect(f.link('Open managed subdomain').hidden).toBe(true);
@@ -41,4 +41,14 @@ it('rejects forged managed links and suggests normalized names without allowing 
  expect(suggestSubdomainLabel('Atelier Éléonore – Bruxelles')).toBe('atelier-eleonore-bruxelles');expect(validSubdomainLabel('https://bad.example')).toBe(false);
  expect(()=>checkedManagedSubdomain({...initial(),stage:'active',label,domain:hostname,activeUrl:'https://evil.example/'})).toThrow();
  expect(()=>checkedManagedSubdomain({...initial(),base:'evil.example'})).toThrow();
+});
+
+it('V11.7 displays owner renewal evidence in EN/SQ/FR without publishing a private site',async()=>{
+ const f=fixture();try{await tick();await tick();f.button('Reserve subdomain').click();await tick();f.ready();f.button('Verify and activate subdomain').click();await tick();
+ const now=Date.now(),evidence={approved:true,validUntil:now+86400000,nextCheckAt:now+43200000,lastAttemptAt:now,failures:1,lastFailureReason:'timeout'};
+ f.renewal(evidence);f.button('Refresh').click();await tick();await tick();expect(f.root.textContent).toContain('Automatic hosting renewal');expect(f.root.textContent).toContain('Next check');expect(f.root.textContent).toContain('Consecutive failed checks: 1');expect(f.link('Open managed subdomain').hidden).toBe(true);
+ for(const [lang,expected] of [['sq','Rinovim automatik i hostimit'],['fr','Renouvellement automatique de l’hébergement']]){document.documentElement.lang=lang;document.querySelector('#language-select').value=lang;document.querySelector('#language-select').dispatchEvent(new Event('change'));await tick();expect(f.root.textContent).toContain(expected)}
+ expect(()=>checkedHostingRenewal({...evidence,nextCheckAt:'forged'})).toThrow();
+ expect(()=>checkedHostingRenewal({...evidence,lastFailureReason:'https://evil.example'})).toThrow();
+ }finally{f.view.dispose()}
 });

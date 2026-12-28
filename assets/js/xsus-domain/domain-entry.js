@@ -1,3 +1,3 @@
 import {supabase} from '../../../services/supabase-client.js';
-import {mountDomainConnectionPanel} from './website-connections.mjs?v=19';
+import {mountDomainConnectionPanel} from './website-connections.mjs?v=20';
 mountDomainConnectionPanel({document,auth:supabase.auth});

@@ -1,10 +1,19 @@
 import {checkedSecurityAudit} from './security-audit-contract.mjs?v=19';
-import {checkedManagedSubdomain,validSubdomainLabel,suggestSubdomainLabel,managedBase} from './managed-subdomain-contract.mjs?v=18';
+import {checkedManagedSubdomain,checkedHostingRenewal,validSubdomainLabel,suggestSubdomainLabel,managedBase} from './managed-subdomain-contract.mjs?v=20';
 import {checkedDomainPublication,checkedDomainReleaseBatch} from './domain-release-view.mjs?v=17';
 import {createSessionAdapter} from '../xsus-web/workspace/auth-session.mjs?v=8';
 import {projectPreferences} from '../xsus-web/workspace/project-preferences.mjs';
 import {createWebClient} from '../xsus-web/workspace/browser-client.mjs?v=133';
 const L={
+ 'Automatic hosting renewal':['Rinovim automatik i hostimit','Renouvellement automatique de l’hébergement'],
+ 'Enabled after verified activation':['Aktiv pas verifikimit të lidhjes','Activé après vérification de la connexion'],
+ 'Not enabled; verify and activate first':['Jo aktiv; verifiko dhe aktivizo fillimisht','Non activé ; vérifiez et activez d’abord'],
+ 'Next check':['Kontrolli i ardhshëm','Prochain contrôle'],
+ 'Last check':['Kontrolli i fundit','Dernier contrôle'],
+ 'Route proof valid until':['Prova e lidhjes vlen deri','Preuve de routage valide jusqu’au'],
+ 'Consecutive failed checks':['Kontrolle të dështuara radhazi','Contrôles consécutifs échoués'],
+ 'Retry scheduled; an expired proof cannot serve the site.':['Riprova është planifikuar; prova e skaduar nuk lejon shërbimin e website-it.','Nouvel essai planifié ; une preuve expirée ne permet pas de servir le site.'],
+ 'Owner approval is required after TXT verification is lost.':['Kërkohet miratimi i pronarit pas humbjes së verifikimit TXT.','L’accord du propriétaire est requis après la perte de la vérification TXT.'],
  'SSL & Security':['SSL dhe siguria','SSL et sécurité'],
  'Check the real HTTPS certificate, HTTP redirect and security headers. Private drafts are never published by this check.':['Kontrollo certifikatën reale HTTPS, ridrejtimin HTTP dhe mbrojtjen e faqeve. Projektet private nuk publikohen nga ky kontroll.','Vérifiez le certificat HTTPS réel, la redirection HTTP et les en-têtes de sécurité. Ce contrôle ne publie jamais les projets privés.'],
  'Security target':['Adresa për kontroll sigurie','Adresse à contrôler'],
@@ -110,7 +119,7 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
  domain.type='text';domain.maxLength=253;domain.placeholder='www.example.com';domain.autocomplete='off';
  const picker=make('div');picker.className='xsus-domain-fields';picker.append(field('Website project',project),refresh);
  const create=make('div');create.className='xsus-domain-fields';create.append(field('Domain you own',domain),begin);
- const state=make('p');state.className='xsus-domain-stage';
+ const state=make('p'),customRenewal=make('div');state.className='xsus-domain-stage';
  const readOnly=()=>{const i=make('input');i.readOnly=true;return i};const txtName=readOnly(),txtValue=readOnly(),target=readOnly(),apex=readOnly(),expiry=make('span');
  const dns=make('section');dns.append(make('p','At your DNS provider, add this TXT record and keep it while the domain is connected.'),field('TXT record name',txtName),field('TXT value',txtValue),make('span','Challenge expires'),expiry,verifyBtn,renew);
  const hosting=make('section'),dashboard=make('a','Render hosting settings (administrator)');dashboard.href='https://dashboard.render.com/web/srv-dc3dqdsipgvc738dfs5g';dashboard.target='_blank';dashboard.rel='noopener noreferrer';
@@ -121,22 +130,33 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
  publicLink.target='_blank';publicLink.rel='noopener noreferrer';
  const connected=make('a','Open connected website');connected.target='_blank';connected.rel='noopener noreferrer';
  const publishHint=make('p','Publish the project in XSUS Web to make the connected website accessible.'),end=make('section');end.append(connected,publishHint,make('p','Disconnecting removes the XSUS route only, not DNS, Render configuration or registration.'),disconnect);
- const managed=make('section'),managedTitle=make('h3','XSUS managed subdomain'),managedState=make('p'),slug=make('input'),reserve=button('Reserve subdomain'),managedActivate=button('Verify and activate subdomain'),managedRelease=button('Release subdomain'),managedCheck=button('Verify public pages on this subdomain'),managedLink=make('a','Open managed subdomain'),managedCandidate=make('p'),managedNotice=make('p'),managedStatus=make('p'),managedRows=make('ul');
+ const managed=make('section'),managedTitle=make('h3','XSUS managed subdomain'),managedState=make('p'),slug=make('input'),reserve=button('Reserve subdomain'),managedActivate=button('Verify and activate subdomain'),managedRelease=button('Release subdomain'),managedCheck=button('Verify public pages on this subdomain'),managedLink=make('a','Open managed subdomain'),managedCandidate=make('p'),managedNotice=make('p'),managedRenewal=make('div'),managedStatus=make('p'),managedRows=make('ul');
  slug.type='text';slug.maxLength=40;slug.autocomplete='off';slug.placeholder='my-website';managedLink.target='_blank';managedLink.rel='noopener noreferrer';managedStatus.setAttribute('role','status');
  const managedControls=make('div');managedControls.className='xsus-domain-fields';managedControls.append(field('Subdomain name',slug),reserve);
  const activateHint=make('p','This button approves routing the verified address to this project. A private project stays private. No DNS records or paid services are changed.'),releaseHint=make('p','Releasing stops this route. A previously activated name cannot be reassigned to another project.'),adminHint=make('p','Hosting administrator must configure the platform wildcard DNS and TLS before a managed address can become active.');
- managed.append(managedTitle,make('p','Reserve a unique XSUS address. A reserved name is not a live website until hosting is verified and the project is published.'),managedControls,managedCandidate,managedState,managedNotice,adminHint,activateHint,managedActivate,managedLink,managedCheck,managedStatus,managedRows,releaseHint,managedRelease);
+ managed.append(managedTitle,make('p','Reserve a unique XSUS address. A reserved name is not a live website until hosting is verified and the project is published.'),managedControls,managedCandidate,managedState,managedNotice,managedRenewal,adminHint,activateHint,managedActivate,managedLink,managedCheck,managedStatus,managedRows,releaseHint,managedRelease);
  const security=make('section'),securityTarget=make('select'),securityButton=button('Check SSL and security'),securityStatus=make('p'),securityDetails=make('div'),securityRows=make('ul');
  security.id='security-audit';securityStatus.setAttribute('role','status');
  for(const [value,name] of [['standard','Standard XSUS hosting'],['custom','Custom domain'],['managed','Managed subdomain']]){const opt=make('option',name);opt.value=value;securityTarget.append(opt)}
  security.append(make('h3','SSL & Security'),make('p','Check the real HTTPS certificate, HTTP redirect and security headers. Private drafts are never published by this check.'),field('Security target',securityTarget),securityButton,securityStatus,securityDetails,securityRows);
- root.append(title,intro,message,login,picker,create,state,dns,hosting,publication,managed,security,end,web,status);container.append(root);
+ root.append(title,intro,message,login,picker,create,state,customRenewal,dns,hosting,publication,managed,security,end,web,status);container.append(root);
  let session=null,owner=null,client=null,disposed=false,epoch=0,busy=false,binding=null,projects=[],statusKey='',messageKey='',releaseResult=null,managedResult=null,securityResult=null,explicitProject=false;
  const say=k=>{statusKey=k;status.textContent=t(k)};const info=k=>{messageKey=k;message.textContent=t(k)};
  const clear=()=>{binding=null;releaseResult=null;managedResult=null;securityResult=null;securityTarget.value='standard';slug.value='';approve.checked=false;domain.value='';txtName.value=txtValue.value=target.value=apex.value='';expiry.textContent='';connected.removeAttribute('href')};
- function valid(r){if(r?.managedSubdomain!==undefined)checkedManagedSubdomain(r.managedSubdomain);return r&&['unbound','pending_dns','verified','active'].includes(r.stage)&&Number.isSafeInteger(r.revision)&&r.revision>=0&&(r.stage==='unbound'||validHost(r.domain)&&r.engineRevision&&typeof r.recordName==='string'&&/^xsus-verification=[a-f0-9]{64}$/.test(r.token))}
+ function valid(r){checkedHostingRenewal(r?.renewal);if(r?.managedSubdomain!==undefined)checkedManagedSubdomain(r.managedSubdomain);return r&&['unbound','pending_dns','verified','active'].includes(r.stage)&&Number.isSafeInteger(r.revision)&&r.revision>=0&&(r.stage==='unbound'||validHost(r.domain)&&r.engineRevision&&typeof r.recordName==='string'&&/^xsus-verification=[a-f0-9]{64}$/.test(r.token))}
+ function renderRenewal(container,bound,value){
+  container.replaceChildren();let r;try{r=checkedHostingRenewal(value)}catch{return}container.hidden=!bound||!r;if(container.hidden)return;
+  container.append(make('strong','Automatic hosting renewal'),make('p',r.approved?'Enabled after verified activation':'Not enabled; verify and activate first'));
+  const detail=(name,value)=>{const p=make('p');p.textContent=t(name)+': '+value;container.append(p)};
+  const date=v=>new Date(v).toLocaleString(document.documentElement.lang);
+  if(r.validUntil!==null)detail('Route proof valid until',date(r.validUntil));
+  if(r.lastAttemptAt!==null)detail('Last check',date(r.lastAttemptAt));
+  if(r.nextCheckAt!==null)detail('Next check',date(r.nextCheckAt));
+  if(r.failures){detail('Consecutive failed checks',String(r.failures));if(r.approved)container.append(make('p','Retry scheduled; an expired proof cannot serve the site.'));else if(r.lastFailureReason==='txt_not_verified')container.append(make('p','Owner approval is required after TXT verification is lost.'))}
+ }
  function render(){if(disposed)return;const selected=!!project.value,stage=binding?.stage??'unbound',bound=stage!=='unbound';login.hidden=!!owner;picker.hidden=!owner;create.hidden=!owner||!selected||!binding||bound;state.hidden=!owner||!selected||!binding;dns.hidden=!owner||!selected||stage!=='pending_dns';hosting.hidden=!owner||!selected||!['verified','active'].includes(stage);end.hidden=!owner||!selected||!bound;
   state.textContent=t(stage==='pending_dns'?'Waiting for DNS ownership verification':stage==='verified'?'DNS ownership verified; hosting setup pending':stage==='active'?(binding.activeUrl?'Domain connected over HTTPS':'Domain needs re-verification'):'Not connected')+(bound?' · '+binding.domain:'');
+  renderRenewal(customRenewal,!!owner&&selected&&bound,binding?.renewal);
   project.disabled=refresh.disabled=busy;domain.disabled=busy;begin.disabled=busy||!domain.value.trim();verifyBtn.disabled=busy||Date.now()>=(binding?.expiresAt??0);renew.disabled=busy||Date.now()<(binding?.expiresAt??0);approve.disabled=busy;activate.disabled=busy||!approve.checked;disconnect.disabled=busy;
   if(bound){txtName.value=binding.recordName;txtValue.value=binding.token;target.value=binding.dnsTarget??'';apex.value=binding.apexAddress??'';expiry.textContent=Number.isFinite(binding.expiresAt)?' '+new Date(binding.expiresAt).toLocaleString(document.documentElement.lang):''}
   const pub=binding?.publication,active=stage==='active'&&binding?.activeUrl==='https://'+binding.domain+'/',link=active&&pub?.published;
@@ -153,6 +173,7 @@ export function mountDomainConnections({document,container,auth,baseUrl='https:/
   managed.hidden=!owner||!selected||!m;managedControls.hidden=mBound;slug.disabled=busy;reserve.disabled=busy||!validSubdomainLabel(slug.value);
   managedCandidate.textContent=!mBound&&validSubdomainLabel(slug.value)?'https://'+slug.value+'.'+managedBase+'/':'';
   managedState.textContent=m?t(m.stage==='unbound'?'No managed subdomain reserved':m.stage==='reserved'?'Subdomain reserved; hosting verification pending':mActive?'Subdomain hosting verified':'Subdomain needs renewed verification')+(mBound?' · '+m.domain:''):'';
+  renderRenewal(managedRenewal,!!owner&&selected&&mBound,m?.renewal);
   managedNotice.textContent=m?.hostingReason?t(reasons[m.hostingReason]??'Hosting route or HTTPS is not ready.'):'';
   adminHint.hidden=!mBound||mActive;activateHint.hidden=managedActivate.hidden=!mBound;managedActivate.disabled=busy;releaseHint.hidden=managedRelease.hidden=!mBound;managedRelease.disabled=busy;
   managedLink.hidden=!(mActive&&pub?.published);if(!managedLink.hidden)managedLink.href=m.activeUrl;else managedLink.removeAttribute('href');
