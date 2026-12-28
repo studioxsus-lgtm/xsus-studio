@@ -79,3 +79,19 @@ test('V11.3 production HTTP tenant gate denies every foreign project route befor
  assert.doesNotMatch(JSON.stringify(denials),/alice|bob|private|12345678|22345678|projectId|token/);
  assert.deepEqual((await (await call('/projects','GET','alice')).json()).map(x=>x.id),[alice.job.id]);
 });
+
+test('V11.5 production generation budget blocks abusive repeated requests before core work and isolates verified accounts',async t=>{
+ const {start,calls,diagnostics}=await fixture(t);const {r,call}=await start();
+ for(let i=0;i<10;i++){const res=await call('/projects','POST','alice',{name:'Incomplete'});assert.equal(res.status,400)}
+ const rejected=await call('/projects','POST','alice',input);assert.equal(rejected.status,429);assert.equal(rejected.headers.get('retry-after'),'60');
+ assert.equal(calls.filter(x=>x==='future.example'||x==='hyper.example').length,0);
+ assert.equal((await (await call('/projects','GET','alice')).json()).length,0);
+ const accepted=await call('/projects','POST','bob',input);assert.equal(accepted.status,201);
+ const project=await accepted.json();assert.equal(project.job.status,'completed');
+ assert.equal((await call('/projects/'+project.job.id,'GET','alice')).status,404);
+ assert.equal((await call('/health')).status,200);
+ assert.equal(r.diagnostics().abuse.account.active,0);
+ assert.equal(r.diagnostics().abuse.rejected.generation,1);
+ const log=diagnostics.find(e=>e.event==='abuse_protection');assert.equal(log.status,429);
+ assert.doesNotMatch(JSON.stringify(log),/alice|bob|Incomplete|12345678|22345678/);
+});

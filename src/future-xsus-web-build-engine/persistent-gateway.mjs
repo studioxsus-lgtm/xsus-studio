@@ -20,26 +20,29 @@ import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {secureHeaders,publicPermissions} from './public-security-policy.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},onIsolationDenial=()=>{},resources=null,managedGeneration=false}={}){
+import {readBoundedBody} from './abuse-protection.mjs';
+export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},onIsolationDenial=()=>{},resources=null,managedGeneration=false,abuse=null,onAbuse=()=>{},bodyTimeoutMs=10000}={}){
  // Source-bearing authenticated requests need room for bounded local font CSS.
  // A caller-supplied limit is respected exactly; production already sets 1 MiB.
  // Generation and non-source routes retain the 64 KiB default.
  const sourceBodyBytes=maxBodyBytes===undefined?262144:maxBodyBytes;maxBodyBytes??=65536;
- if(typeof onGenerationFailure!=='function'||typeof onIsolationDenial!=='function')throw TypeError('Invalid diagnostic listener');
+ if(typeof onGenerationFailure!=='function'||typeof onIsolationDenial!=='function'||typeof onAbuse!=='function'||!Number.isSafeInteger(bodyTimeoutMs)||bodyTimeoutMs<1||bodyTimeoutMs>15000)throw TypeError('Invalid diagnostic listener');
  if(resources&&['acquireRequest','acquireWork'].some(k=>typeof resources[k]!=='function'))throw TypeError('Invalid resource governor');
+ if(abuse&&(['ingress','authenticate','account','diagnostics'].some(k=>typeof abuse[k]!=='function')||typeof runtime?.authorizeRequest!=='function'))throw TypeError('Invalid abuse protection');
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
  const metrics=createObservability();
  const visitors=createAdmission({limit:30,windowMs:60000,maxActive:6});
  let ready=true;
- const server=createServer(async(req,res)=>{
+ const server=createServer({connectionsCheckingInterval:1000},async(req,res)=>{
  const end=metrics.begin();res.once('finish',()=>end(res.statusCode));res.once('close',()=>end(null));
  const headers={'Cache-Control':'no-store',...secureHeaders};
  const send=(status,data)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
  const origin=req.headers.origin;
  if(origin&&origins.has(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Vary']='Origin';headers['Access-Control-Expose-Headers']='Content-Disposition, Retry-After, X-Request-ID'}
- let release,releaseRequest,releaseWork,resourceRejected=false;
+ let release,releaseRequest,releaseWork,releaseIngress,releaseAuth,releaseAccount,resourceRejected=false;
+ const readBody=limit=>readBoundedBody(req,limit,bodyTimeoutMs);
  const work=(options)=>{try{releaseWork=resources?.acquireWork(options)}catch(e){resourceRejected=true;throw e}};
  const generationRequest=req.method==='POST'&&req.url==='/projects';
  const generationOperation=generationRequest||req.method==='POST'&&/^\/projects\/[a-f0-9-]{36}\/regenerate$/.test(req.url);
@@ -49,6 +52,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
  if(!ready)return send(503,{error:'Service unavailable'});
+ releaseIngress=abuse?.ingress();
  try{releaseRequest=resources?.acquireRequest()}catch(e){resourceRejected=true;throw e}
  let routeUrl=req.url,custom=false;
  if(primaryHost){
@@ -91,8 +95,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
-  release=visitors.acquire(collectMatch[1]);const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  const form=new URLSearchParams(Buffer.concat(chunks).toString('utf8')),keys=['release','requestId','consent'],entries=[...form.entries()];
+  release=visitors.acquire(collectMatch[1]);const chunks=await readBody(8192);
+  const form=new URLSearchParams(chunks.toString('utf8')),keys=['release','requestId','consent'],entries=[...form.entries()];
   if(entries.length>11||keys.some(k=>form.getAll(k).length!==1)||form.get('consent')!=='on'||entries.some(([k])=>form.getAll(k).length!==1))throw TypeError('Invalid collection request');
   const values=Object.create(null);for(const [k,v] of entries){if(keys.includes(k))continue;if(!/^f_[a-z][a-z0-9_]{0,23}$/.test(k))throw TypeError('Invalid collection request');values[k.slice(2)]=v}
   const result=await runtime.publicCollect(collectMatch[1],collectMatch[2],{release:form.get('release'),requestId:form.get('requestId'),values},custom,{recordAnalytics:true});
@@ -107,8 +111,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});
   release=visitors.acquire(id);
-  const buffer=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});buffer.push(chunk)}
-  const form=new URLSearchParams(Buffer.concat(buffer).toString('utf8'));let payload;
+  const buffer=await readBody(8192);
+  const form=new URLSearchParams(buffer.toString('utf8'));let payload;
   if(path==='order'){
    const keys=['release','requestId','name','email','consent'],entries=[...form.entries()];
    if(keys.some(k=>form.getAll(k).length!==1)||form.get('consent')!=='on'||entries.length>105||entries.some(([k])=>form.getAll(k).length!==1))throw TypeError('Invalid order request');
@@ -161,17 +165,17 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  }
  headers['Vary']=headers['Vary']?'Origin, Authorization':'Authorization';
  const auth=/^Bearer ([^\s]{1,8192})$/.exec(req.headers.authorization||'');if(!auth)return send(401,{error:'Unauthorized'});
- release=admission.acquire(req.socket.remoteAddress||'unknown');
+ if(abuse)releaseAuth=abuse.authenticate();else release=admission.acquire(req.socket.remoteAddress||'unknown');
  const token=auth[1];
  // All recognized private project routes share the same early tenant check.
  // The two delegated portals are the only exceptions to owner-only access.
  if(typeof runtime.authorizeRequest==='function'){
   const target=[accessMatch,collectionTestsMatch,collectionsMatch,analyticsMatch,mediaMatch,projectManagementMatch,seoIntelligenceMatch,monitoringMatch,backupMatch,domainMatch,publicationMatch,operationsMatch,memoryMatch,proposalMatch,versionMatch,match].find(Boolean);
   const scope=accessMatch&&['portal','business-portal'].includes(accessMatch[2])?accessMatch[2]:'owner';
-  try{await runtime.authorizeRequest(token,target?.[1]??null,scope)}catch(e){
+  try{await runtime.authorizeRequest(token,target?.[1]??null,scope,actor=>{if(abuse)releaseAccount=abuse.account(actor,{mutation:req.method==='POST',generation:generationOperation})});}catch(e){
    if(['Unauthorized','Not found'].includes(e?.message))try{onIsolationDenial({scope,status:e.message==='Unauthorized'?401:404})}catch{}
    throw e
-  }
+  }finally{releaseAuth?.();releaseAuth=null}
  }
  if(accessMatch){
   const [,id,kind]=accessMatch,get={access:'getAccess',portal:'getPortal','business-access':'getBusinessAccess','business-portal':'getBusinessPortal'}[kind],mutate={access:'mutateAccess',portal:'mutatePortal','business-access':'mutateBusinessAccess','business-portal':'mutateBusinessPortal'}[kind];
@@ -179,24 +183,24 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(req.method==='GET')return send(200,await runtime[get](token,id));
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(8192);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   return send(200,await runtime[mutate](token,id,input));
  }
  if(collectionTestsMatch){
   if(typeof runtime.testCollections!=='function')return send(503,{error:'Collection testing unavailable'});
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>1024)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(1024);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   work();return send(200,await runtime.testCollections(token,collectionTestsMatch[1],input));
  }
  if(collectionsMatch){
   if(typeof runtime.getCollections!=='function'||typeof runtime.mutateCollections!=='function')return send(503,{error:'Collection unavailable'});
   const id=collectionsMatch[1];if(req.method==='GET')return send(200,await runtime.getCollections(token,id));
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(8192);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   return send(200,await runtime.mutateCollections(token,id,input));
  }
  if(analyticsMatch){if(req.method!=='GET')return send(405,{error:'Method not allowed'});if(typeof runtime.getAnalytics!=='function')return send(503,{error:'Statistics unavailable'});return send(200,await runtime.getAnalytics(token,analyticsMatch[1]))}
@@ -205,16 +209,16 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const id=mediaMatch[1];if(req.method==='GET')return send(200,await runtime.getMedia(token,id));
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>MEDIA_MAX_BODY)return send(413,{error:'Body too large'});chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(MEDIA_MAX_BODY);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(input?.action==='upload')work();return send(200,await runtime.mutateMedia(token,id,input));
  }
  if(projectManagementMatch){
  if(typeof runtime.manageProject!=='function')return send(503,{error:'Project management unavailable'});
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(4096);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  return send(200,await runtime.manageProject(token,projectManagementMatch[1],input));
  }
  if(seoIntelligenceMatch){
@@ -222,8 +226,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   const id=seoIntelligenceMatch[1];if(req.method==='GET')return send(200,await runtime.getIntelligentSeo(token,id));
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>32768)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(32768);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   work();return send(200,await runtime.applyIntelligentSeo(token,id,input))
  }
  if(monitoringMatch){
@@ -231,8 +235,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   const id=monitoringMatch[1];if(req.method==='GET')return send(200,await runtime.getMonitoring(token,id));
   if(req.method!=='POST')return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>2048)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(2048);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   return send(200,await runtime.mutateMonitoring(token,id,input))
  }
  if(backupMatch){
@@ -244,8 +248,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   }
   if(req.method!=='POST'||backupId)return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
-  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
-  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  const chunks=await readBody(4096);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   if(['create','recover','verify'].includes(input?.action))work();return send(200,await runtime.mutateBackups(token,id,input))
  }
  if(domainMatch){
@@ -253,8 +257,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const id=domainMatch[1];if(req.method==='GET')return send(200,await runtime.getDomain(token,id));
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(4096);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  return send(200,await runtime.mutateDomain(token,id,input));
  }
  if(publicationMatch){
@@ -262,8 +266,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const id=publicationMatch[1],check=publicationMatch[2]==='check',preview=publicationMatch[2]==='preview';if(req.method==='GET'&&!check&&!preview)return send(200,await runtime.getPublication(token,id));if(check&&typeof runtime.checkPublication!=='function')return send(503,{error:'Publication check unavailable'});if(preview&&typeof runtime.previewPublication!=='function')return send(503,{error:'Publication preview unavailable'});
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(8192);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(check||preview||['publish','smart-publish'].includes(input?.action))work();return send(200,await (preview?runtime.previewPublication(token,id,input):check?runtime.checkPublication(token,id,input):runtime.mutatePublication(token,id,input)));
  }
  if(operationsMatch){
@@ -271,16 +275,16 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const id=operationsMatch[1];if(req.method==='GET')return send(200,await runtime.getOperations(token,id));
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192){send(413,{error:'Body too large'});return}chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(8192);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  return send(200,await runtime.mutateOperations(token,id,input));
  }
  if(memoryMatch){
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(typeof runtime.clearProjectFocus!=='function')return send(503,{error:'Project memory unavailable'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(4096);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!input||Object.keys(input).length!==1||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1)throw TypeError('Invalid revision');
  return send(200,await runtime.clearProjectFocus(token,memoryMatch[1],input.expectedRevision));
  }
@@ -288,8 +292,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
  if(typeof runtime.proposeVersion!=='function')return send(503,{error:'Regeneration unavailable'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>sourceBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(sourceBodyBytes);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(proposalMatch[2]){work();if(typeof runtime.previewProposalQuality!=='function')return send(503,{error:'Proposal quality unavailable'});return send(200,await runtime.previewProposalQuality(token,proposalMatch[1],input))}
  if(!managedGeneration)work();return send(200,await runtime.proposeVersion(token,proposalMatch[1],input,{signal:generationSignal.signal}));
  }
@@ -299,8 +303,8 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(req.method==='GET'&&!restore)return send(200,number?await runtime.getVersion(token,project,Number(number)):await runtime.listVersions(token,project));
  if(req.method!=='POST'||(number&&!restore))return send(405,{error:'Method not allowed'});
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>(restore?maxBodyBytes:sourceBodyBytes)){send(413,{error:'Body too large'});return}chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody((restore?maxBodyBytes:sourceBodyBytes));
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid revision');
  work();return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision,input.proposalId,input.qualityReceipt));
  }
@@ -313,20 +317,20 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  }
  if(req.method==='POST'&&!id){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
- const chunks=[];let size=0;
- for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
- let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+ const chunks=await readBody(maxBodyBytes);
+ let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!managedGeneration)work();return send(201,await runtime.generate(token,input,{signal:generationSignal.signal}));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Generation queue timeout':429,'Generation cancelled':503,'Registry capacity exceeded':429,'Attempt history capacity exceeded':429,'Insufficient disk space':507,'Disk availability unknown':503,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Project access quota exceeded':507,'Insufficient collection capacity':409,'Collection quota exceeded':507,'Duplicate collection value':409,'Invalid collection transition':409,'Backend publication verification failed':422,'Publication verification failed':503,'Smart publication expired':409,'Smart publication verification required':409,'Collection testing unavailable':503,'Collection testing busy':429,'Invalid collection source':409,'Workflow source unavailable':409,'Business rule rejected':422,'Related record unavailable':409,'Related record in use':409,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Disconnect subdomain first':409,'Subdomain already reserved':409,'Subdomain capacity exceeded':507,'Invalid subdomain transition':409,'Domain challenge expired':409,'Domain release verification unavailable':409,'Security audit unavailable':409,'SEO audit limit exceeded':422,'SEO repair blocked':422,'Monitoring busy':429,'Monitoring cooldown':429,'Monitoring requires publication':409,'Monitoring integrity failure':409,'Monitoring quota exceeded':507,'Backup busy':429,'Backup limit reached':409,'Backup too large':507,'Backup quota exceeded':507,'Backup integrity failure':409,'Recovery unavailable':409,'Project unavailable':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Order not billable':409,'Billing document already exists':409,'Invalid billing transition':409,'Invalid billing total':409,'Payment requires finalized billing document':409,'Payment exceeds outstanding balance':409,'Duplicate payment reference':409,'Payment exceeds refundable balance':409,'Invalid payment correction':409,'Resolve offline payments first':409,'CRM email already exists':409,'Unlink CRM records before changing email':409,'CRM record does not match email':409,'CRM record already linked':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);if((generationOperation||resourceRejected)&&[429,503,507,504].includes(status)){
- const transient={'Rate limit exceeded':60,'Rate capacity exceeded':60,'Generation capacity exceeded':5,'Generation queue timeout':5,'Service capacity exceeded':5};
+ }catch(e){if(['Body too large','Request body timeout','Request disconnected'].includes(e?.message)){headers['Connection']='close';const status=e.message==='Body too large'?413:e.message==='Request body timeout'?408:400;try{onAbuse({status,reason:e.message})}catch{};return send(status,{error:e.message})}if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Generation queue timeout':429,'Generation cancelled':503,'Registry capacity exceeded':429,'Attempt history capacity exceeded':429,'Insufficient disk space':507,'Disk availability unknown':503,'Rate limit exceeded':429,'Account concurrency exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Project access quota exceeded':507,'Insufficient collection capacity':409,'Collection quota exceeded':507,'Duplicate collection value':409,'Invalid collection transition':409,'Backend publication verification failed':422,'Publication verification failed':503,'Smart publication expired':409,'Smart publication verification required':409,'Collection testing unavailable':503,'Collection testing busy':429,'Invalid collection source':409,'Workflow source unavailable':409,'Business rule rejected':422,'Related record unavailable':409,'Related record in use':409,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Disconnect subdomain first':409,'Subdomain already reserved':409,'Subdomain capacity exceeded':507,'Invalid subdomain transition':409,'Domain challenge expired':409,'Domain release verification unavailable':409,'Security audit unavailable':409,'SEO audit limit exceeded':422,'SEO repair blocked':422,'Monitoring busy':429,'Monitoring cooldown':429,'Monitoring requires publication':409,'Monitoring integrity failure':409,'Monitoring quota exceeded':507,'Backup busy':429,'Backup limit reached':409,'Backup too large':507,'Backup quota exceeded':507,'Backup integrity failure':409,'Recovery unavailable':409,'Project unavailable':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Order not billable':409,'Billing document already exists':409,'Invalid billing transition':409,'Invalid billing total':409,'Payment requires finalized billing document':409,'Payment exceeds outstanding balance':409,'Duplicate payment reference':409,'Payment exceeds refundable balance':409,'Invalid payment correction':409,'Resolve offline payments first':409,'CRM email already exists':409,'Unlink CRM records before changing email':409,'CRM record does not match email':409,'CRM record already linked':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);if([429,503].includes(status)||((generationOperation||resourceRejected)&&[507,504].includes(status))){
+ const transient={'Rate limit exceeded':60,'Rate capacity exceeded':60,'Account concurrency exceeded':5,'Generation capacity exceeded':5,'Generation queue timeout':5,'Service capacity exceeded':5};
  const requestId=randomUUID();headers['X-Request-ID']=requestId;
  if(Object.hasOwn(transient,e.message))headers['Retry-After']=String(transient[e.message]);
+ if(Object.hasOwn(transient,e.message))try{onAbuse({requestId,status,reason:e.message})}catch{}
  if(generationRequest)try{onGenerationFailure({requestId,status,reason:e.message})}catch{}
  }
- return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{releaseWork?.();release?.();releaseRequest?.()}
+ return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{releaseWork?.();release?.();releaseAuth?.();releaseAccount?.();releaseIngress?.();releaseRequest?.()}
  });
- server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
+ server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;server.keepAliveTimeout=5000;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
 }

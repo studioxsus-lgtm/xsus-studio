@@ -203,8 +203,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const state=mutating?await access.mutate(id,c.owner,c.sourceRevision,c.schemas,input):await access.read(id,c.owner);
   return {version:1,role:'administrator',revision:state.revision,sourceRevision:c.sourceRevision,members:state.members,collections:c.schemas.filter(x=>x.schema.access==='private').map(x=>({id:x.id,title:x.schema.title,employee:true,client:eligibleCollections([x],'client').length===1,dependencies:x.schema.fields.filter(f=>f.type==='reference').map(f=>f.target)}))};
  }
- async function memberContext(token,id){
-  const accountId=await identity(token),state=await access.read(id);
+ async function memberContext(token,id,verifiedAccount){
+  const accountId=verifiedAccount??await identity(token),state=await access.read(id);
   const member=state?.members.find(m=>m.accountId===accountId);if(!member)throw Error('Not found');
   const job=await registry.get(state.owner,id);if(job.status!=='completed')throw Error('Not found');
   const saved=await versions.currentForOwner(state.owner,id);if(saved.revision!==member.sourceRevision)throw Error('Not found');
@@ -221,8 +221,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const today=new Date().toISOString().slice(0,10),eligible=eligibleBusinessScopes(c.features);
   return {version:1,projectId:id,role:'administrator',publicAccess:false,sourceRevision:c.sourceRevision,revision:state.revision,today,eligible,members:state.members.map(m=>({...m,active:m.sourceRevision===c.sourceRevision&&m.expiresOn>today&&m.scopes.every(k=>eligible.includes(k))})),audit:state.audit,omitted:state.omitted,staffAudit:records.staffAudit??{version:1,entries:[],omitted:0}};
  }
- async function businessMemberContext(token,id){
-  const accountId=await identity(token),state=await businessAccess.read(id);if(!state?.members.some(m=>m.accountId===accountId))throw Error('Not found');
+ async function businessMemberContext(token,id,verifiedAccount){
+  const accountId=verifiedAccount??await identity(token),state=await businessAccess.read(id);if(!state?.members.some(m=>m.accountId===accountId))throw Error('Not found');
   const job=await registry.get(state.owner,id);if(job.status!=='completed')throw Error('Not found');
   const saved=await versions.currentForOwner(state.owner,id),features=websiteFeatures(saved.files),member=activeMember(state,accountId,saved.revision,features);
   return {owner:state.owner,sourceRevision:saved.revision,accessRevision:state.revision,member,features};
@@ -244,11 +244,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  // HTTP boundary preflight: authenticate before parsing payloads, allocating heavy
  // resources or entering a project transaction. Runtime methods still enforce
  // their own authorization (including exact revision and delegated scopes).
- async authorizeRequest(token,id,scope='owner'){
+ async authorizeRequest(token,id,scope='owner',onIdentity){
   if(!['owner','portal','business-portal'].includes(scope))throw TypeError('Invalid authorization scope');
-  if(scope==='portal'){await memberContext(token,id);return}
-  if(scope==='business-portal'){await businessMemberContext(token,id);return}
-  const owner=await identity(token);if(id!==null&&id!==undefined)await registry.get(owner,id);
+  const actor=await identity(token);onIdentity?.(actor);
+  if(scope==='portal'){await memberContext(token,id,actor);return actor}
+  if(scope==='business-portal'){await businessMemberContext(token,id,actor);return actor}
+  if(id!==null&&id!==undefined)await registry.get(actor,id);return actor;
  },
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
