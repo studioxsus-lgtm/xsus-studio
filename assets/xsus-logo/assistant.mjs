@@ -22,7 +22,9 @@ export function createBrandAssistant({client,onChange=()=>{}}={}){
   const at=pos<0?updated.length:pos;
   updated[at]=incoming[0];return publish({status:'generated',variants:updated,selected:at});
  }
- return publish({status:'generated',variants:incoming,selected:0});
+ const best=result.kit.creativeRanking?.recommendedIndex;
+ const selected=Number.isInteger(best)&&best>=0&&best<incoming.length?best:0;
+ return publish({status:'generated',variants:incoming,selected});
  }catch(error){if(current!==sequence)return snapshot();const known=['authentication_required','rate_limit','generation_unavailable','generation_failed','invalid_response'];return publish({status:'error',error:known.includes(error?.message)||/^(HTTP_[1-5][0-9]{2}|NETWORK_OR_CORS|REQUEST_TIMEOUT|invalid_[a-z_]+|unsupported_layer)$/.test(error?.message??'')?error.message:'ASSISTANT_ERROR'})}
  },
  restore(variants,selected){

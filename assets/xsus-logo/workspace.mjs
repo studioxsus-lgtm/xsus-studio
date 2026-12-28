@@ -1,6 +1,6 @@
 import {assertLocks} from './intelligence-v4/locks.mjs';
 import {createLogoClient} from './api-client.mjs?v=intelligent4';
-import {createBrandAssistant} from './assistant.mjs?v=graphic3';
+import {createBrandAssistant} from './assistant.mjs?v=professional10.10';
 import {createProjects} from './projects.mjs';
 import {createLayerEditor} from './layers.mjs?v=intelligent4';
 import {renderVector} from './vector-canvas.mjs?v=graphic3';

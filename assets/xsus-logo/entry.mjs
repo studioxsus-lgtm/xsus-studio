@@ -1,5 +1,5 @@
 import {supabase} from '../../services/supabase-client.js';
-import {mountStudio} from './studio-controller.mjs?v=professional9.1';
+import {mountStudio} from './studio-controller.mjs?v=professional10.10';
 const root=document.getElementById('studio-section');
 try {
  mountStudio(root,supabase);
