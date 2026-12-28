@@ -63,7 +63,7 @@ export function gemCuts(source,b,i,color,angle){
 
 // Sweep silhouette edges along a fixed projection. The normal of each
 // wall determines its shade. The original front path hides internal walls.
-export function extrusion(source,i,color,angle,unit){
+export function extrusion(source,i,color,angle,unit,light={ray:angle,power:.76}){
  if(unit<=0||source.flat().length>740)return [];
  const [dx,dy]=vector(angle,15*unit);
  const cap=piece('fx-'+i+'-0',move(source,dx,dy),mix(color,-.68));
@@ -77,13 +77,19 @@ export function extrusion(source,i,color,angle,unit){
   const quad=[p,q,[q[0]+dx,q[1]+dy],[p[0]+dx,p[1]+dy]];
   bins[shade].push(cross<0?quad.reverse():quad);
  }
+ // Each bin represents a range of projected surface normals. Keep wall
+ // geometry fixed when only the light moves.
  const walls=[cap];
+ const delta=(light.ray-angle)*Math.PI/180;
  for(const [k,quads] of bins.entries()){
   if(!quads.length)continue;
-  const tone=-.82+k*.095;
+  const lateral=(k-3)/3;
+  const facing=Math.sqrt(Math.max(0,1-lateral*lateral));
+  const diffuse=Math.max(0,-facing*Math.cos(delta)+lateral*Math.sin(delta));
+  const tone=-.78+.16*lateral+light.power*.79*diffuse;
   const wall=piece('fx-'+i+'-'+(k+1),quads,mix(color,tone));
   if(!wall)return [];
-  wall.gradient=ramp(color,angle+90,[[0,tone],[.46,tone+.21],[.54,tone+.10],[1,tone-.1]]);
+  wall.gradient=ramp(color,light.ray,[[0,tone-.04],[.18,tone+.18],[.48,tone+.05],[.91,Math.max(-.99,tone-.17)],[1,tone+.14]]);
   wall.stroke=wall.fill;wall.strokeWidth=.42*unit;
   walls.push(wall);
  }

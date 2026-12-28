@@ -1,3 +1,4 @@
+import {surfaceLight,studioLight} from './studio-light.mjs';
 import {instructions,clauses} from '../creative-v2/brief-language.mjs';
 
 import {mix,bevel,gemCuts,extrusion} from './material-geometry.mjs';
@@ -38,10 +39,12 @@ function paint(color,kind,angle){
  return {kind:'linear',angle:angle??(kind==='metallic'?78:55),stops:ramps[kind].map(([at,t,opacity=1])=>({at,color:mix(color,t),opacity}))};
 }
 const shift=(commands,x,y)=>commands.map(([op,...coords])=>[op,...coords.map((v,i)=>Math.round((v+(i%2?y:x))*100)/100)]);
-export function applyMaterial(d,kind,angle,extrude=false){
+export function applyMaterial(d,kind,angle,extrude=false,light=studioLight('',null,angle)){
  if(!kind)return d;
  if(!materials.includes(kind))throw RangeError('invalid_material');
- const back=[],front=[],detail=[],labels=[];
+ const back=[],front=[],detail=[],labels=[],lighting=[];
+ const lit=['metallic','crystal','3d'].includes(kind);
+ const ray=lit?light.ray:angle;
  const hasMark=d.layers.some(l=>l.type==='path');
  for(const [i,l] of d.layers.entries()){
   if(l.hollow||!(l.type==='path'||(!hasMark&&l.id==='brand-name'&&l.outline))){
@@ -51,14 +54,15 @@ export function applyMaterial(d,kind,angle,extrude=false){
   const source=flatten(commands);
   if(!source.length){labels.push(l);continue;}
   if(source.flat().length>4096){
-   front.push({...l,gradient:paint(l.fill,kind,angle)});
+   front.push({...l,gradient:paint(l.fill,kind,ray)});
    continue;
   }
   const b=box(source);
   const span=Math.min(b.maxX-b.minX,b.maxY-b.minY);
   const margin=Math.max(0,Math.min(b.minX,b.minY,d.width-b.maxX,d.height-b.maxY));
   const unit=Math.min(span/180,margin/18);
-  const face={...l,gradient:paint(l.fill,kind,angle)};
+  const depthUnit=Math.min(unit*light.depth,margin/18);
+  const face={...l,gradient:paint(l.fill,kind,ray)};
   // Extra layers use ordinary scene paths; no external resources or SVG filters.
   const path=(n,fill)=>({id:'fx-'+i+'-'+n,type:'path',commands,fill});
   if(unit>0&&kind==='neon'){
@@ -67,23 +71,26 @@ export function applyMaterial(d,kind,angle,extrude=false){
    }
    face.stroke=mix(l.fill,.82);face.strokeWidth=1.6*unit;
   }else if(kind==='3d'||extrude){
-   const walls=extrusion(source,i,l.fill,angle??57,unit);
+   const walls=extrusion(source,i,l.fill,angle??57,depthUnit,light);
    if(walls.length)back.push(...walls);
    else for(let j=5;j>=1&&unit>0;j--){
     const theta=(angle??57)*Math.PI/180;
     const fill=mix(l.fill,-.21-.1*j);
-    back.push({...path(j,fill),commands:shift(commands,j*2.6*unit*Math.cos(theta),j*2.6*unit*Math.sin(theta)),stroke:fill,strokeWidth:2.7*unit});
+    back.push({...path(j,fill),commands:shift(commands,j*2.6*depthUnit*Math.cos(theta),j*2.6*depthUnit*Math.sin(theta)),stroke:fill,strokeWidth:2.7*unit});
    }
    if(unit>0){face.stroke=mix(l.fill,.55);face.strokeWidth=.85*unit;}
   }
   if(unit>0&&kind==='crystal'&&source.flat().length<=3500){
-   if(source.length<=256)detail.push(...gemCuts(source,b,i,l.fill,angle??55));
+   if(source.length<=256)detail.push(...gemCuts(source,b,i,l.fill,ray??55));
    face.stroke=mix(l.fill,.58);face.strokeWidth=.65*unit;
   }else if(unit>0&&(kind==='glass'||kind==='metallic')){
    face.stroke=mix(l.fill,kind==='glass'?.82:.48);
    face.strokeWidth=(kind==='glass'?1.7:.8)*unit;
   }
-  if(['metallic','crystal','3d'].includes(kind))detail.push(...bevel(source,i,l.fill,angle??60,unit));
+  if(lit){
+   detail.push(...bevel(source,i,l.fill,ray,unit));
+   lighting.push(...surfaceLight(source,b,l,i,kind,light));
+  }
   front.push(face);
  }
  const group=hasMark?'material-mark':'material-wordmark';
@@ -91,7 +98,7 @@ export function applyMaterial(d,kind,angle,extrude=false){
  const withinBudget=layers=>layers.length<=256&&layers.every(l=>!l.commands||l.commands.length<=4096)&&
   layers.reduce((sum,l)=>sum+(l.commands??l.outline??[]).length,0)<=32000&&
   Buffer.byteLength(JSON.stringify(layers))<=110000;
- for(const effects of [detail,detail.filter(l=>l.id.startsWith('facet-')),[]]){
+ for(const effects of [[...detail,...lighting],detail,detail.filter(l=>l.id.startsWith('facet-')),[]]){
   const layers=[...back,...front,...effects].map(l=>({...l,group})).concat(labels);
   if(withinBudget(layers))return {...d,layers};
  }
