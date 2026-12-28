@@ -39,5 +39,5 @@ export function orderedColors(text,colors,matches,forbidden){
  const all=matches(text,colors);
  const preferred=primary&&matches(primary[1],colors)[0];
  const order=preferred?[preferred,...all.filter(k=>k!==preferred)]:all;
- return order.filter(k=>!forbidden.has(k)&&!(k==='blue'&&all.includes('deepBlue')));
+ return order.filter(k=>!forbidden.has(k));
 }

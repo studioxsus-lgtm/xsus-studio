@@ -1,9 +1,12 @@
 import {catalogIds,catalogVariants} from '../symbol-catalog.mjs';
 import {fit,combine,regular,line,flatten,transform,area,box} from './contours.mjs';
+import {mascot} from './mascot.mjs';
 import {procedure} from './procedural.mjs';
 export const subjects={
- lion:['lion','luan','luani','luanin'],crown:['crown','crowns','couronne','kurorë','kurorën', 'kurora'],
- eagle:['eagle','aigle','shqiponjë','shqiponjën'],shield:['shield','bouclier','mburojë','mburojën', 'mburoja'],
+ wolf:['wolf','wolves','loup','loups','ujk','ujku','ujkun','ujkut'],
+ fox:['fox','renard','dhelpër','dhelpra','dhelprën','dhelprës'],
+ lion:['lion','luan','luani','luanin','luanit'],crown:['crown','crowns','couronne','kurorë','kurorën', 'kurora'],
+ eagle:['eagle','aigle','shqiponjë','shqiponjën','shqiponja','shqiponjës'],shield:['shield','bouclier','mburojë','mburojën', 'mburoja'],
  mountain:['mountain','montagne','mal','mali', 'malin', 'malet', 'mountains', 'montagnes'],sun:['sun','soleil','diell','diellin', 'dielli'],
  river:['river','rivière','lumë','lumi', 'lumin'],tree:['tree','arbre','pemë','pemën'],
  circuit:['circuit','electronic circuit','qark','qarqe'],network:['neural network','network','réseau neuronal','rrjet neural','rrjet nervor'],
@@ -11,6 +14,7 @@ export const subjects={
  heart:['heart','cœur','zemër','zemrën', 'zemra', 'coeur'],wave:['wave','pulse','onde','valë','puls', 'pulsin', 'pulsi', 'pouls', 'heartbeat']
 };
 export function shape(id,seed,detail){
+ if(id==='wolf'||id==='fox')return combine(mascot(id,0,seed).paths);
  if(id==='lion'){
   const mane=procedure('radial',seed,3);
   const face=[[0,-52],[42,-32],[32,17],[11,51],[-11,51],[-32,17],[-42,-32]];

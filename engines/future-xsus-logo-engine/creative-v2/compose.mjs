@@ -1,3 +1,4 @@
+import {animals,mascot} from './mascot.mjs';
 import {artisticFusion} from './artistic-fusion.mjs';
 import {interlacedInitials} from './interlaced-initials.mjs';
 import {brandVariety} from './brand-variety.mjs';
@@ -82,8 +83,11 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const architectural=!intent.glyphs&&!intent.required.length&&!intent.explicit&&!intent.family&&!intent.forbidden.some(k=>!Object.hasOwn(inks,k)&&k!=='crown');
    const woven=interlace?await interlacedInitials(intent.glyphs,style,index,brandConceptSeed(stamp,brief.name)):null;
    if(interlace&&!woven)continue;
-   const fused=intent.fusion&&!intent.glyphs&&!intent.negative&&!intent.open&&!intent.mirror&&!intent.avoidFragments&&slot<3?
-    artisticFusion(intent.required,index,brandConceptSeed(stamp,brief.name),intent.complexity):null;
+   const animalMark=animals.includes(baseId)&&intent.required.length===1&&!intent.explicit&&!intent.glyphs&&
+    !intent.negative&&!intent.open&&!intent.mirror&&!intent.family?
+    mascot(baseId,index,brandConceptSeed(stamp,brief.name),intent.animalView):null;
+   const fused=animalMark??(intent.fusion&&!intent.glyphs&&!intent.negative&&!intent.open&&!intent.mirror&&!intent.avoidFragments&&slot<3?
+    artisticFusion(intent.required,index,brandConceptSeed(stamp,brief.name),intent.complexity):null);
    if(fused){
     mark=fused.paths;parts=[];generatedDirection=fused.direction;
    }else if(woven){
