@@ -1,3 +1,4 @@
+import {motion,gaze,mouth} from './character.mjs';
 import {wildlife,wildlifeNames} from './wildlife.mjs';
 import {combine,flatten,regular,transform,fit} from './contours.mjs';
 import {random} from './procedural.mjs';
@@ -12,7 +13,7 @@ const curve=(...cmd)=>flatten([...cmd,['Z']]);
 
 // The centerline runs from forehead to chin. Eye and cheek openings
 // remain transparent when the two inks are printed in one color.
-function portrait(animal,t,lean){
+function portrait(animal,t,lean,mood,v){
  const lion=animal==='lion',fox=animal==='fox';
  const ear=fox?104+t*14:94+t*10;
  const skull=lion?
@@ -22,20 +23,21 @@ function portrait(animal,t,lean){
  let main=face(skull);
  const ears=lion?pair([[46,-71],[62,-72],[58,-52]]):
   pair([[43,-45],[fox?78:62,-ear+28],[fox?70:61,-22]]);
- const eyes=pair([[12,-9],[45,-21-lean],[33,-4],[20,-2]]);
+ const eyes=mood?gaze(mood,v):pair([[12,-9],[45,-21-lean],[33,-4],[20,-2]]);
  const cheeks=lion?pair([[56,-28],[68,6],[43,55],[47,24],[30,15],[54,4]]):
   pair([[15,40],[28,9],[64,-14],[50,10],[fox?81:69,0],[39,27],[20,59]]);
  const muzzle=face([[0,15],[19,19],[8,32],[0,34]]);
  const jaw=lion?face([[0,39],[20,33],[34,39],[19,52],[0,47]]):face([[0,58],[18,56],[8,68],[0,71]]);
- const nose=fox?face([[0,62],[14,60],[9,72],[0,76]]):lion?muzzle:jaw;
+ const nose=mood?face([[0,15],[14,18],[7,27],[0,29]]):fox?face([[0,62],[14,60],[9,72],[0,76]]):lion?muzzle:jaw;
  main=cut(cut(cut(main,ears),eyes),cheeks);
  main=cut(main,nose);
- if(lion)main=cut(main,jaw);
+ if(mood)main=cut(main,mouth(mood,34).map(r=>r.map(([x,y])=>[x*(lion?1:.6),y])));
+ else if(lion)main=cut(main,jaw);
  const mask=lion?face([[0,-73],[23,-65],[48,-37],[13,-22],[0,3]]):
   face([[0,-44],[23,-38],[44,-27],[14,-14],[0,fox?42:36]]);
  const trim=lion?pair([[77,-41],[78,-13],[92,7],[72,-1],[57,46],[60,14],[69,-11]]):
   pair([[28,-53],[fox?91:72,-ear],[84,-17],[52,-28]]);
- return split(main,union(mask,trim));
+ return split(main,mood&&v===1?trim:mood&&v===2?face([[0,-88],[56,-42],[46,12],[0,65]]):union(mask,trim));
 }
 function split(main,paint){
  const accent=combine(main,paint,'intersect');
@@ -120,25 +122,33 @@ function mask(animal){
  main=cut(main,face([[0,48],[13,48],[7,58],[0,61]]));
  return split(main,brow);
 }
-export function mascot(animal,index,seed,view){
+export function mascot(animal,index,seed,view,character){
  const preferred=animal==='eagle'?{profile:0,wings:1,front:2}:{front:0,profile:1};
  if(animal==="phoenix")preferred.wings=0;
  if(animal==="owl"||animal==="dragon")preferred.wings=2;
  if(animal==="shark")preferred.front=2;
  const offset=preferred[view]??0;
  const rng=random(seed),t=rng(),mode=(index+offset)%3,edition=Math.floor(index/3)%4;
- const [main,accent]=Object.hasOwn(wildlifeNames,animal)?wildlife(animal,mode,t):animal==='eagle'?eagle(mode,t):mode===0?portrait(animal,t,7*rng()):mode===1?profile(animal,t):mask(animal);
+ const action=['stand','run','leap'].includes(character);
+ const [main,accent]=action?motion(animal,character,mode,t):character?
+  Object.hasOwn(wildlifeNames,animal)?wildlife(animal,mode,t,character):portrait(animal,t,7*rng(),character,mode):
+  Object.hasOwn(wildlifeNames,animal)?wildlife(animal,mode,t):animal==='eagle'?eagle(mode,t):mode===0?portrait(animal,t,7*rng()):mode===1?profile(animal,t):mask(animal);
  let paths=transform([...main,...accent],(x,y)=>[x*(.93+.14*t),y]);
+ if(character){
+  // Head tilt or stride angle changes the silhouette while preserving expression.
+  const angle=[0,-.24,.24][mode],stretch=action?1:[1,1.21,.78][mode],c=Math.cos(angle),s=Math.sin(angle);
+  paths=transform(paths,(x,y)=>[stretch*x*c-y*s,stretch*x*s+y*c]);
+ }
  if(edition){
-  const frame=edition===1?regular(6,123):edition===2?regular(48,120):[[0,-113],[106,-81],[94,43],[0,129],[-94,43],[-106,-81]];
+  const frame=character&&mode===1?(edition===1?regular(4,133):edition===2?regular(8,124):regular(5,130,0,0,Math.PI/2)):edition===1?regular(6,123):edition===2?regular(48,120):[[0,-113],[106,-81],[94,43],[0,129],[-94,43],[-106,-81]];
   let ring=cut([frame],transform([frame],(x,y)=>[x*.9,y*.9]));
-  if(Object.hasOwn(wildlifeNames,animal)&&mode){
+  if((character||Object.hasOwn(wildlifeNames,animal))&&mode){
    // Interrupt the frame along the pose axis without clipping facial details.
-   const band=mode===1?[[-155,-26],[155,-26],[155,26],[-155,26]]:[[-27,-155],[27,-155],[27,155],[-27,155]];
+   const band=character&&mode===2?[[0,-165],[165,0],[165,65],[-65,-165]]:mode===1?[[-155,-26],[155,-26],[155,26],[-155,26]]:[[-27,-155],[27,-155],[27,155],[-27,155]];
    ring=cut(ring,[band]);
   }
-  const span=Object.hasOwn(wildlifeNames,animal)?(edition===2?146:125):(edition===2?151:137);
+  const span=character?[0,125,155,130][edition]:Object.hasOwn(wildlifeNames,animal)?(edition===2?146:125):(edition===2?151:137);
   paths=[...fit(paths,span,span),...ring];
  }
- return {paths,boundary:main.length,direction:'mascot-'+animal+'-'+mode+'-'+edition};
+ return {paths,boundary:main.length,direction:'mascot-'+animal+'-'+(character?character+'-':'')+mode+'-'+edition};
 }

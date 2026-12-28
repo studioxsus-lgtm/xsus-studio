@@ -1,3 +1,4 @@
+import {characterIntent} from './character.mjs';
 import {instructions,clauses,groupedInitials,orderedColors} from './brief-language.mjs';
 import {classify,fold} from './industries.mjs';
 import {subjects} from './fusion.mjs';
@@ -24,7 +25,7 @@ export function interpret(prompt,brief,opts){
  const text=prompt.replace(/\n\[XSUS symbol: [a-z0-9-]+\]$/,'').normalize('NFC');
  // In Albanian, 'ari' can mean gold or bear. Resolve noun phrases only
  // after removing literal brand names, leaving 'ngjyrë ari' as a color.
- const request=instructions(text,brief.name).replace(/\b(maskot[ëea]|nj[ëe]|figur[ëea]|kok[ëea]|simboli?)\s+(?:(?:me|e|i|t[ëe])\s+)?ari\b/giu,'$1 ariu');
+ const request=instructions(text,brief.name).replace(/^ari(?=\s+(?:i\s+(?:qet[ëe]|eg[ëe]r|buz[ëe]qeshur|g[ëe]zuar|zem[ëe]ruar|miq[ëe]sor)|n[ëe]\s+(?:vrap|k[ëe]mb[ëe]|k[ëe]rcim)|duke\s+(?:vrapuar|k[ëe]rcyer)|q[ëe]\s+(?:vrapon|k[ëe]rcen)))/iu,'ariu').replace(/\b(maskot[ëea]|nj[ëe]|figur[ëea]|kok[ëea]|simboli?)\s+(?:(?:me|e|i|t[ëe])\s+)?ari\b/giu,'$1 ariu');
  const {wanted,excluded}=clauses(request);
  const forbidden=new Set(),unknown=[];
  for(const block of excluded){
@@ -49,6 +50,7 @@ export function interpret(prompt,brief,opts){
  const animalView=/\b(?:profile|profil|profili|anash|side view)\b/.test(fold(wanted))?'profile':
   /\b(?:wings spread|spread wings|outstretched wings|wings outstretched|open wings|krahe te hapur[ae]?|ailes (?:ouvertes|deployees))\b/.test(fold(wanted))?'wings':
   /\b(?:front view|front facing|frontal[ei]?|de face|perballe|nga perpara)\b/.test(fold(wanted))?'front':null;
+ const character=required.length===1&&!['profile','wings'].includes(animalView)?characterIntent(required[0],fold(wanted)):null;
  const fusion=required.length>=2&&!selector&&/\b(?:fuse|fusion|merge|combine|blend|unify|bashko(?:ni)?|bashkim|shkri[j]?|kombino(?:ni)?|nd[ëe]rthur|fusionne[rz]?|combiner|reunis|unir)\b/.test(fold(wanted));
  const picked=selector?.[1]??catalogRequest(wanted,brief.name);
  const vocab={
@@ -78,7 +80,7 @@ export function interpret(prompt,brief,opts){
   /\b(?:complex|intricate|detailed) (?:original |abstract |vector )*(?:symbols?|marks?|icons?|shapes?|logos?)\b/,
   /\b(?:simboli?|simbole|forma?|logo|ikona?|symboles?|formes?|icones?) (?:origjinal |vektoriale? |vectorielles? |te |e |i )*(?:kompleks[eë]?|nderlikuara?|detajuara?|complexes?|detailles?|detaillee?s?)\b/
  ].some(pattern=>pattern.test(fold(wanted)));
- return {...(animalView?{animalView}:{}),...(fusion?{fusion}:{}),...(artStyle?{artStyle}:{}),artisticInitials,complexSymbol,originalSymbol,artisticSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
+ return {...(character?{character}:{}),...(animalView?{animalView}:{}),...(fusion?{fusion}:{}),...(artStyle?{artStyle}:{}),artisticInitials,complexSymbol,originalSymbol,artisticSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
   selected:picked&&catalogIds.includes(picked)&&!forbidden.has(picked)?picked:null,explicit:!!selector||!!(artisticSymbol&&picked&&catalogIds.includes(picked)&&!forbidden.has(picked)),
   count:opts.count??Number(counted.match(/\b(12|9|6|3)\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep|version|ide|proposition)/iu)?.[1]??3),
   complexity:complexSymbol||/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,

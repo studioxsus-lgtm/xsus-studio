@@ -1,3 +1,4 @@
+import {gaze,mouth} from './character.mjs';
 import {combine,flatten,regular,transform} from './contours.mjs';
 
 export const wildlifeNames={
@@ -24,8 +25,8 @@ const split=(body,ink)=>[cut(body,ink),combine(body,ink,'intersect')];
 const eyes=pair([[12,-7],[48,-23],[32,-2],[18,1]]);
 const nose=face([[0,25],[18,25],[8,37],[0,39]]);
 
-function feline(mode,t,tiger){
- if(mode===1){
+function feline(mode,t,tiger,mood){
+ if(mode===1&&!mood){
   const skull=[[[-99,66],[-71,0],[-81,-61],[-40,-47],[-12,-83],[2,-57],[47,-45],[60,-18],[100,6],[91,32],[56,38],[77,51],[51,70],[11,48],[-35,86],[-18,48]]];
   const eye=[[[16,-25],[50,-22],[34,-10]]];
   const stripes=pair([[8,-68],[19,-63],[18,-36]]);
@@ -39,19 +40,20 @@ function feline(mode,t,tiger){
   face([[0,-64],[63,-48],[105,-9],[75,-4],[91,24],[41,37],[27,67],[0,78]]);
  let head=add(shape,ears);
  const cheek=pair([[16,15],[59,3],[39,24],[21,27]]);
- head=cut(cut(cut(head,eyes),nose),cheek);
+ head=cut(cut(cut(head,mood?gaze(mood,mode):eyes),nose),cheek);
  head=cut(head,pair([[47,-57],[72,-67],[65,-41]]));
  if(tiger){
   head=cut(head,face([[0,-87],[11,-81],[0,-26]]));
   for(const stripe of [[[18,-82],[41,-71],[17,-27]],[[118,-24],[118,2],[50,-4]],[[100,7],[95,28],[49,31]]])head=cut(head,pair(stripe));
  }else head=cut(head,pair([[15,-59],[61,-33],[33,-39],[6,-19]]));
- if(mode===2)head=cut(head,face([[0,49],[20,42],[8,62],[0,65]]));
- const ink=mode===0?face([[0,-16],[14,14],[52,37],[23,68],[0,73]]):
+ if(mood)head=cut(head,mouth(mood,43));
+ else if(mode===2)head=cut(head,face([[0,49],[20,42],[8,62],[0,65]]));
+ const ink=mood&&mode===1?pair([[10,-45],[80,-75],[64,17],[36,30]]):mode===0?face([[0,-16],[14,14],[52,37],[23,68],[0,73]]):
   face([[0,-80],[60,-56],[71,-26],[32,-38],[0,7]]);
  return split(head,ink);
 }
-function bear(mode,t){
- if(mode===1){
+function bear(mode,t,mood){
+ if(mode===1&&!mood){
   const head=add(oval(-16,0,78,79),disk(-54,-61,24),[[[18,-54],[54,-33],[66,-10],[108,2],[99,36],[40,48],[18,58]]]);
   return split(cut(cut(head,disk(39,-16,8)),disk(-54,-64,12)),oval(87,25,48,35));
  }
@@ -60,12 +62,13 @@ function bear(mode,t){
  let head=add(ears,shape);
  for(const s of [-1,1]){
   head=cut(head,disk(s*67,-59,13));
-  if(!mode)head=cut(head,disk(s*34,-9,8));
+  if(!mode&&!mood)head=cut(head,disk(s*34,-9,8));
  }
- if(mode)head=cut(head,eyes);
+ if(mood)head=cut(head,gaze(mood,mode));
+ else if(mode)head=cut(head,eyes);
  head=cut(head,face([[0,12],[21,16],[12,31],[0,35]]));
- head=cut(head,face([[0,39],[25,44],[14,53],[0,49]]));
- return split(head,oval(0,35,43,38));
+ head=cut(head,mood?mouth(mood,40):face([[0,39],[25,44],[14,53],[0,49]]));
+ return split(head,mood&&mode===1?face([[0,-62],[56,-44],[0,68]]):oval(0,35,43,38));
 }
 function horse(mode,t){
  if(!mode){
@@ -179,5 +182,5 @@ function dragon(mode,t){
  const mane=[[[-120,105],[-38,-40],[-99,-18],[-19,-65],[-39,33],[-25,98]]];
  return split(cut(head,[[[-11,-32],[38,-23],[17,-10]]]),mane);
 }
-const draw={tiger:(m,t)=>feline(m,t,true),panther:(m,t)=>feline(m,t,false),horse,bear,deer,owl,snake,shark,phoenix,dragon};
-export function wildlife(animal,mode,t){return draw[animal](mode,t)}
+const draw={tiger:(m,t,e)=>feline(m,t,true,e),panther:(m,t,e)=>feline(m,t,false,e),horse,bear,deer,owl,snake,shark,phoenix,dragon};
+export function wildlife(animal,mode,t,mood){return draw[animal](mode,t,mood)}

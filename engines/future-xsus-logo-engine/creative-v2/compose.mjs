@@ -85,7 +85,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if(interlace&&!woven)continue;
    const animalMark=animals.includes(baseId)&&intent.required.length===1&&!intent.explicit&&!intent.glyphs&&
     !intent.negative&&!intent.open&&!intent.mirror&&!intent.family?
-    mascot(baseId,index,brandConceptSeed(stamp,brief.name),intent.animalView):null;
+    mascot(baseId,index,brandConceptSeed(stamp,brief.name),intent.animalView,intent.character):null;
    const fused=animalMark??(intent.fusion&&!intent.glyphs&&!intent.negative&&!intent.open&&!intent.mirror&&!intent.avoidFragments&&slot<3?
     artisticFusion(intent.required,index,brandConceptSeed(stamp,brief.name),intent.complexity):null);
    if(fused){
