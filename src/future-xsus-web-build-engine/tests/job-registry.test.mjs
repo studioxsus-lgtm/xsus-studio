@@ -35,3 +35,26 @@ test('over-limit existing registry opens read-only for capacity rather than losi
  const {r,config}=await fixture(t,{maxJobs:2});const a=await r.create('a'),b=await r.create('b');
  const lower=await openJobRegistry({...config,maxJobs:1});assert.equal(lower.diagnostics().available,0);assert.deepEqual(await lower.get('a',a.id),a);assert.deepEqual(await lower.get('b',b.id),b);await assert.rejects(lower.create('a'),/Registry capacity exceeded/);
 });
+
+test('indexed reads remain owner-scoped and synchronized across committed and rejected changes',async t=>{
+ const {r,config}=await fixture(t,{maxJobs:3});
+ const [a,b]=await Promise.all([r.create('a'),r.create('b')]);
+ await r.transition('a',a.id,0,'running');
+ await r.transition('a',a.id,1,'completed',randomUUID());
+ assert.equal(await r.completedOwner(a.id),'a');
+ assert.equal(await r.isCompleted(b.id),false);
+ await assert.rejects(r.get('b',a.id),/Not found/);
+ const stats=r.diagnostics();stats.statuses.completed=99;
+ assert.equal(r.diagnostics().statuses.completed,1);
+ await assert.rejects(r.manage('a',a.id,{action:'trash',expectedRevision:1,approved:true}),/conflict/);
+ assert.equal(await r.completedOwner(a.id),'a');
+ await r.manage('a',a.id,{action:'trash',expectedRevision:2,approved:true});
+ assert.equal(await r.completedOwner(a.id),null);
+ assert.equal(r.diagnostics().statuses.trashed,1);
+ await r.manage('a',a.id,{action:'restore',expectedRevision:3,approved:true});
+ assert.equal(await r.completedOwner(a.id),'a');
+ const restarted=await openJobRegistry(config);
+ assert.deepEqual(await restarted.list('a'),await r.list('a'));
+ assert.deepEqual(await restarted.list('b'),await r.list('b'));
+ assert.deepEqual(restarted.diagnostics(),r.diagnostics());
+});

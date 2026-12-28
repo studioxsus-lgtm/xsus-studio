@@ -9,7 +9,10 @@ export function createArtifactStorage({directory,verifyIdentity,maxBytes=2000000
  const root=resolve(directory);
  let chain=Promise.resolve();
  function serialized(fn){const task=chain.then(fn);chain=task.catch(()=>{});return task}
- async function usage(o){let total=0,owned=0;for(const dir of await readdir(root,{withFileTypes:true})){if(!dir.isDirectory()||!/^[a-f0-9]{64}$/.test(dir.name))continue;for(const file of await readdir(join(root,dir.name),{withFileTypes:true})){if(!file.isFile())continue;const size=(await stat(join(root,dir.name,file.name))).size;total+=size;if(dir.name===o)owned+=size}}return {total,owned}}
+ async function usage(o){let total=0,owned=0;for(const dir of await readdir(root,{withFileTypes:true})){if(!dir.isDirectory()||!/^[a-f0-9]{64}$/.test(dir.name))continue;const files=(await readdir(join(root,dir.name),{withFileTypes:true})).filter(file=>file.isFile());
+ // Bounded parallel metadata reads; count every physical file on every save,
+ // including unfinished files. Never trust a stale cached quota.
+ for(let i=0;i<files.length;i+=16){const sizes=await Promise.all(files.slice(i,i+16).map(file=>stat(join(root,dir.name,file.name)).then(s=>s.size)));for(const size of sizes){total+=size;if(dir.name===o)owned+=size}}}return {total,owned}}
  async function owner(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return hash(i.id)}
  function locate(o,id){if(typeof id!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id))throw TypeError('Invalid artifact id');return join(root,o,id+'.json')}
  async function readArchive(o,id){let raw;try{raw=await readFile(locate(o,id))}catch(e){if(e.code==='ENOENT')throw Error('Not found');throw e}if(raw.length>Math.ceil(maxBytes*4/3)+1024)throw Error('Invalid artifact');const r=JSON.parse(raw),archive=Buffer.from(r.data,'base64');if(r.tenantSeal!==undefined&&r.tenantSeal!==hash(JSON.stringify([o,id,r.sha256]))||r.id!==id||r.publicationAuthorized!==false||archive.length!==r.bytes||archive.length>maxBytes||hash(archive)!==r.sha256)throw Error('Artifact integrity failure');return {archive,sha256:r.sha256,bytes:r.bytes,publicationAuthorized:false}}

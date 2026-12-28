@@ -17,12 +17,26 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  // consuming the capacity intended for saved websites.
  const retainsProject=r=>!['failed','cancelled','interrupted'].includes(r.status);
  const totalLimit=maxJobs+1000;
- const diagnostics=()=>{const statuses=Object.fromEntries(states.map(s=>[s,0]));for(const r of records)statuses[r.status]++;const reserved=records.filter(retainsProject).length;return {total:records.length,reserved,maxJobs,available:Math.max(0,maxJobs-reserved),totalLimit,statuses}};
 
  const metadata=(name,language)=>{if(typeof name!=='string'||!name.trim()||name.trim().length>120||/[\u0000-\u001f]/u.test(name)||!['en','sq','fr'].includes(language))throw TypeError('Invalid project details');return {name:name.trim(),language}};
  if(!Array.isArray(records)||records.length>totalLimit||new Set(records.map(r=>r.id)).size!==records.length||records.some(r=>!validId(r.id)||typeof r.owner!=='string'||!r.owner||!states.includes(r.status)||!Number.isSafeInteger(r.revision)||r.revision<0))throw Error('Invalid registry');
+ // The disk snapshot remains authoritative. Replace its indexes only after
+ // a successful atomic rename; never expose speculative or failed writes.
+ function index(rows){
+  const byId=new Map(),byOwner=new Map(),statuses=Object.fromEntries(states.map(s=>[s,0]));
+  let reserved=0;
+  for(const r of rows){
+   byId.set(r.id,r);if(!byOwner.has(r.owner))byOwner.set(r.owner,[]);
+   byOwner.get(r.owner).push(r);statuses[r.status]++;if(retainsProject(r))reserved++;
+  }
+  return {byId,byOwner,reserved,statuses};
+ }
+ let indexed=index(records);
+ const ownerRows=owner=>indexed.byOwner.get(owner)??[];
+ const ownerRecord=(owner,id)=>{const r=indexed.byId.get(id);return r?.owner===owner?r:undefined};
+ const diagnostics=()=>({total:records.length,reserved:indexed.reserved,maxJobs,available:Math.max(0,maxJobs-indexed.reserved),totalLimit,statuses:{...indexed.statuses}});
  let chain=Promise.resolve();
- async function persist(next){const temp=join(root,randomUUID()+'.tmp');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(JSON.stringify(next));await h.sync();await h.close();h=null;await rename(temp,path);records=next}finally{if(h)await h.close();await rm(temp,{force:true})}}
+ async function persist(next){const temp=join(root,randomUUID()+'.tmp');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(JSON.stringify(next));await h.sync();await h.close();h=null;const nextIndex=index(next);await rename(temp,path);records=next;indexed=nextIndex}finally{if(h)await h.close();await rm(temp,{force:true})}}
  function mutate(fn){const task=chain.then(async()=>{const next=structuredClone(records),result=fn(next);await persist(next);return structuredClone(result)});chain=task.catch(()=>{});return task}
  if(records.some(r=>r.status==='running'))await mutate(next=>{for(const r of next)if(r.status==='running'){r.status='interrupted';r.revision++;r.updatedAt=clock()}});
  const universalAxes=a=>validVisualAxes(a)&&originalHeroes.includes(a[0])&&originalCards.includes(a[2])&&originalNavs.includes(a[3]);
@@ -33,7 +47,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  const allowed={queued:['running','cancelled'],running:['completed','failed','interrupted'],completed:[],failed:[],cancelled:[],interrupted:[],trashed:[]};
  return Object.freeze({
  diagnostics,
- create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
+ create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(indexed.reserved>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
  // Recovery jobs are never publicly usable until every snapshot has been written
  // and independently read back. A prior completed copy is returned on retry.
  reserveRecovery(owner,details,sourceId,backupId){
@@ -43,7 +57,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
    const source=next.find(r=>r.id===sourceId&&r.owner===owner&&['completed','trashed'].includes(r.status));if(!source)throw Error('Not found');
    const prior=next.find(r=>r.owner===owner&&r.recoveredFrom?.projectId===sourceId&&r.recoveredFrom?.backupId===backupId&&['completed','trashed','queued','running'].includes(r.status));
    if(prior){if(prior.status!=='completed')throw Error('Recovery unavailable');return {replayed:true,job:publicRecord(prior)}}
-   if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(next.filter(retainsProject).length>=maxJobs)throw Error('Registry capacity exceeded');
+   if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(indexed.reserved>=maxJobs)throw Error('Registry capacity exceeded');
    const job={id:randomUUID(),owner,status:'running',revision:0,updatedAt:clock(),artifactId:null,...info,recoveredFrom:{projectId:sourceId,backupId}};
    next.push(job);return {replayed:false,job}
   })
@@ -72,11 +86,11 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  // Owner-local actual source-profile review. No persisted content or
  // external calls; bounded alternatives already represent valid axes.
  async suggestVisualRefinements(owner,id,baseline,alternatives){await chain;
-  const r=records.find(p=>p.id===id&&p.owner===owner&&p.status==='running');
-  if(!r||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>2400)return [];
-  const peers=comparable(records,r),initial=rankVisual(baseline,peers);if(!initial[0])return [];
+  const r=ownerRecord(owner,id);
+  if(!r||r.status!=='running'||!validVisual(r.visualIdentity)||!universalAxes(r.visualIdentity.axes)||!validVisualProfile(baseline)||!Array.isArray(alternatives)||alternatives.length>2400)return [];
+  const peers=comparable(ownerRows(owner),r),initial=rankVisual(baseline,peers);if(!initial[0])return [];
   const candidates=[];
-  for(const a of alternatives){if(!universalAxes(a?.axes)||!validVisualProfile(a?.profile)||reserved(records,r,a.axes))continue;const score=rankVisual(a.profile,peers);if(better(score,initial))candidates.push({axes:a.axes,score})}
+  for(const a of alternatives){if(!universalAxes(a?.axes)||!validVisualProfile(a?.profile)||reserved(ownerRows(owner),r,a.axes))continue;const score=rankVisual(a.profile,peers);if(better(score,initial))candidates.push({axes:a.axes,score})}
   candidates.sort((a,b)=>a.score[0]-b.score[0]||a.score[1]-b.score[1]||a.score[2]-b.score[2]||a.axes.join('|').localeCompare(b.axes.join('|')));
   return candidates.slice(0,3).map(a=>a.axes);
  },
@@ -88,7 +102,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  })},
  transition(owner,id,revision,status,artifactId=null,visualIdentity=null,visualProfile=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');if(status==='completed'&&validVisual(visualIdentity))r.visualIdentity=visualIdentity;else delete r.visualIdentity;if(status==='completed'&&validVisualProfile(visualProfile)){r.visualProfile=visualProfile;r.visualRevision=0}else{delete r.visualProfile;delete r.visualRevision}Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return publicRecord(r)})},
  // The source profiles are private, bounded and contain no project text or names.
- async legacyVisualProjects(owner,id,limit=4){await chain;return records.filter(r=>r.owner===owner&&r.status==='completed'&&r.id!==id&&!validVisualProfile(r.visualProfile)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,Math.min(4,limit)).map(r=>r.id)},
+ async legacyVisualProjects(owner,id,limit=4){await chain;return ownerRows(owner).filter(r=>r.status==='completed'&&r.id!==id&&!validVisualProfile(r.visualProfile)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,Math.min(4,limit)).map(r=>r.id)},
  rememberVisualProfiles(owner,entries){return mutate(next=>{
   for(const entry of entries.slice(0,5)){
    const r=next.find(x=>x.owner===owner&&x.id===entry.id&&x.status==='completed');
@@ -97,8 +111,8 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
   }
   return true
  })},
- async compareVisual(owner,id,profile){await chain;const r=records.find(x=>x.owner===owner&&x.id===id&&x.status==='completed');if(!r)throw Error('Not found');
-  const peers=records.filter(x=>x.owner===owner&&x.id!==id&&x.status==='completed'),indexed=peers.filter(x=>validVisualProfile(x.visualProfile));
+ async compareVisual(owner,id,profile){await chain;const r=ownerRecord(owner,id);if(!r||r.status!=='completed')throw Error('Not found');
+  const peers=ownerRows(owner).filter(x=>x.id!==id&&x.status==='completed'),indexed=peers.filter(x=>validVisualProfile(x.visualProfile));
   return similarityReport(profile,indexed.map(x=>x.visualProfile),peers.length-indexed.length)
  },
  manage(owner,id,input){return mutate(next=>{
@@ -110,9 +124,9 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
   else throw Error('Invalid project transition');
   r.revision++;r.updatedAt=clock();return publicRecord(r)
  })},
- async isCompleted(id){await chain;return records.some(r=>r.id===id&&r.status==='completed')},
- async completedOwner(id){await chain;return records.find(r=>r.id===id&&r.status==='completed')?.owner??null},
- async get(owner,id){await chain;const r=records.find(x=>x.owner===owner&&x.id===id);if(!r)throw Error('Not found');return structuredClone(publicRecord(r))},
- async list(owner){await chain;return structuredClone(records.filter(r=>r.owner===owner).map(publicRecord))}
+ async isCompleted(id){await chain;return indexed.byId.get(id)?.status==='completed'},
+ async completedOwner(id){await chain;const r=indexed.byId.get(id);return r?.status==='completed'?r.owner:null},
+ async get(owner,id){await chain;const r=ownerRecord(owner,id);if(!r)throw Error('Not found');return structuredClone(publicRecord(r))},
+ async list(owner){await chain;return structuredClone(ownerRows(owner).map(publicRecord))}
  });
 }

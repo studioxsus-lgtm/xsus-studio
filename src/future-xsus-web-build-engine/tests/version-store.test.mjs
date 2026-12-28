@@ -33,3 +33,35 @@ test('tenant seal rejects a valid history copied to another owner or project; le
  assert.match(JSON.parse(await readFile(src,'utf8')).tenantSeal,/^[a-f0-9]{64}$/);
  assert.equal((await store.list('a','p')).revision,2);
 });
+
+test('warm history cache never trusts stale bytes, callers or authorization',async t=>{
+ let allowed=true;
+ const {store,directory,config}=await setup(t,{verifyIdentity:async token=>allowed&&token?{id:token}:null});
+ await store.save('a','p',files,0);
+ const warm=await store.get('a','p',1);
+ warm.files['index.html']='evil';
+ assert.deepEqual((await store.get('a','p',1)).files,files);
+ allowed=false;await assert.rejects(store.get('a','p',1),/Unauthorized/);allowed=true;
+ const [owner]=await readdir(directory);const path=join(directory,owner,'p.json');
+ const bytes=await readFile(path,'utf8');
+ await writeFile(path,bytes.replace('"home"','"evil"'));
+ assert.equal((await readFile(path)).length,Buffer.byteLength(bytes));
+ await assert.rejects(store.get('a','p',1),/Integrity failure/);
+ await writeFile(path,bytes);assert.deepEqual((await store.get('a','p',1)).files,files);
+ const writer=createVersionStore(config);
+ await writer.save('a','p',{'index.html':'new'},1);
+ assert.equal((await store.list('a','p')).revision,2);
+ assert.equal((await store.currentForOwner('a','p')).files['index.html'],'new');
+ await writer.discardRecovery('a','p');
+ assert.deepEqual(await store.list('a','p'),{revision:0,versions:[]});
+});
+
+test('small and disabled cache preserve identical history and recovery contracts',async t=>{
+ const {store,config}=await setup(t,{maxCacheBytes:512});
+ const uncached=createVersionStore({...config,maxCacheBytes:0});
+ for(let i=0;i<10;i++){
+  const id='p'+i;await store.save('a',id,{'index.html':'page '+i},0);
+  assert.deepEqual(await store.get('a',id,1),await uncached.get('a',id,1));
+ }
+ assert.deepEqual(await store.snapshotForOwner('a','p0'),await uncached.snapshotForOwner('a','p0'));
+});

@@ -37,3 +37,18 @@ test('tenant seal rejects valid archive copied across tenants, legacy archive re
  const legacy=JSON.parse(raw);delete legacy.tenantSeal;await writeFile(src,JSON.stringify(legacy));
  assert.equal((await store.read('a',a.id)).sha256,a.sha256);
 });
+
+test('quota scans count all physical files over multiple batches, including temporary files',async t=>{
+ const {mkdir}=await import('node:fs/promises');
+ const {store,config,directory}=await fixture(t);
+ const saved=await store.save('a',draft());
+ const owner=createHash('sha256').update('b').digest('hex'),dir=join(directory,owner);
+ await mkdir(dir);
+ for(let i=0;i<35;i++)await writeFile(join(dir,'leftover-'+i+'.tmp'),Buffer.alloc(1000));
+ const limit=Math.ceil(saved.bytes*4/3)+35000;
+ const quota=createArtifactStorage({...config,maxTotalBytes:limit,maxOwnerBytes:limit});
+ await assert.rejects(quota.save('a',draft()),/Quota exceeded/);
+ await rm(dir,{recursive:true});
+ await store.remove('a',saved.id);
+ assert.ok((await quota.save('a',draft())).id);
+});
