@@ -1,7 +1,8 @@
+import {wildlife,wildlifeNames} from './wildlife.mjs';
 import {combine,flatten,regular,transform,fit} from './contours.mjs';
 import {random} from './procedural.mjs';
 
-export const animals=['lion','wolf','fox','eagle'];
+export const animals=['lion','wolf','fox','eagle',...Object.keys(wildlifeNames)];
 const reflect=r=>r.map(([x,y])=>[-x,y]).reverse();
 const pair=r=>[r,reflect(r)];
 const face=r=>[r.concat(reflect(r.slice(1,-1)))];
@@ -121,14 +122,23 @@ function mask(animal){
 }
 export function mascot(animal,index,seed,view){
  const preferred=animal==='eagle'?{profile:0,wings:1,front:2}:{front:0,profile:1};
+ if(animal==="phoenix")preferred.wings=0;
+ if(animal==="owl"||animal==="dragon")preferred.wings=2;
+ if(animal==="shark")preferred.front=2;
  const offset=preferred[view]??0;
  const rng=random(seed),t=rng(),mode=(index+offset)%3,edition=Math.floor(index/3)%4;
- const [main,accent]=animal==='eagle'?eagle(mode,t):mode===0?portrait(animal,t,7*rng()):mode===1?profile(animal,t):mask(animal);
+ const [main,accent]=Object.hasOwn(wildlifeNames,animal)?wildlife(animal,mode,t):animal==='eagle'?eagle(mode,t):mode===0?portrait(animal,t,7*rng()):mode===1?profile(animal,t):mask(animal);
  let paths=transform([...main,...accent],(x,y)=>[x*(.93+.14*t),y]);
  if(edition){
   const frame=edition===1?regular(6,123):edition===2?regular(48,120):[[0,-113],[106,-81],[94,43],[0,129],[-94,43],[-106,-81]];
-  const ring=cut([frame],transform([frame],(x,y)=>[x*.9,y*.9]));
-  paths=[...fit(paths,edition===2?151:137,edition===2?151:137),...ring];
+  let ring=cut([frame],transform([frame],(x,y)=>[x*.9,y*.9]));
+  if(Object.hasOwn(wildlifeNames,animal)&&mode){
+   // Interrupt the frame along the pose axis without clipping facial details.
+   const band=mode===1?[[-155,-26],[155,-26],[155,26],[-155,26]]:[[-27,-155],[27,-155],[27,155],[-27,155]];
+   ring=cut(ring,[band]);
+  }
+  const span=Object.hasOwn(wildlifeNames,animal)?(edition===2?146:125):(edition===2?151:137);
+  paths=[...fit(paths,span,span),...ring];
  }
  return {paths,boundary:main.length,direction:'mascot-'+animal+'-'+mode+'-'+edition};
 }

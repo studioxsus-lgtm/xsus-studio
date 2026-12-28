@@ -1,8 +1,10 @@
+import {wildlifeNames} from './wildlife.mjs';
 import {catalogIds,catalogVariants} from '../symbol-catalog.mjs';
 import {fit,combine,regular,line,flatten,transform,area,box} from './contours.mjs';
 import {mascot} from './mascot.mjs';
 import {procedure} from './procedural.mjs';
 export const subjects={
+ ...wildlifeNames,
  wolf:['wolf','wolves','loup','loups','ujk','ujku','ujkun','ujkut'],
  fox:['fox','renard','dhelpër','dhelpra','dhelprën','dhelprës'],
  lion:['lion','luan','luani','luanin','luanit'],crown:['crown','crowns','couronne','kurorë','kurorën', 'kurora'],
@@ -14,7 +16,7 @@ export const subjects={
  heart:['heart','cœur','zemër','zemrën', 'zemra', 'coeur'],wave:['wave','pulse','onde','valë','puls', 'pulsin', 'pulsi', 'pouls', 'heartbeat']
 };
 export function shape(id,seed,detail){
- if(id==='wolf'||id==='fox')return combine(mascot(id,0,seed).paths);
+ if(id==='wolf'||id==='fox'||Object.hasOwn(wildlifeNames,id))return combine(mascot(id,0,seed).paths);
  if(id==='lion'){
   const mane=procedure('radial',seed,3);
   const face=[[0,-52],[42,-32],[32,17],[11,51],[-11,51],[-32,17],[-42,-32]];

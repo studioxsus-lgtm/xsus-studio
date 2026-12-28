@@ -22,7 +22,10 @@ export function interpret(prompt,brief,opts){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000||typeof brief?.name!=='string'||!brief.name.trim()||[...brief.name].length>80)throw TypeError('invalid_brief');
  const selector=prompt.match(/\n\[XSUS symbol: ([a-z0-9-]+)\]$/);
  const text=prompt.replace(/\n\[XSUS symbol: [a-z0-9-]+\]$/,'').normalize('NFC');
- const {wanted,excluded}=clauses(instructions(text,brief.name));
+ // In Albanian, 'ari' can mean gold or bear. Resolve noun phrases only
+ // after removing literal brand names, leaving 'ngjyrë ari' as a color.
+ const request=instructions(text,brief.name).replace(/\b(maskot[ëea]|nj[ëe]|figur[ëea]|kok[ëea]|simboli?)\s+(?:(?:me|e|i|t[ëe])\s+)?ari\b/giu,'$1 ariu');
+ const {wanted,excluded}=clauses(request);
  const forbidden=new Set(),unknown=[];
  for(const block of excluded){
   if(/^(?:(?:effect|efekt|effet) )?(?:neon|neoni|metallic|metalik|metallique|glass|xham|verre|crystal|kristal|cristal|3d)(?: effect)?$/.test(fold(block)))continue;
