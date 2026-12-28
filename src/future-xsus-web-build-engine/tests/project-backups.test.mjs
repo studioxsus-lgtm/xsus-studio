@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {loopbackCall,closeLoopback} from './fixtures/loopback-http.mjs';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -16,10 +17,10 @@ const pages=['index','contact','menu'].map(p=>({path:p+'.html',title:p,sections:
 const generation=async()=>({status:'draft',publicationAuthorized:false,result:{project:generateUnifiedProject({name:'Backup QA',pages,language:'en',design:{visualProfile:'restaurant'}})}});
 async function fixture(t,extra={}){
  const directory=await mkdtemp(join(tmpdir(),'xsus-backups-'));let now=Date.now();const config={directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:generation,backupAdapters:{clock:()=>now,...extra}};
- const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
+ const runtime=await createPersistentRuntime(config);const {server}=createPersistentGateway({runtime,allowedOrigins:['https://xsusstudio.com']});await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;t.after(async()=>{await closeLoopback(server);await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
  const created=await runtime.generate('owner',{name:'Backup QA',prompt:'restaurant'}),id=created.job.id,files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
  const path='/projects/'+id+'/backups';
- const call=async(method,suffix='',body,token='owner')=>{const r=await fetch(origin+path+suffix,{method,signal:AbortSignal.timeout(15000),headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const binary=(r.headers.get('content-type')??'').startsWith('application/gzip');return {status:r.status,headers:r.headers,body:binary?Buffer.from(await r.arrayBuffer()):await r.json()}};
+ const call=async(method,suffix='',body,token='owner')=>{const r=await loopbackCall(port,path+suffix,{method,headers:token?{Authorization:'Bearer '+token}:{},body});const binary=(r.headers.get('content-type')??'').startsWith('application/gzip');return {status:r.status,headers:r.headers,body:binary?r.body:JSON.parse(r.body.toString('utf8'))}};
  return {runtime,config,directory,id,files,call,advance:ms=>{now+=ms}}
 }
 test('real HTTP private backup captures exact source/history and server business records; verified download and restart do not change project',async t=>{
@@ -113,8 +114,8 @@ test('V10.6 deliberately does not reactivate public releases or staff membership
  const index=await r.mutateBackups(a,original,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=index.backups[0];assert.equal(entry.summary.published,true);
  const result=await r.mutateBackups(a,original,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true}),id=result.project.id;
  assert.equal((await r.getPublication(a,id)).published,false);assert.equal((await r.getPublication(a,original)).published,true);assert.equal((await r.getBusinessAccess(a,original)).members.length,1);assert.equal((await r.getBusinessAccess(a,id)).members.length,0);await assert.rejects(r.getBusinessPortal(staff,id),/Not found/);
- const {server}=createPersistentGateway({runtime:r,allowedOrigins:['https://xsusstudio.com']});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>{server.closeAllConnections();server.close()});
- const base='http://127.0.0.1:'+server.address().port;assert.equal((await fetch(base+'/sites/'+original+'/index.html')).status,200);assert.equal((await fetch(base+'/sites/'+id+'/index.html')).status,404);
+ const {server}=createPersistentGateway({runtime:r,allowedOrigins:['https://xsusstudio.com']});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(async()=>{await closeLoopback(server);await r.flushTraffic()});
+ const port=server.address().port;assert.equal((await loopbackCall(port,'/sites/'+original+'/index.html')).status,200);assert.equal((await loopbackCall(port,'/sites/'+id+'/index.html')).status,404);
 });
 test('V10.6 restart after a partial recovery removes only abandoned files and permits a fresh verified copy',async t=>{
  const f=await fixture(t);const index=await f.runtime.mutateBackups(owner,f.id,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=index.backups[0],verified=await f.runtime.downloadBackup(owner,f.id,entry.id);
