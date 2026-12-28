@@ -1,8 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {request} from 'node:http';
+import {Readable} from 'node:stream';
+import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {createAbuseProtection,createAbuseReporter} from '../abuse-protection.mjs';
+import {createAbuseProtection,createAbuseReporter,readBoundedBody} from '../abuse-protection.mjs';
 import {createPersistentGateway} from '../persistent-gateway.mjs';
 import {createAdmission} from '../admission.mjs';
 
@@ -61,7 +63,7 @@ test('real HTTP: same verified account across tokens and spoofed forwarding head
 test('real HTTP: generation limits checked before reading or mutating; normal reads and other account still work',async t=>{
  const f=await fixture(t,{abuse:{generationLimit:2}});
  for(let i=0;i<2;i++)assert.equal((await f.call('/projects','a','POST','{}')).status,201);
- const denied=await f.call('/projects','a-refresh','POST','x'.repeat(2048));assert.equal(denied.status,429);
+ const denied=await f.call('/projects','a-refresh','POST','x'.repeat(2048));assert.equal(denied.status,429);assert.equal(denied.headers.get('connection'),'close');await denied.json();
  assert.equal(f.counters().generated,2);assert.equal((await f.call('/projects','a')).status,200);
  assert.equal((await f.call('/projects','b','POST','{}')).status,201);assert.equal(f.counters().generated,3);
 });
@@ -86,4 +88,24 @@ test('real HTTP: oversized declared and streamed payloads and slow body rejected
  const slow=await partial(f.port,{},['{']);assert.equal(slow.status,408);
  assert.equal(f.counters().generated,0);assert.equal(f.abuse.diagnostics().account.active,0);assert.equal(f.abuse.diagnostics().ingress.active,0);
  assert.equal((await f.call('/projects','a','POST','{}')).status,201);assert.equal(f.counters().generated,1);
+});
+
+test('already-ended and disconnected body streams fail closed without waiting for a receive deadline',async()=>{
+ const ended=Readable.from([Buffer.from('{}')]);ended.headers={};ended.resume();await once(ended,'end');
+ await assert.rejects(readBoundedBody(ended,1024,10000),/Request disconnected/);
+ const stream=new Readable({read(){}});stream.headers={};stream.complete=true;
+ const pending=readBoundedBody(stream,1024,10000);stream.destroy();
+ await assert.rejects(pending,/Request disconnected/);
+});
+test('real HTTP: disconnect during a partial POST releases all leases and subsequent request succeeds',async t=>{
+ const f=await fixture(t,{bodyTimeoutMs:1000});
+ const req=request({host:'127.0.0.1',port:f.port,path:'/projects',method:'POST',headers:{Authorization:'Bearer a','Content-Type':'application/json','Content-Length':'64'}});
+ req.on('error',()=>{});req.write('{');
+ try{
+  for(let i=0;i<100&&!f.abuse.diagnostics().account.active;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(f.abuse.diagnostics().account.active,1);
+ }finally{req.destroy()}
+ for(let i=0;i<100&&f.abuse.diagnostics().account.active;i++)await new Promise(r=>setTimeout(r,5));
+ assert.equal(f.abuse.diagnostics().account.active,0);assert.equal(f.abuse.diagnostics().ingress.active,0);
+ assert.equal(f.counters().generated,0);const good=await f.call('/projects','a','POST','{}');assert.equal(good.status,201);await good.json();
 });

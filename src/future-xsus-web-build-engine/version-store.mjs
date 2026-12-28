@@ -1,4 +1,4 @@
-import {mkdir,readFile,rename,unlink,open,readdir,rm} from 'node:fs/promises';
+import {mkdir,readFile,rename,unlink,open,readdir,rm,lstat} from 'node:fs/promises';
 import {resolve,join,relative} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
@@ -56,6 +56,21 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20,maxC
   return {next:{...data,revision,versions:[...data.versions,entry].slice(-maxVersions),journal,journalSha256:hash(JSON.stringify([revision,journal]))},value:{revision,sha256,publicationAuthorized:false}};
  }
  return Object.freeze({
+ // Startup-only: the single disk writer has stopped. Inspect just the
+ // registry's committed projects; never promote an uncommitted temp file.
+ async reconcileInterruptedWrite(owner,id){
+  const path=ownerLocation(owner,id),dir=resolve(path,'..');
+  let lock;try{lock=await lstat(path+'.lock')}catch(e){if(e.code==='ENOENT')return {locks:0,temps:0};throw e}
+  if(!lock.isFile()||!(await lstat(dir)).isDirectory())throw Error('Invalid history lock');
+  const entries=await readdir(dir,{withFileTypes:true}),name=id+'.json';
+  const temps=entries.filter(f=>f.isFile()&&f.name.startsWith(name+'.')&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.tmp$/.test(f.name.slice(name.length+1)));
+  // Refuse to remove any staging evidence if the authoritative history fails integrity.
+  try{if(!(await lstat(path)).isFile())throw Error('Invalid history')}catch(e){if(e.code!=='ENOENT')throw e}
+  await read(path);
+  let removed=0;for(const f of temps){const target=join(dir,f.name);if((await lstat(target)).isFile()){await rm(target,{force:true});removed++}}
+  if(lock)await rm(path+'.lock',{force:true});
+  return {locks:lock?1:0,temps:removed}
+ },
  // Internal-only read, called after server-side project membership authorization.
  async snapshotForOwner(owner,id){return structuredClone(await read(ownerLocation(owner,id)))},
  async recoverNewProject(owner,id,snapshot){

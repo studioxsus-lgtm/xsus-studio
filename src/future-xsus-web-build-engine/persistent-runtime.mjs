@@ -67,7 +67,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
- const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs});
+ const registry=await openJobRegistry({directory:join(directory,'registry'),maxJobs,recoverQueued:true});
  const storage=createArtifactStorage({directory:join(directory,'artifacts'),verifyIdentity});
  const versions=createVersionStore({directory:join(directory,'versions'),verifyIdentity});
  const proposals=createProposalReceipts(),businessEditor=createBusinessEditor(),smartPublications=createSmartPublicationRegistry();
@@ -134,11 +134,25 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  // The new registry identity is the commit boundary; no partially recovered project is openable.
  async function cleanRecovery(owner,id){
   const results=await Promise.allSettled([versions.discardRecovery(owner,id),operations.discardRecovery(owner,id),collections.discardRecovery(owner,id),media.discardRecovery(id),storage.discardRecovery(owner,id)]);
-  if(results.every(r=>r.status==='fulfilled'))await registry.markRecoveryCleaned(owner,id)
+  if(results.every(r=>r.status==='fulfilled'))await registry.markRecoveryCleaned(owner,id);else throw Error('Recovery cleanup incomplete')
  }
  // A process death may leave private staging files. They use the reserved UUID,
  // so only interrupted recovery allocations can be removed on restart.
- for(const abandoned of await registry.abandonedRecoveries())await cleanRecovery(abandoned.owner,abandoned.id).catch(()=>{});
+
+ // Interrupted generation staging is private and identified in the registry.
+ // Cleanup is idempotent and only after the terminal state is durable.
+ const startupRecovery={...registry.startupRecovery(),generationCleaned:0,backupCleaned:0,locks:0,temps:0,failures:0};
+ for(const abandoned of await registry.abandonedRecoveries()){try{await cleanRecovery(abandoned.owner,abandoned.id);startupRecovery.backupCleaned++}catch{startupRecovery.failures++}}
+ async function cleanGeneration(owner,id){
+  await versions.discardRecovery(owner,id);await storage.discardRecovery(owner,id);
+  await registry.markGenerationCleaned(owner,id);
+ }
+ for(const job of await registry.abandonedGenerations()){
+  try{await cleanGeneration(job.owner,job.id);startupRecovery.generationCleaned++}catch{startupRecovery.failures++}
+ }
+ for(const job of await registry.committedProjects()){
+  try{const counts=await versions.reconcileInterruptedWrite(job.owner,job.id);startupRecovery.locks+=counts.locks;startupRecovery.temps+=counts.temps}catch{startupRecovery.failures++}
+ }
  let recoveryBusy=false;
  async function recoverBackup(token,owner,id,input){
   if(recoveryBusy)throw Error('Backup busy');recoveryBusy=true;let job,artifact;
@@ -268,7 +282,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const available=await diskFreeBytes(directory);
  if(typeof available!=='bigint'||available<0n)throw Error('Disk availability unknown');
  if(available<64n*1024n*1024n)throw Error('Insufficient disk space');
- job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
+ job=await registry.create(owner,{name:projectName,language:input.language??'en'},{stagedGeneration:true});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
  const work=underlying=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,componentSeed:job.id,animationSeed:job.id,depthSeed:job.id,brandSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
@@ -292,10 +306,20 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
  }
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
- artifact=await storage.save(token,result.result.project);
- try{await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
+ artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
+ await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
  return {job,artifact,publicationAuthorized:false};
- }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--;if(underlying)underlying.then(releaseGeneration,releaseGeneration);else releaseGeneration()}
+ }catch(e){
+  if(job){
+   // Never remove a committed artifact, even if a response was lost.
+   const observed=await registry.get(owner,job.id).catch(()=>null);
+   if(observed?.status==='queued'||observed?.status==='running'){
+    const failed=await registry.transition(owner,job.id,observed.revision,observed.status==='queued'?'cancelled':'failed').catch(()=>null);
+    if(failed)await cleanGeneration(owner,job.id).catch(()=>{});
+   }
+  }
+  throw e
+ }finally{active--;if(underlying)underlying.then(releaseGeneration,releaseGeneration);else releaseGeneration()}
  },
  async get(token,id){return registry.get(await identity(token),id)},
  async list(token){return registry.list(await identity(token))},
@@ -742,7 +766,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  });
  }finally{clearTimeout(timer);active--;work.then(releaseGeneration,releaseGeneration)}
  },
- cleanupTemporary:async()=>{const result=await storage.cleanupTemporary();await insights.cleanupTemporary().catch(()=>{});return result},
- diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending()+insights.pending()+scheduler.snapshot().waiting,generationQueue:scheduler.snapshot(),registry:registry.diagnostics()})
+ cleanupTemporary:async()=>{const result=await storage.cleanupTemporary();await insights.cleanupTemporary().catch(()=>{});for(const job of await registry.abandonedGenerations())await cleanGeneration(job.owner,job.id).catch(()=>{});for(const job of await registry.abandonedRecoveries())await cleanRecovery(job.owner,job.id).catch(()=>{});return result},
+ diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending()+insights.pending()+scheduler.snapshot().waiting,generationQueue:scheduler.snapshot(),startupRecovery:{...startupRecovery},registry:registry.diagnostics()})
  });
 }

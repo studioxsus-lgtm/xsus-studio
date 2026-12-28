@@ -41,10 +41,10 @@ export function readBoundedBody(req,maxBytes,timeoutMs=10000){
    if(error){req.pause();reject(error)}else resolve(Buffer.concat(chunks,size));
   };
   const data=chunk=>{size+=chunk.length;if(size>maxBytes)return finish(Error('Body too large'));chunks.push(chunk)};
-  const end=()=>finish(),aborted=()=>finish(Error('Request disconnected')),close=()=>{if(!req.complete)aborted()};
+  const end=()=>finish(),aborted=()=>finish(Error('Request disconnected')),close=()=>{if(!settled)aborted()};
   const timer=setTimeout(()=>finish(Error('Request body timeout')),timeoutMs);timer.unref?.();
   req.on('end',end);req.on('aborted',aborted);req.on('error',aborted);req.on('close',close);req.on('data',data);
-  if(req.destroyed)aborted();
+  if(req.destroyed||req.readableEnded)aborted();
  });
 }
 

@@ -1,15 +1,15 @@
 import {originalCards,originalHeroes,originalNavs} from './original-visual-axes.mjs';
-import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
+import {mkdir,readFile,open,rename,rm,readdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {validVisualAxes,chooseDiverseAxes,diversityFamily} from './design-diversity.mjs';
 import {randomUUID} from 'node:crypto';
 import {validVisualProfile,similarityReport,compareVisualProfiles} from './similarity-metric.mjs';
-export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}){
+export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now,recoverQueued=false}={}){
  if(typeof directory!=='string'||!directory||!Number.isInteger(maxJobs)||maxJobs<1||maxJobs>10000||typeof clock!=='function')throw TypeError('Invalid registry configuration');
  const root=resolve(directory),path=join(root,'jobs.json');await mkdir(root,{recursive:true,mode:0o700});
  let records=[];try{records=JSON.parse(await readFile(path,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  const validVisual=v=>v&&typeof v.family==='string'&&/^[a-z][a-z-]{1,39}$/.test(v.family)&&validVisualAxes(v.axes);
- const publicRecord=r=>{const {visualIdentity,visualProfile,visualRevision,...safe}=r;return safe};
+ const publicRecord=r=>{const {visualIdentity,visualProfile,visualRevision,stagedGeneration,generationCleaned,...safe}=r;return safe};
  const validId=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
  const states=['queued','running','completed','failed','cancelled','interrupted','trashed'];
  // Only these records reserve a project slot. Failed attempts never contain
@@ -38,7 +38,15 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  let chain=Promise.resolve();
  async function persist(next){const temp=join(root,randomUUID()+'.tmp');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(JSON.stringify(next));await h.sync();await h.close();h=null;const nextIndex=index(next);await rename(temp,path);records=next;indexed=nextIndex}finally{if(h)await h.close();await rm(temp,{force:true})}}
  function mutate(fn){const task=chain.then(async()=>{const next=structuredClone(records),result=fn(next);await persist(next);return structuredClone(result)});chain=task.catch(()=>{});return task}
- if(records.some(r=>r.status==='running'))await mutate(next=>{for(const r of next)if(r.status==='running'){r.status='interrupted';r.revision++;r.updatedAt=clock()}});
+ // The runtime owns the persistent disk exclusively at startup. No request
+ // queue survives process death, so durable queued allocations are not replayed.
+ const interrupted=r=>r.status==='running'||recoverQueued&&r.status==='queued';
+ const recoveredCount=records.filter(interrupted).length;
+ if(recoveredCount)await mutate(next=>{for(const r of next)if(interrupted(r)){r.status='interrupted';r.revision++;r.updatedAt=clock()}});
+ let registryTemps=0;
+ if(recoverQueued)for(const f of await readdir(root,{withFileTypes:true})){
+  if(f.isFile()&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.tmp$/.test(f.name)){await rm(join(root,f.name),{force:true});registryTemps++}
+ }
  const universalAxes=a=>validVisualAxes(a)&&originalHeroes.includes(a[0])&&originalCards.includes(a[2])&&originalNavs.includes(a[3]);
  const comparable=(rows,r)=>rows.filter(p=>p.id!==r.id&&p.owner===r.owner&&p.status==='completed'&&p.visualIdentity?.family===r.visualIdentity?.family&&validVisualProfile(p.visualProfile));
  const rankVisual=(profile,peers)=>{const scores=peers.map(p=>compareVisualProfiles(profile,p.visualProfile));return [scores.filter(s=>s?.similar).length,Math.max(0,...scores.map(s=>s?.score??0)),scores.reduce((n,s)=>n+(s?.score??0),0)]};
@@ -47,7 +55,9 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
  const allowed={queued:['running','cancelled'],running:['completed','failed','interrupted'],completed:[],failed:[],cancelled:[],interrupted:[],trashed:[]};
  return Object.freeze({
  diagnostics,
- create(owner,details){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(indexed.reserved>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails};next.push(r);return r})},
+ startupRecovery:()=>({interrupted:recoveredCount,registryTemps}),
+ async committedProjects(){await chain;return records.filter(r=>['completed','trashed'].includes(r.status)).map(({owner,id})=>({owner,id}))},
+ create(owner,details,{stagedGeneration=false}={}){const projectDetails=details===undefined?{}:metadata(details.name,details.language);if(typeof owner!=='string'||!owner||owner.length>200)throw TypeError('Invalid owner');return mutate(next=>{if(next.length>=totalLimit)throw Error('Attempt history capacity exceeded');if(indexed.reserved>=maxJobs)throw Error('Registry capacity exceeded');const r={id:randomUUID(),owner,status:'queued',revision:0,updatedAt:clock(),artifactId:null,...projectDetails,...(stagedGeneration?{stagedGeneration:true}:{})};next.push(r);return publicRecord(r)})},
  // Recovery jobs are never publicly usable until every snapshot has been written
  // and independently read back. A prior completed copy is returned on retry.
  reserveRecovery(owner,details,sourceId,backupId){
@@ -62,6 +72,10 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now}={}
    next.push(job);return {replayed:false,job}
   })
  },
+ // The allocated job UUID is also the new generation artifact UUID.
+ // Legacy artifacts have random identifiers and are deliberately untouched.
+ async abandonedGenerations(){await chain;return records.filter(r=>r.stagedGeneration===true&&['interrupted','failed','cancelled'].includes(r.status)&&r.artifactId===null&&!r.generationCleaned&&!records.some(x=>x.owner===r.owner&&x.artifactId===r.id)).map(({owner,id})=>({owner,id}))},
+ markGenerationCleaned(owner,id){return mutate(next=>{const r=next.find(x=>x.owner===owner&&x.id===id&&x.stagedGeneration===true&&['interrupted','failed','cancelled'].includes(x.status)&&x.artifactId===null);if(!r||next.some(x=>x.owner===owner&&x.artifactId===id))throw Error('Not found');r.generationCleaned=true;return true})},
  // Only failed/interrupted recovery allocations are eligible; a completed copy is never cleaned.
  async abandonedRecoveries(){await chain;return records.filter(x=>x.recoveredFrom&&['interrupted','failed'].includes(x.status)&&!x.recoveryCleaned).map(x=>({owner:x.owner,id:x.id}))},
  markRecoveryCleaned(owner,id){return mutate(next=>{const r=next.find(x=>x.owner===owner&&x.id===id&&x.recoveredFrom&&['interrupted','failed'].includes(x.status));if(!r)throw Error('Not found');r.recoveryCleaned=true;return true})},

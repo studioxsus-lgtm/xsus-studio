@@ -38,7 +38,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const server=createServer({connectionsCheckingInterval:1000},async(req,res)=>{
  const end=metrics.begin();res.once('finish',()=>end(res.statusCode));res.once('close',()=>end(null));
  const headers={'Cache-Control':'no-store',...secureHeaders};
- const send=(status,data)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
+ const send=(status,data)=>{if(res.destroyed||res.writableEnded)return;if(req.method==='POST'&&!req.readableEnded)headers.Connection='close';res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
  const origin=req.headers.origin;
  if(origin&&origins.has(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Vary']='Origin';headers['Access-Control-Expose-Headers']='Content-Disposition, Retry-After, X-Request-ID'}
  let release,releaseRequest,releaseWork,releaseIngress,releaseAuth,releaseAccount,resourceRejected=false;
