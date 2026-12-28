@@ -1,3 +1,4 @@
+import {artisticTypeRequest,artisticWordmark} from './artistic-type.mjs';
 import {precisionCurves} from './precision-curves.mjs';
 import {repairWordmark} from './wordmark-repair.mjs';
 import {harmonize} from './visual-harmony.mjs';
@@ -80,6 +81,10 @@ export function enhance(kit,p,prompt=''){
   const font=directionType.font,addText=(id,text,x,y,size,fontId,tracking,curve=0)=>{
    const base={id,type:'text',text,x,y,fontSize:size,fontId,fill:primary,fontFamily:style.font};
    const solo=layout==='text'&&!p.slogan;
+   if(id==='brand-name'&&old.creative&&!p.font&&!curve&&artisticTypeRequest(prompt,kit.name)){
+    const lettering=artisticWordmark({...base,fontSize:solo?height*.46:size*.87},place.room,old.creative.slot??0,solo?height/2:null);
+    if(lettering){layers.push(lettering);return}
+   }
    const signature=id==='brand-name'&&old.creative&&!p.font&&!curve&&signatureRequest(prompt,kit.name)
     ?signatureWordmark(solo?{...base,fontSize:height*.32}:base,place.room,old.creative.slot??0,solo?height/2:null):null;
    const custom=!signature&&id==='brand-name'&&old.creative&&customTypography(prompt,{font:p.font,curve})?geometricWordmark(base,{width:place.room,...typographyCoherence(layers.filter(l=>l.type==='path'),artisticFamily(old.creative.conceptDomain,old.creative.slot??0)),curved:!!old.creative.glyphs&&old.creative.style==='futuristic'&&(old.creative.slot??0)%3===1,profile:letterformProfile(kit.name,old.creative.slot??0),tracking:letterformProfile(kit.name,old.creative.slot??0).tracking}):null;
