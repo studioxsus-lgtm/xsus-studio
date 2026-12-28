@@ -1,13 +1,14 @@
+import {inkModes,labelContrast,prepareInks} from './brand-inks.mjs';
 import {Resvg} from '@resvg/resvg-js';
 import {renderGraphic} from './scene.mjs';
 import {pixelQuality} from './pixel-quality.mjs';
 import {contrast} from '../design.mjs';
 
 // Measure the visible artwork, including outlines, transforms and metallic gradients.
-function measure(svg,d){
+function measure(svg,d,fixed){
  const image=new Resvg(svg,{fitTo:{mode:'width',value:Math.max(1,Math.round(256*d.width/Math.max(d.width,d.height)))}}).render();
  const {pixels,width:w,height:h}=image;
- const backgrounds=['#ffffff','#101522','#787878'];
+ const backgrounds=fixed?[fixed]:['#ffffff','#101522','#787878'];
  const visible=backgrounds.map(()=>0);
  let left=w,right=0,top=h,bottom=0,mass=0;
  const cache=new Map();
@@ -75,12 +76,23 @@ export function brandPresentation(kit,index=kit.creativeRanking?.recommendedInde
  if(!Number.isInteger(index)||index<0||!kit.variants?.[index]||
     !kit.automaticQuality?.acceptable||!kit.creativeRanking.ranking.some(r=>r.index===index&&r.eligible))
   throw RangeError('unapproved_variant');
- if(surface!=='icon'&&surface!=='board'&&!surfaces.includes(surface))throw TypeError('unsupported_surface');
+ if(!inkModes.includes(surface)&&surface!=='icon'&&surface!=='board'&&!surfaces.includes(surface))throw TypeError('unsupported_surface');
  const d=kit.variants[index].document;
  // Never interpolate supplied SVG or prompt text into the presentation.
  const svg=renderGraphic(d,'identity');
  if(Buffer.byteLength(svg)>260000)throw RangeError('graphic_budget');
+ if(inkModes.includes(surface)){
+  const {document,background,changed}=prepareInks(d,surface);
+  const output=renderGraphic(document,'identity');
+  if(Buffer.byteLength(output)>260000)throw RangeError('graphic_budget');
+  const evidence=measure(output,document,background);
+  const labels=labelContrast(document,background);
+  return {version:'11.9.0',variantIndex:index,slot:d.creative?.slot,name:kit.name,surface,
+   width:d.width,height:d.height,...evidence,labels,changed,
+   reviewContrast:evidence.reviewContrast||labels.some(l=>!l.pass),svg:output};
+ }
  const evidence=measure(svg,d),bg=evidence.background;
+ const labels=labelContrast(d,bg);
  const palette=[...new Set(d.layers.flatMap(l=>[
   ...(l.hollow?[]:l.gradient?l.gradient.stops.map(s=>s.color):[l.fill]),...(l.stroke?[l.stroke]:[])
  ]))];
@@ -94,7 +106,7 @@ export function brandPresentation(kit,index=kit.creativeRanking?.recommendedInde
  }
  if(surface==='icon'){
   if(!compact)throw RangeError('independent_symbol_unavailable');
-  return {version:'11.8.0',variantIndex:index,slot:d.creative?.slot,name:kit.name,surface,width:512,height:512,
+  return {version:'11.9.0',variantIndex:index,slot:d.creative?.slot,name:kit.name,surface,width:512,height:512,
    ...measure(compact.icon,{width:512,height:512}),mode:'symbol',checks:compact.checks,svg:compact.icon};
  }
  const defs='<clipPath id="frame"><rect width="720" height="500"/></clipPath>'+gradient('paper','#edeae4','#b9b3a9')+gradient('stone','#cbc7c0','#f4f2ee')+
@@ -123,7 +135,7 @@ export function brandPresentation(kit,index=kit.creativeRanking?.recommendedInde
  const board=surface==='board',width=board?1452:720,height=board?1012:500;
  const body=board?rect(0,0,width,height,'#fafafa')+surfaces.map((s,i)=>
   `<g clip-path="url(#frame)" transform="translate(${i%2*732} ${Math.floor(i/2)*512})">${scenes[s]}</g>`).join(''):scenes[surface];
- return {version:'11.8.0',variantIndex:index,slot:d.creative?.slot,name:kit.name,palette,typography,
-  ...evidence,surface,surfaces,width,height,mode:compact?.mode??'full',checks:compact?.checks??[],
+ return {version:'11.9.0',variantIndex:index,slot:d.creative?.slot,name:kit.name,palette,typography,
+  ...evidence,labels,inkModes,reviewContrast:evidence.reviewContrast||labels.some(l=>!l.pass),surface,surfaces,width,height,mode:compact?.mode??'full',checks:compact?.checks??[],
   svg:`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>${body}</svg>`};
 }
