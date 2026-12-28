@@ -20,12 +20,13 @@ import {createObservability} from './observability.mjs';
 import {publicCsp} from './publication.mjs';
 import {secureHeaders,publicPermissions} from './public-security-policy.mjs';
 import {createAdmission} from './admission.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{}}={}){
+export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},resources=null}={}){
  // Source-bearing authenticated requests need room for bounded local font CSS.
  // A caller-supplied limit is respected exactly; production already sets 1 MiB.
  // Generation and non-source routes retain the 64 KiB default.
  const sourceBodyBytes=maxBodyBytes===undefined?262144:maxBodyBytes;maxBodyBytes??=65536;
  if(typeof onGenerationFailure!=='function')throw TypeError('Invalid diagnostic listener');
+ if(resources&&['acquireRequest','acquireWork'].some(k=>typeof resources[k]!=='function'))throw TypeError('Invalid resource governor');
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
@@ -38,12 +39,14 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const send=(status,data)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
  const origin=req.headers.origin;
  if(origin&&origins.has(origin)){headers['Access-Control-Allow-Origin']=origin;headers['Vary']='Origin';headers['Access-Control-Expose-Headers']='Content-Disposition, Retry-After, X-Request-ID'}
- let release;
+ let release,releaseRequest,releaseWork,resourceRejected=false;
+ const work=(options)=>{try{releaseWork=resources?.acquireWork(options)}catch(e){resourceRejected=true;throw e}};
  const generationRequest=req.method==='POST'&&req.url==='/projects';
  try{
  if(req.method==='GET'&&req.url==='/health')return send(200,{status:'alive'});
  if(req.method==='GET'&&req.url==='/ready')return send(ready?200:503,{ready});
  if(!ready)return send(503,{error:'Service unavailable'});
+ try{releaseRequest=resources?.acquireRequest()}catch(e){resourceRejected=true;throw e}
  let routeUrl=req.url,custom=false;
  if(primaryHost){
   const host=String(req.headers.host||'').toLowerCase().replace(/:\d+$/,'');
@@ -172,7 +175,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>1024)return send(413,{error:'Body too large'});chunks.push(chunk)}
   let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
-  return send(200,await runtime.testCollections(token,collectionTestsMatch[1],input));
+  work();return send(200,await runtime.testCollections(token,collectionTestsMatch[1],input));
  }
  if(collectionsMatch){
   if(typeof runtime.getCollections!=='function'||typeof runtime.mutateCollections!=='function')return send(503,{error:'Collection unavailable'});
@@ -190,7 +193,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>MEDIA_MAX_BODY)return send(413,{error:'Body too large'});chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
- return send(200,await runtime.mutateMedia(token,id,input));
+ if(input?.action==='upload')work();return send(200,await runtime.mutateMedia(token,id,input));
  }
  if(projectManagementMatch){
  if(typeof runtime.manageProject!=='function')return send(503,{error:'Project management unavailable'});
@@ -207,7 +210,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>32768)return send(413,{error:'Body too large'});chunks.push(chunk)}
   let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
-  return send(200,await runtime.applyIntelligentSeo(token,id,input))
+  work();return send(200,await runtime.applyIntelligentSeo(token,id,input))
  }
  if(monitoringMatch){
   if(typeof runtime.getMonitoring!=='function'||typeof runtime.mutateMonitoring!=='function')return send(503,{error:'Monitoring unavailable'});
@@ -223,13 +226,13 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   const [,id,backupId]=backupMatch;
   if(req.method==='GET'){
    if(!backupId)return send(200,await runtime.listBackups(token,id));
-   const result=await runtime.downloadBackup(token,id,backupId);res.writeHead(200,{...headers,'Content-Type':'application/gzip','Content-Disposition':'attachment; filename="xsus-backup-'+backupId+'.json.gz"','Content-Length':result.archive.length,'X-XSUS-Backup-SHA256':result.sha256});return res.end(result.archive)
+   work({readOnly:true});const result=await runtime.downloadBackup(token,id,backupId);res.writeHead(200,{...headers,'Content-Type':'application/gzip','Content-Disposition':'attachment; filename="xsus-backup-'+backupId+'.json.gz"','Content-Length':result.archive.length,'X-XSUS-Backup-SHA256':result.sha256});return res.end(result.archive)
   }
   if(req.method!=='POST'||backupId)return send(405,{error:'Method not allowed'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>4096)return send(413,{error:'Body too large'});chunks.push(chunk)}
   let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
-  return send(200,await runtime.mutateBackups(token,id,input))
+  if(['create','recover','verify'].includes(input?.action))work();return send(200,await runtime.mutateBackups(token,id,input))
  }
  if(domainMatch){
  if(typeof runtime.getDomain!=='function'||typeof runtime.mutateDomain!=='function')return send(503,{error:'Domain service unavailable'});
@@ -247,7 +250,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Body too large'});chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
- return send(200,await (preview?runtime.previewPublication(token,id,input):check?runtime.checkPublication(token,id,input):runtime.mutatePublication(token,id,input)));
+ if(check||preview||['publish','smart-publish'].includes(input?.action))work();return send(200,await (preview?runtime.previewPublication(token,id,input):check?runtime.checkPublication(token,id,input):runtime.mutatePublication(token,id,input)));
  }
  if(operationsMatch){
  if(typeof runtime.getOperations!=='function'||typeof runtime.mutateOperations!=='function')return send(503,{error:'Operation service unavailable'});
@@ -273,7 +276,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(!/^application[/]json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>sourceBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
- if(proposalMatch[2]){if(typeof runtime.previewProposalQuality!=='function')return send(503,{error:'Proposal quality unavailable'});return send(200,await runtime.previewProposalQuality(token,proposalMatch[1],input))}
+ work();if(proposalMatch[2]){if(typeof runtime.previewProposalQuality!=='function')return send(503,{error:'Proposal quality unavailable'});return send(200,await runtime.previewProposalQuality(token,proposalMatch[1],input))}
  return send(200,await runtime.proposeVersion(token,proposalMatch[1],input));
  }
  if(versionMatch){
@@ -285,7 +288,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>(restore?maxBodyBytes:sourceBodyBytes)){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
  if(!input||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid revision');
- return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision,input.proposalId,input.qualityReceipt));
+ work();return send(201,restore?await runtime.restoreVersion(token,project,Number(number),input.expectedRevision):await runtime.saveVersion(token,project,input.files,input.expectedRevision,input.proposalId,input.qualityReceipt));
  }
  const id=match[1];
  if(req.method==='GET'){
@@ -299,16 +302,16 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const chunks=[];let size=0;
  for await(const chunk of req){size+=chunk.length;if(size>maxBodyBytes){send(413,{error:'Body too large'});return}chunks.push(chunk)}
  let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
- return send(201,await runtime.generate(token,input));
+ work();return send(201,await runtime.generate(token,input));
  }
  return send(405,{error:'Method not allowed'});
- }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Attempt history capacity exceeded':429,'Insufficient disk space':507,'Disk availability unknown':503,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Project access quota exceeded':507,'Insufficient collection capacity':409,'Collection quota exceeded':507,'Duplicate collection value':409,'Invalid collection transition':409,'Backend publication verification failed':422,'Publication verification failed':503,'Smart publication expired':409,'Smart publication verification required':409,'Collection testing unavailable':503,'Collection testing busy':429,'Invalid collection source':409,'Workflow source unavailable':409,'Business rule rejected':422,'Related record unavailable':409,'Related record in use':409,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Disconnect subdomain first':409,'Subdomain already reserved':409,'Subdomain capacity exceeded':507,'Invalid subdomain transition':409,'Domain challenge expired':409,'Domain release verification unavailable':409,'Security audit unavailable':409,'SEO audit limit exceeded':422,'SEO repair blocked':422,'Monitoring busy':429,'Monitoring cooldown':429,'Monitoring requires publication':409,'Monitoring integrity failure':409,'Monitoring quota exceeded':507,'Backup busy':429,'Backup limit reached':409,'Backup too large':507,'Backup quota exceeded':507,'Backup integrity failure':409,'Recovery unavailable':409,'Project unavailable':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Order not billable':409,'Billing document already exists':409,'Invalid billing transition':409,'Invalid billing total':409,'Payment requires finalized billing document':409,'Payment exceeds outstanding balance':409,'Duplicate payment reference':409,'Payment exceeds refundable balance':409,'Invalid payment correction':409,'Resolve offline payments first':409,'CRM email already exists':409,'Unlink CRM records before changing email':409,'CRM record does not match email':409,'CRM record already linked':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);if(generationRequest&&[429,503,507,504].includes(status)){
+ }catch(e){if(e?.message==='Clarification required'){try{return send(422,{error:'Clarification required',questions:clarificationQuestions({status:'clarification_required',questions:e.questions})})}catch{return send(500,{error:'Internal error'})}}const semantic=e instanceof TypeError&&['New broken source dependencies','New invalid functional dependencies','Unsupported contextual edit','Contextual reference needs a target','Invalid contextual target','Page already exists','Color contrast too low','No changes','No repair needed','Invalid source for contextual edit','Invalid contextual result','Order requests excluded'].includes(e.message);const status=semantic?422:e instanceof TypeError?400:({'Unauthorized':401,'Not found':404,'Artifact unavailable':409,'Regeneration unavailable':503,'Revision conflict':409,'Proposal expired':409,'Proposal mismatch':409,'Proposal verification required':409,'Proposal quality blocked':422,'Version not found':404,'History quota exceeded':507,'Draft unavailable':422,'Generation timeout':504,'Generation capacity exceeded':429,'Registry capacity exceeded':429,'Attempt history capacity exceeded':429,'Insufficient disk space':507,'Disk availability unknown':503,'Rate limit exceeded':429,'Rate capacity exceeded':429,'Service capacity exceeded':503,'Quota exceeded':507,'Media library quota exceeded':507,'Media image already exists':409,'Catalog image in use':409,'Catalog image not found':409,'Catalog image quota exceeded':507,'Operational record quota exceeded':507,'Project access quota exceeded':507,'Insufficient collection capacity':409,'Collection quota exceeded':507,'Duplicate collection value':409,'Invalid collection transition':409,'Backend publication verification failed':422,'Publication verification failed':503,'Smart publication expired':409,'Smart publication verification required':409,'Collection testing unavailable':503,'Collection testing busy':429,'Invalid collection source':409,'Workflow source unavailable':409,'Business rule rejected':422,'Related record unavailable':409,'Related record in use':409,'Feature not available for this website':422,'Booking capacity not configured':409,'Booking configuration has active reservations':409,'Outside booking hours':409,'Booking settings changed':409,'Insufficient capacity':409,'Invalid booking transition':409,'Request ID conflict':409,'Publication quota exceeded':507,'Domain already reserved':409,'Disconnect domain first':409,'Disconnect subdomain first':409,'Subdomain already reserved':409,'Subdomain capacity exceeded':507,'Invalid subdomain transition':409,'Domain challenge expired':409,'Domain release verification unavailable':409,'Security audit unavailable':409,'SEO audit limit exceeded':422,'SEO repair blocked':422,'Monitoring busy':429,'Monitoring cooldown':429,'Monitoring requires publication':409,'Monitoring integrity failure':409,'Monitoring quota exceeded':507,'Backup busy':429,'Backup limit reached':409,'Backup too large':507,'Backup quota exceeded':507,'Backup integrity failure':409,'Recovery unavailable':409,'Project unavailable':409,'Invalid domain transition':409,'Domain capacity exceeded':429,'Invalid project transition':409,'Unpublish project first':409,'Resolve active requests first':409,'Offer changed':409,'Insufficient stock':409,'Mixed order currency':409,'Invalid order transition':409,'Order not billable':409,'Billing document already exists':409,'Invalid billing transition':409,'Invalid billing total':409,'Payment requires finalized billing document':409,'Payment exceeds outstanding balance':409,'Duplicate payment reference':409,'Payment exceeds refundable balance':409,'Invalid payment correction':409,'Resolve offline payments first':409,'CRM email already exists':409,'Unlink CRM records before changing email':409,'CRM record does not match email':409,'CRM record already linked':409,'Active orders exist':409,'Stock reconciliation required':409}[e?.message]||500);if((generationRequest||resourceRejected)&&[429,503,507,504].includes(status)){
  const transient={'Rate limit exceeded':60,'Rate capacity exceeded':60,'Generation capacity exceeded':5,'Service capacity exceeded':5};
  const requestId=randomUUID();headers['X-Request-ID']=requestId;
  if(Object.hasOwn(transient,e.message))headers['Retry-After']=String(transient[e.message]);
- try{onGenerationFailure({requestId,status,reason:e.message})}catch{}
+ if(generationRequest)try{onGenerationFailure({requestId,status,reason:e.message})}catch{}
  }
- return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{release?.()}
+ return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{releaseWork?.();release?.();releaseRequest?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;
  return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});

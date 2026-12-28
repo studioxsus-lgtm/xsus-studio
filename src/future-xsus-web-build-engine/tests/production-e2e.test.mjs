@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createPersistentProduction} from '../production.mjs';
 const users={alice:'12345678-1234-1234-1234-123456789abc',bob:'22345678-1234-1234-1234-123456789abc'};
-async function fixture(t,{fail=false}={}){
+async function fixture(t,{fail=false,freeBytes=512*1024*1024}={}){
  const directory=await mkdtemp(join(tmpdir(),'xsus-e2e-'));const servers=[];t.after(async()=>{for(const s of servers)await new Promise(r=>{s.close(r);s.closeAllConnections()});await rm(directory,{recursive:true,force:true})});
  const env={XSUS_DATA_DIRECTORY:directory,XSUS_PUBLIC_ORIGIN:'https://127.0.0.1',XSUS_AUTH_URL:'https://auth.example',XSUS_AUTH_PUBLIC_KEY:'public',XSUS_FUTURE_URL:'https://future.example/interpret',XSUS_HYPER_URL:'https://hyper.example/plan',XSUS_FUTURE_TOKEN:'future-secret',XSUS_HYPER_TOKEN:'hyper-secret'};
  const calls=[];
@@ -16,7 +16,7 @@ async function fixture(t,{fail=false}={}){
  assert.equal(u.hostname,'hyper.example');assert.equal(o.headers.Authorization,'Bearer hyper-secret');
  return Response.json({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'Welcome'}]},{path:'about.html',title:'About',sections:[{kind:'hero',title:'About us'}]}]}})
  };
- async function start(){const r=await createPersistentProduction({env,fetchImpl});servers.push(r.server);await new Promise(resolve=>r.server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+r.server.address().port;return {r,call:(path,method='GET',token='alice',body)=>fetch(base+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})})}}
+ async function start(){const r=await createPersistentProduction({env,fetchImpl,resourceSampler:async()=>({memoryUsedBytes:64*1024*1024,memoryLimitBytes:512*1024*1024,memorySource:'process-rss',cpuRatio:0.1,cpuLimitCores:0.5,cpuSource:'process',diskFreeBytes:freeBytes,diskCapacityBytes:1024*1024*1024})});servers.push(r.server);await new Promise(resolve=>r.server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+r.server.address().port;return {r,call:(path,method='GET',token='alice',body)=>fetch(base+path,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})})}}
  return {start,calls};
 }
 const input={name:'Demo',prompt:'Create a two page website'};
@@ -25,3 +25,5 @@ test('cross-user download denied',async t=>{const {start}=await fixture(t);const
 test('invalid identity blocks cores',async t=>{const {start,calls}=await fixture(t);const {call}=await start();assert.equal((await call('/projects','POST','unknown',input)).status,401);assert.deepEqual(calls,['auth.example'])});
 test('core failure recorded without publication',async t=>{const {start,calls}=await fixture(t,{fail:true});const {call}=await start();assert.equal((await call('/projects','POST','alice',input)).status,500);const history=await (await call('/projects')).json();assert.equal(history[0].status,'failed');assert.ok(!calls.includes('hyper.example'))});
 
+
+test('production composition blocks new generation under disk pressure without core calls or registry allocation',async t=>{const {start,calls}=await fixture(t,{freeBytes:63*1024*1024});const {r,call}=await start();assert.equal(r.diagnostics().resources.state,'critical');const rejected=await call('/projects','POST','alice',input);assert.equal(rejected.status,507);assert.equal((await rejected.json()).error,'Insufficient disk space');assert.deepEqual(calls,[]);const history=await call('/projects');assert.equal(history.status,200);assert.deepEqual(await history.json(),[]);assert.equal((await call('/health')).status,200);assert.equal(r.diagnostics().resources.activeWork,0)});
