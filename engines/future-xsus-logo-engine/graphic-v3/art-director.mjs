@@ -16,7 +16,7 @@ export async function directArt(variants,regenerate,{budget=3}={}){
  const replacement=await regenerate(e.index,++attempts);
  if(!replacement)continue;
  const family=replacement.document?.creative?.architecture;
- if(family?.startsWith('synthesis-art-')&&result.some((v,i)=>i!==e.index&&v.document?.creative?.architecture===family))continue;
+ if((family?.startsWith('synthesis-art-')||family?.startsWith('interlaced-'))&&result.some((v,i)=>i!==e.index&&v.document?.creative?.architecture===family))continue;
  const b=designCritique([replacement]).entries[0];
  if(level(b)===0)continue;
  if(e.missing.some(k=>!b.missing.includes(k))||level(b)>level(e)||((b.score??-1)>=(e.score??-1)+3)){

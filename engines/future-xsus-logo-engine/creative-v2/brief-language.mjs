@@ -1,7 +1,7 @@
 // Treat brand labels as literal text, even when they contain design terms.
 export function instructions(text,name){
  const label=name.normalize('NFC').trim();
- const initials=offset=>/(?:monogram(?:me|in)?(?: (?:i |te )?personalizuar| personnalis[ée])?|initials?|initiales?|inicialet|letters?|lettres?|shkronjat?)\s*[:=]?\s*$/iu.test(text.slice(0,offset));
+ const initials=offset=>/(?:monogram(?:me|in)?(?: (?:i |te )?personalizuar| personnalis[ée]| artistik| artistique| i nd[ëe]rthurur| entrelac[ée])?|initials?|initiales?|inicialet|letters?|lettres?|shkronjat?)\s*[:=]?\s*$/iu.test(text.slice(0,offset));
  const quoted=text.replace(/["“«]([^"”»]+)["”»]/gu,(s,n,i)=>!initials(i)&&n.trim().toLowerCase()===label.toLowerCase()?' ':s);
  if(quoted!==text||label.length===1)return quoted;
  const literal=label.replace(/[.*+?^$()|[\]\\]/g,'\\$&');

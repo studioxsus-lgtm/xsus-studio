@@ -1,3 +1,4 @@
+import {interlacedInitials} from './interlaced-initials.mjs';
 import {brandVariety} from './brand-variety.mjs';
 import {diningSymbol} from './dining-symbols.mjs';
 import {signatureMonogram,signatureRequest} from '../graphic-v3/signature-type.mjs';
@@ -68,6 +69,8 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
  const baseDirections=semanticDirections(intent);
  const directions=variety.shuffleGeneral?variety.shuffleGeneral(baseDirections):baseDirections;
  const customInitials=intent.glyphs&&!intent.open&&!intent.mirror&&signatureRequest(prompt,brief.name);
+ const interlace=intent.artisticInitials&&intent.glyphs?.length===2&&!intent.open&&!intent.mirror&&
+  !intent.negative&&!intent.required.length&&!intent.explicit&&!intent.avoidFragments;
  const slots=creative.slot===undefined?Array.from({length:intent.count},(_,i)=>i):[creative.slot];
  for(const slot of slots){
   let chosen;
@@ -76,7 +79,12 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const family=intent.family??profile?.family??(intent.traits.mood.includes('calm')?'organic':families[index%families.length]);
    let mark,parts=intent.required.slice(1),letterMode=null,generatedDirection=null;
    const architectural=!intent.glyphs&&!intent.required.length&&!intent.explicit&&!intent.family&&!intent.forbidden.some(k=>!Object.hasOwn(inks,k)&&k!=='crown');
-   if(intent.glyphs){
+   const woven=interlace?await interlacedInitials(intent.glyphs,style,index,brandConceptSeed(stamp,brief.name)):null;
+   if(interlace&&!woven)continue;
+   if(woven){
+    mark=woven.paths;
+    generatedDirection='interlaced-'+index%12;
+   }else if(intent.glyphs){
     const mode=intent.open?'open':intent.mirror?'mirror':['woven','ligature','open','woven'][index%4];
     mark=customInitials?signatureMonogram(intent.glyphs,brief.name,index):null;
     mark??=await monogram(intent.glyphs,style,mode);parts=intent.required;
@@ -102,7 +110,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     if(fused.mode!=='standalone'&&preferHarmoniousFusion(mark,fused.paths)){mark=fused.paths;letterMode=fused.mode;}
    }
    const mode=(index+(profile?.composition==='linked'?2:0))%6;
-   const freeMonogram=!customInitials&&!!intent.glyphs&&intent.traits.style.includes('futuristic')&&!intent.explicit&&!parts.length;
+   const freeMonogram=!woven&&!customInitials&&!!intent.glyphs&&intent.traits.style.includes('futuristic')&&!intent.explicit&&!parts.length;
    if(intent.negative&&!architectural&&!freeMonogram)mark=combine([regular(6+index%5,145)],fit(mark,158,151),'cut');
    if(freeMonogram){
     const custom=originalMonogram(intent.glyphs.toUpperCase(),0);
@@ -123,7 +131,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
      if(ink>0&&remaining/ink>=.88&&remaining/ink<.995&&geometricHarmony(carved).acceptable)mark=carved;
     }
    }
-   if(!architectural&&!parts.length&&!freeMonogram&&(!customInitials||index>=3))mark=vary(mark,mode,rng);if(!mark.length)continue;
+   if(!woven&&!architectural&&!parts.length&&!freeMonogram&&(!customInitials||index>=3))mark=vary(mark,mode,rng);if(!mark.length)continue;
    const cleanup=architectural?cleanVector(mark):null;
    if(cleanup?.accepted)mark=cleanup.paths;
    const minimal=architectural?minimalistRefinement(mark):null;
@@ -136,7 +144,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    if((generatedDirection?.startsWith('synthesis-')||generatedDirection?.startsWith('complex-'))&&intent.negative&&!contourReview.holes)continue;
    const harmony=geometricHarmony(mark);
    if(architectural&&!harmony.acceptable)continue;
-   const rngSkew=architectural?0:(rng()-.5)*.22;
+   const rngSkew=architectural||woven?0:(rng()-.5)*.22;
    const signature=fit(transform(mark,(x,y)=>[x+y*rngSkew,y]),180,180);
    const architecture=letterMode?`monogram:${letterMode}`:generatedDirection??(architectural?directions[index%directions.length]:null);
    if(!diversityCheck(signature,signatures,{architecture,attempt}))continue;
@@ -146,7 +154,10 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
    const final=fit(signature,horizontal?169:246,horizontal?180:234,cx,cy);
    try{
     let layers=[layer('creative-mark',final,primary)];
-    if(secondary!==primary && (intent.colors.length>1||(!customInitials&&index%2===1)) && (intent.colors.length>1||contrast(primary,secondary)>=1.4)){
+    if(woven){
+     layers=[layer('creative-mark',final.slice(0,woven.boundary),primary),
+      layer('creative-accent',final.slice(woven.boundary),intent.colors.length>1?secondary:primary)];
+    }else if(secondary!==primary && (intent.colors.length>1||(!customInitials&&index%2===1)) && (intent.colors.length>1||contrast(primary,secondary)>=1.4)){
      const split=generatedDirection?structuralColor(final,index):colorPartition(final,index);
      if(split)layers=[layer('creative-mark',split.main,primary),layer('creative-accent',split.accent,secondary)];
     }
@@ -157,7 +168,7 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
       fontWeight:intent.traits.typography.includes('bold')?700:[500,600,700][index%3]});
     }
     const document={version:'1.0.0',width:512,height:512,layers,creative:{version:'2.0.0',seed,slot,count:intent.count,revision,attempt,
-     brief:prompt,language,name:brief.name,family,style,mode,...(architectural?{architecture,...(generatedDirection?{conceptDomain:concept.domain}: {})}:{}),...(letterMode?{letterFusion:letterMode,initial}:{}),complexity:intent.complexity,subjects:intent.required,...(intent.glyphs?{glyphs:intent.glyphs}:{}),category:profile?.id??null,
+     brief:prompt,language,name:brief.name,family,style,mode,...(woven?{architecture}:{}),...(architectural?{architecture,...(generatedDirection?{conceptDomain:concept.domain}: {})}:{}),...(letterMode?{letterFusion:letterMode,initial}:{}),complexity:intent.complexity,subjects:intent.required,...(intent.glyphs?{glyphs:intent.glyphs}:{}),category:profile?.id??null,
      audience:intent.traits.audience,mood:intent.traits.mood,culture:intent.culture,usage:intent.traits.usage}};
     const fidelity=reviewCandidate(document,intent,brief.name);
     if(!fidelity.acceptable)continue;

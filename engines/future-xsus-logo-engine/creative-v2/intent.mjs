@@ -31,12 +31,15 @@ export function interpret(prompt,brief,opts){
  }
  const profile=classify(wanted,brief.industry);
  const inspiration=/\b(?:inspired by|inspiré de|frymëzuar nga)\s+(?:the\s+|les\s+|nga\s+)?(?:letters?|lettres?|shkronjat?)\s+[A-ZËÇ](?:\s+(?:and|et|dhe)\s+[A-ZËÇ])?/iu;
+ const artisticInitials=/\b(?:artistic|artistik[ae]?|artistique|interwoven|interlocking|interlaced|woven|nderthurur[ae]?|entrelace[es]*|tresse[es]*)\b/.test(fold(wanted));
  const letterRequest=wanted.replace(inspiration,' ')
+  .replace(/(monogram(?:me|in)?)\s+(?:artistik|artistique|i nd[ëe]rthurur|entrelac[ée])\s+/giu,'$1 ')
   .replace(/\bshkronja (?:t[ëe] )?personalizuara\b/giu,' ')
   .replace(/\bmonogram (?:i |t[ëe] )?personalizuar\b/giu,'monogram')
   .replace(/\bmonogramme personnalis[ée](?!\p{L})/giu,'monogramme');
  const letters=letterRequest.match(/(?<!\p{L})(?:monogram(?:me|in)?|initials?|initiales?|inicialet|letters?|lettres?|shkronj(?:a|at|ën|ë)|number|chiffre|numër)(?!\p{L})\s*[:=]?\s*["'«“]?([A-Za-zËÇëç0-9]{1,5})(?![\p{L}\p{N}])/iu)??letterRequest.match(/(?:^|\s)([A-ZËÇ0-9]{1,5})\s*\+/u);
- const glyphs=groupedInitials(letterRequest)??(letters&&!/^(and|with|avec|for|the|logo|pour|për|des|une|les)$/iu.test(letters[1])?letters[1]:null);
+ const accented=artisticInitials&&letterRequest.match(/(?:monogram(?:me|in)?|initiales?|inicialet|letters|lettres|shkronjat)\s*[:=]?\s*["«“]?([A-ZËÇÀÂÆÉÈÊÎÏÔŒÙÛÜŸ0-9])(?:\s*(?:&|\+|dhe|and|et)\s*)?([A-ZËÇÀÂÆÉÈÊÎÏÔŒÙÛÜŸ0-9])(?![\p{L}\p{N}])/iu);
+ const glyphs=groupedInitials(letterRequest)??(accented&&/[ÀÂÆÉÈÊÎÏÔŒÙÛÜŸ]/iu.test(accented[1]+accented[2])?accented[1]+accented[2]:null)??(letters&&!/^(and|with|avec|for|the|logo|pour|për|des|une|les)$/iu.test(letters[1])?letters[1]:null);
  const required=matches(wanted,subjects).filter(k=>!forbidden.has(k));
  const picked=selector?.[1]??catalogRequest(wanted,brief.name);
  const vocab={
@@ -62,7 +65,7 @@ export function interpret(prompt,brief,opts){
   /\b(?:complex|intricate|detailed) (?:original |abstract |vector )*(?:symbols?|marks?|icons?|shapes?|logos?)\b/,
   /\b(?:simboli?|simbole|forma?|logo|ikona?|symboles?|formes?|icones?) (?:origjinal |vektoriale? |vectorielles? |te |e |i )*(?:kompleks[eë]?|nderlikuara?|detajuara?|complexes?|detailles?|detaillee?s?)\b/
  ].some(pattern=>pattern.test(fold(wanted)));
- return {complexSymbol,originalSymbol,artisticSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
+ return {artisticInitials,complexSymbol,originalSymbol,artisticSymbol,avoidFragments:excluded.some(b=>/^(unnecessary fragments|fragments inutiles|fragmente të panevojshme)$/iu.test(b.trim())),required,forbidden:[...forbidden],unknown,glyphs,profile,traits,colors:orderedColors(wanted,colors,matches,forbidden),
   selected:picked&&catalogIds.includes(picked)&&!forbidden.has(picked)?picked:null,explicit:!!selector||!!(artisticSymbol&&picked&&catalogIds.includes(picked)&&!forbidden.has(picked)),
   count:opts.count??Number(counted.match(/\b(12|9|6|3)\s+(?:[\p{L}-]+\s+){0,5}(?:variant|concept|logo|koncep|version|ide|proposition)/iu)?.[1]??3),
   complexity:complexSymbol||/detail|complex|détail|hollësi/i.test(wanted)?3:/minimal|simple|thjesht/i.test(wanted)?1:2,
