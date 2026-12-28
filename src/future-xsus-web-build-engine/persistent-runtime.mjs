@@ -62,7 +62,8 @@ import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
-export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},backupAdapters={},monitorAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
+import {createGenerationScheduler} from './generation-scheduler.mjs';
+export async function createPersistentRuntime({directory,verifyIdentity,generate,regenerate,maxJobs=1000,maxConcurrent=2,generationTimeoutMs=60000,generationScheduler,publicOrigin,domainAdapters={},subdomainAdapters={},securityAdapters={},backupAdapters={},monitorAdapters={},qaEnabled=true,diskFreeBytes=async directory=>{const s=await statfs(directory,{bigint:true});return s.bavail*s.bsize}}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||typeof generate!=='function'||!Number.isInteger(maxConcurrent)||maxConcurrent<1||maxConcurrent>100)throw TypeError('Invalid runtime configuration');
  if(typeof diskFreeBytes!=='function')throw TypeError('Invalid disk check');
  if(!Number.isSafeInteger(generationTimeoutMs)||generationTimeoutMs<1||generationTimeoutMs>600000)throw TypeError('Invalid generation timeout');
@@ -226,6 +227,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const saved=await versions.currentForOwner(state.owner,id),features=websiteFeatures(saved.files),member=activeMember(state,accountId,saved.revision,features);
   return {owner:state.owner,sourceRevision:saved.revision,accessRevision:state.revision,member,features};
  }
+ const scheduler=generationScheduler??createGenerationScheduler({maxActive:maxConcurrent});
  let active=0,pending=0,qaActive=false;
  async function publicationBackendQA(files,id,revision){
   const source=collectionSourceState(files);
@@ -239,7 +241,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  }
  async function identity(token){const i=await verifyIdentity(token);if(!i||typeof i.id!=='string'||!i.id||i.id.length>200)throw Error('Unauthorized');return i.id}
  return Object.freeze({
- async generate(token,input){
+ async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
  const language=input.language??'en',businessGoals=parseBusinessGoals(input.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
@@ -248,9 +250,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const flow=businessGoals.goals.length?parseBusinessIntent(requirementPrompt,language):null;
  if(flow?.questions)throw clarificationError(flow.questions);
  const requirements=applyBusinessGoals(analyzeWebsiteIntent(requirementPrompt,language),businessGoals.goals,language,{orderedActions:flow?.steps?.map(s=>s.action)??[]});if(requirements.questions.length)throw clarificationError(requirements.questions);
- if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');active++;
- let job,artifact;
  const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
+ const releaseGeneration=await scheduler.acquire(owner,{signal});active++;
+ let job,artifact,underlying;
  try{
  // Protect the persistent disk; no pruning of owners' artifacts or histories.
  const available=await diskFreeBytes(directory);
@@ -259,7 +261,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  job=await registry.create(owner,{name:projectName,language:input.language??'en'});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
- const work=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,componentSeed:job.id,animationSeed:job.id,depthSeed:job.id,brandSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
+ const work=underlying=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,componentSeed:job.id,animationSeed:job.id,depthSeed:job.id,brandSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(Error('Generation timeout'));controller.abort()},generationTimeoutMs)});
  let result;try{result=await Promise.race([work,deadline])}finally{clearTimeout(timer)}
  const questions=clarificationQuestions(result);if(questions)throw clarificationError(questions);
@@ -283,7 +285,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  artifact=await storage.save(token,result.result.project);
  try{await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files))}catch(e){await storage.remove(token,artifact.id).catch(()=>{});throw e}
  return {job,artifact,publicationAuthorized:false};
- }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--}
+ }catch(e){if(job?.status==='running')await registry.transition(owner,job.id,job.revision,'failed');throw e}finally{active--;if(underlying)underlying.then(releaseGeneration,releaseGeneration);else releaseGeneration()}
  },
  async get(token,id){return registry.get(await identity(token),id)},
  async list(token){return registry.list(await identity(token))},
@@ -599,7 +601,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const receipt=proposals.markQualityRendered(input.proposalId,scope,input.paths);
   return {...result,proposalId:input.proposalId,...(baseline?{comparison:'saved-source',baseline}:{}),...(receipt?{qualityReceipt:receipt}:{})};
  })},
- async proposeVersion(token,id,input){
+ async proposeVersion(token,id,input,{signal}={}){
  const job=await owned(token,id);
  if(typeof regenerate!=='function')throw Error('Regeneration unavailable');
  if(!input||input.verifyProposal!==undefined&&input.verifyProposal!==true||input.executionAllowed!==false||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid proposal');
@@ -615,9 +617,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const memoryRequest=parseProgramMemoryRequest(input.prompt,input.language??'en');
  const designRequest=parseDesignMemoryRequest(input.prompt,input.language??'en');
  if(designRequest&&(designRequest.revision>=history.revision||!history.versions.some(v=>v.revision===designRequest.revision)))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[input.language??'en']]);
- if(active>=maxConcurrent||pending>=maxConcurrent)throw Error('Generation capacity exceeded');
+ const releaseGeneration=await scheduler.acquire(job.owner,{signal});
  active++;pending++;
  let timer;const work=Promise.resolve().then(async()=>{
+ // A queued edit must still target the exact current saved version.
+ await owned(token,id);if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
  const language=input.language??'en';if(memoryRequest){const checkpoint=await versions.decisionCheckpoint(token,id,memoryRequest.revision,history.revision);return prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language,revision:history.revision})}
  if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
  const historical=parseHistoricalEdit(input.prompt,language);
@@ -722,9 +726,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const proposalId=proposals.issue({owner:job.owner,projectId:id,revision:input.expectedRevision,before:authoritative,result,quality,developmentCycle});
   return {...result,proposalId,dependencyImpact,functionalImpact,...(developmentCycle?{developmentCycle}:{}),...(repairCycle?{repairCycle}:{}),...(collectionRepairVerification?{collectionRepairVerification}:{}),...(quality?{qualityVerification:quality}:{})};
  });
- }finally{clearTimeout(timer);active--}
+ }finally{clearTimeout(timer);active--;work.then(releaseGeneration,releaseGeneration)}
  },
  cleanupTemporary:async()=>{const result=await storage.cleanupTemporary();await insights.cleanupTemporary().catch(()=>{});return result},
- diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending()+insights.pending(),registry:registry.diagnostics()})
+ diagnostics:()=>({active,maxConcurrent,pending:pending+traffic.pending()+insights.pending()+scheduler.snapshot().waiting,generationQueue:scheduler.snapshot(),registry:registry.diagnostics()})
  });
 }

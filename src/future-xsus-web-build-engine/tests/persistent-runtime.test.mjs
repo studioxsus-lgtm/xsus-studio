@@ -70,3 +70,32 @@ test('low remaining disk rejects generation before new job, preserves downloadab
  await assert.rejects(r.generate('owner',input),/Insufficient disk space/);assert.equal((await r.list('owner')).length,1);assert.equal((await r.download('owner',kept.job.id)).sha256,kept.artifact.sha256);assert.equal(r.diagnostics().active,0);
  bytes=100n*1024n*1024n;const r2=await createPersistentRuntime(config);await r2.generate('owner',input);assert.equal((await r2.list('owner')).length,2);
 });
+
+test('queued edit shares generation slot and rechecks revision before invoking core',async t=>{
+ const {createGenerationScheduler}=await import('../generation-scheduler.mjs');
+ const {importArchive}=await import('../archive-import.mjs');
+ const scheduler=createGenerationScheduler({maxActive:1,maxQueued:2,waitMs:5000});
+ let unblock,entered,block=false,edits=0;const ready=new Promise(r=>entered=r);
+ const {r}=await fixture(t,{maxConcurrent:1,generationScheduler:scheduler,generate:async()=>{if(block){entered();await new Promise(r=>unblock=r)}return generate()},regenerate:async()=>{edits++;throw Error('Unexpected stale edit')}});
+ const created=await r.generate('owner',input),id=created.job.id,files=importArchive((await r.download('owner',id)).archive).files;
+ block=true;const running=r.generate('other',input);await ready;
+ const queued=r.proposeVersion('owner',id,{name:'Demo',language:'en',prompt:'Change colors to green',files,expectedRevision:0,executionAllowed:false});
+ try{
+  for(let i=0;i<100&&!scheduler.snapshot().waiting;i++)await new Promise(r=>setTimeout(r,5));
+  assert.equal(scheduler.snapshot().waiting,1);await r.saveVersion('owner',id,files,0);
+  unblock();await running;await assert.rejects(queued,/Revision conflict/);assert.equal(edits,0);assert.equal(scheduler.snapshot().active,0);
+ }finally{unblock();await Promise.allSettled([running,queued])}
+});
+test('timeout preserves resource lease until actual generation settles; cancelled queue does not reserve project',async t=>{
+ const {createGenerationScheduler}=await import('../generation-scheduler.mjs');
+ let lease=0,unblock,started;
+ const scheduler=createGenerationScheduler({maxActive:1,maxQueued:2,waitMs:5000,acquireResource:()=>{lease++;return ()=>lease--}});
+ const ready=new Promise(r=>started=r);
+ const {r}=await fixture(t,{maxConcurrent:1,generationTimeoutMs:30,generationScheduler:scheduler,generate:async()=>{started();await new Promise(r=>unblock=r);return generate()}});
+ const running=r.generate('a',input);const timedOut=assert.rejects(running,/Generation timeout/);await ready;
+ const abort=new AbortController(),queued=r.generate('b',input,{signal:abort.signal});
+ for(let i=0;i<100&&!scheduler.snapshot().waiting;i++)await new Promise(r=>setTimeout(r,5));
+ abort.abort();await assert.rejects(queued,/cancelled/);
+ await timedOut;assert.equal(lease,1);assert.equal(scheduler.snapshot().active,1);assert.deepEqual(await r.list('b'),[]);
+ unblock();for(let i=0;i<100&&lease;i++)await new Promise(r=>setTimeout(r,5));assert.equal(lease,0);assert.equal((await r.list('a'))[0].status,'failed');
+});

@@ -82,12 +82,12 @@ export function createResourceGovernor({sample,clock=Date.now,liveMemory=()=>pro
   if(activeRequests>=limits.maxRequests||m!==null&&m>=0.94)rejectRequest();
   activeRequests++;peakRequests=Math.max(peakRequests,activeRequests);let released=false;return ()=>{if(!released){released=true;activeRequests--}};
  }
- function acquireWork({readOnly=false}={}){const mode=effective(),m=currentMemoryRatio();if(mode==='unknown'||m!==null&&m>=0.85)rejectWork();
+ function acquireWork({readOnly=false,waitForSlot=false}={}){const mode=effective(),m=currentMemoryRatio();if(mode==='unknown'||m!==null&&m>=0.85)rejectWork();
   // Allow one bounded backup download during disk-only pressure so the owner
   // can save a recovery copy elsewhere. Do not waive CPU or memory pressure.
   const diskOnly=mode==='critical'&&reasons.length===1&&reasons[0]==='disk'&&readOnly===true;
   if(mode==='critical'&&!diskOnly){if(latest?.diskFreeBytes!==null&&latest.diskFreeBytes<=limits.diskReserveBytes)rejectWork('Insufficient disk space');rejectWork()}
-  const budget=mode!=='normal'||m!==null&&m>=0.70?1:limits.maxWork;if(activeWork>=budget)rejectWork();activeWork++;peakWork=Math.max(peakWork,activeWork);let released=false;return ()=>{if(!released){released=true;activeWork--}};
+  const budget=mode!=='normal'||m!==null&&m>=0.70?1:limits.maxWork;if(activeWork>=budget){if(waitForSlot)return null;rejectWork()}activeWork++;peakWork=Math.max(peakWork,activeWork);let released=false;return ()=>{if(!released){released=true;activeWork--}};
  }
  async function maintenance(work){if(effective()!=='normal'||currentMemoryRatio()>=0.70||activeWork!==0){deferredMaintenance++;return false}let release;try{release=acquireWork()}catch{deferredMaintenance++;return false}try{await work();return true}finally{release()}}
  return Object.freeze({refresh,acquireRequest,acquireWork,maintenance,snapshot,start(){if(stopped)throw Error('Resource governor stopped');if(!timer){timer=setInterval(()=>{void refresh()},limits.sampleMs);timer.unref?.()}},async stop(){stopped=true;if(timer)clearInterval(timer);timer=null;await refreshing}});
