@@ -2,7 +2,7 @@ import {artisticTypeRequest,artisticWordmark} from './artistic-type.mjs';
 import {precisionCurves} from './precision-curves.mjs';
 import {repairWordmark} from './wordmark-repair.mjs';
 import {harmonize} from './visual-harmony.mjs';
-import {materialRequest,applyMaterial} from './materials.mjs';
+import {materialPlan,applyMaterial} from './materials.mjs';
 import {signatureRequest,signatureWordmark} from './signature-type.mjs';
 import {ribbonLockup} from './ribbon-lockup.mjs';
 import {sharedRibbonCubics} from './shared-ribbon-cubics.mjs';
@@ -48,7 +48,7 @@ export function graphicOptions(p){
 export function enhance(kit,p,prompt=''){
  graphicOptions(p);
  const matched=detectStyles(prompt);
- const material=materialRequest(prompt,kit.name,p.finish);
+ const {kind:material,extrude}=materialPlan(prompt,kit.name,p.finish);
  const choices=p.styles??(matched.length?matched:['modern']),style=direction(choices,p.treatment);
  return attachCreativeRanking({...kit,version:'3.0.0',variants:kit.variants.map(v=>{
   const old=v.document,width=p.width??512,height=p.height??512;
@@ -95,7 +95,7 @@ export function enhance(kit,p,prompt=''){
    if(p.slogan)addText('brand-slogan',p.slogan,place.x,place.sloganY,place.size*.50,font===defaults.serif?defaults['sans-serif']:defaults.serif,.06);
   }
   const draft={...old,width,height,layers:compositionDomain?ribbonLockup(lockupHarmony(opticalMarkAlignment(layers,width,height,{locked:p.layout!==undefined,layout}),width,height,{locked:p.layout!==undefined}),width,height,{locked:p.layout!==undefined||!sculptedDirections.includes(old.creative?.architecture),layout}):layers,graphic:{version:'3.0.0',styles:choices,layout,options:p}};
-  const {document,svg,geometry,pixel,refinement,composition:balance}=repairWordmark(harmonize(refineComposition(applyMaterial(draft,material,p.angle),{locked:p.layout!==undefined})));
+  const {document,svg,geometry,pixel,refinement,composition:balance}=repairWordmark(harmonize(refineComposition(applyMaterial(draft,material,p.angle,extrude),{locked:p.layout!==undefined})));
   if(Buffer.byteLength(svg)>240000)throw RangeError('graphic_budget');
   const expected=old.creative&&v.quality?.fidelity?.acceptable&&!style.monochrome&&layout!=='text'&&!material&&!p.finish&&!choices.includes('gradient')?[...new Set(mark.map(l=>l.fill))].slice(0,2):[];
   const visual=visualEvidence(svg,expected);
