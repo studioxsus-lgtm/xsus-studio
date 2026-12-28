@@ -561,6 +561,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   for(const item of due){try{await serialProject(item.id,()=>captureBackup(item.owner,item.id,null,item.revision,'automatic'));completed++}catch(e){failed++;await backups.automaticFailure(item.owner,item.id,item.revision,e).catch(()=>{})}}
   return {attempted:due.length,completed,failed}
  },
+ async runHostingMaintenance(){
+  // No probe may revive a trashed, missing or foreign project.
+  const eligible=async(owner,id)=>await registry.completedOwner(id)===owner;
+  const custom=await domains.renewDue(eligible),managed=await subdomains.renewDue(eligible);
+  return {custom,managed}
+ },
  async getDomain(token,id){const job=await owned(token,id);const [binding,managedSubdomain,state]=await Promise.all([domains.get(job.owner,id),subdomains.get(job.owner,id),publications.status(job.owner,id)]);return {...binding,managedSubdomain,publication:domainPublication(state,id)}},
  async mutateDomain(token,id,input){
   if(input?.action==='audit-security'){
@@ -599,7 +605,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   });
  },
  async domainRoute(host,path){
-  const result=await (managedHost(host)?subdomains:domains).route(host,path,{includeOwner:true});
+  const result=await (managedHost(host)?subdomains:domains).route(host,path,{includeOwner:true,eligible:async(owner,id)=>await registry.completedOwner(id)===owner});
   if(!result||await registry.completedOwner(result.project)!==result.owner)return null;
   return result.proof?{proof:result.proof}:{project:result.project,domain:result.domain}
  },

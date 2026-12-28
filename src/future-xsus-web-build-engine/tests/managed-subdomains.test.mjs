@@ -85,3 +85,24 @@ test('tenant boundary rejects domain mapping whose owner disagrees with the proj
  assert.equal((await f.call('/.well-known/xsus-domain/'+env.data.rows[0].proof,{host:hostname})).status,404);
  assert.equal((await f.call('/sites/'+f.id+'/index.html')).status,200);
 });
+
+test('V11.7 maintenance renews before expiry, retries transient failures without extending prior lease, and restores verified routes',async t=>{
+ const f=await fixture(t);const reserved=managed(await f.mutate('reserve-subdomain',{label:'qa-v103-site',expectedRevision:0}));
+ f.ready();assert.equal((await f.runtime.runHostingMaintenance()).managed.attempted,0);assert.equal((await f.call('/',{host:hostname})).status,404);
+ const active=managed(await f.mutate('activate-subdomain',{approved:true,expectedRevision:reserved.revision}));
+ const pub=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ assert.equal(active.renewal.approved,true);assert.equal(active.renewal.validUntil-active.renewal.nextCheckAt,12*3600000);
+ f.advance(12*3600000+1);const early=await f.runtime.runHostingMaintenance();assert.equal(early.managed.verified,1);const renewed=managed(await f.get());assert(renewed.renewal.validUntil>active.renewal.validUntil);
+ f.advance(12*3600000+1);f.unready();const failed=await f.runtime.runHostingMaintenance();assert.equal(failed.managed.failed,1);
+ const pending=managed(await f.get());assert.equal(pending.renewal.validUntil,renewed.renewal.validUntil);assert.equal(pending.stage,'active');assert.equal(pending.renewal.failures,1);
+ assert.equal((await f.runtime.runHostingMaintenance()).managed.attempted,0);assert.equal((await f.call('/',{host:hostname})).headers['x-xsus-release'],pub.release);
+ f.advance(12*3600000+1);assert.equal((await f.call('/',{host:hostname})).status,404);const expired=managed(await f.get());assert.equal(expired.stage,'reserved');assert.equal(expired.renewal.approved,true);
+ f.ready();assert.equal((await f.call('/',{host:hostname})).status,404);f.advance(600001);
+ const restored=await createPersistentRuntime(f.config);assert.equal((await restored.runHostingMaintenance()).managed.verified,1);
+ const state=await restored.getDomain('owner',f.id);assert.equal(state.managedSubdomain.renewal.failures,0);assert.equal(state.publication.release,pub.release);
+ // Withdrawal remains independent of lease recovery.
+ await restored.mutatePublication('owner',f.id,{action:'unpublish',expectedRelease:pub.release});assert.equal((await f.call('/',{host:hostname})).status,404);
+ const released=await restored.mutateDomain('owner',f.id,{action:'release-subdomain',approved:true,expectedRevision:state.managedSubdomain.revision});
+ await restored.mutateDomain('owner',f.id,{action:'reserve-subdomain',label:'qa-v103-site',expectedRevision:released.managedSubdomain.revision});
+ f.advance(86400001);assert.equal((await restored.runHostingMaintenance()).managed.attempted,0);assert.equal((await f.call('/',{host:hostname})).status,404);
+});

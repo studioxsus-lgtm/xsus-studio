@@ -20,7 +20,7 @@ async function fixture(t){
  const [first,second]=await Promise.all([runtime.generate('owner',{name:'Domain QA',prompt:'restaurant'}),runtime.generate('other',{name:'Other QA',prompt:'restaurant'})]);const id=first.job.id,otherId=second.job.id;
  const mutate=(action,body={},token='owner',project=id)=>call('/projects/'+project+'/domain',{method:'POST',token,body:{action,...body}});
  const get=(token='owner',project=id)=>call('/projects/'+project+'/domain',{token});
- return {runtime,config,id,otherId,call,mutate,get,setTxt:r=>{expectedTxt={name:r.recordName,value:r.token}},ready:()=>{probeReady=true},advance:ms=>{now+=ms},removeTxt:()=>{expectedTxt=null}}
+ return {runtime,config,id,otherId,call,mutate,get,setTxt:r=>{expectedTxt={name:r.recordName,value:r.token}},ready:()=>{probeReady=true},unready:()=>{probeReady=false},advance:ms=>{now+=ms},removeTxt:()=>{expectedTxt=null}}
 }
 test('real domain engine TXT contract, exact owner/project isolation, TLS/routing gate, host isolation and canonical custom URL',async t=>{
  const f=await fixture(t);assert.equal((await f.get()).status,200);assert.equal((await f.get('other')).status,404);assert.equal((await f.call('/projects/'+f.id+'/domain')).status,401);
@@ -75,4 +75,20 @@ test('domain release verification checks exact anonymous custom-host routes and 
  const next=await f.mutate('verify-release',{...request,expectedRelease:replaced.release,paths:['index.html']});assert.equal(JSON.parse(next.text).passed,1);
  await f.runtime.mutatePublication('owner',f.id,{action:'unpublish',expectedRelease:replaced.release});
  assert.equal((await f.mutate('verify-release',{...request,expectedRelease:replaced.release})).status,409);assert.equal((await f.call('/',{host:hostname})).status,404);assert.equal(JSON.parse((await f.get()).text).publication.published,false);
+});
+
+test('V11.7 custom domain renews both TXT and exact hosting route; explicit DNS revocation disables automatic activation',async t=>{
+ const f=await fixture(t);const began=JSON.parse((await f.mutate('begin',{domain:hostname,expectedRevision:0})).text);
+ f.setTxt(began);const verified=JSON.parse((await f.mutate('verify',{expectedRevision:began.revision})).text);f.ready();
+ assert.equal((await f.runtime.runHostingMaintenance()).custom.attempted,0);
+ const active=JSON.parse((await f.mutate('activate',{approved:true,expectedRevision:verified.revision})).text);
+ const pub=await f.runtime.mutatePublication('owner',f.id,{action:'publish',approved:true,includeCatalog:false,includeOrders:false,indexable:false,expectedRelease:null,sourceRevision:0,operationsRevision:0});
+ f.advance(86400001);f.unready();assert.equal((await f.call('/',{host:hostname})).status,404);const failed=JSON.parse((await f.get()).text);assert.equal(failed.renewal.approved,true);assert.equal(failed.hostingReason,'tls_or_connection');
+ assert.equal((await f.runtime.runHostingMaintenance()).custom.attempted,0);f.ready();f.advance(300001);
+ assert.equal((await f.runtime.runHostingMaintenance()).custom.verified,1);const live=await f.call('/',{host:hostname});assert.equal(live.status,200);assert.equal(live.headers['x-xsus-release'],pub.release);
+ f.advance(12*3600000+1);f.removeTxt();assert.equal((await f.runtime.runHostingMaintenance()).custom.failed,1);assert.equal((await f.call('/',{host:hostname})).status,404);
+ const revoked=JSON.parse((await f.get()).text);assert.equal(revoked.renewal.approved,false);assert.equal(revoked.hostingReason,'txt_not_verified');assert.equal(revoked.activeUrl,null);
+ f.setTxt(began);f.advance(86400001);assert.equal((await f.runtime.runHostingMaintenance()).custom.attempted,0);assert.equal((await f.call('/',{host:hostname})).status,404);
+ const reapproved=JSON.parse((await f.mutate('activate',{approved:true,expectedRevision:revoked.revision})).text);assert.equal(reapproved.renewal.approved,true);assert.equal((await f.call('/',{host:hostname})).headers['x-xsus-release'],pub.release);
+ assert.equal((await f.call('/sites/'+f.id+'/index.html')).status,200);
 });
