@@ -1,7 +1,7 @@
 import {fontBytes,fontCatalog} from './font-assets.mjs';
 import {styles,treatments} from './style.mjs';
 import {layouts} from './composition.mjs';
-import {gradient,finishes,palette,harmonies} from './color.mjs';
+import {gradient,finishes,palette,harmonies} from './color.mjs?v=11.10';
 import {editNode,arcCubics,splitContour,joinContours,samplePath} from './curves.mjs';
 import {typeset} from './typography.mjs';
 const words={

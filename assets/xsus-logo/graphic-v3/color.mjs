@@ -21,7 +21,7 @@ export function palette(hue,kind){
  if(!Object.hasOwn(harmonies,kind))throw TypeError('invalid_harmony');
  return harmonies[kind].map((offset,i)=>convert('hsl',[hue+offset,kind==='neutral'?.06:.68,['monochrome','neutral'].includes(kind)?.23+i*.23:.43]));
 }
-export const finishes=['solid','linear','radial','transparent','metallic','neon','pastel','monochrome','contrast'];
+export const finishes=['solid','linear','radial','transparent','metallic','neon','pastel','monochrome','contrast','glass','crystal','3d'];
 export function gradient(finish,a,b,angle=35){
  if(!finishes.includes(finish)||!Number.isFinite(angle))throw RangeError('invalid_gradient');
  convert('hex',a);convert('hex',b);
