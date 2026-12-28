@@ -1,3 +1,4 @@
+import {automaticQuality} from './graphic-v3/automatic-quality.mjs';
 import {premiumGalleryGate} from './graphic-v3/premium-gallery-gate.mjs';
 import {artDirectionRequested,directArt,designCritique} from './graphic-v3/art-director.mjs';
 import {masterpieceReview} from './graphic-v3/masterpiece-review.mjs';
@@ -65,22 +66,19 @@ export function createOrchestrator({interpret,plan}={}){
  if(graphic&&result.status==='generated'){
    try {
     result.kit=enhance(result.kit,graphic,prompt);
-    if(creative.slot===undefined){
     const regenerate=async(slot,attempt)=>{
-     const revised=await composeCreative({prompt,language,brief:b,strategy,creative:{...creative,slot,revision:(creative.revision??0)+attempt}});
+     const revision=(creative.revision??0)+attempt;
+     if(revision>2147483647)return null;
+     const revised=await composeCreative({prompt,language,brief:b,strategy,creative:{...creative,slot,revision}});
      if(revised.status!=='generated')return null;
      return enhance(revised.kit,graphic,prompt).variants[0];
     };
+    if(creative.slot===undefined){
     const refined=qualityRetryRequested(prompt)?await refineCandidates(result.kit.variants,(slot,attempt)=>regenerate(slot,attempt+6)):{variants:result.kit.variants,attempts:0,accepted:0};
     const directed=artDirectionRequested(prompt)?await directArt(refined.variants,(slot,attempt)=>regenerate(slot,attempt+12),{budget:Math.max(0,3-refined.attempts)}):{variants:refined.variants,attempts:0,accepted:0};
     const variants=await diversify(directed.variants,regenerate);
     if(!variants)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:{stage:'diversity'}};
     result.kit=attachCreativeRanking({...result.kit,variants,qualityRefinement:{attempts:refined.attempts,accepted:refined.accepted},artDirection:{attempts:directed.attempts,accepted:directed.accepted}});
-   }
-   if(qualityRetryRequested(prompt)){
-    const gate=finalQualityGate(result.kit.variants);
-    if(!gate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:{stage:'final_quality',...gate}};
-    result.kit.qualityGate=gate;
    }
    let premiumGate=premiumGalleryGate(result.kit.variants);
    // Retry rejected slots without weakening the gallery acceptance criteria.
@@ -105,7 +103,13 @@ export function createOrchestrator({interpret,plan}={}){
     result.kit=attachCreativeRanking({...result.kit,variants:candidates});
    }
    if(premiumGate&&!premiumGate.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:premiumGate};
-   if(premiumGate)result.kit.premiumGalleryGate=premiumGate;
+   const checked=await automaticQuality(result.kit.variants,(slot,attempt)=>regenerate(slot,32+attempt));
+   if(!checked.report.acceptable)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:checked.report};
+   result.kit=attachCreativeRanking({...result.kit,variants:checked.variants,automaticQuality:checked.report});
+   const gate=finalQualityGate(result.kit.variants);
+   if(gate.eligibleCount!==gate.total)return {version:VERSION,requestId,status:'review_required',reasons:['creative_constraints'],qualityReview:{stage:'final_quality',...gate}};
+   result.kit.qualityGate=gate;
+   if(premiumGate)result.kit.premiumGalleryGate=premiumGalleryGate(result.kit.variants);
    result.kit.masterpieceReview=masterpieceReview(result.kit.variants);
    result.kit.designCritique=designCritique(result.kit.variants);
    const docs=result.kit.variants.map(v=>({symbol:v.symbol,document:v.document}));
