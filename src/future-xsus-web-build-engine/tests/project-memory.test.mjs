@@ -89,6 +89,6 @@ test('legacy saved source without memory remains readable; static analysis ignor
 });
 test('a project saved by the old version format opens with derived analysis, no invented history',async t=>{
  const {runtime,opts,directory,id}=await setup(t);const [owner]=await readdir(join(directory,'versions'));const path=join(directory,'versions',owner,id+'.json');
- const disk=JSON.parse(await readFile(path,'utf8'));delete disk.origin;delete disk.initialDigest;delete disk.originSha256;delete disk.versions[0].context;delete disk.versions[0].contextSha256;await writeFile(path,JSON.stringify(disk));
+ const disk=JSON.parse(await readFile(path,'utf8'));delete disk.tenantSeal;delete disk.origin;delete disk.initialDigest;delete disk.originSha256;delete disk.versions[0].context;delete disk.versions[0].contextSha256;await writeFile(path,JSON.stringify(disk));
  const reopened=await (await createPersistentRuntime(opts)).getVersion('session-b',id,1);assert.equal(reopened.memory.focusManaged,false);assert.equal(reopened.memory.focus,null);assert.equal(reopened.memory.lastChange,null);assert.equal(reopened.memory.origin,null);assert.equal(reopened.memory.analysis.pageCount,3);
 });

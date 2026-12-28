@@ -25,7 +25,7 @@ test('bounded journal, sealed integrity, historical view and legacy migration',a
  const journal=await store.decisionMemory('owner','p',102);assert.equal(journal.entries.length,100);assert.equal(journal.oldestRevision,3);assert.equal(journal.truncated,true);assert.equal((await store.decisionMemory('owner','p',101)).entries.at(-1).revision,101);assert.equal(await store.decisionCheckpoint('owner','p',2,102),null);
  const [owner]=await readdir(directory);const path=join(directory,owner,'p.json'),d=JSON.parse(await readFile(path,'utf8'));const original=structuredClone(d);
  d.journal[0].changedPaths=['tampered.html'];await writeFile(path,JSON.stringify(d));await assert.rejects(store.decisionMemory('owner','p',102),/Integrity failure/);
- delete original.journal;delete original.journalSha256;delete original.versions[0].context;delete original.versions[0].contextSha256;await writeFile(path,JSON.stringify(original));
+ delete original.tenantSeal;delete original.journal;delete original.journalSha256;delete original.versions[0].context;delete original.versions[0].contextSha256;await writeFile(path,JSON.stringify(original));
  const legacy=createVersionStore(config),m=await legacy.decisionMemory('owner','p',102);assert.equal(m.entries.length,2);assert.equal(m.entries[0].kind,null);assert.deepEqual(m.entries[0].operations,[]);
  await legacy.save('owner','p',files,102);assert.equal((await legacy.decisionMemory('owner','p',103)).entries.length,3);
 });
