@@ -1,3 +1,5 @@
+import {brandVariety} from './brand-variety.mjs';
+import {diningSymbol} from './dining-symbols.mjs';
 import {signatureMonogram,signatureRequest} from '../graphic-v3/signature-type.mjs';
 import {complexSymbol} from './complex-symbol.mjs';
 import {synthesizeSymbol} from './symbol-synthesis.mjs';
@@ -59,8 +61,12 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
  const secondary=chromaticAccent(primary,banned.has(second)?primary:second,{explicit:intent.colors.length>1,banned});
  const first=intent.required[0]??(intent.explicit?intent.selected:intent.family?null:profile?.symbol??intent.selected);
  const baseId=intent.forbidden.includes(first)?null:first;
- const variants=[],signatures=[],directions=semanticDirections(intent),concept=conceptDirection(intent,prompt);
+ const variants=[],signatures=[],concept=conceptDirection(intent,prompt);
  concept.directions=nameDirections(concept.directions,brief.name);
+ const variety=brandVariety(concept,intent,brief.name,prompt);
+ concept.directions=variety.directions;
+ const baseDirections=semanticDirections(intent);
+ const directions=variety.shuffleGeneral?variety.shuffleGeneral(baseDirections):baseDirections;
  const customInitials=intent.glyphs&&!intent.open&&!intent.mirror&&signatureRequest(prompt,brief.name);
  const slots=creative.slot===undefined?Array.from({length:intent.count},(_,i)=>i):[creative.slot];
  for(const slot of slots){
@@ -75,13 +81,16 @@ export async function composeCreative({prompt,language,brief,strategy,creative})
     mark=customInitials?signatureMonogram(intent.glyphs,brief.name,index):null;
     mark??=await monogram(intent.glyphs,style,mode);parts=intent.required;
    }else if(architectural&&intent.complexSymbol&&!intent.open&&!intent.mirror){
-    const symbol=complexSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
+    const symbol=complexSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index+variety.offset);
     mark=symbol.paths;
     generatedDirection=symbol.direction;
    }else if(architectural&&intent.originalSymbol&&!intent.open&&!intent.mirror){
-    const symbol=synthesizeSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index);
+    const symbol=synthesizeSymbol(intent,concept.domain,brandConceptSeed(stamp,brief.name),index+variety.offset);
     mark=symbol.paths;
     generatedDirection=symbol.direction;
+   }else if(architectural&&concept.directions[0]?.startsWith('dining-')){
+    generatedDirection=galleryDirection(concept.directions,slot,attempt,revision,intent.count);
+    mark=diningSymbol(generatedDirection,brandConceptSeed(stamp,brief.name));
    }else if(architectural&&concept.directions.length){generatedDirection=galleryDirection(concept.directions,slot,attempt,revision,intent.count);mark=optimizeConcept(generatedDirection,brandConceptSeed(stamp,brief.name),intent.negative,ribbonIdentity(brief.name)).paths;const theme=abstractionTheme(prompt);if(theme&&!intent.negative&&!sculptedDirections.includes(generatedDirection)&&index%6===0){const abstract=abstractMark(theme,brandConceptSeed(stamp,brief.name));if(abstract){mark=abstract;generatedDirection='semantic-'+theme;}}}
    else if(architectural){const direction=architectures.indexOf(directions[index%directions.length]);mark=intent.negative?negativeArchitecture(direction,stamp):architecturalMark(direction,stamp);}
    else mark=baseId?shape(baseId,stamp,intent.complexity):procedure(family,stamp,intent.complexity);
