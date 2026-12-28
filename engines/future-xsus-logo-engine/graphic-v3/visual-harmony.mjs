@@ -1,3 +1,5 @@
+import {renderGraphic} from './scene.mjs';
+import {pixelQuality} from './pixel-quality.mjs';
 import {refineComposition} from './refinement.mjs';
 
 const rows=new Set(['horizontal','modular','hierarchy']);
@@ -39,19 +41,37 @@ function metrics(view,parts,row){
   view.pixel.acceptable&&view.pixel.edgeInk===0&&!view.geometry.heuristics.review.includes('overlapping_text_bounds');
  return {score:round(score),safe,gap:round(gap),labelGap:s?round(labelGap):null,margin:round(clearance),nameWidth:round(n.w)};
 }
-function proposal(document,parts,row,compact){
+// Measure alpha once per group. Overlapping facets and transparent highlights
+// contribute their rendered weight rather than the number of paths.
+function opticalScale(document,parts,row){
+ const ink=mark=>pixelQuality(renderGraphic({...document,layers:document.layers.filter(l=>(role(l)==='mark')===mark)}),{size:128}).coverage;
+ const mark=ink(true),type=ink(false);
+ if(!mark||!type)return 1;
+ const {mark:m,name:n}=parts;
+ const target=row?1.15:1.75;
+ // Ink area changes quadratically with uniform scale.
+ const ratio=Math.sqrt(target*type/mark);
+ const reference=row?Math.min(document.height*.68/m.h,document.width*.28/m.w):document.height*.47/m.h;
+ const textFit=Math.min(document.width*(row ? .61:.82)/n.w,document.height*(row ? .29:.15)/n.h,4);
+ return Math.max(.58,Math.min(1.12,ratio*textFit/reference));
+}
+function proposal(document,parts,row,mode){
  const {width:w,height:h}=document,u=Math.min(w,h);
- const gap=u*(compact ? .05 : .075);
+ const adaptive=mode==='optical',compact=mode==='compact';
+ const optical=adaptive?opticalScale(document,parts,row):1;
  const {mark:m,name:n,slogan:s}=parts;
  const fit=(p,width,height,limit)=>Math.min(width/p.w,height/p.h,limit);
- const mScale=fit(m,row?w*(compact ? .28 : .34):w*.74,row?h*.71:h*(compact ? .43 : .52),1.3);
+ const mScale=adaptive?fit(m,row?w*.28*optical:w*.74,row?h*.68*optical:h*.47*optical,1.35):
+  fit(m,row?w*(compact ? .28 : .34):w*.74,row?h*.71:h*(compact ? .43 : .52),1.3);
  const mw=m.w*mScale,mh=m.h*mScale;
+ const gap=adaptive?Math.max(.04*u,Math.min(.065*u,(row?mw:mh)*.16)):u*(compact ? .05 : .075);
  const room=row?w*.88-gap-mw:w*.82;
- const nScale=fit(n,room,row?Math.min(h*.29,mh*.48):h*(s ? .13 : .16),3.6);
+ const nScale=adaptive?fit(n,room,row?Math.min(h*.34,mh*.68):h*(n.w<2.6*n.h ? .195 : s ? .16 : .185),4.5):
+  fit(n,room,row?Math.min(h*.29,mh*.48):h*(s ? .13 : .16),3.6);
  const nw=n.w*nScale,nh=n.h*nScale;
- const sScale=s?fit(s,Math.min(room,Math.max(nw,room*.60)),nh*.41,3):0;
+ const sScale=!s?0:adaptive?fit(s,Math.min(room,Math.max(nw,room*.42)),nh*.38,4):fit(s,Math.min(room,Math.max(nw,room*.60)),nh*.41,3);
  const sw=s?s.w*sScale:0,sh=s?s.h*sScale:0;
- const labelGap=s?Math.max(.024*u,nh*.29):0;
+ const labelGap=s?Math.max(.024*u,nh*(adaptive ? .24:.29)):0;
  const tw=Math.max(nw,sw),th=nh+labelGap+sh;
  const left=(w-mw-gap-tw)/2,top=(h-mh-gap-th)/2;
  const textY=row?(h-th)/2:top+mh+gap;
@@ -108,18 +128,23 @@ export function harmonize(view){
  if(!parts.mark||!parts.name||Object.values(parts).some(p=>!(p.w>0&&p.h>0)))return view;
  const initial=metrics(view,parts,row);
  let best=view,result=initial;
- for(const compact of [false,true]){
-  const candidate=proposal(d,parts,row,compact);
+ for(const mode of ['standard','compact','optical']){
+  const candidate=proposal(d,parts,row,mode);
   let trial;
   try{trial=center(refineComposition(candidate,{locked:true}))}
   catch(e){
    if(['graphic_outside_artboard','quality_budget'].includes(e.message))continue;
    throw e;
   }
-  const m=metrics(trial,measure(trial),row);
+  const measured=measure(trial),m=metrics(trial,measured,row);
   if(!m.safe||trial.pixel.centerOffset>view.pixel.centerOffset+.01)continue;
   if(initial.safe&&m.nameWidth<initial.nameWidth*.9)continue;
-  if(!result.safe||m.score>result.score+1){best=trial;result=m}
+  if(mode==='optical'&&result.safe){
+   const current=measure(best);
+   if(m.nameWidth<result.nameWidth*.95||trial.pixel.centerOffset>best.pixel.centerOffset+.015||
+      (parts.slogan&&measured.slogan.h<current.slogan.h*.88))continue;
+  }
+  if(!result.safe||m.score>result.score+(mode==='optical' ? .35:1)){best=trial;result=m}
  }
  const colors=best.geometry.contrast.filter(c=>['brand-name','brand-slogan','creative-mark','creative-accent'].includes(c.id));
  const light=Math.min(...colors.map(c=>c.onWhite)),dark=Math.min(...colors.map(c=>c.onBlack));
