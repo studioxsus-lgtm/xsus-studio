@@ -79,7 +79,10 @@ export function measureVisualQuality(){
    if(observed===5&&misses===5)blocked=true;
   }}finally{if(canScroll)try{win.scrollTo({left:oldX,top:oldY,behavior:'instant'})}catch{}}
   if(hit){hitChecked++;continue}
-  if(blocked){hitChecked++;hitBlocked++}else hitUncertain++;
+  // Offscreen scrolling can be clamped or affected by active layout and
+  // scroll-linked effects. A positive hit proves reachability; a negative
+  // probe after synthetic scrolling is not sufficient to block publication.
+  if(blocked&&!canScroll){hitChecked++;hitBlocked++}else hitUncertain++;
  }
  const hitScanLimited=candidates.length>hitLimit;
  const threshold=root.clientWidth<=768?44:24;

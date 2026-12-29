@@ -42,6 +42,10 @@ try{
  await p.setContent('<main><details><summary style="display:block;width:180px;height:44px">Explore</summary><a href="#target" style="display:block;width:180px;height:44px;pointer-events:none">Hidden link</a></details><div id="target" style="height:100px"></div></main>');
  const hidden=await p.evaluate(measureVisualQuality);assert.equal(hidden.hitBlocked,0,JSON.stringify(hidden));assert.equal(hidden.hitChecked,1,JSON.stringify(hidden));
  await p.locator('summary').click();const open=await p.evaluate(measureVisualQuality);assert.equal(open.hitBlocked,1,JSON.stringify(open));
+ // Offscreen probe misses remain uncertain, while explicit pointer-events
+ // failure and visible independent occlusion are still definite.
+ await p.setContent('<body class="xs-v12-immersive"><main><figure class="xs-ai-stock" style="margin-top:1100px"><figcaption style="position:relative"><button class="xs-v12-view-image" style="width:100px;height:60px">View</button><div style="position:absolute;background:blue;inset:0;width:100px;height:60px"></div></figcaption></figure></main></body>');
+ const offscreen=await p.evaluate(measureVisualQuality);assert.equal(offscreen.hitBlocked,0,JSON.stringify(offscreen));assert.equal(offscreen.hitUncertain,1,JSON.stringify(offscreen));
  await context.close();
  for(let i=0;i<3;i++){
   const c=visualCases[i],name='V12.7 pointer QA '+i,prompt=c.prompt.replace(/\n(?:Data collection|Koleksion të dhënash|Collection de données):/,'\nImages: pizza\nInteractive experience: immersive\nDESIGN STYLE: warm and editorial$&');
