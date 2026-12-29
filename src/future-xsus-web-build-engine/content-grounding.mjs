@@ -217,6 +217,16 @@ function copyFor(profile,language,role,prompt){
  if(!first)return base;
  return [first[0],first[1],override?.[2]??base[2],override?.[3]??base[3]];
 }
+// Identify exact known editorial defaults from this compiler, not arbitrary
+// owner text or any operational data. V12 can enrich a route added by grounding.
+export function isGeneratedEditorialFallback(section,page,prompt,language){
+ const role=pageRole(page);if(!role||role==='home')return false;
+ const profile=inferPresentationProfile(prompt);
+ const text=section.body??section.text;
+ const choices=[common[language]?.[role]];
+ if(profile)choices.push(copyFor(profile,language,role,norm(analyzeWebsiteIntent(prompt,language).positivePrompt)));
+ return choices.some(c=>c&&text===c[1]&&(norm(section.title)===norm(c[0])||norm(section.title)===norm(page.title)));
+}
 function replaceBody(section,body){
  if(section.text!==undefined&&section.body!==undefined)return {...section,body,text:body};
  if(section.text!==undefined)return {...section,text:body};

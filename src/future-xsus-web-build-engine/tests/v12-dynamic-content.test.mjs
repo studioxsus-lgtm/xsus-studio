@@ -84,3 +84,21 @@ test('a topic before unrelated no-payment instruction is valid and an exact auth
  const title=parseDynamicContent('Build a website.\nHeading: Home\nContent topics: pottery'),next=composeDynamicContent(r,title,{name:'QA',language:'en'});
  assert.equal(next.spec.pages[0].sections[0].title,'Home');assert(next.spec.pages[0].sections[0].body.includes('pottery'));
 });
+test('generated inner-page editorial fallback is enriched, exact owner text and booking notices are not replaced',async()=>{
+ const prompt='Krijo një website për muze arti me 3 faqe: Kreu, Ekspozitat, Kontakt. Formular kontakti. Pa pagesa online.\nTemat e përmbajtjes: qeramikë artizanale, letra historike\nToni i përmbajtjes: revistore';
+ // The upstream review omits the requested exhibition route, exactly the
+ // production case in which grounding has to supply it.
+ const reviewed={pages:[{path:'index.html',title:'Kreu',sections:[{kind:'hero',title:'Kreu'}]},{path:'contact.html',title:'Kontakt',sections:[{kind:'hero',title:'Kontakt'}]}]};
+ const r=await generateFromPrompt({name:'QA',prompt,language:'sq'},transport(reviewed));assert.equal(r.status,'draft');
+ const f=r.result.project.files;
+ assert(f['exhibitions.html'].includes('Fokusi i ekspozitave: letra historike'));
+ assert(f['exhibitions.html'].includes('qeramikë artizanale'));assert(f['exhibitions.html'].includes('Kontrollo ekspozitat e konfirmuara'));
+ assert(r.contentIntelligence.appliedPages.includes('exhibitions.html'));
+ const owner=structuredClone(reviewed);owner.pages.push({path:'exhibitions.html',title:'Ekspozitat',sections:[{kind:'hero',title:'Ekspozitat',body:'Përshkrimi i miratuar nga pronari.'}]});
+ const plan=parseDynamicContent(prompt,'sq'),out=composeDynamicContent(owner,plan,{name:'QA',language:'sq',fallbackOnly:true});
+ assert.equal(out.spec,owner);
+ const flex=parseFlexibleBrief('Create a website for a shop with 3 pages: Home, Products, Contact. Catalog and contact requests. No online payments.','en');
+ const model=compileFlexibleBrief(flex,'QA'),res=composeDynamicFlexible(model,parseDynamicContent('Create a shop.\nContent topics: ceramic bowls'),{language:'en',implicitHeadings:true});
+ const catalog=res.model.pages.find(x=>x.path==='products.html').sections[0];
+ assert.equal(catalog.feature,'catalog');assert(catalog.body.join(' ').includes('ceramic bowls'));assert(catalog.body.join(' ').includes('no online payments'));
+});
