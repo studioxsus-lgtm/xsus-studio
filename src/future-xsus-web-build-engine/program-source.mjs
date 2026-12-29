@@ -20,6 +20,15 @@ const words={
  fr:{question:'Décrivez l’outil : Outil interactif: nom; Champs: Heures; Tarif; Résultats: Base = Heures multiplié par Tarif; Total = Base plus 10. Identifiants uniques, sans cycles. Page de l’outil: index.html (facultative).',empty:'Saisissez des nombres valides dans chaque champ.',bad:'Indéfini pour ces valeurs.',note:'Calcul local. Aucune donnée n’est envoyée.'}
 };
 const headers={title:/^(?:mjet interaktiv|interactive tool|outil interactif)\s*:\s*(.+)$/iu,fields:/^(?:fushat|fields|champs)\s*:\s*(.+)$/iu,results:/^(?:rezultatet|results|résultats|resultats)\s*:\s*(.+)$/iu,page:/^(?:faqja e mjetit|tool page|page de l[’']outil)\s*:\s*(.+)$/iu};
+const constantHeader=/^(?:constants|konstantet|konstantat|constantes)\s*:\s*(.+)$/iu;
+const constantStart=/^(?:constants|konstantet|konstantat|constantes)\s*:/iu;
+const constantLiteral=/^-?(?:0|[1-9]\d{0,8})(?:\.\d{1,6})?$/u;
+const reservedConstant=/^(?:if|and|or|nese|si|dhe|et|ose|ou|times|plus|minus|percent|multiplied|divided|me|shumezuar|pjesetuar|shtuar|zbritur|par|pour|cent|fois|moins)$/u;
+function readConstants(source,nodes){
+ const result=new Map(),aliases=new Set(nodes.flatMap(n=>[n.key,fold(n.label)]));
+ for(const field of source.split(';')){const m=/^\s*([a-z][a-z0-9_]{0,23})\s*=\s*(.*?)\s*$/u.exec(field);if(!m||!constantLiteral.test(m[2])||Math.abs(Number(m[2]))>1e9||reservedConstant.test(m[1])||aliases.has(m[1])||result.has(m[1])||result.size>=8)throw Error('Invalid constant');result.set(m[1],m[2])}
+ return result;
+}
 const idLabel=/^([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u;
 const operations=[
  [/\b(?:shumëzuar me|times|multiplied by|multiplié par)\b|[×]/giu,'*'],
@@ -55,9 +64,10 @@ function validateGraph(graph){
  if(!validTransfer(graph))throw Error('Invalid transfer');
  return order;
 }
-export function compileProgramExpression(rawExpression,nodes){
+export function compileProgramExpression(rawExpression,nodes,constants=null,usedConstants=null){
  if(typeof rawExpression!=='string'||!rawExpression.trim()||rawExpression.length>600)throw Error('Invalid expression');
- const keys=nodes.map(n=>n.key),expression=normalize(rawExpression,nodes);
+ const keys=nodes.map(n=>n.key);let expression=normalize(rawExpression,nodes);
+ if(constants)expression=expression.replace(/(?<![a-z0-9_])[a-z][a-z0-9_]*(?![a-z0-9_])/g,k=>{if(!constants.has(k))return k;usedConstants?.add(k);return constants.get(k)});
  if(expression.length>600)throw Error('Invalid expression');
  const refs=[...new Set(expression.match(/[a-z][a-z0-9_]*/g)??[])].filter(k=>!['if','and','or'].includes(k));
  if(refs.some(k=>!keys.includes(k)))throw Error('Unknown reference');
@@ -67,13 +77,15 @@ export function parseProgramRequests(prompt,lang){
  const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question,{en:'Optional explicit domains: Days [integer 1..30]; Package [choice Basic=10|Premium=20].',sq:'Kufijtë opsionalë: Ditët [numër i plotë 1..30]; Paketa [zgjedhje Bazë=10|Premium=20].',fr:'Domaines facultatifs : Jours [entier 1..30]; Offre [choix Base=10|Premium=20].'}[lang]]});
  for(let i=0;i<lines.length;i++){
   const line=lines[i].trim(),m=headers.title.exec(line);
-  if(!m){if(/^(?:transfer to|lidh mjetin me|transférer vers|transferer vers)\s*:/iu.test(line)||/^(?:mjet interaktiv|interactive tool|outil interactif)\s*:/iu.test(line))return question();base.push(lines[i]);continue}
+  if(!m){if(constantStart.test(line)||/^(?:transfer to|lidh mjetin me|transférer vers|transferer vers)\s*:/iu.test(line)||/^(?:mjet interaktiv|interactive tool|outil interactif)\s*:/iu.test(line))return question();base.push(lines[i]);continue}
   try{
    if(plans.length>=4)throw Error();
-   const title=m[1].trim(),fields=headers.fields.exec(lines[++i]?.trim()??''),results=headers.results.exec(lines[++i]?.trim()??'');if(!fields||!results)throw Error();
+   const title=m[1].trim(),fields=headers.fields.exec(lines[++i]?.trim()??'');let constantsLine=constantHeader.exec(lines[i+1]?.trim()??'');if(constantsLine)i++;const results=headers.results.exec(lines[++i]?.trim()??'');if(!fields||!results)throw Error();
    const inputs=fields[1].split(';').map(s=>parseProgramInput(s,programIdentifier));
    const definitions=results[1].split(';').map(s=>{const text=s.trim(),f=/^([a-z][a-z0-9_]{0,23})\s*=\s*([^:]+):\s*(.+)$/u.exec(text);if(f)return {key:f[1],label:f[2].trim(),expression:f[3]};const n=/^([^=]+)=\s*(.+)$/u.exec(text);if(!n)throw Error();const label=n[1].trim();return {key:programIdentifier(label),label,expression:n[2]}});
-   const outputs=definitions.map(({key:id,label,expression})=>({key:id,label,program:compileProgramExpression(expression,[...inputs,...definitions])}));
+   const constants=constantsLine?readConstants(constantsLine[1],[...inputs,...definitions]):null,usedConstants=new Set();
+   const outputs=definitions.map(({key:id,label,expression})=>({key:id,label,program:compileProgramExpression(expression,[...inputs,...definitions],constants,usedConstants)}));
+   if(constants&&usedConstants.size!==constants.size)throw Error('Unused constant');
    const graph={title,inputs,outputs};validateGraph(graph);
    const p=headers.page.exec(lines[i+1]?.trim()??'');if(p)i++;
    const t=transferHeader.exec(lines[i+1]?.trim()??'');if(t)i++;
