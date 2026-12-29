@@ -42,3 +42,13 @@ test('page-scoped iteration, memory and restore preserve original media and othe
  assert(restored.files['index.html'].includes('xs-redesign-layout-premium-atelier'));assert(!restored.files['index.html'].includes('xs-redesign-layout-premium-cinema'));assert.equal(strip(restored.files['index.html']),strip(original['index.html']));assert.equal(restored.files['design.css'],b.files['design.css']);
  assert.throws(()=>includePremiumAxes('/* XSUS V12.6 premium editor layout premium-atelier */',{layout:'premium-atelier'}),/Invalid premium editor CSS/);
 });
+
+test('large realistic source remains editable within the existing 256 KiB gateway budget',async()=>{
+ const original=await generate(1),req='Bëje website-in minimalist dhe teknik.',size=files=>Buffer.byteLength(JSON.stringify({files,expectedRevision:0}));
+ const enlarged={...original,'design.css':original['design.css']+'/*'+'x'.repeat(219609-size(original)-4)+'*/'};
+ const edited=prepareCreativeRedesign(enlarged,req,'sq').files;
+ assert(size(edited)>252000&&size(edited)<=258000,size(edited));
+ assert(edited['index.html'].includes('xs-redesign-layout-premium-blueprint'));
+ const tooLarge={...enlarged,'design.css':enlarged['design.css']+'/*'+'x'.repeat(10000)+'*/'};
+ assert.throws(()=>prepareCreativeRedesign(tooLarge,req,'sq'),e=>e.questions?.some(q=>q.includes('tepër i madh')));
+});

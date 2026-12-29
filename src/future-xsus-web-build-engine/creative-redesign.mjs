@@ -149,7 +149,7 @@ export function prepareCreativeRedesign(original,prompt,language='en',{focus}={}
  if(!Object.keys(original).every(p=>p==='design.css'?files[p].startsWith(original[p]):paths.includes(p)?withoutBodyClass(files[p])===withoutBodyClass(original[p]):files[p]===original[p]))throw TypeError('Creative redesign changed content');
  // Keep the existing source/HTTP limits; do not produce a candidate that
  // cannot be saved or previewed. No source is discarded to make room.
- if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>252000)fail(language);
+ if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>258000)throw clarificationError([{en:'The project is too large for this redesign under the existing source limit. Reduce the visual assets or choose a simpler style; no content has been removed.',sq:'Projekti është tepër i madh për këtë ridizajnim brenda kufirit ekzistues. Zvogëlo materialet vizuale ose zgjidh stil më të thjeshtë; asnjë përmbajtje nuk u hoq.',fr:'Le projet est trop volumineux pour cette refonte dans la limite actuelle. Réduisez les ressources visuelles ou choisissez un style plus simple ; aucun contenu n’a été supprimé.'}[language]??question.en]);
  const checked=createSourceEditor(files).snapshot().files;
  if(!validateProject(checked).valid||!auditGeneratedWebsite(checked).valid||paths.some(p=>!inspectPublicationSource(checked,p).ok))fail(language);
  assertComponentsPreserved(original,checked,language);assertCalculatorsPreserved(original,checked,language);assertFiltersPreserved(original,checked,language);
