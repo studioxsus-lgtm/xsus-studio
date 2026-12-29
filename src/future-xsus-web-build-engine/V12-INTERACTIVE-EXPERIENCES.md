@@ -22,7 +22,7 @@ Standalone natural requests such as “Add interactive page navigation and image
 No arbitrary JavaScript is accepted. The fixed, hash-pinned gallery runtime
 opens the actual embedded image on click or keyboard activation, uses the
 browser's modal focus management, supports Escape and explicit close, and
-restores focus to the originating control. Only an eligible existing image
+restores focus to the originating control. The modal image is attached only while it is displayed, leaving no empty image in the idle document. Only an eligible existing image
 receives a viewer control. Native navigation reuses existing IDs and creates
 only collision-free IDs when needed. Pages with insufficient readable content
 are skipped; if no requested interaction can be safely delivered, generation

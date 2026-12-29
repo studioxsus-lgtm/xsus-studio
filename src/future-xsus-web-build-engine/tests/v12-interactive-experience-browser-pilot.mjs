@@ -46,12 +46,12 @@ try{
      await page.locator('.xs-v12-back a').click();assert.equal(new URL(page.url()).hash,'#xs-v12-page-contents');navChecks++;
     }
     if(report.mediaPages.includes(path)){
-     const trigger=page.locator('.xs-v12-view-image');assert.equal(await trigger.count(),1);
+     const trigger=page.locator('.xs-v12-view-image');assert.equal(await trigger.count(),1);assert.equal(await page.locator('dialog.xs-gallery-dialog img').count(),0);
      const img=await page.locator('.xs-ai-stock img').getAttribute('src');await trigger.focus();await page.keyboard.press('Enter');
      const modal=page.locator('dialog.xs-gallery-dialog');assert(await modal.evaluate(el=>el.open));assert.equal(await modal.locator('img').getAttribute('src'),img);
      const box=await modal.boundingBox();assert(box&&box.width<=width&&box.x>=0);
-     await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>document.activeElement===el));viewerChecks++;
-     await trigger.click();await modal.locator('button').first().click();await modal.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>document.activeElement===el));viewerChecks++;
+     await page.keyboard.press('Escape');await modal.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>document.activeElement===el));await modal.locator('img').waitFor({state:'detached'});assert.equal(await modal.locator('img').count(),0);viewerChecks++;
+     await trigger.click();await modal.locator('button').first().click();await modal.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>document.activeElement===el));await modal.locator('img').waitFor({state:'detached'});assert.equal(await modal.locator('img').count(),0);viewerChecks++;
     }
     views++;
    }
