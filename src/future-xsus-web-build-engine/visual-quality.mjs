@@ -38,7 +38,17 @@ export function measureVisualQuality(){
  // An inherited pointer-events:none is a definite failure even below the
  // fold. Occlusion is confirmed only when all sampled interior points in
  // the current viewport are occupied by another meaningful element.
- const candidates=[...doc.querySelectorAll('main a[href],header a[href],footer a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(e=>visible(e)&&!e.matches(':disabled,[aria-disabled=true]')&&!e.closest?.('[inert],[aria-disabled=true]')&&!screenReaderOnly(e)&&Number(win.getComputedStyle(e).opacity)>.01);
+ // Closed native disclosures can retain stale layout boxes in Chromium.
+ // Count only the first summary (and its descendants), never hidden content.
+ const insideClosedDisclosure=e=>{
+  for(let n=e.parentElement;n;n=n.parentElement){
+   if(n.tagName!=='DETAILS'||n.open)continue;
+   const summary=n.querySelector?.(':scope > summary');
+   if(!summary||!(summary===e||summary.contains(e)))return true;
+  }
+  return false
+ };
+ const candidates=[...doc.querySelectorAll('main a[href],header a[href],footer a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(e=>visible(e)&&!e.matches(':disabled,[aria-disabled=true]')&&!e.closest?.('[inert],[aria-disabled=true]')&&!screenReaderOnly(e)&&!insideClosedDisclosure(e)&&Number(win.getComputedStyle(e).opacity)>.01);
  const hitLimit=400;
  let hitChecked=0,hitBlocked=0,hitUncertain=0,repairableHits=0;
  const knownViewer=e=>e.matches('button.xs-v12-view-image')&&!!e.closest?.('body.xs-v12-immersive figure.xs-ai-stock figcaption');
@@ -59,6 +69,9 @@ export function measureVisualQuality(){
    let misses=0,observed=0;
    for(const [x,y] of [[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]]){
     const t=typeof doc.elementFromPoint==='function'?doc.elementFromPoint(left+w*x,top+h*y):null;if(!t||t===root||t===doc.body)continue;
+    // An ancestor hit can reflect clipping, scroll geometry or a closed
+    // native disclosure rather than a separate obstructing control.
+    if(t!==region&&t.contains?.(region))continue;
     const sticky=t.closest('header');if(sticky&&!sticky.contains(e)&&['fixed','sticky'].includes(win.getComputedStyle(sticky).position))continue;
     observed++;if(regions.some(a=>a===t||a.contains(t))){hit=true;break}misses++;
    }

@@ -38,7 +38,11 @@ try{
  // targets are honestly unmeasured, and are not proposed for auto repair.
  const context=await browser.newContext({viewport:{width:390,height:850}}),p=await context.newPage();
  await p.setContent('<main><button style="display:block;width:100px;height:60px">Occluded</button><div style="position:absolute;background:blue;left:8px;top:8px;width:100px;height:60px"></div><button style="margin-top:1100px;width:100px;height:60px">Offscreen</button></main>');
- const actual=await p.evaluate(measureVisualQuality);assert(actual.hitBlocked===1&&actual.hitUncertain===1&&actual.repairableHits===0,JSON.stringify(actual));await context.close();
+ const actual=await p.evaluate(measureVisualQuality);assert(actual.hitBlocked===1&&actual.hitUncertain===1&&actual.repairableHits===0,JSON.stringify(actual));// Native disclosures may retain geometry for intentionally hidden links.
+ await p.setContent('<main><details><summary style="display:block;width:180px;height:44px">Explore</summary><a href="#target" style="display:block;width:180px;height:44px;pointer-events:none">Hidden link</a></details><div id="target" style="height:100px"></div></main>');
+ const hidden=await p.evaluate(measureVisualQuality);assert.equal(hidden.hitBlocked,0,JSON.stringify(hidden));assert.equal(hidden.hitChecked,1,JSON.stringify(hidden));
+ await p.locator('summary').click();const open=await p.evaluate(measureVisualQuality);assert.equal(open.hitBlocked,1,JSON.stringify(open));
+ await context.close();
  for(let i=0;i<3;i++){
   const c=visualCases[i],name='V12.7 pointer QA '+i,prompt=c.prompt.replace(/\n(?:Data collection|Koleksion të dhënash|Collection de données):/,'\nImages: pizza\nInteractive experience: immersive\nDESIGN STYLE: warm and editorial$&');
   const config={directory:join(dir,c.language),verifyIdentity:async token=>({id:token==='second-session'?'owner':token}),generate:x=>generateFromPrompt(x,visualTransport),regenerate:x=>createCoreRegeneration({transport:visualTransport,name:x.name,language:x.language})({...x,revision:x.expectedRevision})};
