@@ -7,7 +7,7 @@ const copyLine=/^\s*[-*]?\s*(?:heading|headline|title|text|body|description|subt
 const fields={
  contact:'(?:contact\\s+forms?|forms?\\s+for\\s+contact|formular(?:e|in|in e)?\\s+(?:te\\s+)?kontakt\\w*|formulaires?\\s+de\\s+contact)',
  booking:'(?:online\\s+)?(?:booking\\s+forms?|reservation\\s+requests?|reservation\\s+forms?|bookings?|reservations?|appointments?|kerkes\\w*\\s+(?:per\\s+)?rezervim\\w*|rezervim\\w*|formular\\w*\\s+(?:te\\s+)?rezervim\\w*|takim\\w*|rendez-vous|prise\\s+de\\s+rendez-vous|reservations?\\s+en\\s+ligne)',
- catalog:'(?:online\\s+)?(?:catalogue?\\w*|products?\\s+catalogue?|katalog\\w*|katalog\\w*\\s+(?:te\\s+)?produkt\\w*|produits?\\s+du\\s+catalogue)',
+ catalog:'(?:online\\s+)?(?:catalog(?:ue)?\\w*|products?\\s+catalog(?:ue)?|katalog\\w*|katalog\\w*\\s+(?:te\\s+)?produkt\\w*|produits?\\s+du\\s+catalogue)',
  orders:'(?:online\\s+)?(?:order\\s+requests?|orders?|checkout|porosi\\w*|kerkes\\w*\\s+(?:per\\s+)?porosi\\w*|commandes?(?:\\s+en\\s+ligne)?)',
  payments:'(?:(?:online|card|electronic)\\s+)?(?:payments?|payments?\\s+online|card\\s+payments?|pagesa\\w*(?:\\s+(?:online|me\\s+karte))?|paiements?(?:\\s+(?:en\\s+ligne|par\\s+carte))?|payment\\s+gateway|stripe|paypal)',
  gallery:'(?:gallery|photo\\s+gallery|galeri\\w*|galerie(?:\\s+photos?)?)',
