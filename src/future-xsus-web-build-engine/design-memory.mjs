@@ -5,6 +5,7 @@ import {trustedTypefaceStylesheet,typefaceIds,typefaceInfo} from './typeface-cat
 import {brandIdentityMarker,brandStyles,compileBrandIdentityCss} from './brand-identity.mjs';
 import {contrastRatio} from './brand.mjs';
 import {redesignCss} from './creative-redesign-css.mjs';
+import {premiumAxisToken} from './premium-redesign-css.mjs';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {inspectPublicationSource} from './publication.mjs';
@@ -19,7 +20,8 @@ const bodyOpen=s=>{const m=[...visible(s).matchAll(/<body\b[^>]*>/gi)];return m.
 const bodyClasses=s=>{const open=bodyOpen(s);return (attr(open??'','class')??'').split(/\s+/).filter(Boolean)};
 const pathsOf=files=>Object.keys(files??{}).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)&&typeof files[p]==='string').sort((a,b)=>a==='index.html'?-1:b==='index.html'?1:a.localeCompare(b));
 const axis=/^xs-(?:redesign-(?:layout|type|cards|nav|density|theme|motion)-[a-z-]+|assistant-page-(?:minimal|elegant|editorial|showcase|balanced)|motion-(?:minimal|subtle|cinematic|lively|none)|creative-(?:hero|type|cards|nav|motif|identity)-[a-z-]+|direction-[a-z-]+|hero-[a-z-]+|type-[a-z-]+|density-[a-z-]+|ci-(?:editorial|cards|compact|panel|soft)|typography-intelligent|component-intelligent|redesign|creative)$/;
-const restoreAxis=/^xs-(?:redesign-(?:layout-(?:panorama|poster|gallery|split-left|split-right|rail|compact)|type-(?:serif|sans|rounded|mono)|cards-(?:editorial|tiles|lines)|nav-(?:centered|compact)|density-(?:spacious|compact|comfortable)|theme-(?:dark|light)|motion-(?:on|off))|assistant-page-(?:minimal|elegant|editorial|showcase|balanced)|motion-(?:minimal|subtle|cinematic|lively|none))$/;
+const legacyRestoreAxis=/^xs-(?:redesign-(?:layout-(?:panorama|poster|gallery|split-left|split-right|rail|compact)|type-(?:serif|sans|rounded|mono)|cards-(?:editorial|tiles|lines)|nav-(?:centered|compact)|density-(?:spacious|compact|comfortable)|theme-(?:dark|light)|motion-(?:on|off))|assistant-page-(?:minimal|elegant|editorial|showcase|balanced)|motion-(?:minimal|subtle|cinematic|lively|none))$/;
+const restoreAxis={test:token=>legacyRestoreAxis.test(token)||!!premiumAxisToken(token)};
 const keysOf=token=>token.match(/^xs-redesign-([a-z]+)-/)?.[1]??token.match(/^xs-(assistant-page|motion)-/)?.[1];
 function rootPalette(css){
  if(typeof css!=='string')return null;
@@ -129,6 +131,7 @@ export function prepareHistoricalDesign({request,current,previous,language='en',
   }else if(request.kind==='page'){
    path=resolveAssistantPage(current,request.target);if(!Object.hasOwn(previous,path))reject(language);
    const prior=bodyClasses(previous[path]).filter(c=>restoreAxis.test(c));
+   if(prior.some(c=>{const p=premiumAxisToken(c);return p&&(!css.includes(p.block)||p.foundation&&!css.includes(p.foundation))}))reject(language);
    if(prior.some(c=>c.startsWith('xs-redesign-'))&&!css.includes(redesignCss)||prior.some(c=>c.startsWith('xs-assistant-page-'))&&!css.includes('/* XSUS assistant page design */')||prior.some(c=>c.startsWith('xs-motion-'))&&!css.includes('/* XSUS V7 animation intelligence */'))reject(language);
    files[path]=restoredClasses(current[path],previous[path],()=>true);focus=validateAssistantFocus(files,{kind:'page',path,name:readSeo(files[path]).heading});
   }else reject(language);

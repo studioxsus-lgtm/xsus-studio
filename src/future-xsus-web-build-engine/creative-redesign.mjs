@@ -1,5 +1,8 @@
 import {posix} from 'node:path';
 import {redesignCss} from './creative-redesign-css.mjs';
+import {resolveCreativeConcept} from './creative-concept.mjs';
+import {includePremiumAxes} from './premium-redesign-css.mjs';
+import {inspectPublicationSource} from './publication.mjs';
 import {normalizeNaturalCommand,extractPreservationRequest} from './natural-edit-request.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage,validateAssistantFocus} from './assistant-edits.mjs';
@@ -80,23 +83,35 @@ const question={
  fr:'Précisez le site entier ou une page exacte et le style, par exemple Redessinez uniquement la page "Accueil" avec style cinématographique, composition panoramique, typographie serif et navigation centrée. Le contenu et les fonctions restent intacts.'
 };
 const fail=lang=>{throw clarificationError([question[lang]??question.en])};
-export function isCreativeRedesignRequest(prompt){return typeof prompt==='string'&&trigger.test(normalizeNaturalCommand(prompt))}
+// Narrow conversational shorthand is recognized only for an exact supported
+// mood pair, so existing single-style aliases keep their previous meaning.
+function naturalPremiumCommand(prompt){
+ const command=normalizeNaturalCommand(prompt);
+ const m=/^(?:make (the (?:whole |entire )?(?:website|site)|this page)|b[eë]je (website-in|website|faqen e internetit|k[eë]t[eë] faqe)|rendez (le site(?: entier)?|cette page))\s+(?:more |m[eë] |plus )?(.+?)\s*[.!]?$/iu.exec(command);
+ if(!m||!resolveCreativeConcept(m[4]))return null;
+ return m[1]?'Redesign '+m[1]+' with '+m[4]:m[2]?'Redizajno '+m[2]+' me '+m[4]:'Redessinez '+m[3]+' avec '+m[4];
+}
+export function isCreativeRedesignRequest(prompt){return typeof prompt==='string'&&(trigger.test(normalizeNaturalCommand(prompt))||!!naturalPremiumCommand(prompt))}
 export function parseCreativeRedesign(prompt,language='en'){
  if(!isCreativeRedesignRequest(prompt))return null;
  const request=extractPreservationRequest(prompt);
- const command=normalizeNaturalCommand(request.command).replace(/(?:[,;.]\s*|\s+)(?:while preserving (?:the )?content and (?:functions|functionality)|duke ruajtur (?:p[eë]rmbajtjen dhe funksionet|funksionet dhe t[eë] dh[eë]nat)|pa ndryshuar p[eë]rmbajtjen dhe funksionet|sans modifier le contenu et les fonctions)[.!]?$/iu,'').trim();
+ const command=(naturalPremiumCommand(request.command)??normalizeNaturalCommand(request.command)).replace(/(?:[,;.]\s*|\s+)(?:while preserving (?:the )?content and (?:functions|functionality)|duke ruajtur (?:p[eë]rmbajtjen dhe funksionet|funksionet dhe t[eë] dh[eë]nat)|pa ndryshuar p[eë]rmbajtjen dhe funksionet|sans modifier le contenu et les fonctions)[.!]?$/iu,'').trim();
  const m=target.exec(command);if(!m)fail(language);
  const {global,relative,page,directions}=m.groups;
  if(global&&request.preserve&&/(?:other pages|faqet e tjera|les autres pages)/iu.test(prompt.slice(request.command.length)))fail(language);
  const raw=directions.replace(/[.!?]$/u,'').split(/\s*(?:,\s*(?:(?:and|dhe|et)\s+)?|(?:\s+)(?:and|dhe|et)\s+)\s*/iu);
  if(!raw.length||raw.length>9||raw.some(x=>!x.trim()))fail(language);
+ // A supported pair is a composed premium direction, not two competing
+ // legacy presets. Other clauses must be exact, independent visual axes.
+ const mood=x=>fold(x).replace(/^(?:style|stil|dizajn)\s+/,'').replace(/\s+(?:style|design)$/,'');
+ const concept=raw.length>=2?resolveCreativeConcept(mood(raw[0])+' and '+mood(raw[1])):null;
  let preset=null;const explicit={};
- for(const clause of raw){const item=tokens.get(fold(clause));if(!item)fail(language);
-  if(item.axis==='profile'){if(preset&&preset!==item.value)fail(language);preset=item.value;continue}
+ for(const clause of (concept?raw.slice(2):raw)){const item=tokens.get(fold(clause));if(!item)fail(language);
+  if(item.axis==='profile'){if(concept)fail(language);if(preset&&preset!==item.value)fail(language);preset=item.value;continue}
   if(Object.hasOwn(explicit,item.axis)&&explicit[item.axis]!==item.value)fail(language);
   explicit[item.axis]=item.value;
  }
- const axes={...(preset?profile[preset]:{}),...explicit};
+ const axes={...(concept?{layout:concept.hero,type:concept.type==='round'?'rounded':concept.type,cards:concept.cards,nav:concept.nav}:preset?profile[preset]:{}),...explicit};
  if(axes.theme==='keep')delete axes.theme;
  if(!Object.keys(axes).length)fail(language);
  return {scope:global?'global':relative?'relative':'page',explicitLayout:explicit.layout??null,page:page?.replace(/^(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)$/u,(_,a,b,c)=>a??b??c),axes};
@@ -115,6 +130,7 @@ export function prepareCreativeRedesign(original,prompt,language='en',{focus}={}
  const files={...original};
  if(files['design.css'].includes(marker)&&!files['design.css'].includes(redesignCss))fail(language);
  if(!files['design.css'].includes(redesignCss))files['design.css']+=redesignCss;
+ try{files['design.css']=includePremiumAxes(files['design.css'],request.axes)}catch{fail(language)}
  let changed=false;
  for(const p of paths){
   const html=files[p],open=[...html.matchAll(/<body\b[^>]*>/gi)];if(open.length!==1)fail(language);
@@ -131,8 +147,11 @@ export function prepareCreativeRedesign(original,prompt,language='en',{focus}={}
  }
  if(!changed)throw TypeError('No changes');
  if(!Object.keys(original).every(p=>p==='design.css'?files[p].startsWith(original[p]):paths.includes(p)?withoutBodyClass(files[p])===withoutBodyClass(original[p]):files[p]===original[p]))throw TypeError('Creative redesign changed content');
+ // Keep the existing source/HTTP limits; do not produce a candidate that
+ // cannot be saved or previewed. No source is discarded to make room.
+ if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>252000)fail(language);
  const checked=createSourceEditor(files).snapshot().files;
- if(!validateProject(checked).valid||!auditGeneratedWebsite(checked).valid)fail(language);
+ if(!validateProject(checked).valid||!auditGeneratedWebsite(checked).valid||paths.some(p=>!inspectPublicationSource(checked,p).ok))fail(language);
  assertComponentsPreserved(original,checked,language);assertCalculatorsPreserved(original,checked,language);assertFiltersPreserved(original,checked,language);
  const path=request.scope==='global'?'design.css':paths[0];
  return {files:checked,operations:[{kind:'creative-redesign',path}],...(request.scope==='global'?{}:{focus:validateAssistantFocus(checked,{kind:'page',path,name:readSeo(checked[path]).heading})})};
