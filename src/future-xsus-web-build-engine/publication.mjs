@@ -19,7 +19,7 @@ import {enhancePublishedAccessibility,publicationAccessibilityCss} from './publi
 export {privateLayoutScript} from './publication-quality.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
 import {auditWebsitePage} from './quality-audit.mjs';
-import {galleryScript,galleryViewerCss} from './gallery-runtime.mjs';
+import {galleryScript,galleryViewerCss,premiumViewerCss} from './gallery-runtime.mjs';
 import {snapshotCommunity,renderCommunity} from './community-content.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve,posix} from 'node:path';
@@ -168,9 +168,10 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  const workflow=html.includes('data-xs-component="wizard"')||(hasCatalog&&contactPage&&release.features.contact);
  if(workflow)extra+=workflowLinks(release,path,html,page.lang);
  const seo=readSeo(html),canonical=checkedPublicOrigin(publicOrigin)+(canonicalClean?(path==='index.html'?'/':'/'+path):'/sites/'+release.id+'/'+path);
- const hasGallery=/<section\b[^>]*class="xs-library-gallery(?: |")/.test(html);
+ const immersiveGallery=/<body\b[^>]*class="[^"]*\bxs-v12-immersive\b[^"]*"/.test(html)&&/<figure\b[^>]*class="[^"]*\bxs-ai-stock\b[^"]*"/.test(html);
+ const hasGallery=/<section\b[^>]*class="xs-library-gallery(?: |")/.test(html)||immersiveGallery;
  const meta='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="website"><meta property="og:url" content="'+esc(canonical)+'"><meta property="og:title" content="'+esc(seo.title)+'">'+(seo.description?'<meta property="og:description" content="'+esc(seo.description)+'">':'')+(typeof release.indexable==='boolean'?'<meta name="robots" content="'+(release.indexable?'index,follow':'noindex,follow')+'">':'');
- html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+(release.features.orders===true?basketCss:'')+'</style>':'')+(bookingPage&&release.features.booking?'<style>'+bookingCalendarCss+'</style>':'')+(hasGallery?'<style>'+galleryViewerCss+'</style>':'')+(workflow?'<style>'+businessWorkflowCss+'</style>':'')+'</head>');
+ html=html.replace('</head>',()=>meta+(hasCatalog?'<style>'+catalogCss+(release.features.orders===true?basketCss:'')+'</style>':'')+(bookingPage&&release.features.booking?'<style>'+bookingCalendarCss+'</style>':'')+(hasGallery?'<style>'+galleryViewerCss+(immersiveGallery?premiumViewerCss:'')+'</style>':'')+(workflow?'<style>'+businessWorkflowCss+'</style>':'')+'</head>');
  if(bookingPage&&release.features.booking){for(const [before,after] of [['Online reservations are not active.','Reservations require confirmation.'],['Online appointment booking is not active.','Appointments require confirmation.'],['Rezervimet online nuk janë aktive.','Rezervimet kërkojnë konfirmim.'],['Rezervimet online të takimeve nuk janë aktive.','Takimet kërkojnë konfirmim.'],['La réservation en ligne n’est pas active.','Les réservations nécessitent une confirmation.'],['La réservation en ligne n’est pas active','Les réservations nécessitent une confirmation']])html=html.replaceAll(before,after)}
  if(release.features.orders===true){for(const [before,after] of [['Online orders and payments are not active.','Order requests are available in the catalogue. Online payments are not active.'],['Porositë dhe pagesat online nuk janë aktive.','Kërkesat për porosi janë të disponueshme në katalog. Pagesat online nuk janë aktive.'],['Les commandes et paiements en ligne ne sont pas actifs.','Les demandes de commande sont disponibles dans le catalogue. Les paiements en ligne ne sont pas actifs.']])html=html.replaceAll(before,after)}
  const fullMarkup=html.replace('</main>',()=>extra+'</main>');
