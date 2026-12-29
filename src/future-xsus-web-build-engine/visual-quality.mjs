@@ -38,10 +38,10 @@ export function measureVisualQuality(){
  // An inherited pointer-events:none is a definite failure even below the
  // fold. Occlusion is confirmed only when all sampled interior points in
  // the current viewport are occupied by another meaningful element.
- const candidates=[...doc.querySelectorAll('main a[href],header a[href],footer a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(e=>visible(e)&&!e.matches(':disabled,[aria-disabled=true]')&&!e.closest('[inert],[aria-disabled=true]')&&!screenReaderOnly(e)&&Number(win.getComputedStyle(e).opacity)>.01);
+ const candidates=[...doc.querySelectorAll('main a[href],header a[href],footer a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(e=>visible(e)&&!e.matches(':disabled,[aria-disabled=true]')&&!e.closest?.('[inert],[aria-disabled=true]')&&!screenReaderOnly(e)&&Number(win.getComputedStyle(e).opacity)>.01);
  const hitLimit=400;
  let hitChecked=0,hitBlocked=0,hitUncertain=0,repairableHits=0;
- const knownViewer=e=>e.matches('button.xs-v12-view-image')&&!!e.closest('body.xs-v12-immersive figure.xs-ai-stock figcaption');
+ const knownViewer=e=>e.matches('button.xs-v12-view-image')&&!!e.closest?.('body.xs-v12-immersive figure.xs-ai-stock figcaption');
  for(const e of candidates.slice(0,hitLimit)){
   const s=win.getComputedStyle(e),labels=/^(?:INPUT|SELECT|TEXTAREA)$/.test(e.tagName)?[...e.labels??[]].filter(visible):[],regions=[e,...labels];
   if(s.pointerEvents==='none'&&!labels.some(l=>win.getComputedStyle(l).pointerEvents!=='none')){
@@ -78,10 +78,10 @@ export function measureNavigation(){
  const doc=document;
  const visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&(!e.checkVisibility||e.checkVisibility({checkVisibilityCSS:true}))};
  let navigationChecks=0,navigationFailures=0;
- const navigation=[...(doc.documentElement.clientWidth<=640?doc.querySelectorAll('header details:has(nav)'):[]),...doc.querySelectorAll('main details.xs-v12-guided-contents')];
+ const navigation=[...new Set([...(doc.documentElement.clientWidth<=640?doc.querySelectorAll('header details:has(nav)'):[]),...doc.querySelectorAll('main details.xs-v12-guided-contents')])];
  {
   for(const d of navigation){
-   navigationChecks++;const s=d.querySelector(':scope > summary'),guided=d.classList.contains('xs-v12-guided-contents'),nav=guided?d.querySelector('ul'):d.querySelector('nav'),initial=d.open;
+   navigationChecks++;const s=d.querySelector(':scope > summary'),guided=d.classList?.contains('xs-v12-guided-contents')===true,nav=guided?d.querySelector('ul'):d.querySelector('nav'),initial=d.open;
    try{if(!s||!visible(s))throw Error();if(d.open)s.click();const closed=!d.open;s.click();const links=[...nav.querySelectorAll('a[href]')],opened=d.open&&links.some(visible)&&(!guided||links.length>=2&&links.every(a=>{const href=a.getAttribute('href');return href?.startsWith('#')&&!!doc.getElementById(href.slice(1))}));if(!closed||!opened)navigationFailures++}catch{navigationFailures++}finally{d.open=initial}
   }
  }
