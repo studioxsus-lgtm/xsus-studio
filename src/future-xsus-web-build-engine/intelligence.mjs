@@ -23,6 +23,7 @@ import {analyzeWebsiteIntent,clarificationQuestions} from './requirements-intent
 import {applyRequirementPolicy,reconcileDeclaredPages} from './requirement-policy.mjs';
 import {planOriginalComposition} from './original-composition.mjs';
 import {planSiteArchitecture} from './site-architecture.mjs';
+import {parseDynamicArchitecture,preflightDynamicArchitecture,compileDynamicArchitecture,verifyDynamicArchitecture} from './dynamic-architecture.mjs';
 import {diversityKeys,diversityFamily,validVisualAxes} from './design-diversity.mjs';
 import {resolveCreativeDirection} from './creative-direction.mjs';
 import {analyzeVisualBusiness} from './visual-intelligence.mjs';
@@ -41,6 +42,9 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const architecture=parseDynamicArchitecture(prompt,language);
+ if(architecture.questions)return {status:'clarification_required',questions:architecture.questions,executable:false,publicationAuthorized:false};
+ prompt=architecture.prompt;
  const experience=parseExperience(prompt,language);
  if(experience.status==='clarification_required')return {...experience,executable:false,publicationAuthorized:false};
  prompt=experience.prompt;
@@ -85,6 +89,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   return {status:'clarification_required',questions:[question],executable:false,publicationAuthorized:false};
  }
  if(requirements.questions.length)return {status:'clarification_required',questions:requirements.questions,executable:false,publicationAuthorized:false};
+ const architectureConflict=preflightDynamicArchitecture(architecture,requirements.pageList,language);if(architectureConflict)return {status:'clarification_required',questions:architectureConflict.questions,executable:false,publicationAuthorized:false};
  const flowConflict=validateBusinessIntentRequirements(businessIntent,requirements,language);if(flowConflict)return {status:'clarification_required',questions:flowConflict.questions,executable:false,publicationAuthorized:false};
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
@@ -138,7 +143,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible||creativeDirection.concept)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true||!!creativeDirection?.concept},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
- const siteArchitecture=brief?null:planSiteArchitecture(request.prompt,pages,language);
+ const siteArchitecture=architecture.routes.length?compileDynamicArchitecture(architecture,pages,language):brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
 
  let engineering;try{engineering=createEngineeringPlan({language,pages,calculators:synthesis.plans,filters:filters.plans,components:components.plans,journey:businessIntent.steps,programs:programs.plans,collections:collections.plans,operations:businessGoals.goals,resources:spec.resources??[],capabilities:spec.capabilities??[]})}catch{return planningClarification(language)}
@@ -179,6 +184,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(businessGoalConflict)return {status:'clarification_required',questions:businessGoalConflict.questions,executable:false,publicationAuthorized:false};
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  const visualIntelligence={...visualBusiness,...(experience.mode?{interactiveExperience:{mode:experience.mode,applied:interaction.applied,pages:interaction.pages,mediaPages:interaction.mediaPages}}:{}),...(creativeDirection?.concept?{creativeConcept:{id:creativeDirection.concept,applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})}}:{}),originalVisualComposition:{applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})},brandIdentity:{...brandPlan,applied:identity.applied,pages:identity.pages??[]},responsiveIntelligence:{applied:responsive.applied,...responsive.plan},depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,originalVisual.fallbackAxes?.[k]??creativeDirection[k]])):null};
+ if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
  return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

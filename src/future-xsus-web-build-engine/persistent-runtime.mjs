@@ -1,3 +1,4 @@
+import {parseDynamicArchitecture,preflightDynamicArchitecture,verifyDynamicArchitecture} from './dynamic-architecture.mjs';
 import {createSmartPublicationRegistry,smartScope} from './smart-publication.mjs';
 import {orchestrateDevelopment} from './development-orchestrator.mjs';
 import {describeRepairCycle,unresolvedTransferQuestion} from './self-repair-cycle.mjs';
@@ -268,12 +269,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',businessGoals=parseBusinessGoals(input.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
+ const language=input.language??'en',architecture=parseDynamicArchitecture(input.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
+ const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
  const requirementPrompt=declarations.hasNatural?declarations.basePrompt:businessGoals.basePrompt;
  const flow=businessGoals.goals.length?parseBusinessIntent(requirementPrompt,language):null;
  if(flow?.questions)throw clarificationError(flow.questions);
  const requirements=applyBusinessGoals(analyzeWebsiteIntent(requirementPrompt,language),businessGoals.goals,language,{orderedActions:flow?.steps?.map(s=>s.action)??[]});if(requirements.questions.length)throw clarificationError(requirements.questions);
+ const architectureConflict=preflightDynamicArchitecture(architecture,requirements.pageList,language);if(architectureConflict)throw clarificationError(architectureConflict.questions);
  const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
  const releaseGeneration=await scheduler.acquire(owner,{signal});active++;
  let job,artifact,underlying;
@@ -305,6 +308,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ if(architecture.routes.length&&(!result.result.plan?.design?.siteArchitecture||!verifyDynamicArchitecture(result.result.project.files,result.result.plan.design.siteArchitecture)))throw clarificationError([{en:'The requested visitor journey could not be verified.',sq:'Rrugëtimi i kërkuar nuk mund të verifikohej.',fr:'Le parcours demandé n’a pas pu être vérifié.'}[language]]);
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
  await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
