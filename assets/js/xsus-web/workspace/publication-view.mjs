@@ -1,15 +1,15 @@
 import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=138';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=139';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
-import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=126';
+import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=139';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
-import {suggestDesignRepairs} from './design-repair-verification.mjs?v=109';
-import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=109';
+import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
+import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=138';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=138';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=139';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -55,6 +55,11 @@ const labels={
  'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],
  'Clipped text: text is cut off.':['Tekst i prerë: përmbajtja nuk duket e plotë.','Texte tronqué : le contenu est coupé.'],
  'Navigation toggle failed on mobile.':['Menuja e navigimit nuk funksionoi në telefon.','Échec du menu de navigation mobile.'],
+ 'Interactive control cannot receive pointer input.':['Kontrolli interaktiv nuk pranon prekje.','Le contrôle interactif ne reçoit pas le pointeur.'],
+ 'Pointer check reached its limit.':['Kontrolli i prekjes arriti kufirin.','La vérification du pointeur a atteint sa limite.'],
+ 'Pointer checks':['Kontrolle të prekjes','Vérifications du pointeur'],
+ 'Blocked controls':['Kontrolle të bllokuara','Contrôles bloqués'],
+ 'Unmeasured controls':['Kontrolle të pamatura','Contrôles non mesurés'],
  'Low contrast on known solid backgrounds.':['Kontrast i ulët në sfonde me ngjyra të matshme.','Contraste faible sur les fonds unis mesurables.'],
  'Visual scan reached its limit.':['Kontrolli vizual arriti kufirin e matjeve.','La vérification visuelle a atteint sa limite.'],
  'Contrast checks':['Kontrolle kontrasti','Contrôles du contraste'],
@@ -315,7 +320,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   subdomainLink.hidden=!(state?.published&&m?.activeUrl);if(!subdomainLink.hidden)subdomainLink.href=m.activeUrl;else subdomainLink.removeAttribute('href');
 
  }
- const qualityIssues={cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
+ const qualityIssues={cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',blocked_target:'Interactive control cannot receive pointer input.',hit_scan_limited:'Pointer check reached its limit.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){
   if(!qualityRequired)return;
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0),transferTotal=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.caseCount,0),0),transferPassed=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.passed,0),0);
@@ -325,7 +330,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   for(const path of [...new Set(rows.map(x=>x.path))]){
    const pageRows=rows.filter(x=>x.path===path),li=make('li');li.textContent=path+' · '+pageRows.filter(x=>x.status==='passed').length+'/'+qualityDevices.length;
    for(const row of pageRows){const detail=make('p');detail.textContent=t(row.device)+' · '+row.width+' px · '+(row.status==='passed'?t('Passed'):(row.issues??[]).map(k=>t(qualityIssues[k])).join(' '))+(row.evidence?' · '+row.evidence.width+' / '+row.evidence.scrollWidth+' px':'')+(row.behavior?.caseCount?' · '+t((row.behavior.filters||row.behavior.components||row.behavior.programs||row.behavior.collectionForms)?'Functional tests passed':'Calculator tests passed')+': '+row.behavior.passed+'/'+row.behavior.caseCount:'')+(row.transferChecks?.length?' · '+row.transferChecks.map(c=>c.path+': '+t('Cross-page tests passed')+' '+c.passed+'/'+c.caseCount+(c.failures.length?' ('+c.failures.join(', ')+')':'')).join(' · '):'')+(row.behavior?.businessCases?' · '+t('Business workflow checks')+': '+row.behavior.businessCases:'')+(row.behavior?.componentFailures?.length?' · '+row.behavior.componentFailures.join(', '):'')+(row.warnings?.length?' · '+row.warnings.map(k=>t(qualityIssues[k])).join(' '):'');if(row.status!=='passed')detail.className='studio-pub-error';li.append(detail);const design=designQualityRow(document,row.evidence);if(design)li.append(design);const perf=performanceAccessibilityRow(document,row.evidence);if(perf)li.append(perf);
-    const v=row.evidence?.visual;if(v){const line=make('p');line.textContent=t('Contrast checks')+': '+(v.contrastChecked-v.contrastIssues)+'/'+v.contrastChecked+' · '+t('Uncertain contrast')+': '+v.contrastUncertain+' · '+t('Clipped text')+': '+v.clippedText+' · '+t('Small touch targets')+': '+v.smallTargets+'/'+v.targetsChecked+' · '+t('Navigation checks')+': '+(v.navigationChecks-v.navigationFailures)+'/'+v.navigationChecks;li.append(line)}
+    const v=row.evidence?.visual;if(v){const line=make('p');line.textContent=t('Contrast checks')+': '+(v.contrastChecked-v.contrastIssues)+'/'+v.contrastChecked+' · '+t('Uncertain contrast')+': '+v.contrastUncertain+' · '+t('Clipped text')+': '+v.clippedText+' · '+t('Small touch targets')+': '+v.smallTargets+'/'+v.targetsChecked+' · '+t('Navigation checks')+': '+(v.navigationChecks-v.navigationFailures)+'/'+v.navigationChecks;li.append(line);if(v.hitChecked!==undefined){const hit=make('p');hit.textContent=t('Pointer checks')+': '+v.hitChecked+' · '+t('Blocked controls')+': '+v.hitBlocked+' · '+t('Unmeasured controls')+': '+v.hitUncertain;li.append(hit)}}
    }
    const kinds=[];
    if(pageRows.some(x=>x.issues?.includes('horizontal_overflow')))kinds.push('overflow');

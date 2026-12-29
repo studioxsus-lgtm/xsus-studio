@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=109';
+import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=139';
 const copy={
  repairBefore:['Before design','Dizajni para','Design avant'],repairAfter:['After design','Dizajni pas','Design après'],repairImproved:['Improved views','Pamje të përmirësuara','Vues améliorées'],repairRegressed:['Regressed views','Pamje të përkeqësuara','Vues dégradées'],repairAccepted:['Measured improvement verified','Përmirësimi i matur u verifikua','Amélioration mesurée vérifiée'],repairBlocked:['No verified improvement without regression; saving is blocked.','Nuk u verifikua përmirësim pa regresion; ruajtja është bllokuar.','Aucune amélioration vérifiée sans régression ; enregistrement bloqué.'],repairMissing:['Before/after measurement incomplete; saving is blocked.','Matja para/pas është e paplotë; ruajtja është bllokuar.','Comparaison avant/après incomplète ; enregistrement bloqué.'],
  title:['Design quality','Cilësia e dizajnit','Qualité du design'],
@@ -32,6 +32,8 @@ const copy={
  missing_heading:['Add a visible main heading.','Shto titull kryesor të dukshëm.','Ajoutez un titre principal visible.'],
  low_contrast:['Improve confirmed low text contrast.','Përmirëso kontrastin e ulët të konfirmuar.','Améliorez le contraste faible confirmé.'],
  uncertain_contrast:['Review text on images or translucent backgrounds manually.','Rishiko manualisht tekstin mbi imazhe ose sfonde transparente.','Vérifiez manuellement le texte sur images ou fonds translucides.'],
+ blocked_target:['Restore blocked interactive controls or remove the obstruction.','Riparo kontrollet interaktive të bllokuara ose hiq pengesën.','Rétablissez les contrôles bloqués ou retirez l’obstacle.'],
+ hit_scan_limited:['Pointer check reached its limit.','Kontrolli i prekjes arriti kufirin.','La vérification du pointeur a atteint sa limite.'],
  target_size:['Increase small interactive target areas.','Zmadho zonat e vogla interaktive.','Agrandissez les petites cibles interactives.'],
  unlabelled_fields:['Add labels to unlabelled fields.','Shto etiketa në fushat pa emërtim.','Ajoutez des libellés aux champs non étiquetés.'],
  navigation:['Repair the mobile navigation toggle.','Riparo menunë në telefon.','Réparez le menu mobile.'],

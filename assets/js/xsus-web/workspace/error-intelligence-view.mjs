@@ -46,6 +46,7 @@ const words={
  nonAtomic:['A rejected transfer changed a receiving field. Review validation before assignment.','Një kalim i refuzuar ndryshoi një fushë pritëse. Kontrollo validimin para vendosjes së vlerave.','Un transfert rejeté a modifié un champ destinataire. Vérifiez la validation avant affectation.'],
  missingProof:['No valid measurement was obtained; this is not proof of a code defect. Retry the isolated check.','Nuk u mor matje e vlefshme; kjo nuk provon gabim në kod. Riprovo kontrollin e izoluar.','Aucune mesure valide obtenue ; cela ne prouve pas un défaut du code. Relancez le contrôle isolé.'],
  prerequisite:['This dependent negative test was not executed: a valid source click was not available. Resolve the earlier failure first.','Kjo provë negative e varur nuk u ekzekutua: mungoi klikimi i vlefshëm burimor. Zgjidh më parë problemin fillestar.','Ce test négatif dépendant n’a pas été exécuté : aucun clic source valide. Résolvez d’abord l’échec initial.'],
+ blockedPointer:['The control cannot receive pointer input in this view. Review its interaction or an overlapping element.','Kontrolli nuk pranon prekje në këtë pamje. Kontrollo ndërveprimin ose elementin që e mbulon.','Le contrôle ne reçoit pas le pointeur dans cette vue. Vérifiez son interaction ou un élément qui le recouvre.'],
  layout:['The measured layout does not fit the tested device. Review widths, wrapping and spacing.','Paraqitja e matur nuk përshtatet me pajisjen. Kontrollo gjerësitë, mbështjelljen dhe hapësirat.','La mise en page mesurée ne tient pas sur l’appareil. Vérifiez largeurs, retours et espacements.'],
  backendCheck:['An isolated backend check failed or was inconclusive. Review the named rule; real records were not modified.','Një kontroll i izoluar backend dështoi ose nuk dha rezultat të sigurt. Kontrollo rregullin; të dhënat reale nuk u ndryshuan.','Un contrôle backend isolé a échoué ou est non concluant. Vérifiez la règle ; les données réelles n’ont pas été modifiées.']
 };
@@ -62,6 +63,7 @@ const messageKey=f=>{
  if(['receiver-output-mismatch','program_output_mismatch','calculator_output_mismatch'].includes(c))return 'output';
  if(c==='receiver-non-atomic')return 'nonAtomic';
  if(['unexpected-transfer','program_input_validation','calculator_input_validation','collection_invalid_acceptance','collection_valid_rejection','recipient-rejection','recipient-invalid-domain','duplicate-fragment','wrong-binding','invalid-source','empty-source'].includes(c))return 'validation';
+ if(c==='blocked_target')return 'blockedPointer';
  if(['horizontal_overflow','clipped_text','small_controls'].includes(c))return 'layout';
  if(f.stage==='backend')return 'backendCheck';
  if(c==='invalid_script_syntax'||c==='invalid_css_structure'||c==='invalid_html_structure')return 'syntax';

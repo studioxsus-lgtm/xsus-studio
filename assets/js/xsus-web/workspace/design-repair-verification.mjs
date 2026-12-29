@@ -1,10 +1,10 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=109';
+import {scoreDesignView,summarizeDesignQuality,checkedHitMeasurement} from './design-quality-score.mjs?v=139';
 // Evaluate a paired before/after run on identical saved-source and candidate
 // previews, each using an empty operational snapshot and the same viewports.
-export const measuredRepairKinds=Object.freeze(['overflow','clipping','targets','navigation','heading','small-text','line-height','long-lines','overlap','contrast']);
+export const measuredRepairKinds=Object.freeze(['overflow','clipping','targets','navigation','heading','small-text','line-height','long-lines','overlap','contrast','pointer']);
 function defects(e){
  const v=e.visual,d=e.design;
- return {overflow:Number(e.scrollWidth>e.width+1),clipping:v.clippedText,targets:v.smallTargets,navigation:v.navigationFailures,heading:d.weakHeading,'small-text':d.smallText,'line-height':d.tightLineHeight,'long-lines':d.wideLines,overlap:d.overlapPairs,contrast:v.contrastIssues+v.contrastUncertain};
+ return {overflow:Number(e.scrollWidth>e.width+1),clipping:v.clippedText,targets:v.smallTargets,navigation:v.navigationFailures,heading:d.weakHeading,'small-text':d.smallText,'line-height':d.tightLineHeight,'long-lines':d.wideLines,overlap:d.overlapPairs,contrast:v.contrastIssues+v.contrastUncertain,pointer:v.hitBlocked??0};
 }
 const preserved=(a,b)=>a.images<=b.images&&a.fields<=b.fields&&a.controls<=b.controls&&a.mainCount===b.mainCount&&a.headingCount===b.headingCount&&a.visual.targetsChecked<=b.visual.targetsChecked&&a.visual.contrastChecked+a.visual.contrastUncertain<=b.visual.contrastChecked+b.visual.contrastUncertain&&a.design.headingChecked<=b.design.headingChecked&&a.design.readingChecked<=b.design.readingChecked&&a.design.lineHeightChecked<=b.design.lineHeightChecked&&a.errors>=b.errors&&a.brokenImages>=b.brokenImages&&a.unlabelledFields>=b.unlabelledFields&&a.smallControls>=b.smallControls&&a.visual.contrastIssues>=b.visual.contrastIssues;
 export function compareDesignRepair(result,targets){
@@ -16,12 +16,15 @@ export function compareDesignRepair(result,targets){
  for(const r of rows){
   const a=r.baseline?.evidence,b=r.evidence,x=scoreDesignView(a),y=scoreDesignView(b);
   if(!x||!y||!['passed','failed'].includes(r.baseline?.status)||a.design.truncated||b.design.truncated||a.visual.truncated||b.visual.truncated)return null;
-  const aa=defects(a),bb=defects(b);
+  const aa=defects(a),bb=defects(b),ah=checkedHitMeasurement(a.visual),bh=checkedHitMeasurement(b.visual);
+  // Refuse to treat missing or reduced measurement coverage as repair.
+  const hitRegressed=!!ah&&(!bh||bh.hitChecked<ah.hitChecked||bh.hitChecked+bh.hitUncertain<ah.hitChecked+ah.hitUncertain||bh.hitScanLimited&&!ah.hitScanLimited);
+  if(targets.some(t=>t.path===r.path&&t.kinds.includes('pointer'))&&(!ah||!bh))return null;
   // Failure counts and coverage are checked for every page, even pages outside
   // the repair targets. A score increase cannot hide a new functional error.
   const baselineBehavior=r.baseline?.behavior,afterBehavior=r.behavior;
   const functionsOk=(!baselineBehavior&&!afterBehavior)||(baselineBehavior&&afterBehavior&&baselineBehavior.version===afterBehavior.version&&baselineBehavior.caseCount===afterBehavior.caseCount&&afterBehavior.passed>=baselineBehavior.passed&&afterBehavior.failed===0&&afterBehavior.sourceProblems===0&&afterBehavior.inconclusive===0);
-  const regress=!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
+  const regress=hitRegressed||Boolean(bh?.hitBlocked)||!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
   if(regress)regressed++;if(y.score>x.score)improved++;
   pairs.push({path:r.path,a:aa,b:bb,scoreBefore:x.score,scoreAfter:y.score});
  }
@@ -46,7 +49,8 @@ export function suggestDesignRepairs(rows){
   for(let i=0;i<local.length;i++){
    const score=scores[i],codes=new Set(score.findings.map(f=>f.code));
    for(const [code,kind] of [['overflow','overflow'],['clipping','clipping'],['target_size','targets'],['navigation','navigation']])if(codes.has(code))kinds.add(kind);
-   if(!score.targetMet){
+   if(local[i].evidence?.visual?.repairableHits>0)kinds.add('pointer');
+   if(!score.targetMet&&(!score.hit?.hitBlocked||score.rawScore<score.target)){
     for(const [code,kind] of [['weak_heading','heading'],['small_text','small-text'],['line_height','line-height'],['long_lines','long-lines'],['overlap','overlap']])if(codes.has(code))kinds.add(kind);
     if(codes.has('contrast')||codes.has('uncertain_contrast')&&score.contrastCoverage<85)kinds.add('contrast');
    }
