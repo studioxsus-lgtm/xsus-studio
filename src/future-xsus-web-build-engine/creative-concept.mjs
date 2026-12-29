@@ -11,20 +11,20 @@ const aliases=new Map(Object.entries({
  'bold':'bold','energetic':'bold','dynamic':'bold','guximshem':'bold','guximshme':'bold','energjik':'bold','dinamik':'bold','audacieux':'bold','audacieuse':'bold','dynamique':'bold',
  'cinematic':'cinematic','kinematografik':'cinematic','kinematografike':'cinematic','cinematique':'cinematic'
 }));
-// Each direction is a combination of existing, independently implemented
+// Each direction is a combination of V12.2 independently implemented
 // and responsive spatial/type/card/navigation axes. Motif is inherited
 // from the actual business, not from either aesthetic adjective.
 const concepts=Object.freeze({
- 'elegant|minimal':{id:'quiet-luxury',hero:'type-led',type:'serif',cards:'ledger',nav:'brand-rail'},
- 'editorial|warm':{id:'human-editorial',hero:'folio',type:'serif',cards:'feature',nav:'stacked-rail'},
- 'bold|technical':{id:'precision-energy',hero:'corner-stage',type:'sans',cards:'columns',nav:'split-grid'},
- 'editorial|elegant':{id:'refined-editorial',hero:'essay',type:'serif',cards:'showcase',nav:'bar-band'},
- 'minimal|technical':{id:'clear-precision',hero:'window',type:'mono',cards:'ledger',nav:'brand-rail'},
- 'elegant|warm':{id:'intimate-elegance',hero:'panel',type:'serif',cards:'feature',nav:'stacked-rail'},
- 'cinematic|elegant':{id:'cinematic-refinement',hero:'wide-deck',type:'serif',cards:'showcase',nav:'bar-band'},
- 'bold|cinematic':{id:'cinematic-momentum',hero:'reverse-story',type:'sans',cards:'columns',nav:'split-grid'},
- 'editorial|minimal':{id:'clean-editorial',hero:'inset-right',type:'serif',cards:'ledger',nav:'brand-rail'},
- 'bold|warm':{id:'welcoming-energy',hero:'broadside',type:'round',cards:'columns',nav:'bar-band'}
+ 'elegant|minimal':{id:'quiet-luxury',hero:'premium-atelier',type:'serif',cards:'premium-plates',nav:'premium-pill'},
+ 'editorial|warm':{id:'human-editorial',hero:'premium-editorial-spread',type:'serif',cards:'premium-mosaic',nav:'premium-rail'},
+ 'bold|technical':{id:'precision-energy',hero:'premium-precision-grid',type:'sans',cards:'premium-index',nav:'premium-grid'},
+ 'editorial|elegant':{id:'refined-editorial',hero:'premium-journal',type:'serif',cards:'premium-gallery',nav:'premium-masthead'},
+ 'minimal|technical':{id:'clear-precision',hero:'premium-blueprint',type:'mono',cards:'premium-index',nav:'premium-grid'},
+ 'elegant|warm':{id:'intimate-elegance',hero:'premium-salon',type:'serif',cards:'premium-mosaic',nav:'premium-rail'},
+ 'cinematic|elegant':{id:'cinematic-refinement',hero:'premium-cinema',type:'serif',cards:'premium-gallery',nav:'premium-masthead'},
+ 'bold|cinematic':{id:'cinematic-momentum',hero:'premium-motion-frame',type:'sans',cards:'premium-index',nav:'premium-grid'},
+ 'editorial|minimal':{id:'clean-editorial',hero:'premium-white-space',type:'serif',cards:'premium-plates',nav:'premium-pill'},
+ 'bold|warm':{id:'welcoming-energy',hero:'premium-market-hall',type:'round',cards:'premium-mosaic',nav:'premium-masthead'}
 });
 export function resolveCreativeConcept(style){
  const s=fold(style).replace(/[.!]$/u,'').trim();

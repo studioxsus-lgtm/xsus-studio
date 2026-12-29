@@ -1,4 +1,4 @@
-import {originalHeroes,originalCards,originalNavs,legacyOriginalHeroes,legacyOriginalNavs,familyVisualVocabulary} from './original-visual-axes.mjs';
+import {originalHeroes,originalCards,originalNavs,legacyOriginalHeroes,legacyOriginalNavs,legacyOriginalCards,familyVisualVocabulary} from './original-visual-axes.mjs';
 // V7 phase 2: bounded, compatible composition search. No business content,
 // capability, theme, user data or external assets are generated here.
 import {createHash} from 'node:crypto';
@@ -30,7 +30,7 @@ function options(base){
  if(Object.hasOwn(groups,base.id)){
   // Cohesive new whole-page grammar. 12 hero arrangements, distinct menu
   // geometries and real navigations; reserve motifs only as a final accent.
-  const legacy=groups[base.id];return [legacyOriginalHeroes,legacy[1],originalCards,legacyOriginalNavs,[legacy[4][0]]];
+  const legacy=groups[base.id];return [legacyOriginalHeroes,legacy[1],legacyOriginalCards,legacyOriginalNavs,[legacy[4][0]]];
  }
  // Other grounded sectors vary composition while retaining their characteristic
  // type and motif; the initial restaurant benchmark has a wider palette.
@@ -42,7 +42,7 @@ function options(base){
  const serious=/^(?:legal-advisory|health-practice|professional-general|construction|architecture-craft|technology-product|technology-retail|automotive-workshop)$/;
  const types=serious.test(base.id)?[...new Set([base.type,'serif','sans'])]:[...new Set([base.type,'serif','sans','round'])].filter(t=>t!=='inherit');
  const {heroes,navs}=familyVisualVocabulary(base.id);
- return [heroes,types,originalCards,navs,[base.motif==='inherit'?'frames':base.motif]];
+ return [heroes,types,legacyOriginalCards,navs,[base.motif==='inherit'?'frames':base.motif]];
 }
 export function designCandidates(base){
  const values=options(base);if(!values||!validVisualAxes(designAxes(base)))return [];

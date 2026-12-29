@@ -1,3 +1,4 @@
+import {premiumNavModes,premiumNavAffinities} from './premium-layouts.mjs';
 import {extendedHeroModes} from './extended-sector-recipes.mjs';
 import {sectorNavAffinities,sectorNavModes} from './sector-visual-recipes.mjs';
 import {originalHeroes,originalCards,originalNavs,originalHeroGroups,originalCardGroups} from './original-visual-axes.mjs';
@@ -10,7 +11,7 @@ export const similarityThreshold=85;
 const affinity=(a,b,groups=[])=>a===b?1:groups.some(g=>g.includes(a)&&g.includes(b))?.45:0;
 const priorHeroGroups=heroGroups.filter(g=>!g.some(v=>extendedHeroModes.includes(v)));
 const heroAffinity=(a,b)=>affinity(a,b,extendedHeroModes.includes(a)||extendedHeroModes.includes(b)?heroGroups:priorHeroGroups);
-const navAffinity=(a,b)=>affinity(a,b,sectorNavModes.includes(a)||sectorNavModes.includes(b)?sectorNavAffinities:[]);
+const navAffinity=(a,b)=>affinity(a,b,premiumNavModes.includes(a)||premiumNavModes.includes(b)?premiumNavAffinities:sectorNavModes.includes(a)||sectorNavModes.includes(b)?sectorNavAffinities:[]);
 export function axisSimilarity(a,b){
  return Math.round(100*(.48*heroAffinity(a[0],b[0])+.12*affinity(a[1],b[1])+ .24*affinity(a[2],b[2],cardGroups)+.13*navAffinity(a[3],b[3])+.03*affinity(a[4],b[4])));
 }

@@ -55,6 +55,9 @@ for(const [i,first,second] of variants)test('compiled same business, different c
   identities.push(actualVisualIdentity(f).axes);files.push(f);
  }
  assert.notDeepEqual(identities[0],identities[1]);assert.notEqual(files[0]['design.css'],files[1]['design.css']);
- assert.deepEqual(collectionSourceState(files[0]).records,collectionSourceState(files[1]).records);
+ // Source class names may have different lengths and shift the byte offset.
+ // Keep exact stored-schema, path, ID and entire functional block equality.
+ const records=f=>collectionSourceState(f).records.map(({index,...record})=>record);
+ assert.deepEqual(records(files[0]),records(files[1]));
  for(const p of Object.keys(files[0]).filter(p=>p.endsWith('.js')||p.endsWith('.json')))assert.equal(files[0][p],files[1][p],p);
 });
