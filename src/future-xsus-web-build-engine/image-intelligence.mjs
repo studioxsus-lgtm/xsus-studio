@@ -1,3 +1,4 @@
+import {explicitMediaSubject,mediaBusinessBrief,compatibleMediaSubject,premiumMediaPresentation,premiumMediaCss} from './premium-media.mjs';
 import {originalHeroes} from './original-visual-axes.mjs';
 // V7.6: bounded, local illustrative photography, never an actual business claim.
 import {createHash} from 'node:crypto';
@@ -40,7 +41,7 @@ const optOut=/\b(?:no|without|avoid|do not use|don.t use|mos perdor\w*|pa|sans|p
 const actualOnly=/\b(?:real|actual|authentic|original|my|our|own|te verteta|reale|origjinale|tona|mia|personale|reelles?|authentiques?|nos|mes|propres)\s+(?:business\s+|restaurant\s+|hotel\s+|museum\s+|store\s+|product\s+)?(?:photos?|photographs?|photography|images?|pictures?|fotografi\w*|foto\w*|imazh\w*)\b|\b(?:photos?|fotot?|fotografi\w*|images?|imazhet?)\s+(?:of (?:my|our|the actual)|of the real|e (?:biznesit|restorantit|hoteli\w*|muzeut|mia|tona|verteta)|te verteta|reale|personale|du vrai|de notre|de mon|reelles?|authentiques?)\b/u;
 const unsupportedFood=/\b(?:sushi|japanese|japonez\w*|japonais|chinese|kinez\w*|chinois|indian|indian\w*|indien|thai|tailandez\w*|mexican|meksikan\w*|mexicain|vegan\w*|halal|kosher|seafood|fruta deti|fruits de mer|steakhouse|gluten.free)\b/u;
 const unsupportedMuseum=/\b(?:science museum|science and technology|technology museum|natural history|military museum|muze\w* (?:shkenc\w*|teknologj\w*|ushtarak\w*)|musee (?:scientifique|des sciences|militaire|d.histoire naturelle))\b/u;
-const specificShop=/\b(?:electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|vetements|chaussures|bijoux|pharmacie)\b/u;
+const specificShop=/\b(?:electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|informatique|technologique|technologjike|vetements|chaussures|bijoux|pharmacie)\b/u;
 const genericShop=/\b(?:website for (?:a|an|the) (?:shop|store)|online shop|online store|dyqan online|boutique en ligne|magasin en ligne)\b/u;
 const bake=/\b(?:bakery|bakeries|boulangerie\w*|patisserie\w*|furre\w* buke|furra buke|furr\w* buke)\b/u;
 for(const a of catalog.values()){
@@ -49,12 +50,15 @@ for(const a of catalog.values()){
 }
 export const stockImageIds=Object.freeze([...catalog.keys()]);
 export const stockImageInfo=id=>{const a=catalog.get(id);return a?{id:a.id,width:a.width,height:a.height,bytes:a.bytes,sha256:a.sha256,origin:a.source}:null};
-export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en',originalComposition=false}={}){
+export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en',originalComposition=false,premiumComposition=false}={}){
  if(typeof prompt!=='string'||!['en','sq','fr'].includes(language))throw TypeError('Invalid image brief');
  if(typeof seed!=='string'||!seed)return {status:'retain',reason:'disabled'};
- const scope=scopeOf(prompt);
- if(optOut.test(scope)||actualOnly.test(scope)||/https?:\/\/\S+\.(?:png|jpe?g|webp)(?:\?|\b)/i.test(scope))return {status:'retain',reason:'owner-photo-preference'};
- const v=visualBusiness??analyzeVisualBusiness(prompt);
+ const originalScope=scopeOf(prompt);
+ const media=explicitMediaSubject(prompt);
+ if(media.status==='retain')return media;
+ if(optOut.test(originalScope)||actualOnly.test(originalScope)||/https?:\/\/\S+\.(?:png|jpe?g|webp)(?:\?|\b)/i.test(originalScope))return {status:'retain',reason:'owner-photo-preference'};
+ const scope=media.status==='selected'?scopeOf(mediaBusinessBrief(prompt)):originalScope;
+ const v=media.status==='selected'?analyzeVisualBusiness(mediaBusinessBrief(prompt)):(visualBusiness??analyzeVisualBusiness(prompt));
  let id=null;
  if(v.confidence==='ambiguous')return {status:'retain',reason:'ambiguous-sector'};
  if(v.sector==='restaurant'&&!unsupportedFood.test(scope)){
@@ -69,18 +73,20 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // A bakery storefront is a closer match than generic shelves.
  if(id==='shop'&&bake.test(scope))id='bakery';
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
+ if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
  // illustration or pizza/tableware. Explicit cuisine requests keep the
  // grounded existing asset. No stock photo is claimed to be the business.
- if(originalComposition&&id==='family-dining'&&!/\b(?:pizza|pizzeri\w*|piceri\w*|picat|italian\w*|italien\w*|italiane)\b/u.test(scope)){
+ if(media.status!=='selected'&&originalComposition&&id==='family-dining'&&!/\b(?:pizza|pizzeri\w*|piceri\w*|picat|italian\w*|italien\w*|italiane)\b/u.test(scope)){
   id=['family-dining','neighborhood-bistro'][createHash('sha256').update('xs-stock:'+seed).digest()[0]%2];
  }
  // New sector variants remain locally pinned and labelled. Preserve the
  // previous asset for direct/legacy paths and let explicit content govern.
  const sectorVariants={museum:'museum-gallery',shop:'shop-homegoods',bakery:'bakery-bread',hotel:'hotel-room'};
- if(originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
+ if(media.status!=='selected'&&originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
+ if(media.status==='selected')id=media.id;
  const a=stockImageInfo(id);
- return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language]};
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
 }
 const css=String.raw`
 /* XSUS V7 image intelligence — local AI-generated stock */
@@ -111,7 +117,7 @@ export function applyImageIntelligence(project,plan){
   const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));
   html=original.replace(match[0],()=>updated);placement='hero';
  }else html=original.replace(match[0],()=>match[0]+figure);
- const files={...project.files,'index.html':html,'design.css':project.files['design.css']+'\n'+css};
+ const files={...project.files,'index.html':html,'design.css':project.files['design.css']+'\n'+css+premiumMediaCss(plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null)};
  // Keep source, archive and legacy request bounds. Never truncate or discard
  // the reviewed business source just to fit an illustration.
  if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>240000)return {project,placement:null};

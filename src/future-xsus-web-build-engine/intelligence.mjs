@@ -149,7 +149,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const motion=applyAnimationIntelligence(result.project,animationPlan);result.project=motion.project;
  if(motionPreference.explicit&&!motion.applied&&animationPlan.status==='selected')return {status:'clarification_required',questions:[{en:'The requested motion could not be safely applied. Please simplify the website structure.',sq:'Animacionet e kërkuara nuk mund të zbatoheshin në mënyrë të sigurt. Thjeshto strukturën e website-it.',fr:'Les animations demandées ne peuvent pas être appliquées en toute sécurité. Simplifiez la structure du site.'}[language]],executable:false,publicationAuthorized:false};
  const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
- const image=resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language,originalComposition:originalCompositionEnabled(creativeDirection)});
+ const image=resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language,originalComposition:originalCompositionEnabled(creativeDirection),premiumComposition:!!creativeDirection?.concept});
  const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
  const componentPlan=resolveComponentVisualPlan(componentPreference,{seed:componentSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,direction:creativeDirection?.cards});
  const componentVisual=applyComponentIntelligence(result.project,componentPlan);result.project=componentVisual.project;
