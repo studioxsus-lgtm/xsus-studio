@@ -1,3 +1,4 @@
+import {parseDynamicContent,composeDynamicContent,composeDynamicFlexible} from './dynamic-content.mjs';
 import {createEngineeringPlan,executeEngineeringPlan,completeEngineeringPlan,planningClarification} from './engineering-plan.mjs';
 import {parseBusinessGoals,applyBusinessGoals,validateBusinessGoals,businessGoalAnalysis,businessReviewPrompt} from './business-intelligence.mjs';
 import {applyOriginalVisualComposition,originalCompositionEnabled} from './original-visual-composition.mjs';
@@ -39,6 +40,9 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const dynamicContent=parseDynamicContent(prompt,language);
+ if(dynamicContent.status==='clarification_required')return {...dynamicContent,executable:false,publicationAuthorized:false};
+ prompt=dynamicContent.prompt;
  const businessGoals=parseBusinessGoals(prompt,language);
  if(businessGoals.questions)return {status:'clarification_required',questions:businessGoals.questions,executable:false,publicationAuthorized:false};
  prompt=businessGoals.basePrompt;
@@ -97,14 +101,16 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  compileCustomWebsite({name:request.name,language,pages:reviewed.pages,resources:reviewed.resources,capabilities:reviewed.capabilities,design:reviewed.design});
  for(const page of reviewed.pages)composePage({title:page.title,language,sections:page.sections,design:reviewed.design});
  const grounded=groundWebsiteSpecification(strategy.specification,{...request,intent:requirements});
- const editorial=composeCreativeContent(grounded.spec,{...request,name:grounded.name});
+ const dynamicEditorial=composeDynamicContent(grounded.spec,dynamicContent,{...request,name:grounded.name});
+ const editorial=composeCreativeContent(dynamicEditorial.spec,{...request,name:grounded.name});
  const groundedSpec=groundPageContent(editorial,{...request,name:grounded.name,intent:requirements});
  const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
- const flexible=useFlex?composeCreativeFlexible(compileFlexibleBrief(flex,grounded.name,legacy),{...request,implicitHeadings:flex.strict===true}):null;
+ const dynamicFlex=useFlex?composeDynamicFlexible(compileFlexibleBrief(flex,grounded.name,legacy),dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
+ const flexible=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
  if(creativeDirection?.diversityEligible){
@@ -166,5 +172,5 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const brand=spec.brand===undefined?null:createBrandTokens(spec.brand);
  const visualIntelligence={...visualBusiness,...(creativeDirection?.concept?{creativeConcept:{id:creativeDirection.concept,applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})}}:{}),originalVisualComposition:{applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})},brandIdentity:{...brandPlan,applied:identity.applied,pages:identity.pages??[]},responsiveIntelligence:{applied:responsive.applied,...responsive.plan},depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,originalVisual.fallbackAxes?.[k]??creativeDirection[k]])):null};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
- return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??dynamicEditorial.applied}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
