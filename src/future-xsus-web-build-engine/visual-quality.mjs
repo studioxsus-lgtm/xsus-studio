@@ -34,8 +34,43 @@ export function measureVisualQuality(){
   if(e.matches('input[type=radio],input[type=checkbox]')&&[...e.labels??[]].some(l=>visible(l)&&rect(l).width>=min&&rect(l).height>=min))return true;
   const r=rect(e);return r.width>=min&&r.height>=min;
  }
+ // Hit-test actual rendered controls without clicking, submitting or scrolling.
+ // An inherited pointer-events:none is a definite failure even below the
+ // fold. Occlusion is confirmed only when all sampled interior points in
+ // the current viewport are occupied by another meaningful element.
+ const candidates=[...doc.querySelectorAll('main a[href],header a[href],footer a[href],button,input:not([type=hidden]),select,textarea,summary')].filter(e=>visible(e)&&!e.matches(':disabled,[aria-disabled=true]')&&!e.closest('[inert],[aria-disabled=true]')&&!screenReaderOnly(e)&&Number(win.getComputedStyle(e).opacity)>.01);
+ const hitLimit=400;
+ let hitChecked=0,hitBlocked=0,hitUncertain=0,repairableHits=0;
+ const knownViewer=e=>e.matches('button.xs-v12-view-image')&&!!e.closest('body.xs-v12-immersive figure.xs-ai-stock figcaption');
+ for(const e of candidates.slice(0,hitLimit)){
+  const s=win.getComputedStyle(e),labels=/^(?:INPUT|SELECT|TEXTAREA)$/.test(e.tagName)?[...e.labels??[]].filter(visible):[],regions=[e,...labels];
+  if(s.pointerEvents==='none'&&!labels.some(l=>win.getComputedStyle(l).pointerEvents!=='none')){
+   hitChecked++;hitBlocked++;if(knownViewer(e))repairableHits++;continue
+  }
+  let hit=false,blocked=false;
+  // Only the engine's own image-view control gets an off-screen probe.
+  // Temporary scroll is constrained to private preview and restored exactly.
+  const oldX=win.scrollX,oldY=win.scrollY,r0=rect(e),canScroll=knownViewer(e)&&typeof doc.elementFromPoint==='function'&&(r0.top<0||r0.bottom>win.innerHeight);
+  if(canScroll)try{win.scrollTo({left:oldX,top:oldY+r0.top-win.innerHeight/2+r0.height/2,behavior:'instant'})}catch{}
+  try{for(const region of regions){
+   if(win.getComputedStyle(region).pointerEvents==='none')continue;
+   const r=rect(region),left=Math.max(0,r.left),right=Math.min(root.clientWidth,r.right),top=Math.max(0,r.top),bottom=Math.min(win.innerHeight,r.bottom),w=right-left,h=bottom-top;
+   if(w<Math.min(16,r.width*.8)||h<Math.min(16,r.height*.8)||w*h<r.width*r.height*.6)continue;
+   let misses=0,observed=0;
+   for(const [x,y] of [[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]]){
+    const t=typeof doc.elementFromPoint==='function'?doc.elementFromPoint(left+w*x,top+h*y):null;if(!t||t===root||t===doc.body)continue;
+    const sticky=t.closest('header');if(sticky&&!sticky.contains(e)&&['fixed','sticky'].includes(win.getComputedStyle(sticky).position))continue;
+    observed++;if(regions.some(a=>a===t||a.contains(t))){hit=true;break}misses++;
+   }
+   if(hit)break;
+   if(observed===5&&misses===5)blocked=true;
+  }}finally{if(canScroll)try{win.scrollTo({left:oldX,top:oldY,behavior:'instant'})}catch{}}
+  if(hit){hitChecked++;continue}
+  if(blocked){hitChecked++;hitBlocked++}else hitUncertain++;
+ }
+ const hitScanLimited=candidates.length>hitLimit;
  const threshold=root.clientWidth<=768?44:24;
- return {version:1,contrastChecked,contrastIssues,contrastUncertain,disabledTextExcluded,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,truncated:list.length>limit};
+ return {version:1,contrastChecked,contrastIssues,contrastUncertain,disabledTextExcluded,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,hitChecked,hitBlocked,hitUncertain,repairableHits,hitScanLimited,truncated:list.length>limit};
 }
 // Only native disclosures in the reviewed header are tested. Clicks never
 // follow links. Restore the original open state after the real toggle test.
@@ -43,10 +78,11 @@ export function measureNavigation(){
  const doc=document;
  const visible=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&(!e.checkVisibility||e.checkVisibility({checkVisibilityCSS:true}))};
  let navigationChecks=0,navigationFailures=0;
- if(doc.documentElement.clientWidth<=640){
-  for(const d of doc.querySelectorAll('header details:has(nav)')){
-   navigationChecks++;const s=d.querySelector(':scope > summary'),nav=d.querySelector('nav'),initial=d.open;
-   try{if(!s||!visible(s))throw Error();if(d.open)s.click();const closed=!d.open;s.click();const opened=d.open&&[...nav.querySelectorAll('a[href]')].some(visible);if(!closed||!opened)navigationFailures++}catch{navigationFailures++}finally{d.open=initial}
+ const navigation=[...(doc.documentElement.clientWidth<=640?doc.querySelectorAll('header details:has(nav)'):[]),...doc.querySelectorAll('main details.xs-v12-guided-contents')];
+ {
+  for(const d of navigation){
+   navigationChecks++;const s=d.querySelector(':scope > summary'),guided=d.classList.contains('xs-v12-guided-contents'),nav=guided?d.querySelector('ul'):d.querySelector('nav'),initial=d.open;
+   try{if(!s||!visible(s))throw Error();if(d.open)s.click();const closed=!d.open;s.click();const links=[...nav.querySelectorAll('a[href]')],opened=d.open&&links.some(visible)&&(!guided||links.length>=2&&links.every(a=>{const href=a.getAttribute('href');return href?.startsWith('#')&&!!doc.getElementById(href.slice(1))}));if(!closed||!opened)navigationFailures++}catch{navigationFailures++}finally{d.open=initial}
   }
  }
  return {navigationChecks,navigationFailures};
