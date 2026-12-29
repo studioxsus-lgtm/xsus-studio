@@ -1,4 +1,4 @@
-import {premiumNavModes,premiumNavAffinities} from './premium-layouts.mjs';
+import {premiumHeroAffinities,premiumCardAffinities,premiumNavAffinities} from './premium-layouts.mjs';
 import {extendedHeroModes} from './extended-sector-recipes.mjs';
 import {sectorNavAffinities,sectorNavModes} from './sector-visual-recipes.mjs';
 import {originalHeroes,originalCards,originalNavs,originalHeroGroups,originalCardGroups} from './original-visual-axes.mjs';
@@ -10,17 +10,21 @@ const cardGroups=[['lines','editorial','stack'],['tiles','grid','split'],...orig
 export const similarityThreshold=85;
 const affinity=(a,b,groups=[])=>a===b?1:groups.some(g=>g.includes(a)&&g.includes(b))?.45:0;
 const priorHeroGroups=heroGroups.filter(g=>!g.some(v=>extendedHeroModes.includes(v)));
-const heroAffinity=(a,b)=>affinity(a,b,extendedHeroModes.includes(a)||extendedHeroModes.includes(b)?heroGroups:priorHeroGroups);
-const navAffinity=(a,b)=>affinity(a,b,premiumNavModes.includes(a)||premiumNavModes.includes(b)?premiumNavAffinities:sectorNavModes.includes(a)||sectorNavModes.includes(b)?sectorNavAffinities:[]);
+// Only test premium relations for premium operands; the hot V7 selection
+// loop retains its original group membership checks.
+const premium=(a,b)=>(typeof a==='string'&&a.startsWith('premium-'))||(typeof b==='string'&&b.startsWith('premium-'));
+const heroAffinity=(a,b)=>affinity(a,b,premium(a,b)?premiumHeroAffinities:extendedHeroModes.includes(a)||extendedHeroModes.includes(b)?heroGroups:priorHeroGroups);
+const cardAffinity=(a,b)=>affinity(a,b,premium(a,b)?premiumCardAffinities:cardGroups);
+const navAffinity=(a,b)=>affinity(a,b,premium(a,b)?premiumNavAffinities:sectorNavModes.includes(a)||sectorNavModes.includes(b)?sectorNavAffinities:[]);
 export function axisSimilarity(a,b){
- return Math.round(100*(.48*heroAffinity(a[0],b[0])+.12*affinity(a[1],b[1])+ .24*affinity(a[2],b[2],cardGroups)+.13*navAffinity(a[3],b[3])+.03*affinity(a[4],b[4])));
+ return Math.round(100*(.48*heroAffinity(a[0],b[0])+.12*affinity(a[1],b[1])+ .24*cardAffinity(a[2],b[2])+.13*navAffinity(a[3],b[3])+.03*affinity(a[4],b[4])));
 }
 // Conservative selection estimate for a restaurant whose menu has cards
 // but whose home and reservations do not. It deliberately holds other
 // structure, font files, colors, and density constant. This is a ranking
 // heuristic only; release audit still compares real saved profiles.
 export function estimateRestaurantSimilarity(a,b){
- const hero=heroAffinity(a[0],b[0]),cards=affinity(a[2],b[2],cardGroups),nav=navAffinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
+ const hero=heroAffinity(a[0],b[0]),cards=cardAffinity(a[2],b[2]),nav=navAffinity(a[3],b[3]),type=affinity(a[1],b[1]),motif=affinity(a[4],b[4]);
  const layout=.38*hero+.14*nav+.48-.03*(1-cards);
  return Math.round(100*(.68*layout+.18+.09*(.5+.5*type)+.04+.01*motif));
 }
@@ -74,7 +78,7 @@ export function validVisualProfile(p){
 const mean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:1;
 const countScore=(a,b)=>mean(a.map((x,i)=>1-Math.abs(x-b[i])/5));
 const seqScore=(a,b)=>{const n=Math.max(a.length,b.length);return n?Array.from({length:n},(_,i)=>a[i]===b[i]?1:0).reduce((s,x)=>s+x,0)/n:1};
-const layoutScore=(x,y)=>.38*heroAffinity(x.axes[0],y.axes[0])+.20*affinity(x.axes[2],y.axes[2],cardGroups)+.14*navAffinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
+const layoutScore=(x,y)=>.38*heroAffinity(x.axes[0],y.axes[0])+.20*cardAffinity(x.axes[2],y.axes[2])+.14*navAffinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
 const typeScore=(x,y)=>.5*affinity(x.axes[1],y.axes[1])+.5*mean(x.fonts.map((f,i)=>f===y.fonts[i]?1:0));
 const innerScore=(a,b,score)=>{if(!a.length&&!b.length)return 1;const n=Math.max(a.length,b.length);return Array.from({length:n},(_,i)=>a[i]&&b[i]?score(a[i],b[i]):0).reduce((s,x)=>s+x,0)/n};
 export function compareVisualProfiles(a,b){

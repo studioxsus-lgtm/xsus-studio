@@ -1,4 +1,4 @@
-import {premiumHeroModes,premiumCardModes,premiumNavModes,premiumHeroAffinities,premiumCardAffinities} from './premium-layouts.mjs';
+import {premiumHeroModes,premiumCardModes,premiumNavModes} from './premium-layouts.mjs';
 import {extraFormalModes} from './extended-sector-recipes.mjs';
 import {sectorHeroModes,sectorNavModes,sectorHeroAffinities,specificHeroModes,sharedSectorModes} from './sector-visual-recipes.mjs';
 // V7.18.1 vocabulary for the actual compositions implemented by
@@ -16,6 +16,6 @@ export function familyVisualVocabulary(family){
 export const originalHeroGroups=Object.freeze([
  ['folio','frame','inset-left','picture-rail','split-left'],['split-feature','panel','inset-right','split-right','rail'],
  ['broadside','gallery','wide-deck','poster','full'],['menu-banner','ribbon','open-spread','panorama','feature-strip'],
- ['stagger','essay','reverse-story','corner-stage'],['window','type-led','dining-card','compact'],...sectorHeroAffinities,...premiumHeroAffinities
+ ['stagger','essay','reverse-story','corner-stage'],['window','type-led','dining-card','compact'],...sectorHeroAffinities
  ]);
-export const originalCardGroups=Object.freeze([['ledger','menu-list','lines','stack'],['columns','tiles','grid','split'],['showcase','feature','editorial'],...premiumCardAffinities]);
+export const originalCardGroups=Object.freeze([['ledger','menu-list','lines','stack'],['columns','tiles','grid','split'],['showcase','feature','editorial']]);
