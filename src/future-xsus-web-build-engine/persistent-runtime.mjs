@@ -293,7 +293,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  // Before any artifact is stored, compare the actual draft and optionally
  // recompose existing trusted source. At most three local candidates; no
  // additional Future/Hyper calls, no user data or previously saved edits.
- if(result.visualIntelligence?.originalVisualComposition?.applied){
+ if(result.visualIntelligence?.originalVisualComposition?.applied&&!result.visualIntelligence?.creativeConcept?.applied){
   const original=result.result.project,visual=actualVisualIdentity(original.files),baseline=visualProfile(original.files);
   if(visual&&baseline){
    const alternatives=projectOriginalAlternatives(visual,baseline),choices=await registry.suggestVisualRefinements(owner,job.id,baseline,alternatives);

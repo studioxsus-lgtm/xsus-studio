@@ -9,6 +9,7 @@ import {clearRedesignAxes} from './creative-redesign-css.mjs';
 // No inferred business facts, URLs, external assets or runtime capabilities.
 import {pageRole} from './content-grounding.mjs';
 import {naturalCreativeIntent} from './natural-intent.mjs';
+import {resolveCreativeConcept} from './creative-concept.mjs';
 import {recognizeCreativeBusiness} from './creative-content.mjs';
 import {newBusinessDirections,newHeroLayouts,newMotifs,businessRhythmIds,creativeLayoutsCss} from './creative-layouts.mjs';
 import {posix} from 'node:path';
@@ -140,19 +141,24 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  const family=/\b(?:children|families|femij\w*|familj\w*|enfants|familles)\b/.exec(audience);
  const familyAudience=family&&!rejectNegation(audience,family);
  let tone=requestedTone(style);
+ const explicitHero=value(source,'hero'),explicitType=value(source,'typography');
+ // Keep exact geometry, typography, no-art requests and structured layout
+ // authoritative. A creative concept is opt-in and does not replace them.
+ const hasGraphicExclusion=/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:decorative\s+|dekorativ\w*\s+)?(?:graphics|illustrations?|abstract art|artwork|imazhe|ilustrim\w*|grafik\w*|illustration\w*|graphique\w*)\b|\b(?:text only|vetem tekst|texte uniquement)\b/.test(scope);
+ const exactGeometry=/\b(?:font|typograph\w*|tipograf\w*|police|layout|kompozim\w*|mise en page|two columns|dy kolona|deux colonnes|centered|centred|full.screen|monospace|sans.serif|serif)\b/.test(scope);
+ const concept=visualAnalysis.confidence!=='ambiguous'&&!explicitHero&&!explicitType&&!exactGeometry&&!hasGraphicExclusion&&!['split','stack'].includes(design.layout)?resolveCreativeConcept(style):null;
  if(businessAware&&!tone&&!explicitStyle){
   // Generic 'modern' does not erase the business composition. An explicitly
   // requested advanced style still controls the corresponding axes.
   tone={minimal:'minimal',editorial:'editorial',elegant:'elegant'}[design.advancedStyle]??null;
  }
  const goal=primaryGoal(explicitGoal||natural.goal);
- if(!id&&!tone&&!goal&&!familyAudience)return null;
+ if(!id&&!tone&&!goal&&!familyAudience&&!concept)return null;
  const base=id?directions[id]:tone?tones[tone]:familyAudience?tones.warm:{hero:'inherit',type:'inherit',cards:'inherit',nav:'inherit',motif:'none'};
  const result={id:id??'custom-positioning',hero:base.hero,type:base.type,cards:base.cards,nav:base.nav,motif:base.motif,palette:base.palette??null};
  // Deliberate user-specified positioning beats inferred sector defaults.
  if(tone){Object.assign(result,tones[tone]);if(newBusiness&&tone!=='minimal')result.motif=base.motif;}
  if(!tone&&familyAudience){result.type='round';result.cards='tiles'}
- const explicitHero=value(source,'hero'),explicitType=value(source,'typography');
  const heroMap={split:'split-right','two columns':'split-right','dy kolona':'split-right','deux colonnes':'split-right','split left':'split-left','left image':'split-left','foto majtas':'split-left','image a gauche':'split-left','full screen':'poster','full-screen':'poster','ekran i plote':'poster','plein ecran':'poster',centered:'poster',centred:'poster','ne qender':'poster',centre:'poster',compact:'compact',kompakt:'compact',compacte:'compact',panorama:'panorama',panoramic:'panorama',panoramike:'panorama',panoramique:'panorama','gallery wall':'gallery-wall','mur galerie':'gallery-wall','mur de galerie':'gallery-wall',rail:'rail','narrow rail':'rail'};
  const typeMap={serif:'serif',georgia:'serif','sans-serif':'sans','sans serif':'sans','system-ui':'sans',monospace:'mono',mono:'mono',monoespace:'mono'};
  if(explicitHero)result.hero=heroMap[explicitHero]??'inherit';
@@ -162,18 +168,21 @@ export function resolveCreativeDirection(prompt,design={}, {flexible=false,theme
  if(explicitStyle&&!tone){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit';result.nav='inherit';result.cards='inherit'}
  if(flexible&&design.advancedStyle&&!tone&&(!businessAware||design.advancedStyle!=='showcase')){if(!explicitHero)result.hero='inherit';if(!explicitType)result.type='inherit'}
  if(design.advancedStyle&&!tone&&!explicitStyle&&!explicitHero&&(!businessAware||design.advancedStyle!=='showcase')){result.hero='inherit';result.type='inherit'}
- if(/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:decorative\s+|dekorativ\w*\s+)?(?:graphics|illustrations?|abstract art|artwork|imazhe|ilustrim\w*|grafik\w*|illustration\w*|graphique\w*)\b/.test(scope)||/\b(?:text only|vetem tekst|texte uniquement)\b/.test(scope))result.motif='none';
+ if(hasGraphicExclusion)result.motif='none';
  // Never substitute a preset for an explicitly selected color scheme.
  if(theme||declarations.colors.test(source)||/\b(?:colou?rs?|palette|ngjyr\w*|couleurs?|theme|tema)\b/.test(scope)||/#[a-f0-9]{6}\b/.test(scope))result.palette=null;
  if(design.layout==='split'||design.layout==='stack')result.cards='inherit';
+ // A recognized compound mood uses the full composition, not a random
+ // diversity reservation. Keep the existing business motif and palette.
+ if(concept){for(const k of ['hero','type','cards','nav'])result[k]=concept[k];if(result.motif==='none')result.motif=base.motif==='none'?'frames':base.motif;result.concept=concept.id}
  result.goal=goal;
- if(newBusiness)result.rhythm=!explicitStyle&&!tone&&!explicitHero&&!explicitType&&design.layout!=='split'&&design.layout!=='stack';
+ if(newBusiness)result.rhythm=!concept&&!explicitStyle&&!tone&&!explicitHero&&!explicitType&&design.layout!=='split'&&design.layout!=='stack';
  if(design.motion===true&&newBusiness)result.motion=true;
  result.actions=!/\b(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:hero\s+)?(?:buttons?|cta|butona?\w*|boutons?)\b/.test(scope);
  // The diversity planner is opt-in at the trusted production generation boundary.
  // Ambiguous or explicitly specified visual choices are never randomized.
  if(diversityEligibility){
-  const explicitVisual=!!(explicitStyle||natural.style||explicitHero||explicitType||tone||design.layout==='stack'||design.layout==='split'||result.motif==='none'||result.hero==='inherit'||result.type==='inherit'||result.cards==='inherit'||result.nav==='inherit'||visualAnalysis.confidence==='ambiguous'||/\b(?:font|typograph\w*|tipograf\w*|police|layout|kompozim\w*|mise en page|two columns|dy kolona|deux colonnes|centered|centred|full.screen|monospace|serif|minimal\w*|cinematic|cinematique|kinematograf\w*|editorial\w*)\b/.test(scope));
+  const explicitVisual=!!(concept||explicitStyle||natural.style||explicitHero||explicitType||tone||design.layout==='stack'||design.layout==='split'||result.motif==='none'||result.hero==='inherit'||result.type==='inherit'||result.cards==='inherit'||result.nav==='inherit'||visualAnalysis.confidence==='ambiguous'||/\b(?:font|typograph\w*|tipograf\w*|police|layout|kompozim\w*|mise en page|two columns|dy kolona|deux colonnes|centered|centred|full.screen|monospace|serif|minimal\w*|cinematic|cinematique|kinematograf\w*|editorial\w*)\b/.test(scope));
   Object.defineProperty(result,'diversityEligible',{value:!!id&&!explicitVisual&&!!diversityFamily(id),enumerable:false});
  }
  return result;
