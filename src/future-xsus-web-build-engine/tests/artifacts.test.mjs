@@ -4,7 +4,7 @@ import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {createArtifactStorage} from '../artifacts.mjs';
+import {ARTIFACT_LIMITS,createArtifactStorage} from '../artifacts.mjs';
 import {generateUnifiedProject} from '../pipeline.mjs';
 const draft=()=>generateUnifiedProject({name:'Demo',pages:[{path:'index.html',title:'Home',sections:[{kind:'hero',title:'Welcome'}]}]});
 async function fixture(t,opts={}){const directory=await mkdtemp(join(tmpdir(),'xsus-artifact-'));t.after(()=>rm(directory,{recursive:true,force:true}));const config={directory,verifyIdentity:async token=>token?{id:token}:null,...opts};return {store:createArtifactStorage(config),config,directory}}
@@ -51,4 +51,22 @@ test('quota scans count all physical files over multiple batches, including temp
  await rm(dir,{recursive:true});
  await store.remove('a',saved.id);
  assert.ok((await quota.save('a',draft())).id);
+});
+
+test('V12.8 owner quota increases without changing per-artifact or global caps',async t=>{
+ assert.deepEqual(ARTIFACT_LIMITS,{maxBytes:20000000,maxTotalBytes:100000000,maxOwnerBytes:40000000});
+ const {mkdir,truncate}=await import('node:fs/promises');
+ const {store,directory}=await fixture(t);
+ const ownerA=join(directory,createHash('sha256').update('a').digest('hex'));
+ const ownerB=join(directory,createHash('sha256').update('b').digest('hex'));
+ await mkdir(ownerA);await mkdir(ownerB);
+ // Sparse disposable quota markers emulate existing physical file lengths.
+ // The legitimate archive still goes through the normal build and integrity checks.
+ const aMarker=join(ownerA,'legacy.json');await writeFile(aMarker,'');await truncate(aMarker,30000000);
+ const a=await store.save('a',draft());assert.equal((await store.read('a',a.id)).sha256,a.sha256);
+ await truncate(aMarker,40000000);await assert.rejects(store.save('a',draft()),/Quota exceeded/);
+ const bMarker=join(ownerB,'legacy.json');await writeFile(bMarker,'');await truncate(bMarker,39000000);
+ const other=await store.save('b',draft());assert.equal((await store.read('b',other.id)).sha256,other.sha256);
+ await truncate(aMarker,62000000);await assert.rejects(store.save('b',draft()),/Quota exceeded/);
+ await assert.rejects(store.read('b',a.id),/Not found/);
 });
