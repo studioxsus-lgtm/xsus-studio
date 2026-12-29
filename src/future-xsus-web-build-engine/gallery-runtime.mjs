@@ -4,7 +4,7 @@ export const galleryViewerCss=`\n/* XSUS full image viewer */\n.xs-gallery-open{
 
 export const premiumViewerCss=String.raw`
 /* XSUS V12.5 image detail interaction */
-body.xs-v12-immersive .xs-ai-stock figcaption .xs-v12-view-image{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;max-width:100%;margin:.3rem .2rem .1rem .5rem;padding:.4rem .8rem;border:1px solid #fff;border-radius:.4rem;color:#fff;background:#0b0b0f;font:inherit;white-space:normal;overflow-wrap:anywhere;cursor:zoom-in}
+body.xs-v12-immersive .xs-ai-stock figcaption .xs-v12-view-image{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;max-width:100%;margin:.3rem .2rem .1rem .5rem;padding:.4rem .8rem;border:1px solid #fff;border-radius:.4rem;color:#fff;background:#0b0b0f;font:inherit;white-space:normal;overflow-wrap:anywhere;cursor:zoom-in;pointer-events:auto!important}
 body.xs-v12-immersive .xs-gallery-dialog{background:#0b0b0f;color:#fff}
 body.xs-v12-immersive .xs-gallery-dialog button{background:#fff;color:#0b0b0f}
 body.xs-v12-immersive .xs-gallery-dialog button:focus-visible,body.xs-v12-immersive .xs-v12-view-image:focus-visible{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px #111}

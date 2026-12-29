@@ -45,7 +45,7 @@ node src/future-xsus-web-build-engine/tests/v12-interactive-experience-browser-p
 ```
 
 The loopback-only browser pilot uses three language variants with existing
-reservations and public-request collections. It checks real menu expansion,
+reservations and public-request collections, plus a French flexible-layout bakery. The interactive image button explicitly accepts pointer input even inside otherwise decorative hero artwork. It checks real menu expansion,
 heading navigation, image modal activation/closure (keyboard + pointer),
 focus restoration, reduced motion and responsive geometry on 390, 768 and
 1280 pixels. It confirms the saved source is unchanged after release removal.
