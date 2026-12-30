@@ -1,6 +1,9 @@
 import {createHash} from 'node:crypto';
 import {posix} from 'node:path';
 import {parseBusinessNumber} from './business-number.mjs';
+import {tierEditKinds,isTierEditStart,parseTierEdit,tierHelp} from './tier-conversation.mjs';
+import {normalizeNaturalCommand,extractPreservationRequest} from './natural-edit-request.mjs';
+import {editTieredGraph} from './generative-code.mjs';
 import {domainEditKinds,isDomainEditStart,parseDomainEdit,applyDomainEdit} from './program-domain-edits.mjs';
 // Explicit multilingual program edits. Apply the whole transaction to the
 // saved dependency graph, then recompile the actual HTML/CSS/JS. Unknown
@@ -18,6 +21,8 @@ const header=new RegExp('^(?:edit (?:the )?(?:program|interactive tool)|ndrysho 
 const conversationHeader=new RegExp('^(?:in (?:the )?(?:program|tool|interactive tool)|n[eë] (?:programin|mjetin(?: interaktiv)?)|dans (?:le programme|l[’\']outil(?: interactif)?))\\s+'+quoted+page+'\\s*[, :]\\s*(.*)$','iu');
 const conversationStart=/^(?:in (?:the )?(?:program|tool|interactive tool)|n[eë] (?:programin|mjetin(?: interaktiv)?)|dans (?:le programme|l[’']outil(?: interactif)?))\s+["“«]/iu;
 const conjunction=/^\s+(?:and|dhe|et)\s+(?=(?:change|set|add|remove|rename|increase|decrease|move|ndrysho|vendos|shto|hiq|riem[eë]rto|rrit|ul|zhvendos|modifie(?:r|z)?|d[eé]fini(?:r|ssez)|ajoute(?:r|z)?|supprime(?:r|z)?|renomme(?:r|z)?|augmente(?:r|z)?|diminue(?:r|z)?|d[eé]place(?:r|z)?)\b)/iu;
+const tierWords=/(?:rate of tier|threshold of tier|tarif[eë]n e nivelit|pragun e nivelit|tarif de la tranche|seuil de la tranche)/iu;
+const tierCommand=p=>tierWords.test(p)?extractPreservationRequest(normalizeNaturalCommand(p.replace(/^S’il\s/iu,"S'il "))):{command:p,preserve:false};
 const beginning=/^(?:edit (?:the )?(?:program|interactive tool)|ndrysho (?:programin|mjetin interaktiv)|modifie(?:r|z)? (?:le programme|l[’']outil interactif))\b/iu;
 const Q=(prefix,infix='',suffix='')=>new RegExp('^(?:'+prefix+')\\s+'+quoted+(infix?'\\s+(?:'+infix+')\\s+'+quoted:'')+suffix+'[.!]?$','iu');
 const syntax={
@@ -31,7 +36,7 @@ const syntax={
  moveOutput:Q('move (?:the )?result|zhvendos rezultatin|d[eé]place(?:r|z)? le r[eé]sultat','before|para|avant'),
  renameTitle:Q('change (?:the )?program title to|ndrysho titullin e programit n[eë]|modifie(?:r|z)? le titre du programme en')
 };
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds]);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds]);
 const opNames={formula:'program-formula',addOutput:'program-add-output',addInput:'program-add-input',removeOutput:'program-remove-output',removeInput:'program-remove-input',renameOutput:'program-rename-output',renameInput:'program-rename-input',moveOutput:'program-move-output',renameTitle:'program-title'};
 const explain={
  en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result. To link existing tools: Connect to program "Summary" transferring "Total" to "Amount". To edit an existing transfer: Remap transfer "Base" to "Amount". To edit typed inputs: In tool "Quote", set range of "Days" to 1..45 and change value of option "Premium" in "Package" to 25.',
@@ -42,7 +47,7 @@ const reject=language=>{throw clarificationError([explain[language]])};
 const labelOk=s=>typeof s==='string'&&s.trim()===s&&s.length>0&&s.length<=100&&!/[<>\u0000-\u001f]/u.test(s);
 function clauses(value){
  const normalized=value.replace(/[“”«»]/g,'"');let quote=false,start=0;const out=[];
- const conversational=conversationStart.test(normalized.trim())||isDomainEditStart(normalized.trim());
+ const conversational=conversationStart.test(normalized.trim())||isDomainEditStart(normalized.trim())||isTierEditStart(normalized.trim());
  for(let i=0;i<normalized.length;i++){
   if(normalized[i]==='"')quote=!quote;
   else if(!quote){const join=conversational?conjunction.exec(normalized.slice(i)):null;if([';','\n'].includes(normalized[i])||join){const s=normalized.slice(start,i).trim();if(s)out.push(s);if(join)i+=join[0].length-1;start=i+1}}
@@ -50,6 +55,7 @@ function clauses(value){
  if(quote)throw Error('Unclosed quote');const end=normalized.slice(start).trim();if(end)out.push(end);return out;
 }
 function parseOperation(text){
+ const tier=parseTierEdit(text);if(tier)return tier;
  const domain=parseDomainEdit(text);if(domain)return domain;
  // Relative changes scale the existing expression, not a guessed replacement
  // formula. The original dependency graph and conditional predicates remain.
@@ -79,7 +85,7 @@ function inventory(files){
 }
 function focusedProgram(files,focus){if(focus?.kind!=='section')return false;try{return inventory(files).some(r=>r.path===focus.path&&fold(r.graph.title)===fold(focus.name))}catch{return false}}
 export function isProgramEditRequest(prompt,language,{files,focus}={}){
- if(typeof prompt!=='string')return false;if(beginning.test(prompt.trim())||conversationStart.test(prompt.trim()))return true;
+ if(typeof prompt!=='string')return false;prompt=tierCommand(prompt).command;if(beginning.test(prompt.trim())||conversationStart.test(prompt.trim())||isTierEditStart(prompt.trim()))return true;
  if(!files||!focusedProgram(files,focus))return false;
  try{return !!parseOperation(clauses(prompt)[0]??'')}catch{return true}
 }
@@ -88,6 +94,7 @@ function select(entries,files,name,pageName){
  const found=entries.filter(r=>fold(r.graph.title)===fold(name)&&(!path||r.path===path));if(found.length!==1)throw Error('Ambiguous program');return found[0];
 }
 function editGraph(record,ops,{deferLink=false}={}){
+ if(ops.some(o=>tierEditKinds.includes(o.kind))){if(deferLink||ops.some(o=>!tierEditKinds.includes(o.kind)))throw Error('Edit tiers separately');const next=editTieredGraph(record.graph,ops);programOrder(next);return next}
  const graph=structuredClone(record.graph),pending=new Map(),initialKeys=new Set([...graph.inputs,...graph.outputs].map(n=>n.key));
  if(deferLink)delete graph.link;
  function resolve(list,raw){const match=list.filter(n=>fold(n.label)===fold(raw)||n.key===fold(raw));if(match.length!==1)throw Error('Unknown or ambiguous field');return match[0]}
@@ -132,13 +139,15 @@ function editGraph(record,ops,{deferLink=false}={}){
 export function prepareProgramEdit(files,prompt,language,{focus,projectId,revision}={}){
  if(!isProgramEditRequest(prompt,language,{files,focus}))return null;
  try{
-  const entries=inventory(files),parts=clauses(prompt);if(!parts.length)throw Error('Missing edit');
+  const request=tierCommand(prompt),entries=inventory(files),parts=clauses(request.command);if(!parts.length)throw Error('Missing edit');
   const groups=[];let current=null;
   for(const part of parts){const m=header.exec(part)||conversationHeader.exec(part);
    if(m){current={record:select(entries,files,m[1],m[2]),ops:[]};groups.push(current);if(m[3].trim()){const op=parseOperation(m[3]);if(!op)throw Error('Unsupported edit');current.ops.push(op)}}
    else {if(!current){if(!focusedProgram(files,focus))throw Error('Missing target');current={record:select(entries,files,focus.name,focus.path),ops:[]};groups.push(current)}const op=parseOperation(part);if(!op)throw Error('Unsupported edit');current.ops.push(op)}
   }
   if(!groups.length||groups.some(g=>!g.ops.length)||groups.length>4||new Set(groups.map(g=>g.record.id)).size!==groups.length||groups.reduce((n,g)=>n+g.ops.length,0)>8)throw Error('Edit scope too large');
+  const anyTier=groups.some(g=>g.ops.some(o=>tierEditKinds.includes(o.kind)));
+  if((request.preserve||anyTier)&&groups.some(g=>g.ops.some(o=>!tierEditKinds.includes(o.kind))))throw Error('Edit tier schedules separately');
   // The mapped pair is one transaction. Explicitly modifying its source
   // link authorizes the reciprocal peer block, not unrelated source or fields.
   const edits=groups.flatMap(g=>g.ops.filter(o=>['program-link-map','program-link-create','program-unlink'].includes(o.kind)).map(op=>({g,op})));
@@ -179,5 +188,5 @@ export function prepareProgramEdit(files,prompt,language,{focus,projectId,revisi
   const last=groups.at(-1),lastGraph=changes.at(-1).graph;
   const nextFocus=validateAssistantFocus(candidate,{kind:'section',path:last.record.path,name:lastGraph.title});
   return {files:candidate,operations,focus:nextFocus,programEdit:{version:1,targets:groups.map((g,i)=>({path:g.record.path,id:g.record.id,title:changes[i].graph.title,operations:g.ops.length}))}};
- }catch{return reject(language)}
+ }catch{if(isTierEditStart(prompt.trim())||tierWords.test(prompt))throw clarificationError([tierHelp[language]]);return reject(language)}
 }

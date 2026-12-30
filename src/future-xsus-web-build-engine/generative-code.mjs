@@ -69,6 +69,48 @@ function compileTierGraph(title,input,bands,mode,currency,language){
  add('total',c.total+' ('+currency+')',costKeys.join(' + '));
  return {title,inputs:[input],outputs};
 }
+// V13.6 reverse-check the actual saved graph. Labels alone are never
+// authoritative: the reconstructed plan must reproduce every output node.
+export function identifyTieredGraph(graph){
+ const input=graph.inputs?.[0],domain=input?.domain;
+ if(graph.inputs?.length!==1||!domain||!['integer','decimal'].includes(domain.kind)||domain.min<0||domain.max>1000000||reserved.test(input.key)||domain.max===0)return null;
+ const bandNodes=graph.outputs?.filter(o=>/^band[1-5]$/u.test(o.key))??[];
+ const matches=[];
+ for(const [language,c] of Object.entries(messages))for(const mode of ['progressive','flat']){
+  try{
+   let previous=0,currency=null;
+   const rates=bandNodes.map((o,i)=>{
+    const parts=o.label.split(' · ');if(o.key!=='band'+(i+1)||parts.length!==3||parts[0]!==c.band+' '+(i+1))throw Error();
+    const prefix=i?c.above+' '+previous+(i===bandNodes.length-1?'':' – '):'';
+    const tail=parts[1].slice(prefix.length);if(!parts[1].startsWith(prefix))throw Error();
+    const limit=i===bandNodes.length-1?null:tail.startsWith(c.upTo+' ')?tail.slice(c.upTo.length+1):null;
+    if(i===bandNodes.length-1?tail!==''||i===0:!limit||!number.test(limit))throw Error();
+    const price=/^(\d+(?:\.\d+)?) (EUR|USD|GBP)\/(.+)$/u.exec(parts[2]);
+    if(!price||!number.test(price[1])||price[3]!==c.unit+(mode==='flat'?' ('+c.all+')':'')||currency&&currency!==price[2])throw Error();
+    currency=price[2];if(limit!==null)previous=Number(limit);
+    return (limit??'rest')+'='+price[1];
+   }).join(';');
+   const bands=readRates(rates,domain,mode),canonical=compileTierGraph(graph.title,input,bands,mode,currency,language);
+   const {layout,link,...actual}=graph;
+   if(JSON.stringify(actual)===JSON.stringify(canonical))matches.push({language,mode,currency,bands});
+  }catch{}
+ }
+ return matches.length===1?matches[0]:null;
+}
+export function editTieredGraph(graph,edits){
+ const plan=identifyTieredGraph(graph);if(!plan||!edits.length||edits.length>8)throw Error('Not a canonical tiered estimator');
+ const bands=structuredClone(plan.bands),seen=new Set();
+ for(const op of edits){
+  const i=op.tier-1,k=op.kind==='program-tier-rate'?'rate':op.kind==='program-tier-threshold'?'threshold':null,band=bands[i],key=i+':'+k;
+  if(!k||!Number.isSafeInteger(i)||!band||seen.has(key)||band[k]===null||typeof op.value!=='number'||!Number.isFinite(op.value)||!number.test(String(op.value))||band[k]===op.value)throw Error('Invalid or repeated tier change');
+  seen.add(key);band[k]=op.value;
+ }
+ // Validate the final configuration together: moving two boundaries may
+ // temporarily overlap but only a consistent final plan can be saved.
+ const checked=readRates(bands.map(b=>(b.threshold??'rest')+'='+b.rate).join(';'),graph.inputs[0].domain,plan.mode);
+ const next=compileTierGraph(graph.title,graph.inputs[0],checked,plan.mode,plan.currency,plan.language);
+ return {...next,...(graph.layout?{layout:graph.layout}:{}),...(graph.link?{link:graph.link}:{})};
+}
 export function parseTieredProgramRequests(prompt,language,identifier){
  const fail=()=>({questions:[messages[language].question]});
  const lines=prompt.split(/\r?\n/),base=[],plans=[];
