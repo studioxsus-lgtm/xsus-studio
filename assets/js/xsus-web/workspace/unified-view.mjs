@@ -1,9 +1,9 @@
 import {mountMonitoringView} from './monitoring-view.mjs?v=138';
 import {mountBackupView} from './backup-view.mjs?v=138';
 import {galleryPresets} from './gallery-presets.mjs';
-import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=128';
-import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=126';
-import {renderErrorIntelligence} from './error-intelligence-view.mjs?v=139';
+import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=142';
+import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=142';
+import {renderErrorIntelligence} from './error-intelligence-view.mjs?v=142';
 import {integrationMemoryPanel} from './integration-memory-view.mjs?v=123';
 import {decisionMemoryPanel} from './decision-memory-view.mjs?v=122';
 import {engineeringPlanPanel} from './engineering-plan-view.mjs?v=119';
@@ -16,19 +16,19 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=99';
 import {mountCollections} from './collections-view.mjs?v=140';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=139';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=139';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=142';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=142';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=141';
+import {studioText,localizeStudio} from './studio-language.mjs?v=142';
 import {mountWebsiteOperations} from './operations-view.mjs?v=138';
-import {mountPublication} from './publication-view.mjs?v=139';
+import {mountPublication} from './publication-view.mjs?v=142';
 import {mountSeoView} from './seo-view.mjs?v=138';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=124';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
 import {mountMediaLibrary} from './media-library-view.mjs?v=102';
 import {createBrowserPreview} from './browser-preview.mjs?v=124';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=128';
+import {mountWorkspaceView} from './workspace-view.mjs?v=142';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -246,7 +246,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  buttons['Restore project'].disabled||=managementBlocked||!Number.isSafeInteger(trashedCatalog.get(trashProjects.value)?.revision);
  emptyTrash.hidden=trashedCatalog.size>0;trashProjects.hidden=buttons['Restore project'].hidden=trashedCatalog.size===0;
  
- const repair=s.proposal?.repairReport,fixLabels={'repair-program-transfer-link':'Restore generated transfer link','repair-program-definition':'Restore verified program declaration','repair-program-runtime':'Recompile verified program JavaScript','repair-program-reference':'Restore program script reference','repair-program-style-reference':'Restore program stylesheet link','repair-program-style':'Restore known program styles','repair-collection-definition':'Restore verified collection schema','repair-collection-identity':'Restore exact collection identity',MISSING_CHARSET:'Restore UTF-8 encoding',MISSING_VIEWPORT:'Restore mobile viewport',invalid_viewport:'Correct mobile viewport',MISSING_TITLE:'Restore page title',MISSING_LANGUAGE:'Restore page language','repair-link':'Repair internal link','repair-resource':'Reconnect existing resource','repair-accessibility':'Repair accessibility reference','repair-calculation-runtime':'Restore known calculator runtime','repair-calculation-program':'Restore verified calculator formula','repair-filter-runtime':'Restore known filter runtime','repair-table-sort-runtime':'Restore known table sorting runtime'};
+ const repair=s.proposal?.repairReport,fixLabels={'repair-program-controls':'Restore verified inputs and results','repair-program-transfer-link':'Restore generated transfer link','repair-program-definition':'Restore verified program declaration','repair-program-runtime':'Recompile verified program JavaScript','repair-program-reference':'Restore program script reference','repair-program-style-reference':'Restore program stylesheet link','repair-program-style':'Restore known program styles','repair-collection-definition':'Restore verified collection schema','repair-collection-identity':'Restore exact collection identity',MISSING_CHARSET:'Restore UTF-8 encoding',MISSING_VIEWPORT:'Restore mobile viewport',invalid_viewport:'Correct mobile viewport',MISSING_TITLE:'Restore page title',MISSING_LANGUAGE:'Restore page language','repair-link':'Repair internal link','repair-resource':'Reconnect existing resource','repair-accessibility':'Repair accessibility reference','repair-calculation-runtime':'Restore known calculator runtime','repair-calculation-program':'Restore verified calculator formula','repair-filter-runtime':'Restore known filter runtime','repair-table-sort-runtime':'Restore known table sorting runtime'};
  const impact=s.proposal?.dependencyImpact;
  changes.textContent=s.proposal?[...(s.proposal.programRestore?[t('Recalled from version')+' '+s.proposal.programRestore.revision,'']:[]),...(s.proposal.designRestore?[t('Saved design preferences recalled')+' · '+t('Saved version')+' '+s.proposal.designRestore.revision,'']:[]),...(s.proposal.programEdit?[t('Generated program edit')+': '+s.proposal.programEdit.targets.map(r=>r.title+' ('+r.path+') · '+r.operations).join(' · '),t('Unrelated source and private collections are not changed.'),...(s.proposal.programEdit.domainChanges??[]).map(c=>c.title+' ('+c.path+') · '+c.field+': '+c.before+' → '+c.after),...(s.proposal.programEdit.tierChanges??[]).map(c=>c.title+' ('+c.path+') · '+c.before+' → '+c.after),'']:[]),...coordinatedEditLines(s.proposal.coordinatedEdit,t,operationLabels),...(impact?[t('Dependency impact before approval')+': '+impact.changedCount+' '+t('Source files'),t('Directly changed pages')+': '+(impact.directPages.join(', ')||t('None')),t('Pages using changed resources')+': '+(impact.dependentPages.join(', ')||t('None')),t('Pages linking to changed pages')+': '+(impact.linkedPages.join(', ')||t('None')),t('New broken dependencies')+': '+impact.newIssueCount,...(impact.truncated?[t('Some dependency details are abbreviated.')]:[]),'']:[]),...functionalImpactLines(s.proposal.functionalImpact,t),'',...collectionRepairLines(s.proposal.collectionRepairVerification,t),...(repair?[t('Static findings before repair')+': '+repair.beforeCount,t('Static findings after repair')+': '+repair.afterCount,...(repair.historyRevision?[t(repair.generatedRecovery?'Generated contract recovered from saved version':'Formula recovered from saved version')+': '+repair.historyRevision]:[]),...(repair.generatedRecovery?[t('Generated code repaired using verified definitions. Private records remain unchanged.')]:[]),...(repair.runtimeUpgraded?[t('Calculator interpreter updated to match saved rules')]:[]),t('Review the repaired preview before accepting.'),...repair.fixes.map(f=>t(fixLabels[f.code])+': '+f.path+(f.componentId?' · '+f.componentId:'')),...(repair.truncated?[t('Additional repairs omitted from this list.')]:[]),'']:[]),...(s.proposal.operations?.some(o=>(o.kind==='add-calculator'||o.kind.startsWith('calculation-')||o.kind==='repair-calculation-runtime'))?[t('Try calculator changes in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations?.some(o=>o.kind==='add-filter-list'||o.kind==='repair-filter-runtime'||o.kind.startsWith('filter-'))?[t('Try search and category filters in the proposal preview before saving. No values are sent.'),'']:[]),...(s.proposal.operations??[]).map(o=>t(operationLabels[o.kind]??'Proposed change')+(o.path?': '+o.path:'')),...(s.proposal.operations?.length?['']:[]),...s.proposal.changes.map(c=>t({add:'Add file',update:'Update file',remove:'Remove file'}[c.operation]??c.operation)+': '+c.path)].join('\n'):'';
  publication?.render?.();backupView?.render();monitoringView?.render();visual?.render();media?.render();visualEditor?.render();seo?.render();renderProposal(s);if(s.proposal&&!proposalView)buttons['Accept proposal'].disabled=true;renderCandidateQuality(s);

@@ -1,5 +1,5 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=138';
-import {mountFullPreview} from './full-preview-view.mjs?v=128';
+import {studioText,localizeStudio} from './studio-language.mjs?v=142';
+import {mountFullPreview} from './full-preview-view.mjs?v=142';
 import {createBrowserPreview} from './browser-preview.mjs?v=124';
 export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{}}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');

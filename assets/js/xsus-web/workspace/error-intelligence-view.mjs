@@ -56,7 +56,7 @@ const messageKey=f=>{
  if(['frame-not-ready','frame-timeout','missing-evidence','probe-error','probe_exception','measurement_unavailable','behavior_unavailable','preview-batch','preview-contract','browser-measurement','cross-page-measurement','calculator_behavior_inconclusive'].includes(c))return 'missingProof';
  if(c==='source_scan_unavailable')return 'missingProof';
  if(c==='prerequisite-missing')return 'prerequisite';
- if(['component-missing','link-missing','receiver-controls-missing','program_controls_missing','calculator_controls_missing','collection_structure'].includes(c))return 'componentMissing';
+ if(['component-missing','link-missing','receiver-controls-missing','program_controls_missing','program_controls_markup_invalid','calculator_controls_missing','collection_structure'].includes(c))return 'componentMissing';
  if(c==='source-hidden')return 'hidden';
  if(['source-no-fragment','source-fragment-mismatch','source-click-or-fragment'].includes(c))return 'fragment';
  if(c==='receiver-value-mismatch')return 'receiving';

@@ -1,11 +1,11 @@
-import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=128';
-import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=126';
+import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=142';
+import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=142';
 import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=99';
-import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=126';
+import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=142';
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=141';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=139';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=142';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=92';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
@@ -89,7 +89,7 @@ export function createRegeneration({editor,propose}={}){
 
  if(repairing!==!!report||report&&(!report||report.method!=='static'||!Number.isSafeInteger(report.beforeCount)||report.beforeCount<1||report.beforeCount>10000||report.afterCount!==0||typeof report.truncated!=='boolean'||!Array.isArray(report.fixes)||!report.fixes.length||report.fixes.length>100||report.fixes.some(f=>!f||!repairCodes.has(f.code)||typeof f.path!=='string'||(!f.path.endsWith('.html')&&!validRuntimeFix(f))||!changes.some(c=>c.path===f.path&&(c.operation==='update'||runtimeAddition(c))))||changes.some(c=>c.operation!=='update'&&!runtimeAddition(c)||!report.truncated&&!report.fixes.some(f=>f.path===c.path))||checkedOperations.some(o=>!repairKinds.has(o.kind))))throw Error('Invalid repair report');
  const historyFixes=report?.fixes.filter(f=>f.code==='repair-calculation-program'||['repair-program-definition','repair-collection-definition','repair-collection-identity'].includes(f.code)||f.code==='repair-program-runtime'&&Object.hasOwn(base.files,f.path))??[];
- if(report&&((historyFixes.length>0)!==Object.hasOwn(report,'historyRevision')||historyFixes.length>0&&(!Number.isSafeInteger(report.historyRevision)||report.historyRevision<1)||report.runtimeUpgraded!==undefined&&report.runtimeUpgraded!==true||(report.runtimeUpgraded===true)!==calculationRuntimeUpgrade(base.files['xs-calculation.js'],candidate['xs-calculation.js'])||report.fixes.some(f=>f.code==='repair-calculation-program'?typeof f.componentId!=='string'||!/^xs-calculation-[1-9][0-9]*$/.test(f.componentId)||!base.files[f.path]?.includes('id="'+f.componentId+'"')||!candidate[f.path]?.includes('id="'+f.componentId+'"'):generatedRecovery&&['repair-program-definition','repair-program-transfer-link','repair-collection-definition','repair-collection-identity'].includes(f.code)?false:f.componentId!==undefined)))throw Error('Invalid repair report');
+ if(report&&((historyFixes.length>0)!==Object.hasOwn(report,'historyRevision')||historyFixes.length>0&&(!Number.isSafeInteger(report.historyRevision)||report.historyRevision<1)||report.runtimeUpgraded!==undefined&&report.runtimeUpgraded!==true||(report.runtimeUpgraded===true)!==calculationRuntimeUpgrade(base.files['xs-calculation.js'],candidate['xs-calculation.js'])||report.fixes.some(f=>f.code==='repair-calculation-program'?typeof f.componentId!=='string'||!/^xs-calculation-[1-9][0-9]*$/.test(f.componentId)||!base.files[f.path]?.includes('id="'+f.componentId+'"')||!candidate[f.path]?.includes('id="'+f.componentId+'"'):generatedRecovery&&['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-collection-definition','repair-collection-identity'].includes(f.code)?false:f.componentId!==undefined)))throw Error('Invalid repair report');
  const checkedReport=report?{method:'static',beforeCount:report.beforeCount,afterCount:0,truncated:report.truncated,fixes:report.fixes.map(({path,code,componentId})=>({path,code,...(componentId?{componentId}:{})})),...(report.historyRevision?{historyRevision:report.historyRevision}:{}),...(report.runtimeUpgraded?{runtimeUpgraded:true}:{}),...(generatedRecovery?{generatedRecovery:true}:{})}:null;
  const nextFocus=result.focus;
  if(nextFocus!==undefined&&(!result.contextualEditing||!nextFocus||typeof nextFocus!=='object'||Array.isArray(nextFocus)||Object.keys(nextFocus).length!==3||!['section','card','page','filter','faq','table','contact','choice','wizard'].includes(nextFocus.kind)||typeof nextFocus.path!=='string'||!nextFocus.path.endsWith('.html')||!Object.hasOwn(candidate,nextFocus.path)||typeof nextFocus.name!=='string'||!nextFocus.name.trim()||nextFocus.name.length>200||/[\u0000-\u001f]/u.test(nextFocus.name)))throw Error('Invalid proposal context');
@@ -111,7 +111,7 @@ export function createRegeneration({editor,propose}={}){
  if(redesign&&!qualityVerification?.required)throw Error('Creative redesign verification required');
  if(checkedReport&&(checkedReport.historyRevision||checkedReport.runtimeUpgraded||checkedReport.generatedRecovery)&&(!qualityVerification?.required||checkedReport.historyRevision&&qualityVerification.sourceRevision!==checkedReport.historyRevision+1))throw Error('Invalid repair history verification');
  const repairCycle=await checkedRepairCycle(result.repairCycle,base.files,candidate,checkedReport,qualityVerification);
- if(checkedReport?.fixes.some(f=>f.code==='repair-program-transfer-link')&&!repairCycle)throw Error('Autonomous repair evidence required');
+ if(checkedReport?.fixes.some(f=>['repair-program-transfer-link','repair-program-controls'].includes(f.code))&&!repairCycle)throw Error('Autonomous repair evidence required');
  const collectionRepairVerification=result.collectionRepairVerification===undefined?null:checkedCollectionRepairVerification(result.collectionRepairVerification,result.collectionRepairVerification.before?.projectId,qualityVerification?.sourceRevision);
  if(collectionRepairVerification&&(!checkedReport||!qualityVerification?.required))throw Error('Invalid collection repair verification');
  const developmentCycle=await checkedDevelopmentCycle(result.developmentCycle,base.files,candidate,qualityVerification,repairCycle);

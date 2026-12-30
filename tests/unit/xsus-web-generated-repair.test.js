@@ -35,3 +35,12 @@ it('restores a damaged collection ID only when the rest of the block matches exa
  const r=createRegeneration({editor:createSourceEditor(damaged),propose:async()=>result});
  expect((await r.prepare('Check and repair website errors')).repairReport.fixes[0].code).toBe('repair-collection-identity');
 });
+it('limits generated control repairs to exact derived slots and unchanged runtime',()=>{
+ const field='<input type="number" data-xs-program-input="hours" step="any" min="-1000000000000" max="1000000000000">';
+ const total='<output aria-live="polite" data-xs-program-output="total">Enter values.</output>';
+ const after={...good,'index.html':good['index.html'].replace('data-xs-program="'+esc(JSON.stringify(graph))+'"','data-xs-program="'+esc(JSON.stringify(graph))+'" data-xs-program-empty="Enter values."').replace('Quote</h2>','Quote</h2><label>Hours'+field+'</label><article><strong>Total</strong>'+total+'</article>')};
+ const before={...after,'index.html':after['index.html'].replace(field,field.replace('step="any"','step="1"')).replace(total,'')};
+ const report={generatedRecovery:true,fixes:[{path:'index.html',componentId:id,code:'repair-program-controls'}]};
+ expect(checkedGeneratedRepair(report,before,after)).toBe(true);
+ for(const forged of [{...after,'index.html':after['index.html'].replace('Quote</h2>','Forged</h2>')},{...after,'index.html':after['index.html'].replace('max="1000000000000"','max="2"')},{...after,'xs-program.js':js+'/* arbitrary */'}])expect(()=>checkedGeneratedRepair(report,before,forged)).toThrow();
+});

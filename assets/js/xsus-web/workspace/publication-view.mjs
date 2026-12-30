@@ -1,16 +1,16 @@
 import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
-import {sourceDigest} from './self-repair-cycle-view.mjs?v=126';
+import {sourceDigest} from './self-repair-cycle-view.mjs?v=142';
 import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=139';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
-import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=139';
+import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=142';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=138';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=139';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=128';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=142';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=142';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
  'Check and publish saved version':['Kontrollo dhe publiko versionin e ruajtur','Vérifier et publier la version enregistrée'],
@@ -287,7 +287,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
  }}):null;
  const realPreview=mountPublicationPreview({document,fetchPage:(id,request)=>app.publication.preview(id,request),onClose:()=>{if(!previewButton.disabled)previewButton.focus()}});
  let publicProof=null,publicResult=null,publicBusy=false,publicError=false;
- const knownRepair=new Set(['program_transfer_markup_invalid','program_reference_invalid','program_style_reference_invalid','program_runtime_missing','program_style_missing','calculator_reference_missing','calculator_runtime_missing','filter_reference_missing','filter_runtime_missing','table_sort_reference_missing','table_sort_runtime_missing']);
+ const knownRepair=new Set(['program_transfer_markup_invalid','program_controls_markup_invalid','program_reference_invalid','program_style_reference_invalid','program_runtime_missing','program_style_missing','calculator_reference_missing','calculator_runtime_missing','filter_reference_missing','filter_runtime_missing','table_sort_reference_missing','table_sort_runtime_missing']);
  let developmentRun=null;
  let state=null,ops=null,busy=false,epoch=0,key=null,disposed=false,statusKey='',report=null,checkBusy=false,checkError=false,checkSeq=0,needsCheck=false,priorDraft=false;
  function input(s=app.workspace.snapshot()){return {expectedRelease:state?.release??null,sourceRevision:s.revision,operationsRevision:ops?.revision,includeCatalog:catalog.checked,includeOrders:orders.checked,indexable:indexing.checked}}

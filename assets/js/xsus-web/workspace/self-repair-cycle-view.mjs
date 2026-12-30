@@ -1,7 +1,7 @@
 // V9.9: independently verify that the server-described candidate matches
 // this exact saved revision, changed file set and diagnostic evidence.
 // A static candidate is never labeled repaired until real browser QA passes.
-import {checkedSourceIntelligence} from './error-intelligence-view.mjs?v=126';
+import {checkedSourceIntelligence} from './error-intelligence-view.mjs?v=142';
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 export async function sourceDigest(files,cryptoImpl=globalThis.crypto){
  const text=JSON.stringify(Object.keys(files).sort().map(p=>[p,files[p]]));
