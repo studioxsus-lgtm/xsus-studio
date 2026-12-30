@@ -2,6 +2,7 @@
 // No invented relationships, arbitrary JavaScript or sector-specific templates.
 import {parseBusinessNumber} from './business-number.mjs';
 import {programIdentifier,programOrder} from './program-source.mjs';
+import {readNaturalDecision,compileNaturalDecision,decisionCanVary,decisionQuestion} from './natural-decision-intent.mjs';
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/’/gu,"'").toLowerCase().trim();
 const grammar={
  en:{
@@ -65,10 +66,10 @@ function getName(label){
 // Conservative bounds proof, including intermediate results. A range crossing
 // zero is rejected rather than hiding undefined arithmetic at valid inputs.
 function proveRanges(graph){
- const ranges=new Map(graph.inputs.map(f=>[f.key,[f.domain.min,f.domain.max]]));
- for(const o of programOrder(graph)){
+ const ranges=new Map(graph.inputs.map(f=>[f.key,[f.domain.min,f.domain.max]])),integerKeys=new Set(graph.inputs.filter(f=>f.domain.kind==='integer').map(f=>f.key));
+ const interval=tokens=>{
   const s=[];
-  for(const t of o.program){
+  for(const t of tokens){
    if(typeof t==='number'){s.push([t,t]);continue}
    if(t.startsWith('$')){s.push(ranges.get(t.slice(1)));continue}
    const [c,d]=s.pop(),[a,b]=s.pop();
@@ -77,13 +78,23 @@ function proveRanges(graph){
    if(values.some(v=>!Number.isFinite(v)||Math.abs(v)>1e12))throw Error('Outside numeric limits');
    s.push([Math.min(...values),Math.max(...values)]);
   }
-  ranges.set(o.key,s[0]);
+  return s[0];
+ };
+ for(const o of programOrder(graph)){
+  if(Array.isArray(o.program)){ranges.set(o.key,interval(o.program));continue}
+  // Both branches must be safe over the complete ranges. This conservative
+  // analysis deliberately refuses uncertain correlations or guarded zero
+  // divisions rather than promising arithmetic it cannot prove.
+  if(!decisionCanVary(o.program,ranges,integerKeys))throw Error('Constant condition');
+  const yes=interval(o.program.yes),no=interval(o.program.no);
+  ranges.set(o.key,[Math.min(yes[0],no[0]),Math.max(yes[1],no[1])]);
  }
 }
 export function parseNaturalFormulaIntent(prompt,language){
  const g=grammar[language],none={basePrompt:prompt,plans:[]};if(!g)return none;
- const fail=()=>({questions:[g.question],plans:[]});
+ const fail=()=>({questions:[g.question,...(hasDecision?[decisionQuestion[language]]:[])],plans:[]});
  const ps=parts(prompt),active=p=>!p.protected&&!p.quoted;
+ const hasDecision=ps.some(p=>active(p)&&/^(?:if|nese|si)\s/u.test(p.s));
  const anchors=ps.map((p,i)=>active(p)&&g.intro.test(p.s)?i:-1).filter(i=>i>=0);
  if(!anchors.length){const incomplete=ps.some(p=>active(p)&&/^(?:(?:add|create|build|include) (?:a |an )?(?:multi-variable|multivariable|multi-step|chained) (?:interactive )?calculator|(?:shto|krijo|nderto|perfshi) (?:nje )?(?:kalkulator|llogarites) (?:interaktiv )?me (?:disa variabla|shume variabla|disa hapa)|(?:ajoutez|creez|construisez|incluez) (?:un )?calculateur (?:interactif )?a (?:plusieurs variables|plusieurs etapes))\b/u.test(p.s));return incomplete?fail():none}if(anchors.length!==1||ps.some(p=>active(p)&&excluded.test(p.s)))return fail();
  try{
@@ -110,6 +121,8 @@ export function parseNaturalFormulaIntent(prompt,language){
     if(g.ops[m[2]]==='-')terms.reverse();
     definitions.push({...getName(original(p,g.formula,1)),terms,op:g.ops[m[2]]});continue;
    }
+   const decision=readNaturalDecision(p.s,language);
+   if(decision&&!page){definitions.push({...getName(original(p,decision.pattern,2)),decision});continue}
    m=g.page.exec(p.s);
    if(m&&!page){page=m[1];if(!name.test(page)&&!/^[-a-z0-9_/]+\.html$/u.test(page))throw Error('Invalid page');continue}
    throw Error('Unsupported or ambiguous instruction');
@@ -118,7 +131,7 @@ export function parseNaturalFormulaIntent(prompt,language){
   const nodes=[...inputs,...definitions],refs=new Map(nodes.map(n=>[fold(n.label),n.key]));
   if(refs.size!==nodes.length||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Duplicate variable');
   const operand=term=>{const key=refs.get(term.trim());if(key)return '$'+key;const n=parseBusinessNumber(term.trim());if(!Number.isFinite(n))throw Error('Unknown operand');return n};
-  const graph={title,inputs,outputs:definitions.map(({key,label,terms,op})=>({key,label,program:[...terms.map(operand),op]}))};
+  const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision})=>({key,label,program:decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]}))};
   proveRanges(graph);
   return {basePrompt:base.join('\n'),plans:[{graph,page}]};
  }catch{return fail()}
