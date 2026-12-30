@@ -674,7 +674,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  let timer;const work=Promise.resolve().then(async()=>{
  // A queued edit must still target the exact current saved version.
  await owned(token,id);if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
- const language=input.language??'en';if(memoryRequest){const checkpoint=await versions.decisionCheckpoint(token,id,memoryRequest.revision,history.revision);return prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language,revision:history.revision})}
+ const language=input.language??'en';if(memoryRequest){const checkpoint=await versions[memoryRequest.tierMemory?'tierDecisionCheckpoint':'decisionCheckpoint'](token,id,memoryRequest.revision,history.revision);return prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language,revision:history.revision})}
  if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
  const historical=parseHistoricalEdit(input.prompt,language);
  if(!historical){
@@ -706,7 +706,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const candidate=createSourceEditor(result.files).snapshot().files;
   if(memoryRequest||result.programRestore!==undefined){
    if(!memoryRequest)throw TypeError('Invalid program memory proposal');
-   const checkpoint=await versions.decisionCheckpoint(token,id,memoryRequest.revision,history.revision),expected=prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language:input.language??'en',revision:history.revision});
+   const checkpoint=await versions[memoryRequest.tierMemory?'tierDecisionCheckpoint':'decisionCheckpoint'](token,id,memoryRequest.revision,history.revision),expected=prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language:input.language??'en',revision:history.revision});
    if(result.mode!=='targeted-edit'||result.contextualEditing!==true||result.restoredFrom!==expected.restoredFrom||JSON.stringify(result.programRestore)!==JSON.stringify(expected.programRestore)||JSON.stringify(result.programEdit)!==JSON.stringify(expected.programEdit)||JSON.stringify(result.operations)!==JSON.stringify(expected.operations)||JSON.stringify(result.focus)!==JSON.stringify(expected.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid program memory proposal');
   }else if(designRequest||result.designRestore!==undefined){
    if(!designRequest)throw TypeError('Invalid design memory proposal');

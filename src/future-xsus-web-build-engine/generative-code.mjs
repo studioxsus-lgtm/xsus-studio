@@ -37,6 +37,14 @@ function readRates(raw,domain,mode){
   previous=threshold;return {threshold,rate};
  });
 }
+// A compact checkpoint is data, never an executable formula or a prompt.
+export function validTierCheckpoint(plan,input){
+ try{
+  if(!plan||Object.keys(plan).sort().join(',')!=='bands,currency,language,mode'||!Object.hasOwn(messages,plan.language)||!['progressive','flat'].includes(plan.mode)||!['EUR','USD','GBP'].includes(plan.currency)||!input?.domain||!['integer','decimal'].includes(input.domain.kind)||input.domain.min<0||input.domain.max>1000000||!Array.isArray(plan.bands)||plan.bands.some(b=>!b||Object.keys(b).sort().join(',')!=='rate,threshold'||typeof b.rate!=='number'||b.threshold!==null&&typeof b.threshold!=='number'))return false;
+  const raw=plan.bands.map(b=>(b.threshold??'rest')+'='+b.rate).join(';');
+  return JSON.stringify(readRates(raw,input.domain,plan.mode))===JSON.stringify(plan.bands.map(b=>({threshold:b.threshold,rate:b.rate})));
+ }catch{return false}
+}
 function compileTierGraph(title,input,bands,mode,currency,language){
  const c=messages[language],keys=[input.key],outputs=[],costKeys=[];
  const add=(key,label,formula,conditional=false)=>{

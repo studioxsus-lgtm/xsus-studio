@@ -2,7 +2,7 @@ import {mkdir,readFile,rename,unlink,open,readdir,rm,lstat} from 'node:fs/promis
 import {resolve,join,relative} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createSourceEditor} from './source-editor.mjs';
-import {journalLimit,journalEntry,decisionEntries,validateJournal,checkpointAt,journalView} from './decision-journal.mjs';
+import {journalLimit,journalEntry,decisionEntries,validateJournal,checkpointAt,tierCheckpointAt,journalView} from './decision-journal.mjs';
 import {normalizeOrigin,normalizeVersionContext,sourceDigest,versionContext,changedPaths} from './project-memory.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const seal=(revision,sha256,context)=>hash(JSON.stringify([revision,sha256,context]));
@@ -93,6 +93,7 @@ export function createVersionStore({directory,verifyIdentity,maxVersions=20,maxC
  })},
  async decisionMemory(token,id,revision){const d=await read(await location(token,id));if(!d.versions.some(v=>v.revision===revision))throw Error('Version not found');return journalView(d,revision)},
  async decisionCheckpoint(token,id,revision,expected){const d=await read(await location(token,id));if(d.revision!==expected)throw Error('Revision conflict');return checkpointAt(d,revision)},
+ async tierDecisionCheckpoint(token,id,revision,expected){const d=await read(await location(token,id));if(d.revision!==expected)throw Error('Revision conflict');return tierCheckpointAt(d,revision)},
  async list(token,id){const d=await read(await location(token,id));return {revision:d.revision,versions:d.versions.map(({revision,sha256})=>({revision,sha256}))}},
  async get(token,id,revision){const d=await read(await location(token,id));const v=d.versions.find(x=>x.revision===revision);if(!v)throw Error('Version not found');const {contextSha256,...entry}=v;return {...entry,...(d.origin?{origin:d.origin}:{}),publicationAuthorized:false}},
  async restore(token,id,revision,expected){return locked(await location(token,id),expected,d=>{const v=d.versions.find(x=>x.revision===revision);if(!v)throw Error('Version not found');const files=createSourceEditor(v.files).snapshot().files,context=versionContext(files,'restore',{focus:v.context?.focus??null,changedPaths:changedPaths(d.versions.at(-1)?.files??{},files),restoredFrom:revision});return newEntry(d,files,context)})},
