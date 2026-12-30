@@ -95,3 +95,16 @@ it('displays relational numeric results and combined uniqueness without editable
  for(const bad of [{...calcRow,values:{...calcRow.values,unit_price:1}},{...calcRow,values:{...calcRow.values,unit_price:'12.5'}}])expect(()=>checkedCollections(makeData(1,[bad]),1)).toThrow('Invalid collection response');
  view.dispose();
 });
+it('V13.5 renders conditional obligations safely in all three languages and preserves server rejection',async()=>{
+ const conditional={version:3,title:'Requests',access:'private',fields:[{key:'method',label:'Method',type:'choice',required:true,options:['Pickup','Delivery']},{key:'address',label:'Address',type:'text',required:false},{key:'quantity',label:'Quantity',type:'integer',required:true,min:1,max:30}],unique:[],limit:30,constraints:[{mode:'when',trigger:{mode:'all',predicates:[{kind:'choice',field:'method',compare:'==',value:'Delivery'}]},require:{mode:'all',predicates:[{kind:'present',field:'address'},{kind:'numeric',left:'quantity',compare:'<=',right:{kind:'number',value:10}}]}}]};
+ const data={...response(),collections:[{id,schema:conditional,path:'index.html',active:true,records:[]}]};
+ expect(checkedCollections(data,1)).toEqual(data);
+ for(const mutate of [s=>s.constraints[0].trigger.predicates[0].value='Other',s=>s.constraints[0].require.predicates[0].field='method',s=>s.constraints[0].require.predicates[1].right.kind='code',s=>s.constraints[0].trigger.predicates[0].script='script',s=>s.constraints[0].require.mode='unknown']){
+  const forged=structuredClone(data);mutate(forged.collections[0].schema);expect(()=>checkedCollections(forged,1)).toThrow('Invalid collection response')
+ }
+ for(const [lang,prefix,required] of [['en','When','must be provided'],['sq','Kur','duhet plotësuar'],['fr','Lorsque','doit être renseigné']]){
+  document.body.replaceChildren();document.documentElement.lang=lang;const container=document.createElement('div');document.body.append(container);let writes=[];
+  const view=mountCollections({document,container,app:{workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>structuredClone(data),mutate:async(p,input)=>{writes.push(input);throw Object.assign(Error('rejected'),{code:'Business rule rejected'})}}}});await delay();const root=container.querySelector('.studio-collections');
+  expect(root.textContent).toContain(prefix+' Method == «Delivery»');expect(root.textContent).toContain('Address '+required);expect(root.querySelector('[name=address]').required).toBe(false);root.querySelector('[name=method]').value='Delivery';root.querySelector('[name=quantity]').value='5';root.querySelector('form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await delay();expect(writes[0].payload.values).toEqual({method:'Delivery',address:'',quantity:'5'});expect(root.querySelector('[name=method]').value).toBe('Delivery');expect(root.querySelector('[name=quantity]').value).toBe('5');view.dispose()
+ }
+});

@@ -51,7 +51,7 @@ const labels={
  'Calculated on server':['Llogaritet në server','Calculé sur le serveur'],
  'Business constraints':['Kushtet e biznesit','Conditions métier'],
  'Business rule rejected':['Rregulli i biznesit nuk u plotësua. Kontrollo kushtet dhe vlerat.','La règle métier n’est pas satisfaite. Vérifiez les conditions et les valeurs.'],
- 'AND':['DHE','ET'],'OR':['OSE','OU'],
+ 'AND':['DHE','ET'],'OR':['OSE','OU'],'When':['Kur','Lorsque'],'required:':['kërkohet:','obligatoire :'],'must be provided':['duhet plotësuar','doit être renseigné'],
  'Loading records…':['Duke ngarkuar regjistrat…','Chargement des dossiers…']
 };
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(x);
@@ -66,7 +66,16 @@ function validAllocations(s){return s.access==='private'&&Array.isArray(s.alloca
 function validAvailability(r,schema){if(r.availability===undefined)return true;const a=r.availability;return r.status==='approved'&&a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).length>0&&Object.entries(a).every(([k,v])=>schema.fields.some(f=>f.key===k&&f.type==='integer'&&f.required&&f.min>=0)&&v&&Object.keys(v).length===3&&[v.total,v.used,v.available].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.total===r.values[k]&&v.total===v.used+v.available)}
 function validBusinessSchema(s){
  const numeric=k=>s.fields.some(f=>f.key===k&&f.required&&['integer','decimal','computed','lookup'].includes(f.type)),number=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e12;
- return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed')||[4,5,6].includes(s.version))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>c&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&c.predicates.every(p=>p&&numeric(p.left)&&['>=','>','<=','<','==','!='].includes(p.compare)&&p.right&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&numeric(p.right.value))))
+ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ const legacy=p=>p&&numeric(p.left)&&['>=','>','<=','<','==','!='].includes(p.compare)&&p.right&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&numeric(p.right.value));
+ const typed=p=>{
+  if(p?.kind==='numeric')return exact(p,['kind','left','compare','right'])&&exact(p.right,['kind','value'])&&legacy(p)&&(p.right.kind!=='field'||p.right.value!==p.left);
+  const f=s.fields.find(f=>f.key===p?.field);
+  if(p?.kind==='choice')return exact(p,['kind','field','compare','value'])&&f?.type==='choice'&&f.required&&['==','!='].includes(p.compare)&&f.options.includes(p.value);
+  return p?.kind==='present'&&exact(p,['kind','field'])&&f&&!f.required&&['text','email','date','integer','decimal','choice'].includes(f.type)
+ };
+ const group=(c,valid,strict=false)=>c&&(!strict||exact(c,['mode','predicates']))&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(!strict||(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(p=>JSON.stringify(p))).size===c.predicates.length)&&c.predicates.every(valid);
+ return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed')||[4,5,6].includes(s.version))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>c?.mode==='when'?exact(c,['mode','trigger','require'])&&group(c.trigger,typed,true)&&group(c.require,typed,true):group(c,legacy));
 
 }
 export function checkedCollections(raw,revision){
@@ -122,7 +131,7 @@ export function mountCollections({document,container,app,onOpenPage}){
     if(c.schema.uniqueGroups?.length){const p=make('p');p.textContent=t('Unique combinations')+': '+c.schema.uniqueGroups.map(group=>group.map(label).join(' + ')).join(' · ');section.append(p)}
     if(c.schema.allocations?.length){const p=make('p');p.textContent=t('Capacity rules')+': '+c.schema.allocations.map(a=>label(a.quantity)+' → '+label(a.via)+' / '+(related(c.schema.fields.find(f=>f.key===a.via))?.schema.fields.find(f=>f.key===a.capacity)?.label??a.capacity)).join(' · ');section.append(p)}
     const calculated=c.schema.fields.filter(f=>f.type==='computed');if(calculated.length){const p=make('p');p.textContent=t('Calculated on server')+': '+calculated.map(f=>f.label).join(', ');section.append(p)}
-    if(c.schema.constraints.length){const title=make('strong','Business constraints'),list=make('ul');for(const rule of c.schema.constraints){const row=make('li');row.textContent=rule.predicates.map(p=>label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value)).join(' '+t(rule.mode==='any'?'OR':'AND')+' ');list.append(row)}section.append(title,list)}
+    if(c.schema.constraints.length){const title=make('strong','Business constraints'),list=make('ul');for(const rule of c.schema.constraints){const row=make('li');const describe=p=>p.kind==='present'?label(p.field)+' '+t('must be provided'):p.kind==='choice'?label(p.field)+' '+p.compare+' «'+p.value+'»':label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value);const group=g=>g.predicates.map(describe).join(' '+t(g.mode==='any'?'OR':'AND')+' ');row.textContent=rule.mode==='when'?t('When')+' '+group(rule.trigger)+', '+t('required:')+' '+group(rule.require):group(rule);list.append(row)}section.append(title,list)}
    }
    const source=c.schema.workflow?related(workflowVia(c.schema)):null,successors=data.collections.filter(x=>x.active&&workflowVia(x.schema)?.target===c.id);
    if(c.schema.workflow){section.append(make('p',t('Workflow source')+': '+(source?.schema.title??'')+(source?.path?' · '+source.path:'')),make('p','Created automatically after source approval. Review the pending record.'))}
