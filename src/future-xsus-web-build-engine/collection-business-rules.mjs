@@ -11,7 +11,7 @@ const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).
 const number=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1e12;
 const numeric=f=>f.required&&['integer','decimal','computed','lookup'].includes(f.type);
 const comparison=['>=','>','<=','<','==','!='];
-export const isBusinessRule=raw=>/^(?:llogarit|calculate|calcule(?:r|z)?|prano vet[eë]m n[eë]se|accept only if|accepte(?:r|z)? seulement si)\b/iu.test(raw.trim());
+export const isBusinessRule=raw=>/^(?:llogarit|calculate|calcule(?:r|z)?|prano vet[eë]m n[eë]se|accept only if|accepte(?:r|z)? seulement si|k[eë]rko|require|exigez)\b/iu.test(raw.trim());
 function resolve(fields,raw){
  const a=fields.filter(f=>numeric(f)&&(fold(f.label)===fold(raw)||f.key===fold(raw)));
  if(a.length!==1)throw Error('Unknown or ambiguous business field');return a[0].key;
@@ -44,6 +44,41 @@ function condition(raw,fields){
  }
  if(possibilities.length!==1)throw Error('Ambiguous business guard');return possibilities[0];
 }
+// V13.5: conditional obligations. A trigger and its consequence are
+// independent, bounded groups. Quoted choice literals resolve to exact schema
+// values; presence is evaluated on normalized inputs, never browser claims.
+function obligationPredicate(raw,fields){
+ const match=/^(.+?)\s*(==|!=)\s*"([^"\r\n]+)"$/u.exec(raw.trim());
+ if(match){
+  const found=fields.filter(f=>f.type==='choice'&&f.required&&(fold(f.label)===fold(match[1])||f.key===fold(match[1])));
+  if(found.length!==1||!found[0].options.includes(match[3]))throw Error('Unknown choice in business rule');
+  return {kind:'choice',field:found[0].key,compare:match[2],value:match[3]};
+ }
+ const presence=/^(.+?)\s+(?:is provided|eshte plotesuar|est renseignee?)$/u.exec(fold(raw));
+ if(presence){
+  const found=fields.filter(f=>!f.required&&['text','email','date','integer','decimal','choice'].includes(f.type)&&(fold(f.label)===presence[1]||f.key===presence[1]));
+  if(found.length!==1)throw Error('Unknown optional field in business rule');
+  return {kind:'present',field:found[0].key};
+ }
+ return {kind:'numeric',...predicate(raw,fields)};
+}
+function obligationGroup(raw,fields){
+ try{return {mode:'all',predicates:[obligationPredicate(raw,fields)]}}catch{}
+ const possibilities=[];
+ for(const m of raw.matchAll(/\s+(and|or|dhe|ose|et|ou)\s+/giu)){
+  try{possibilities.push({mode:/^(?:or|ose|ou)$/iu.test(m[1])?'any':'all',predicates:[obligationPredicate(raw.slice(0,m.index),fields),obligationPredicate(raw.slice(m.index+m[0].length),fields)]})}catch{}
+ }
+ if(possibilities.length!==1)throw Error('Ambiguous conditional obligation');return possibilities[0];
+}
+function obligation(raw,fields){
+ const intro=/^(?:require|k[eë]rko|exigez)\s+(.+)$/iu.exec(raw);
+ if(!intro)throw Error('Unsupported conditional obligation');
+ const choices=[];
+ for(const m of intro[1].matchAll(/\s+(when|kur|lorsque)\s+/giu)){
+  try{choices.push({mode:'when',trigger:obligationGroup(intro[1].slice(m.index+m[0].length),fields),require:obligationGroup(intro[1].slice(0,m.index),fields)})}catch{}
+ }
+ if(choices.length!==1)throw Error('Ambiguous conditional obligation');return choices[0];
+}
 function conditionalExpression(raw,fields){
  const m=/^(.+?)\s+(?:when|kur|lorsque)\s+(.+?),\s*(?:otherwise|p[eë]rndryshe|sinon)\s+(.+)$/iu.exec(raw);
  if(!m)return raw;
@@ -60,13 +95,14 @@ export function compileBusinessRules(raw,base){
    if(!label(name)||!key.test(id)||nodes.some(f=>f.key===id)||derived.length>=4)throw Error('Invalid computed field');
    const f={key:id,label:name,type:'computed',required:true};nodes.push(f);derived.push({f,expression:calculation[2]});continue;
   }
+  if(/^(?:require|k[eë]rko|exigez)\s/iu.test(rule)){if(guards.length>=4)throw Error('Too many business rules');guards.push({obligation:rule.replace(/[.!]$/,'')});continue}
   const guard=/^(?:prano vet[eë]m n[eë]se|accept only if|accepte(?:r|z)? seulement si)\s+(.+)$/iu.exec(rule);
   if(!guard||guards.length>=4)throw Error('Unsupported business rule');guards.push(guard[1].replace(/[.!]$/,''));
  }
  if(!derived.length&&!guards.length||nodes.length>8)throw Error('Invalid business logic');
  const percent=new RegExp('(?<![\\p{L}\\d])('+businessNumberPattern+')\\s*(?:%|percent|p[eë]r qind|pour cent)(?![\\p{L}])','giu');
  for(const {f,expression} of derived){const normalized=expression.replace(percent,(_,v)=>{const n=parseBusinessNumber(v);if(!number(n))throw Error('Ambiguous percentage');return String(n)+'%'});f.program=compileProgramExpression(conditionalExpression(normalized,nodes),nodes.filter(numeric))}
- const constraints=guards.map(g=>condition(g,nodes));const fields=nodes;
+ const constraints=guards.map(g=>typeof g==='string'?condition(g,nodes):obligation(g.obligation,nodes));const fields=nodes;
  if(!validBusinessRules({fields,constraints}))throw Error('Invalid business logic');return {fields,constraints};
 }
 export function businessOrder(schema){
@@ -79,7 +115,15 @@ export function validBusinessRules(schema){
  try{
   if(!Array.isArray(schema.constraints)||schema.constraints.length>4||schema.fields.filter(f=>f.type==='computed').length>4||!schema.constraints.length&&!schema.fields.some(f=>f.type==='computed')&&![4,5,6].includes(schema.version))return false;
   businessOrder(schema);const field=k=>typeof k==='string'&&schema.fields.some(f=>f.key===k&&numeric(f));
-  return schema.constraints.every(c=>exact(c,['mode','predicates'])&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(p=>JSON.stringify(p))).size===c.predicates.length&&c.predicates.every(p=>exact(p,['left','compare','right'])&&field(p.left)&&comparison.includes(p.compare)&&exact(p.right,['kind','value'])&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&p.right.value!==p.left&&field(p.right.value))));
+  const validNumeric=p=>exact(p,['left','compare','right'])&&field(p.left)&&comparison.includes(p.compare)&&exact(p.right,['kind','value'])&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&p.right.value!==p.left&&field(p.right.value));
+  const group=(c,valid)=>exact(c,['mode','predicates'])&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(p=>JSON.stringify(p))).size===c.predicates.length&&c.predicates.every(valid);
+  const typed=p=>{
+   if(p?.kind==='numeric'){if(!exact(p,['kind','left','compare','right']))return false;const {kind,...rest}=p;return validNumeric(rest)}
+   const f=schema.fields.find(f=>f.key===p?.field);
+   if(p?.kind==='choice')return exact(p,['kind','field','compare','value'])&&f?.type==='choice'&&f.required&&['==','!='].includes(p.compare)&&f.options.includes(p.value);
+   return p?.kind==='present'&&exact(p,['kind','field'])&&f&&!f.required&&['text','email','date','integer','decimal','choice'].includes(f.type)
+  };
+  return schema.constraints.every(c=>c?.mode==='when'?exact(c,['mode','trigger','require'])&&group(c.trigger,typed)&&group(c.require,typed):group(c,validNumeric));
  }catch{return false}
 }
 const rejected=()=>{throw Error('Business rule rejected')};
@@ -95,7 +139,19 @@ export function applyBusinessRules(schema,inputs){
  if(!validBusinessRules(schema))throw TypeError('Invalid business rules');
  const computed=Object.assign(Object.create(null),inputs);
  for(const f of businessOrder(schema))computed[f.key]=evaluate(f.program,computed);
- for(const guard of schema.constraints){const matches=guard.predicates.map(p=>compare(computed[p.left],p.compare,p.right.kind==='number'?p.right.value:computed[p.right.value]));if(!(guard.mode==='all'?matches.every(Boolean):matches.some(Boolean)))return rejected()}
+ const numericMatch=p=>compare(computed[p.left],p.compare,p.right.kind==='number'?p.right.value:computed[p.right.value]);
+ const typedMatch=p=>{
+  if(p.kind==='numeric')return numericMatch(p);
+  const value=computed[p.field];
+  if(p.kind==='present')return value!==null&&value!==undefined;
+  if(typeof value!=='string')return rejected();
+  return p.compare==='=='?value===p.value:value!==p.value;
+ };
+ const matches=(group,fn)=>{const results=group.predicates.map(fn);return group.mode==='all'?results.every(Boolean):results.some(Boolean)};
+ for(const guard of schema.constraints){
+  if(guard.mode==='when'){if(matches(guard.trigger,typedMatch)&&!matches(guard.require,typedMatch))return rejected()}
+  else if(!matches(guard,numericMatch))return rejected();
+ }
  // Stable schema order independent of topological evaluation order.
  return Object.fromEntries(schema.fields.map(f=>[f.key,computed[f.key]]));
 }
