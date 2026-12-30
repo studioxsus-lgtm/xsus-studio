@@ -21,13 +21,31 @@ export function measureVisualQuality(){
  const screenReaderOnly=e=>{const s=win.getComputedStyle(e),r=rect(e);return ['absolute','fixed'].includes(s.position)&&r.width<=1&&r.height<=1&&s.overflowX==='hidden'&&s.overflowY==='hidden'&&s.clipPath==='inset(50%)'&&s.whiteSpace==='nowrap'};
  const list=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,li,dt,dd,summary,button,a,label,small,strong,em,td,th,caption,output')].filter(e=>visible(e)&&!screenReaderOnly(e)&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
  let contrastChecked=0,contrastIssues=0,contrastUncertain=0,clippedText=0,disabledTextExcluded=0;
- const limit=2000;
+ const limit=2000;let truncatedRanges=false;
  for(const el of list.slice(0,limit)){
   const s=win.getComputedStyle(el),fg=color(s.color),bg=background(el);
   if(el.matches?.(':disabled')||el.closest?.('button:disabled,fieldset:disabled'))disabledTextExcluded++;
   else if(!fg||!bg||Number(s.opacity)!==1){contrastUncertain++}
   else {const x=lum(blend(fg,bg)),y=lum(bg),large=parseFloat(s.fontSize)>=24||parseFloat(s.fontSize)>=18.66&&parseInt(s.fontWeight)>=700;contrastChecked++;if((Math.max(x,y)+.05)/(Math.min(x,y)+.05)<(large?3:4.5)-.02)contrastIssues++}
-  if((['hidden','clip'].includes(s.overflowX)&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+2)||(['hidden','clip'].includes(s.overflowY)&&el.clientHeight>0&&el.scrollHeight>el.clientHeight+2))clippedText++;
+  const ownClip=(['hidden','clip'].includes(s.overflowX)&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+2)||(['hidden','clip'].includes(s.overflowY)&&el.clientHeight>0&&el.scrollHeight>el.clientHeight+2);
+  // V13.8: a static adaptive card can hide a perfectly healthy paragraph.
+  // Measure actual glyph-line rectangles against its clipping boundary, not
+  // the paragraph's own scrollHeight. No text or DOM identity leaves the frame.
+  let cardClip=false;
+  const card=el.parentElement;
+  if(!ownClip&&doc.createRange&&['H3','P'].includes(el.tagName)&&card?.matches?.('main>section.xs-v134-canvas:not([class*="xs-ve-"]):not([class*="xs-assistant-scoped"])>.xs-v134-grid:not([class*="xs-ve-"])>article.item:not([hidden]):not([class*="xs-ve-"]):not([class*="xs-assistant-scoped"])')&&card.children.length===2&&card.children[0].tagName==='H3'&&card.children[1].tagName==='P'&&!card.querySelector('h3 *,p *')&&!card.closest('[hidden],[aria-hidden=true]')){
+   const cs=win.getComputedStyle(card),box=rect(card);
+   // Deliberate transforms, scroll containers and decorative media are not
+   // safe to infer. Only normal, measurable static text cards qualify.
+   if(cs.transform==='none'&&['hidden','clip'].includes(cs.overflowY)&&card.clientHeight>0&&card.scrollHeight>card.clientHeight+2&&Number(cs.opacity)>.01){
+    const range=doc.createRange();range.selectNodeContents(el);
+    const top=box.top+card.clientTop,bottom=top+card.clientHeight;
+    const lines=range.getClientRects();
+    if(lines.length>200)truncatedRanges=true;
+    cardClip=Array.from(lines).slice(0,200).some(r=>r.width>0&&r.height>0&&(r.top<top-2||r.bottom>bottom+2));
+   }
+  }
+  if(ownClip||cardClip)clippedText++;
  }
  const controls=[...doc.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,header nav a[href],footer nav a[href],a.xs-hero-link,a.xs-brief-button')].filter(visible);
  function hit(e,min){
@@ -86,7 +104,7 @@ export function measureVisualQuality(){
  }
  const hitScanLimited=candidates.length>hitLimit;
  const threshold=root.clientWidth<=768?44:24;
- return {version:1,contrastChecked,contrastIssues,contrastUncertain,disabledTextExcluded,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,hitChecked,hitBlocked,hitUncertain,repairableHits,hitScanLimited,truncated:list.length>limit};
+ return {version:1,contrastChecked,contrastIssues,contrastUncertain,disabledTextExcluded,clippedText,targetsChecked:controls.length,smallTargets:controls.filter(e=>!hit(e,threshold)).length,smallControls:controls.filter(e=>!hit(e,24)).length,hitChecked,hitBlocked,hitUncertain,repairableHits,hitScanLimited,truncated:list.length>limit||truncatedRanges};
 }
 // Only native disclosures in the reviewed header are tested. Clicks never
 // follow links. Restore the original open state after the real toggle test.

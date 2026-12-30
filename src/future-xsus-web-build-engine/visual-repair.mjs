@@ -47,6 +47,12 @@ body.xs-vrepair-contrast.xs-vrepair-contrast main>section:not(:has(img,video,svg
 export const visualRepairKinds=Object.freeze(['overflow','clipping','targets','navigation']);
 export const designRepairKinds=Object.freeze([...visualRepairKinds,'heading','small-text','line-height','long-lines','overlap','contrast','pointer']);
 export const pointerRepairCss='\n/* XSUS V12.7 verified pointer repair */\nbody.xs-vrepair-pointer.xs-vrepair-pointer.xs-v12-immersive figure.xs-ai-stock figcaption button.xs-v12-view-image{pointer-events:auto!important}\n';
+// V13.8: allow full static card content to determine its height without
+// changing grid spans, colors, text, controls or image cropping.
+export const adaptiveCardRepairCss=String.raw`
+/* XSUS V13.8 measured adaptive card clipping repair */
+body.xs-vrepair-clipping.xs-vrepair-clipping main>section.xs-v134-canvas:not([class*="xs-ve-"]):not([class*="xs-assistant-scoped"])>.xs-v134-grid:not([class*="xs-ve-"])>article.item:not([hidden]):not([class*="xs-ve-"]):not([class*="xs-assistant-scoped"]):has(>h3:first-child+p:last-child):not(:has(h3 *,p *)){height:auto!important;max-height:none!important;min-height:min-content!important}
+`;
 const designTrigger=/^(?:improve design quality|p[eë]rmir[eë]so cil[eë]sin[eë] e dizajnit|am[eé]liorez la qualit[eé] du design)(?:\s|:|$)/iu;
 const designTarget=/^(?:improve design quality on page|p[eë]rmir[eë]so cil[eë]sin[eë] e dizajnit n[eë] faqen|am[eé]liorez la qualit[eé] du design sur la page)\s+(?:"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»|([\p{L}\p{N}_./ -]{1,120}?))\s*:\s*(.+?)[.!]?$/iu;
 const designMulti=/^(?:improve design quality|p[eë]rmir[eë]so cil[eë]sin[eë] e dizajnit|am[eé]liorez la qualit[eé] du design)\s*:\s*(.+?)[.!]?$/iu;
@@ -83,6 +89,10 @@ export function prepareVisualRepair(original,prompt,language='en'){
  const needsOld=!design||targets.some(t=>t.kinds.some(k=>visualRepairKinds.includes(k)));
  let css=original['design.css'];if(needsOld&&!css.includes(visualRepairCss))css+=visualRepairCss;if(design&&targets.some(t=>t.kinds.some(k=>k!=='pointer'))&&!css.includes(designRepairCss))css+=designRepairCss;
  if(targets.some(t=>t.kinds.includes('pointer'))){if(css.includes('/* XSUS V12.7 verified pointer repair */')&&!css.includes(pointerRepairCss))fail(language);if(!css.includes(pointerRepairCss))css+=pointerRepairCss;}
+ if(targets.some(t=>t.kinds.includes('clipping')&&/\bxs-v134-canvas\b/.test(original[t.path]))){
+  if(css.includes('/* XSUS V13.8 measured adaptive card clipping repair */')&&!css.includes(adaptiveCardRepairCss))fail(language);
+  if(!css.includes(adaptiveCardRepairCss))css+=adaptiveCardRepairCss;
+ }
  const files={...original,'design.css':css};
  for(const {path,kinds} of targets){
   const html=original[path];
