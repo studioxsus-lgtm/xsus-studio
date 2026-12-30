@@ -317,7 +317,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  if(!verifyDeepPromptOutline(result.result.project.files,outline,language,projectName))throw clarificationError(outlineClarification(language).questions);
  artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
- await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(outline.active?{...requirements,pageList:{names:outline.declaredPages,count:outline.declaredPages.length}}:requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
+ await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(outline.active?{...requirements,pageList:{names:outline.declaredPages,count:outline.declaredPages.length}}:requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{}),...(outline.namedArchitecture?{namedArchitecture:outline.namedArchitecture}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
  return {job,artifact,publicationAuthorized:false};
  }catch(e){
   if(job){

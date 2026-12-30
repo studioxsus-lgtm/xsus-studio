@@ -1,3 +1,4 @@
+import {namedArchitectureRenderPlan,namedArchitectureClarification} from './named-architecture.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
 import {parseExperience,applyPremiumExperience} from './premium-experience.mjs';
 import {parseDynamicContent,composeDynamicContent,composeDynamicFlexible} from './dynamic-content.mjs';
@@ -151,7 +152,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible||creativeDirection.concept)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true||!!creativeDirection?.concept},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
- const siteArchitecture=architecture.routes.length?compileDynamicArchitecture(architecture,pages,language):brief?null:planSiteArchitecture(request.prompt,pages,language);
+ if(outline.namedArchitecture&&(architecture.routes.length||businessIntent.steps.length))return namedArchitectureClarification(language,'graph');
+ const siteArchitecture=outline.namedArchitecture?namedArchitectureRenderPlan(outline.namedArchitecture):architecture.routes.length?compileDynamicArchitecture(architecture,pages,language):brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
 
  let engineering;try{engineering=createEngineeringPlan({language,pages,calculators:synthesis.plans,filters:filters.plans,components:components.plans,journey:businessIntent.steps,programs:programs.plans,collections:collections.plans,operations:businessGoals.goals,resources:spec.resources??[],capabilities:spec.capabilities??[]})}catch{return planningClarification(language)}

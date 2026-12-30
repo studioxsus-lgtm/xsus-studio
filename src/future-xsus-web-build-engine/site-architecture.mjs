@@ -124,6 +124,7 @@ export function applySiteArchitecture(html,path,plan,allowedPaths){
  const used=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
  let seq=0;
  const source=groups.map(g=>{
+  if(g.journeyId!==undefined&&!/^journey-[1-6]$/u.test(g.journeyId))throw TypeError('Invalid named journey');
   if(!kinds.has(g.kind)||!textOK(g.heading,200)||!(g.body===null||textOK(g.body,1000))||!Array.isArray(g.links)||g.links.length>3||(!g.links.length&&g.kind!=='story')||new Set(g.links.map(l=>l.path)).size!==g.links.length)throw TypeError('Invalid architecture group');
   let id;do{id='xs-journey-'+(++seq)}while(used.has(id)||used.has(id+'-heading'));used.add(id);const heading=id+'-heading';used.add(heading);
   const items=g.links.map(l=>{
@@ -131,7 +132,7 @@ export function applySiteArchitecture(html,path,plan,allowedPaths){
    const href=posix.relative(posix.dirname(path),l.path);return '<li><a class="xs-journey-link" href="'+esc(href)+'">'+esc(l.label)+'</a>'+(l.summary?'<p>'+esc(l.summary)+'</p>':'')+'</li>';
   }).join('');
   const listTag=g.kind==='sequence'?'ol':'ul';
-  return '<section id="'+id+'" class="xs-journey xs-journey-'+g.kind+'" aria-labelledby="'+heading+'" data-section-kind="features"><h2 id="'+heading+'">'+esc(g.heading)+'</h2>'+(g.body?'<p>'+esc(g.body)+'</p>':'')+(items?'<'+listTag+' class="xs-journey-links">'+items+'</'+listTag+'>':'')+'</section>';
+  return '<section id="'+id+'" class="xs-journey xs-journey-'+g.kind+(g.journeyId?' xs-named-journey xs-named-'+g.journeyId:'')+'" aria-labelledby="'+heading+'" data-section-kind="features"><h2 id="'+heading+'">'+esc(g.heading)+'</h2>'+(g.body?'<p>'+esc(g.body)+'</p>':'')+(items?'<'+listTag+' class="xs-journey-links">'+items+'</'+listTag+'>':'')+'</section>';
  }).join('');
  if(!source)return html;
  if((html.match(/<\/main>/gi)??[]).length!==1)throw Error('Invalid architecture insertion point');
