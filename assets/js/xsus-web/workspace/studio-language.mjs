@@ -272,6 +272,8 @@ const labels = {
   "Update linked program":["Përditëso programin e lidhur","Actualiser le programme lié"],
   "Remove cross-page transfer":["Hiq kalimin ndërmjet faqeve","Supprimer le transfert interpage"],
   "Cross-page transfer":["Kalimi ndërmjet faqeve","Transfert interpage"],
+  "Change tier rate":["Ndrysho tarifën e nivelit","Modifier le tarif de la tranche"],
+  "Change tier threshold":["Ndrysho pragun e nivelit","Modifier le seuil de la tranche"],
   "Change input range":["Ndrysho kufijtë e fushës","Modifier les limites du champ"],
   "Change option value":["Ndrysho vlerën e opsionit","Modifier la valeur de l’option"],
   "Add program option":["Shto opsion programi","Ajouter une option au programme"],

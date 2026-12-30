@@ -3,8 +3,9 @@ import {hasTypedInputs,validProgramInput,typedProgramCss} from './program-input-
 import {compileProgramArtifact} from './program-preview-runtime.mjs?v=124';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
+const tierEditKinds=['program-tier-rate','program-tier-threshold'];
 const domainEditKinds=['program-range','program-option-value','program-option-add','program-option-remove','program-option-rename'];
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds]);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds]);
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
@@ -24,6 +25,26 @@ function scan(files){
  return records;
 }
 function stripped(html,records){for(const r of [...records].sort((a,b)=>b.index-a.index))html=html.slice(0,r.index)+'__XSUS_PROGRAM_'+r.id+'__'+html.slice(r.index+r.block.length);return html}
+// Display the actual tier label changes from the checked source. Server
+// replay reconstructs the full canonical schedule and verifies the command.
+function tierSchedule(graph){
+ const bands=graph.outputs.filter(o=>/^band[1-5]$/u.test(o.key));
+ if(graph.inputs.length!==1||bands.length<2||bands.length>5||!graph.inputs[0].domain||!['integer','decimal'].includes(graph.inputs[0].domain.kind))throw Error();
+ const vocabulary=[['Tier','above','up to','unit','all units'],['Niveli','mbi','deri në','njësi','të gjitha njësitë'],['Tranche','au-delà de','jusqu’à','unité','toutes unités']];
+ const candidates=[];
+ for(const [name,above,upto,unit,flat] of vocabulary)for(const mode of ['progressive','flat']){
+  try{let previous=0,currency=null;const schedule=bands.map((b,i)=>{
+   const parts=b.label.split(' · ');if(b.key!=='band'+(i+1)||parts.length!==3||parts[0]!==name+' '+(i+1))throw Error();
+   const prefix=i?above+' '+previous+(i===bands.length-1?'':' – '):'',tail=parts[1].slice(prefix.length);if(!parts[1].startsWith(prefix))throw Error();
+   const limit=i===bands.length-1?null:tail.startsWith(upto+' ')?Number(tail.slice(upto.length+1)):NaN;
+   if(i===bands.length-1?tail!==''||i===0:!Number.isFinite(limit)||limit<=previous||limit<=graph.inputs[0].domain.min||limit>=graph.inputs[0].domain.max)throw Error();
+   const r=/^(\d+(?:\.\d+)?) (EUR|USD|GBP)\/(.+)$/u.exec(parts[2]);
+   if(!r||Number(r[1])>1000000||r[3]!==unit+(mode==='flat'?' ('+flat+')':'')||currency&&currency!==r[2])throw Error();
+   currency=r[2];if(limit!==null)previous=limit;return {threshold:limit,rate:Number(r[1]),label:b.label,key:b.key}
+  });candidates.push({mode,currency,name,schedule})}catch{}
+ }
+ if(candidates.length!==1)throw Error();return candidates[0];
+}
 export function checkedProgramEdit(raw,before,after,operations,focus,restore){
  const requested=operations?.some(o=>programEditKinds.includes(o.kind))===true;
  if(!requested&&raw===undefined&&restore===undefined)return null;
@@ -90,6 +111,25 @@ export function checkedProgramEdit(raw,before,after,operations,focus,restore){
    }
   }
   if(operations.some(o=>domainEditKinds.includes(o.kind)&&!domainChanges.some(c=>c.path===o.path)))throw Error();
-  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{})};
+  const tierChanges=[];
+  if(operations.some(o=>tierEditKinds.includes(o.kind))){
+   if(!operations.every(o=>tierEditKinds.includes(o.kind))||before['design.css']!==after['design.css'])throw Error();
+   const actual=[];
+   for(const r of old.filter(r=>ids.has(r.id))){
+    const n=next.find(x=>x.id===r.id),{outputs:a,...restA}=r.graph,{outputs:b,...restB}=n.graph;
+    if(JSON.stringify(restA)!==JSON.stringify(restB)||JSON.stringify(a.map(x=>x.key))!==JSON.stringify(b.map(x=>x.key)))throw Error();
+    const x=tierSchedule(r.graph),y=tierSchedule(n.graph);
+    if(x.mode!==y.mode||x.currency!==y.currency||x.name!==y.name||x.schedule.length!==y.schedule.length)throw Error();
+    let changedThreshold=false;for(let i=0;i<x.schedule.length;i++){
+     const old=x.schedule[i],fresh=y.schedule[i];if(old.rate!==fresh.rate)actual.push({kind:'program-tier-rate',path:r.path});if(old.threshold!==fresh.threshold){changedThreshold=true;actual.push({kind:'program-tier-threshold',path:r.path})}
+     if(old.label!==fresh.label)tierChanges.push({path:r.path,title:r.graph.title,before:old.label,after:fresh.label})
+    }
+    for(let i=0;i<a.length;i++){if(JSON.stringify(a[i])===JSON.stringify(b[i]))continue;const band=x.schedule.findIndex(x=>x.key===a[i].key);
+     if(band>=0){if(x.schedule[band].label===y.schedule[band].label)throw Error()}else if(!changedThreshold||!/^excess[1-4]$/u.test(a[i].key))throw Error();
+    }
+   }
+   const signature=xs=>xs.map(o=>o.kind+'|'+o.path).sort();if(JSON.stringify(signature(actual))!==JSON.stringify(signature(operations))||!tierChanges.length)throw Error();
+  }
+  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{}),...(tierChanges.length?{tierChanges}:{})};
  }catch{throw Error('Invalid program edit proposal')}
 }

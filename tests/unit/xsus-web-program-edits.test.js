@@ -1,4 +1,5 @@
 import {it,expect} from 'vitest';
+import {typedProgramCss} from '../../assets/js/xsus-web/workspace/program-input-domain.mjs';
 import {compileProgramArtifact} from '../../assets/js/xsus-web/workspace/program-preview-runtime.mjs';
 import {checkedProgramEdit,programLayoutCss} from '../../assets/js/xsus-web/workspace/program-edit-contract.mjs';
 import {createRegeneration} from '../../assets/js/xsus-web/workspace/regeneration.mjs';
@@ -33,4 +34,13 @@ it('validates actual program dependency impact and shared runtime path',()=>{
  const raw={version:1,method:'static-functional',complete:true,truncated:false,beforeCount:2,afterCount:2,unchangedDefinitionCount:1,changedCount:1,relationshipCount:0,runtimeEffectCount:2,capabilityChangeCount:0,reviewPageCount:2,beforeIssueCount:0,afterIssueCount:0,newIssueCount:0,changes:[{path:'index.html',kind:'program',id,title:'Quote',change:'updated',aspects:['program-results','formula','program-dependencies','program-layout']}],relationships:[],runtimeEffects:[{path:'index.html',kind:'program',id,title:'Quote',runtime:'xs-program.js'},{path:'tools.html',kind:'program',id:otherId,title:'Area',runtime:'xs-program.js'}],capabilityChanges:[],reviewPages:['index.html','tools.html']};
  expect(checkedFunctionalImpact(raw,before,after)).toEqual(raw);
  expect(()=>checkedFunctionalImpact({...raw,changes:[{...raw.changes[0],id:'xs-program-999'}]},before,after)).toThrow('Invalid functional impact report');
+});
+it('V13.6 shows exact before/after tier changes and refuses unrelated fields or unreported rates',()=>{
+ const g={title:'Workshop estimate',inputs:[{key:'hours',label:'Hours',domain:{kind:'integer',min:0,max:100}}],outputs:[{key:'band1',label:'Tier 1 · up to 10 · 3 EUR/unit (all units)',program:{version:1,field:'hours',compare:'<=',threshold:10,yes:['$hours',3,'*'],no:[0]}},{key:'band2',label:'Tier 2 · above 10 · 1 EUR/unit (all units)',program:{version:1,field:'hours',compare:'>',threshold:10,yes:['$hours',1,'*'],no:[0]}},{key:'total',label:'Estimated total (EUR)',program:['$band1','$band2','+']}]};
+ // A source-derived display contract with the same typed CSS/JS as the engine.
+ const css=typedProgramCss,make=g=>({...before,'index.html':page(id,g),'design.css':before['design.css']+css,'xs-program.js':compileProgramArtifact([{id,graph:g},{id:otherId,graph:other}])});
+ const next=structuredClone(g);next.outputs[0].label='Tier 1 · up to 12 · 3 EUR/unit (all units)';next.outputs[0].program.threshold=12;next.outputs[1].label='Tier 2 · above 12 · 4 EUR/unit (all units)';next.outputs[1].program.threshold=12;next.outputs[1].program.yes[1]=4;
+ const ops=[{kind:'program-tier-rate',path:'index.html'},{kind:'program-tier-threshold',path:'index.html'}],meta={version:1,targets:[{path:'index.html',id,title:g.title,operations:2}]},f={kind:'section',path:'index.html',name:g.title};
+ const checked=checkedProgramEdit(meta,make(g),make(next),ops,f);expect(checked.tierChanges.map(c=>[c.before,c.after])).toEqual(g.outputs.slice(0,2).map((o,i)=>[o.label,next.outputs[i].label]));
+ for(const mutate of [x=>x.inputs[0].domain.max=110,x=>x.outputs[0].label=x.outputs[0].label.replace('3 EUR','5 EUR'),x=>x.outputs[2].program.push(1,'+'),x=>x.outputs[1].label=x.outputs[1].label.replace('EUR','USD')]){const bad=structuredClone(next);mutate(bad);expect(()=>checkedProgramEdit(meta,make(g),make(bad),ops,f)).toThrow('Invalid program edit proposal')}
 });
