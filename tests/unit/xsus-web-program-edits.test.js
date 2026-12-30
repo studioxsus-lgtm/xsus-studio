@@ -49,3 +49,19 @@ it('V13.6 shows exact before/after tier changes and refuses unrelated fields or 
  const checked=checkedProgramEdit(meta,make(g),make(next),ops,f);expect(checked.tierChanges.map(c=>[c.before,c.after])).toEqual(g.outputs.slice(0,2).map((o,i)=>[o.label,next.outputs[i].label]));
  for(const mutate of [x=>x.inputs[0].domain.max=110,x=>x.outputs[0].label=x.outputs[0].label.replace('3 EUR','5 EUR'),x=>x.outputs[2].program.push(1,'+'),x=>x.outputs[1].label=x.outputs[1].label.replace('EUR','USD')]){const bad=structuredClone(next);mutate(bad);expect(()=>checkedProgramEdit(meta,make(g),make(bad),ops,f)).toThrow('Invalid program edit proposal')}
 });
+it('V14.7 authorizes only existing formula/decision changes and derives before/after rules',async()=>{
+ const initial={title:'Bounded quote',inputs:[{key:'hours',label:'Hours',domain:{kind:'integer',min:0,max:100}},{key:'rate',label:'Rate',domain:{kind:'decimal',min:1,max:50}}],outputs:[{key:'base',label:'Base',program:['$hours','$rate','*']},{key:'total',label:'Total',program:{version:1,field:'hours',compare:'>=',threshold:10,yes:['$base',0.8,'*'],no:['$base']}}]};
+ const make=g=>({...before,'index.html':page(id,g),'design.css':before['design.css']+typedProgramCss,'xs-program.js':compileProgramArtifact([{id,graph:g},{id:otherId,graph:other}])});
+ const next=structuredClone(initial);next.outputs[1].program.threshold=15;
+ const meta={version:1,targets:[{path:'index.html',id,title:initial.title,operations:1}]},focus={kind:'section',path:'index.html',name:initial.title},ops=[{kind:'program-natural-threshold',path:'index.html'}];
+ const checked=checkedProgramEdit(meta,make(initial),make(next),ops,focus);expect(checked.businessRuleChanges[0]).toMatchObject({field:'Total',before:'If Hours >= 10, then (Base × 0.8), otherwise Base',after:'If Hours >= 15, then (Base × 0.8), otherwise Base'});
+ const result={reviewRequired:true,executable:false,contextualEditing:true,files:make(next),operations:ops,focus,programEdit:meta,proposalId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',qualityVerification};
+ expect((await createRegeneration({editor:createSourceEditor(make(initial)),propose:async()=>result}).prepare('Change threshold')).programEdit.businessRuleChanges).toEqual(checked.businessRuleChanges);
+ for(const mutate of [x=>x.inputs[0].domain.max=110,x=>x.outputs[1].program.yes[1]=0.7,x=>x.outputs[0].program.push(2,'+'),x=>x.outputs[1].label='Different',x=>x.outputs[1].program.compare='>']){
+  const bad=structuredClone(next);mutate(bad);expect(()=>checkedProgramEdit(meta,make(initial),make(bad),ops,focus)).toThrow('Invalid program edit proposal');
+ }
+ const revised=structuredClone(initial);revised.outputs[0].program=['$hours','$rate','*',2,'+'];revised.outputs[1].program={...revised.outputs[1].program,threshold:15,yes:['$base',0.7,'*']};
+ const both=[{kind:'program-natural-formula',path:'index.html'},{kind:'program-natural-decision',path:'index.html'}],meta2={...meta,targets:[{...meta.targets[0],operations:2}]};
+ expect(checkedProgramEdit(meta2,make(initial),make(revised),both,focus).businessRuleChanges).toHaveLength(2);
+ expect(()=>checkedProgramEdit(meta2,make(initial),make(revised),[{...both[0],kind:'program-natural-threshold'},both[1]],focus)).toThrow('Invalid program edit proposal');
+});

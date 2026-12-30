@@ -4,8 +4,9 @@ import {compileProgramArtifact} from './program-preview-runtime.mjs?v=124';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
 const tierEditKinds=['program-tier-rate','program-tier-threshold'];
+const naturalBusinessEditKinds=['program-natural-decision','program-natural-formula','program-natural-threshold'];
 const domainEditKinds=['program-range','program-option-value','program-option-add','program-option-remove','program-option-rename'];
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds]);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds,...naturalBusinessEditKinds]);
 export const programLayoutCss='\n/* XSUS generated program layout */.xs-program.xs-program-stack :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:repeat(2,minmax(0,1fr))}.xs-program.xs-program-compact :is(.xs-program-inputs,.xs-program-results){gap:.5rem;margin-block:.6rem}.xs-program.xs-program-compact .xs-program-results article{padding:.75rem}@media(max-width:640px){.xs-program.xs-program-columns :is(.xs-program-inputs,.xs-program-results){grid-template-columns:minmax(0,1fr)}}';
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const idOk=s=>typeof s==='string'&&/^xs-program-[1-9][0-9]*$/.test(s);
@@ -44,6 +45,30 @@ function tierSchedule(graph){
   });candidates.push({mode,currency,name,schedule})}catch{}
  }
  if(candidates.length!==1)throw Error();return candidates[0];
+}
+// A natural business edit may only change expressions of existing outputs.
+// Distinguish a precise threshold revision from a full conditional rewrite.
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function thresholdOnly(a,b){
+ if(Array.isArray(a)||Array.isArray(b)||a?.version!==b?.version||![1,2].includes(a?.version))return false;
+ const copy=structuredClone(b),old=a.version===2?a.conditions:[a],next=copy.version===2?copy.conditions:[copy];
+ if(!Array.isArray(old)||!Array.isArray(next)||old.length!==next.length)return false;
+ const changed=old.map((p,i)=>p.threshold!==next[i].threshold?i:-1).filter(i=>i>=0);
+ if(changed.length!==1)return false;
+ const i=changed[0];if(old.filter(p=>p.field===old[i].field).length!==1)return false;
+ next[i].threshold=old[i].threshold;
+ return same(a,copy);
+}
+function displayRule(program,graph,lang){
+ const names=new Map([...graph.inputs,...graph.outputs].map(n=>[n.key,n.label])),symbols={'*':'×','/':'÷','+':'+','-':'−'};
+ const expr=tokens=>{
+  const stack=[];for(const t of tokens){if(typeof t==='number')stack.push(String(t));else if(t.startsWith('$'))stack.push(names.get(t.slice(1))??t);else{const b=stack.pop(),a=stack.pop();stack.push('('+a+' '+symbols[t]+' '+b+')')}}
+  return stack[0];
+ };
+ if(Array.isArray(program))return expr(program);
+ const lex={en:['If','and','or','then','otherwise'],sq:['Nëse','dhe','ose','atëherë','përndryshe'],fr:['Si','et','ou','alors','sinon']}[lang]??['If','and','or','then','otherwise'];
+ const conditions=program.version===2?program.conditions:[program],cond=conditions.map(p=>(names.get(p.field)??p.field)+' '+p.compare+' '+p.threshold).join(' '+(program.mode==='any'?lex[2]:lex[1])+' ');
+ return lex[0]+' '+cond+', '+lex[3]+' '+expr(program.yes)+', '+lex[4]+' '+expr(program.no);
 }
 export function checkedProgramEdit(raw,before,after,operations,focus,restore){
  const requested=operations?.some(o=>programEditKinds.includes(o.kind))===true;
@@ -130,6 +155,29 @@ export function checkedProgramEdit(raw,before,after,operations,focus,restore){
    }
    const signature=xs=>xs.map(o=>o.kind+'|'+o.path).sort();if(JSON.stringify(signature(actual))!==JSON.stringify(signature(operations))||!tierChanges.length)throw Error();
   }
-  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{}),...(tierChanges.length?{tierChanges}:{})};
+  const businessRuleChanges=[];
+  if(operations.some(o=>naturalBusinessEditKinds.includes(o.kind))){
+   if(!operations.every(o=>naturalBusinessEditKinds.includes(o.kind))||before['design.css']!==after['design.css'])throw Error();
+   const byPath=new Map();
+   for(const r of old.filter(r=>ids.has(r.id))){
+    const n=next.find(x=>x.id===r.id),{outputs:a,...restA}=r.graph,{outputs:b,...restB}=n.graph,target=raw.targets.find(t=>t.id===r.id);
+    if(!same(restA,restB)||!same(a.map(({program,...x})=>x),b.map(({program,...x})=>x))||a.length!==b.length)throw Error();
+    const counts=byPath.get(r.path)??{formula:0,conditional:0,threshold:0};
+    let amended=0;
+    for(let i=0;i<a.length;i++){
+     if(same(a[i].program,b[i].program))continue;
+     amended++;
+     if(Array.isArray(b[i].program))counts.formula++;
+     else{counts.conditional++;if(thresholdOnly(a[i].program,b[i].program))counts.threshold++}
+     const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(before[r.path])?.[1]??'en';
+     businessRuleChanges.push({path:r.path,title:r.graph.title,field:a[i].label,before:displayRule(a[i].program,r.graph,lang),after:displayRule(b[i].program,n.graph,lang)});
+    }
+    if(amended!==target.operations)throw Error();
+    byPath.set(r.path,counts);
+   }
+   for(const [path,c] of byPath){const kinds=operations.filter(o=>o.path===path).map(o=>o.kind),formula=kinds.filter(k=>k===naturalBusinessEditKinds[1]).length,decision=kinds.filter(k=>k===naturalBusinessEditKinds[0]).length,threshold=kinds.filter(k=>k===naturalBusinessEditKinds[2]).length;if(formula!==c.formula||decision+threshold!==c.conditional||threshold>c.threshold)throw Error()}
+   if(businessRuleChanges.length!==operations.length)throw Error();
+  }
+  return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{}),...(tierChanges.length?{tierChanges}:{}),...(businessRuleChanges.length?{businessRuleChanges}:{})};
  }catch{throw Error('Invalid program edit proposal')}
 }
