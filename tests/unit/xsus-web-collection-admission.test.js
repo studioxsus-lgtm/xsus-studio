@@ -28,3 +28,25 @@ it('does not expose rule proposals for public schemas or legacy engines',async()
   document.body.replaceChildren();const host=document.createElement('div');document.body.append(host);const view=mountCollections({document,container:host,app:{workspace:{snapshot:()=>({id:project,revision:1,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>data,mutate:vi.fn()}}});await tick();expect(host.querySelector('.studio-rule-editor')).toBeNull();view.dispose()
  }
 });
+const conditionalSchema={...schema,fields:[...schema.fields,{key:'method',label:'Method',type:'choice',required:true,options:['Delivery','Pickup']},{key:'address',label:'Address',type:'text',required:false}]};
+const conditionalBase={...structuredClone(base),admissionConditionVersion:1};conditionalBase.collections[0].schema=conditionalSchema;conditionalBase.collections[0].records[0].values={code:'old',quantity:7,method:'Delivery',address:null};conditionalBase.collections[0].admissionRules=[{field:'quantity',min:1,max:10}];
+const condition={mode:'when',trigger:{mode:'all',predicates:[{kind:'choice',field:'method',compare:'==',value:'Delivery'}]},require:{mode:'all',predicates:[{kind:'present',field:'address'}]}};
+const conditionalProposal={...proposal,admissionConditionVersion:1,change:{kind:'condition',condition,existing:1,outside:1}};
+const conditionalSaved={...structuredClone(conditionalBase),revision:2,replayed:false};conditionalSaved.collections[0].admissionConditions=[condition];
+it('validates typed conditional proposal and independently checks historic violations and exact preservation',()=>{
+ const b=conditionalBase;
+ expect(checkedAdmissionProposal(conditionalProposal,b,b.collections[0],1)).toEqual(conditionalProposal);
+ expect(verifyAdmissionSaved(b,checkedCollections(conditionalSaved,1),conditionalProposal)).toEqual(conditionalSaved);
+ for(const edit of [p=>p.change.outside=0,p=>p.change.condition.trigger.predicates[0].value='unknown',p=>p.change.condition.require.predicates[0].field='code',p=>p.change.condition.require.predicates[0].script='bad',p=>delete p.admissionConditionVersion]){const p=structuredClone(conditionalProposal);edit(p);expect(()=>checkedAdmissionProposal(p,b,b.collections[0],1)).toThrow()}
+ for(const edit of [s=>delete s.collections[0].admissionRules,s=>s.collections[0].records[0].values.address='changed',s=>s.collections[0].admissionConditions[0].trigger.predicates[0].value='Pickup',s=>s.collections[0].admissionConditions.push(s.collections[0].admissionConditions[0])]){const s=structuredClone(conditionalSaved);edit(s);expect(()=>verifyAdmissionSaved(b,checkedCollections(s,1),conditionalProposal)).toThrow()}
+});
+it('reviews typed condition before saving, localized and gated by engine capability',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='en';const host=document.createElement('div');document.body.append(host);
+ let data=structuredClone(conditionalBase);const mutate=vi.fn(async(_,i)=>i.action==='rule.propose'?structuredClone(conditionalProposal):(data=structuredClone(conditionalSaved)));
+ const view=mountCollections({document,container:host,app:{workspace:{snapshot:()=>({id:project,revision:1,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>data,mutate}}});await tick();
+ const input=host.querySelector('.studio-rule-editor textarea');input.value='For new records, require Address is provided when Method equals "Delivery".';input.dispatchEvent(new Event('input',{bubbles:true}));
+ const button=label=>[...host.querySelectorAll('button')].find(x=>x.textContent===label);
+ button('Propose table rule').click();await tick();expect(mutate.mock.calls[0][1].payload).toEqual({prompt:input.value,policyVersion:2});
+ expect(host.textContent).toContain('When Method == «Delivery», required: Address must be provided');expect(host.textContent).toContain('Existing records not satisfying the new condition (retained): 1');expect(mutate).toHaveBeenCalledTimes(1);
+ button('Approve table rule').click();await tick();expect(host.textContent).toContain('Rule saved on server');expect(host.textContent).toContain('Quantity: 7');expect(host.textContent).toContain('Quantity 1–10');view.dispose()
+});

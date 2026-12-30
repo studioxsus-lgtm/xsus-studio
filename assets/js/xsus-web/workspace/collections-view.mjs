@@ -59,6 +59,10 @@ const labels={
  'Propose table rule':['Propozo rregullin e tabelës','Proposer la règle de la table'],
  'Approve table rule':['Mirato rregullin e tabelës','Approuver la règle de la table'],
  'Discard rule proposal':['Hidh poshtë propozimin','Annuler la proposition'],
+ 'New conditional rule':['Rregull i ri i kushtëzuar','Nouvelle règle conditionnelle'],
+ 'Existing records not satisfying the new condition (retained)':['Regjistra ekzistues që nuk plotësojnë kushtin e ri (ruhen)','Dossiers existants ne satisfaisant pas la nouvelle condition (conservés)'],
+ 'Specify a prospective numeric range or a conditional requirement.':['Përcakto një kufi numerik ose një kërkesë të kushtëzuar për regjistrat e rinj.','Indiquez une limite numérique ou une exigence conditionnelle pour les nouveaux dossiers.'],
+ 'At most four conditional rules per table.':['Maksimumi katër rregulla të kushtëzuara për tabelë.','Quatre règles conditionnelles maximum par table.'],
  'Current range':['Kufijtë aktualë','Limites actuelles'],
  'New range':['Kufijtë e rinj','Nouvelles limites'],
  'Existing records retained':['Regjistra ekzistues të ruajtur','Dossiers existants conservés'],
@@ -79,7 +83,7 @@ function workflowVia(s){return s.workflow?s.fields.find(f=>f.key===s.workflow.vi
 function validWorkflow(s){const w=s.workflow;return !!w&&Object.keys(w).length===2&&s.access==='private'&&workflowVia(s)?.required&&s.unique.includes(w.via)&&Array.isArray(w.mappings)&&w.mappings.length<=7&&new Set(w.mappings.map(m=>m?.to)).size===w.mappings.length&&w.mappings.every(m=>m&&Object.keys(m).length===2&&key(m.from)&&m.to!==w.via&&s.fields.some(f=>f.key===m.to&&!['computed','lookup'].includes(f.type)))&&s.fields.filter(f=>f.required&&!['computed','lookup'].includes(f.type)&&f.key!==w.via).every(f=>w.mappings.some(m=>m.to===f.key))}
 function validAllocations(s){return s.access==='private'&&Array.isArray(s.allocations)&&s.allocations.length>=1&&s.allocations.length<=2&&new Set(s.allocations.map(a=>a?.via+':'+a?.capacity)).size===s.allocations.length&&s.allocations.every(a=>a&&Object.keys(a).length===3&&key(a.capacity)&&s.fields.some(f=>f.key===a.via&&f.type==='reference'&&f.required)&&s.fields.some(f=>f.key===a.quantity&&f.type==='integer'&&f.required&&f.min>=1))}
 function validAvailability(r,schema){if(r.availability===undefined)return true;const a=r.availability;return r.status==='approved'&&a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).length>0&&Object.entries(a).every(([k,v])=>schema.fields.some(f=>f.key===k&&f.type==='integer'&&f.required&&f.min>=0)&&v&&Object.keys(v).length===3&&[v.total,v.used,v.available].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.total===r.values[k]&&v.total===v.used+v.available)}
-function validBusinessSchema(s){
+function validBusinessGuard(s,guard){
  const numeric=k=>s.fields.some(f=>f.key===k&&f.required&&['integer','decimal','computed','lookup'].includes(f.type)),number=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e12;
  const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
  const legacy=p=>p&&numeric(p.left)&&['>=','>','<=','<','==','!='].includes(p.compare)&&p.right&&(p.right.kind==='number'?number(p.right.value):p.right.kind==='field'&&numeric(p.right.value));
@@ -90,7 +94,10 @@ function validBusinessSchema(s){
   return p?.kind==='present'&&exact(p,['kind','field'])&&f&&!f.required&&['text','email','date','integer','decimal','choice'].includes(f.type)
  };
  const group=(c,valid,strict=false)=>c&&(!strict||exact(c,['mode','predicates']))&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(!strict||(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(p=>JSON.stringify(p))).size===c.predicates.length)&&c.predicates.every(valid);
- return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed')||[4,5,6].includes(s.version))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>c?.mode==='when'?exact(c,['mode','trigger','require'])&&group(c.trigger,typed,true)&&group(c.require,typed,true):group(c,legacy));
+ return (c=>c?.mode==='when'?exact(c,['mode','trigger','require'])&&group(c.trigger,typed,true)&&group(c.require,typed,true):group(c,legacy))(guard);
+}
+function validBusinessSchema(s){
+ return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed')||[4,5,6].includes(s.version))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>validBusinessGuard(s,c));
 
 }
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
@@ -101,31 +108,66 @@ function checkedRules(c){
  if(rules===undefined)return true;
  return c.schema.access==='private'&&Array.isArray(rules)&&rules.length<=c.schema.fields.length&&new Set(rules.map(r=>r?.field)).size===rules.length&&rules.every(r=>{const f=c.schema.fields.find(f=>f.key===r?.field);return exact(r,['field','min','max'])&&validRange(f,{min:r.min,max:r.max})&&(r.min!==f.min||r.max!==f.max)});
 }
+const conditionIdentity=g=>JSON.stringify([g.mode,...[g.trigger,g.require].map(x=>[x.mode,x.predicates.map(p=>JSON.stringify(Object.entries(p).sort())).sort()])]);
+function validConditions(c){
+ const rules=c.admissionConditions;
+ return rules===undefined||c.schema.access==='private'&&Array.isArray(rules)&&rules.length<=4&&rules.every(g=>g?.mode==='when'&&validBusinessGuard(c.schema,g))&&new Set(rules.map(conditionIdentity)).size===rules.length;
+}
+function conditionMatches(g,v){
+ const match=p=>{
+  if(p.kind==='present')return v[p.field]!==null&&v[p.field]!==undefined;
+  if(p.kind==='choice')return p.compare==='=='?v[p.field]===p.value:v[p.field]!==p.value;
+  const a=v[p.left],b=p.right.kind==='number'?p.right.value:v[p.right.value];
+  if(!Number.isFinite(a)||!Number.isFinite(b))throw Error('Invalid collection rule response');
+  return {'>=':a>=b,'>':a>b,'<=':a<=b,'<':a<b,'==':a===b,'!=':a!==b}[p.compare];
+ };
+ const group=x=>x.mode==='all'?x.predicates.every(match):x.predicates.some(match);
+ return !group(g.trigger)||group(g.require);
+}
+export function describeCondition(schema,rule,t){
+ const label=k=>schema.fields.find(f=>f.key===k)?.label??k;
+ const describe=p=>p.kind==='present'?label(p.field)+' '+t('must be provided'):p.kind==='choice'?label(p.field)+' '+p.compare+' «'+p.value+'»':label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value);
+ const group=g=>g.predicates.map(describe).join(' '+t(g.mode==='any'?'OR':'AND')+' ');
+ return t('When')+' '+group(rule.trigger)+', '+t('required:')+' '+group(rule.require);
+}
 export function checkedAdmissionProposal(p,data,c,sourceRevision){
  if(!p||p.version!==1||p.admissionRuleVersion!==1||p.publicAccess!==false||p.sourceRevision!==sourceRevision||p.revision!==data.revision||p.collectionId!==c.id||!c.active||c.schema.access!=='private'||!['review','unchanged','clarification'].includes(p.status))throw Error('Invalid collection rule proposal');
- if(p.status==='clarification'){if(!['unsupported_collection','unknown_table','unsupported_request','unknown_field','invalid_value'].includes(p.reason))throw Error('Invalid collection rule proposal');return p}
- const h=p.change,f=c.schema.fields.find(f=>f.key===h?.field);
+ if(p.status==='clarification'){if(!['unsupported_collection','unknown_table','unsupported_request','unknown_field','invalid_value','condition_limit'].includes(p.reason))throw Error('Invalid collection rule proposal');return p}
+ const h=p.change;
+ if(h?.kind==='condition'){
+  const g=h.condition,conditions=c.admissionConditions??[];
+  if(p.admissionConditionVersion!==1||data.admissionConditionVersion!==1||!exact(h,['kind','condition','existing','outside'])||g?.mode!=='when'||!validBusinessGuard(c.schema,g)||h.existing!==c.records.length||h.outside!==c.records.filter(r=>!conditionMatches(g,r.values)).length)throw Error('Invalid collection rule proposal');
+  const present=conditions.some(x=>conditionIdentity(x)===conditionIdentity(g));
+  if(p.status==='review'?(present||conditions.length>=4||!uuid(p.proposalId)||!Number.isFinite(Date.parse(p.expiresAt))):!present)throw Error('Invalid collection rule proposal');
+  return p;
+ }
+ const f=c.schema.fields.find(f=>f.key===h?.field);
  if(!exact(h,['field','before','after','existing','outside'])||!validRange(f,h.before)||!validRange(f,h.after)||h.existing!==c.records.length||h.outside!==c.records.filter(r=>r.values[h.field]<h.after.min||r.values[h.field]>h.after.max).length)throw Error('Invalid collection rule proposal');
  const current=(c.admissionRules??[]).find(r=>r.field===h.field)??f;
  if(current.min!==h.before.min||current.max!==h.before.max||Number(h.before.min!==h.after.min)+Number(h.before.max!==h.after.max)!==(p.status==='review'?1:0)||p.status==='review'&&(!uuid(p.proposalId)||!Number.isFinite(Date.parse(p.expiresAt))))throw Error('Invalid collection rule proposal');
  return p;
 }
 export function verifyAdmissionSaved(previous,next,proposal){
- const c=previous.collections.find(c=>c.id===proposal.collectionId),f=c.schema.fields.find(f=>f.key===proposal.change.field),after=proposal.change.after;
- const expected=(c.admissionRules??[]).filter(r=>r.field!==f.key);
- if(after.min!==f.min||after.max!==f.max)expected.push({field:f.key,...after});
- expected.sort((a,b)=>a.field.localeCompare(b.field,'en'));
+ const c=previous.collections.find(c=>c.id===proposal.collectionId),conditional=proposal.change.kind==='condition';
+ let expected=c.admissionRules??[],conditions=c.admissionConditions??[];
+ if(conditional){conditions=[...conditions,proposal.change.condition];if(next.admissionConditionVersion!==1)throw Error('Invalid collection rule response')}
+ else{
+  const f=c.schema.fields.find(f=>f.key===proposal.change.field),after=proposal.change.after;
+  expected=expected.filter(r=>r.field!==f.key);
+  if(after.min!==f.min||after.max!==f.max)expected.push({field:f.key,...after});
+  expected.sort((a,b)=>a.field.localeCompare(b.field,'en'));
+ }
  if(next.revision!==previous.revision+1||next.replayed!==false||next.admissionRuleVersion!==1||next.collections.length!==previous.collections.length)throw Error('Invalid collection rule response');
  for(const old of previous.collections){
   const n=next.collections.find(x=>x.id===old.id);
-  if(!n||JSON.stringify(n.schema)!==JSON.stringify(old.schema)||n.active!==old.active||n.path!==old.path||JSON.stringify(n.records)!==JSON.stringify(old.records)||JSON.stringify(n.admissionRules??[])!==JSON.stringify(old.id===c.id?expected:old.admissionRules??[]))throw Error('Invalid collection rule response');
+  if(!n||JSON.stringify(n.schema)!==JSON.stringify(old.schema)||n.active!==old.active||n.path!==old.path||JSON.stringify(n.records)!==JSON.stringify(old.records)||JSON.stringify(n.admissionRules??[])!==JSON.stringify(old.id===c.id?expected:old.admissionRules??[])||JSON.stringify(n.admissionConditions??[])!==JSON.stringify(old.id===c.id?conditions:old.admissionConditions??[]))throw Error('Invalid collection rule response');
  }
  return next;
 }
 export function checkedCollections(raw,revision){
- if(!raw||raw.version!==1||raw.admissionRuleVersion!==undefined&&raw.admissionRuleVersion!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
+ if(!raw||raw.version!==1||raw.admissionRuleVersion!==undefined&&raw.admissionRuleVersion!==1||raw.admissionConditionVersion!==undefined&&raw.admissionConditionVersion!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
  let count=0;for(const c of raw.collections){
-  if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!checkedRules(c)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
+  if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!checkedRules(c)||!validConditions(c)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
   count+=c.records.length;
   for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&!c.schema.allocations?.length||!['visitor','owner','member','workflow'].includes(r.origin)||(r.origin==='workflow')!==!!c.schema.workflow||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(['computed','lookup'].includes(f.type)?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||!validAvailability(r,c.schema))throw Error('Invalid collection response')}
  }
@@ -178,18 +220,24 @@ export function mountCollections({document,container,app,onOpenPage}){
     if(c.schema.constraints.length){const title=make('strong','Business constraints'),list=make('ul');for(const rule of c.schema.constraints){const row=make('li');const describe=p=>p.kind==='present'?label(p.field)+' '+t('must be provided'):p.kind==='choice'?label(p.field)+' '+p.compare+' «'+p.value+'»':label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value);const group=g=>g.predicates.map(describe).join(' '+t(g.mode==='any'?'OR':'AND')+' ');row.textContent=rule.mode==='when'?t('When')+' '+group(rule.trigger)+', '+t('required:')+' '+group(rule.require):group(rule);list.append(row)}section.append(title,list)}
    }
    if(c.admissionRules?.length){const list=make('p');list.textContent=t('Prospective admission rules')+': '+c.admissionRules.map(r=>c.schema.fields.find(f=>f.key===r.field).label+' '+r.min+'–'+r.max).join(' · ');section.append(list)}
-   if(data.admissionRuleVersion===1&&c.active&&c.schema.access==='private'&&c.schema.fields.some(numericField)){
+   if(c.admissionConditions?.length){const list=make('ul');for(const condition of c.admissionConditions){const li=make('li');li.textContent=describeCondition(c.schema,condition,t);list.append(li)}section.append(make('strong','Prospective admission rules'),list)}
+   const conditional=data.admissionConditionVersion===1,fields=c.schema.fields,anyTrigger=fields.some(f=>f.required&&['integer','decimal','computed','lookup','choice'].includes(f.type));
+   if(data.admissionRuleVersion===1&&c.active&&c.schema.access==='private'&&(fields.some(numericField)||conditional&&anyTrigger)){
     const panel=make('details');panel.className='studio-rule-editor';panel.open=ruleDraft?.id===c.id||ruleReview?.collectionId===c.id;
     panel.append(make('summary','AI table rules'),make('p','New and edited records only; existing records and source versions stay unchanged.'));
     const caption=make('label'),input=make('textarea');input.maxLength=500;input.rows=2;input.disabled=locked();input.value=ruleDraft?.id===c.id?ruleDraft.prompt:'';
-    const sample=c.schema.fields.find(numericField),sampleValue=Math.min(sample.max,sample.min+(sample.type==='integer'?1:0.5));
-    const example={sq:'Për regjistrat e rinj, kërko "'+sample.label+'" minimumi '+sampleValue+'.',fr:'Pour les nouveaux dossiers, exigez que "'+sample.label+'" soit au moins '+sampleValue+'.',en:'For new records, require "'+sample.label+'" to be at least '+sampleValue+'.'}[document.documentElement.lang]??'For new records, require "'+sample.label+'" to be at least '+sampleValue+'.';
-    caption.append(make('span','Describe a table rule'),input);input.placeholder=example;
+    const sample=c.schema.fields.find(numericField),sampleValue=sample?Math.min(sample.max,sample.min+(sample.type==='integer'?1:0.5)):0;
+    const choice=fields.find(f=>f.required&&f.type==='choice'),optional=fields.find(f=>!f.required&&['text','email','date','integer','decimal','choice'].includes(f.type));
+    const lang=document.documentElement.lang;
+    const example=conditional&&choice&&optional?({sq:'Për regjistrat e rinj, kërko "'+optional.label+'" të plotësohet kur "'+choice.label+'" është "'+choice.options[0]+'".',fr:'Pour les nouveaux dossiers, exigez que "'+optional.label+'" soit renseigné lorsque "'+choice.label+'" est "'+choice.options[0]+'".',en:'For new records, require "'+optional.label+'" is provided when "'+choice.label+'" equals "'+choice.options[0]+'".'}[lang]):sample?({sq:'Për regjistrat e rinj, kërko "'+sample.label+'" minimumi '+sampleValue+'.',fr:'Pour les nouveaux dossiers, exigez que "'+sample.label+'" soit au moins '+sampleValue+'.',en:'For new records, require "'+sample.label+'" to be at least '+sampleValue+'.'}[lang]):'';
+    caption.append(make('span','Describe a table rule'),input);input.placeholder=example??'';
+    if(conditional)panel.append(make('p','Specify a prospective numeric range or a conditional requirement.'));
     input.addEventListener('input',()=>{ruleDraft={id:c.id,prompt:input.value};if(ruleReview){ruleReview=null;const old=panel.querySelector('.studio-rule-review');old?.remove()}});
-    panel.append(caption,btn('Propose table rule',()=>{if(input.value.trim())void ruleAction(c.id,'rule.propose',{prompt:input.value})}));
+    panel.append(caption,btn('Propose table rule',()=>{if(input.value.trim())void ruleAction(c.id,'rule.propose',{prompt:input.value,...(conditional?{policyVersion:2}:{})})}));
     if(ruleReview?.collectionId===c.id){
      const preview=make('div');preview.className='studio-rule-review';const h=ruleReview.change,f=c.schema.fields.find(f=>f.key===h.field);
-     preview.append(make('strong',f.label),make('p',t('Current range')+': '+h.before.min+'–'+h.before.max),make('p',t('New range')+': '+h.after.min+'–'+h.after.max),make('p',t('Existing records retained')+': '+h.existing),make('p',t('Existing records outside the new range (retained)')+': '+h.outside),btn('Approve table rule',()=>void ruleAction(c.id,'rule.apply',{proposalId:ruleReview.proposalId,approved:true})),btn('Discard rule proposal',()=>{ruleReview=null;render()}));panel.append(preview)
+     if(h.kind==='condition'){preview.append(make('strong','New conditional rule'),make('p',describeCondition(c.schema,h.condition,t)),make('p',t('Existing records retained')+': '+h.existing),make('p',t('Existing records not satisfying the new condition (retained)')+': '+h.outside))}
+     else preview.append(make('strong',f.label),make('p',t('Current range')+': '+h.before.min+'–'+h.before.max),make('p',t('New range')+': '+h.after.min+'–'+h.after.max),make('p',t('Existing records retained')+': '+h.existing),make('p',t('Existing records outside the new range (retained)')+': '+h.outside));preview.append(btn('Approve table rule',()=>void ruleAction(c.id,'rule.apply',{proposalId:ruleReview.proposalId,approved:true})),btn('Discard rule proposal',()=>{ruleReview=null;render()}));panel.append(preview)
     }
     section.append(panel);
    }
@@ -252,7 +300,7 @@ export function mountCollections({document,container,app,onOpenPage}){
    if(disposed||turn!==epoch||workspaceKey!==key)return;
    if(action==='rule.propose'){
     const p=checkedAdmissionProposal(result,previous,c,s.revision);
-    if(p.status==='review')ruleReview=p;else statusCopy=p.status==='unchanged'?'Rule already applied':'Specify one required numeric field and a minimum or maximum for new records.';
+    if(p.status==='review')ruleReview=p;else statusCopy=p.status==='unchanged'?'Rule already applied':p.reason==='condition_limit'?'At most four conditional rules per table.':previous.admissionConditionVersion===1?'Specify a prospective numeric range or a conditional requirement.':'Specify one required numeric field and a minimum or maximum for new records.';
    }else{
     data=verifyAdmissionSaved(previous,checkedCollections(result,s.revision),review);statusCopy='Rule saved on server';ruleDraft=null;editing=null;rejectedDraft=null;
    }
