@@ -1,6 +1,8 @@
 // V14.5–V14.6: natural-language, server-authoritative collection declarations.
 // Lower only explicitly named fields/ranges, decisions and obligations to the
 // existing collection compiler. No schema guesses, SQL or new storage.
+import {readNaturalReport,compileNaturalReports,reportCue,reportHelp} from './natural-report-intent.mjs';
+import {readNaturalCodeClause,compileNaturalCodeExpression} from './natural-code-intent.mjs';
 import {parseBusinessNumber} from './business-number.mjs';
 import {readNaturalDecision,compileNaturalDecision} from './natural-decision-intent.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').replace(/’/gu,"'").toLowerCase().trim();
@@ -127,33 +129,37 @@ function normalizeGuard(raw){
 }
 export function parseNaturalCollectionIntent(prompt,language){
  const g=grammar[language],none={basePrompt:prompt,declarations:[],hasNatural:false};if(!g)return none;
- const fail=()=>({questions:[g.question]});
+ const fail=()=>({questions:[g.question,reportHelp(language)]});
  const ps=parts(prompt),active=p=>!p.protected&&!/^["“«]/u.test(p.s);
  const anchors=ps.map((p,i)=>active(p)&&g.intro.test(p.s)?i:-1).filter(i=>i>=0);
- if(!anchors.length)return ps.some(p=>active(p)&&g.cue.test(p.s))?fail():none;
+ if(!anchors.length)return ps.some(p=>active(p)&&(g.cue.test(p.s)||reportCue(p.s,language)))?fail():none;
  try{
   const base=[],declarations=[],titles=new Set();let current=null,completed=0,separateTool=false;
   function finish(){
-   const {title,access,fields,derived,guards,limit,unique,page,groups,allocations,workflow,copies}=current;
+   const {title,access,fields,derived,guards,limit,unique,page,groups,allocations,workflow,copies,reports,constants}=current;
    if(!page||!fields.length||limit===null||completed>=4||!name.test(title)||titles.has(fold(title)))throw Error('Incomplete or ambiguous collection');
    titles.add(fold(title));
    const all=[...fields,...derived],refs=new Map(all.filter(f=>f.numeric&&f.required).map(n=>[fold(n.label),key(n.label)]));
    if(all.length>8||new Set(all.map(n=>key(n.label))).size!==all.length||all.some(n=>!fieldName(n.label)))throw Error('Duplicate or invalid field');
    const operand=t=>{const k=refs.get(t.trim());if(k)return '$'+k;const n=parseBusinessNumber(t.trim());if(!Number.isFinite(n))throw Error('Unknown reference');return n};
-   const rules=derived.map(d=>{const v=d.decision?conditionalText(compileNaturalDecision(d.decision,language,{refs,operand,number:parseBusinessNumber})):expression([...d.terms.map(operand),d.op]);return 'Calculate '+d.label+' as '+v});
+   if([...constants.keys()].some(k=>all.some(f=>key(f.label)===k||fold(f.label)===k)))throw Error('Constant name collision');
+   const usedConstants=new Set(),nodes=all.filter(f=>f.numeric&&f.required).map(f=>({key:key(f.label),label:f.label}));
+   const rules=derived.map(d=>{const v=d.expression!==undefined?expression(compileNaturalCodeExpression(d.expression,nodes,language,constants,usedConstants)):d.decision?conditionalText(compileNaturalDecision(d.decision,language,{refs,operand,number:parseBusinessNumber})):expression([...d.terms.map(operand),d.op]);return 'Calculate '+d.label+' as '+v});
+   if(usedConstants.size!==constants.size)throw Error('Unused constant');
+   const compiledReports=compileNaturalReports(reports,all,access,key);
    rules.push(...guards);
    if(copies.length&&!workflow)throw Error('Missing approval trigger');
    const fieldsText=fields.map(f=>f.label+(f.required?'':'?')+' = '+f.type).join('; ');
    // Structural headers are intentionally language-neutral; labels retain
    // original language. Existing parser supports these exact canonical headers.
-   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+groups.map(x=>'; unique together '+x.join(', ')).join('')+allocations.map(x=>'; Reserve '+x[0]+' from '+x[1]+' using '+x[2]).join('')+(rules.length?'\nBusiness rules: '+rules.join('; '):'')+(workflow?'\nWorkflow: After approval of '+workflow+copies.map(x=>'; Copy '+x[0]+' from '+x[1]).join(''):'')+'\nCollection page: '+page);
+   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+groups.map(x=>'; unique together '+x.join(', ')).join('')+allocations.map(x=>'; Reserve '+x[0]+' from '+x[1]+' using '+x[2]).join('')+(rules.length?'\nBusiness rules: '+rules.join('; '):'')+(workflow?'\nWorkflow: After approval of '+workflow+copies.map(x=>'; Copy '+x[0]+' from '+x[1]).join(''):'')+(compiledReports.length?'\nReports: '+JSON.stringify(compiledReports):'')+'\nCollection page: '+page);
    completed++;current=null;separateTool=false;
   }
   for(const p of ps){
    const start=active(p)&&g.intro.exec(p.s);
-   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null,groups:[],allocations:[],workflow:null,copies:[]};continue}
+   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null,groups:[],allocations:[],workflow:null,copies:[],reports:[],constants:new Map()};continue}
    if(!current){
-    if(active(p)&&g.cue.test(p.s))throw Error('Incomplete collection intro');
+    if(active(p)&&(g.cue.test(p.s)||reportCue(p.s,language)))throw Error('Incomplete collection intro or misplaced report');
     if(completed&&!separateTool){
      if(p.protected&&/^(?:interactive tool|mjet interaktiv|outil interactif|data collection|koleksion te dhenash|collection de donnees)\s*:/u.test(p.s)||active(p)&&/^(?:(?:add|create|build|include) (?:a |an )?(?:multi-variable|multivariable|multi-step|chained) (?:interactive )?calculator|(?:shto|krijo|nderto|perfshi) (?:nje )?(?:kalkulator|llogarites) (?:interaktiv )?me (?:disa variabla|shume variabla|disa hapa)|(?:ajoutez|creez|construisez|incluez) (?:un )?calculateur (?:interactif )?a (?:plusieurs variables|plusieurs etapes))\b/u.test(p.s))separateTool=true;
      else if(!safeTrailing.test(p.s)&&!(p.protected&&/^(?:title|titulli?|titre|headline|hero|slogan|text|tekst|texte|subtitle|nentitull|sous-titre|visitor journey|rrugetimi i vizitorit|parcours visiteur)\s*:/u.test(p.s)))throw Error('Unsupported clause after collection page');
@@ -163,6 +169,13 @@ export function parseNaturalCollectionIntent(prompt,language){
    if(p.protected||!active(p))throw Error('Unexpected declaration in collection');
    if(safeTrailing.test(p.s)){base.push(p.raw);continue}
    const labels=(pattern,indices)=>indices.map(i=>{const v=original(p,pattern,i);if(!fieldName(v))throw Error('Invalid relation field');return v});
+   const report=readNaturalReport(p,language,original);if(report){current.reports.push(report);continue}
+   const code=readNaturalCodeClause(p,language,original,label=>{if(!fieldName(label))throw Error('Invalid name');return {key:key(label),label}});
+   if(code){
+    if(code.kind==='result'){current.derived.push({...code.definition,numeric:true,required:true});continue}
+    if(code.kind==='constant'){if(current.constants.has(code.key)||current.constants.size>=8)throw Error('Duplicate constant');current.constants.set(code.key,code.literal);continue}
+    throw Error('Unsupported collection code clause');
+   }
    let m=g.reference.exec(p.s);
    if(m){const [label,display]=labels(g.reference,[1,4]),target=original(p,g.reference,3);if(!name.test(target))throw Error('Invalid target');current.fields.push({label,required:isRequired(m[2]),type:'Reference('+target+'|'+display+')'});continue}
    m=g.lookup.exec(p.s);

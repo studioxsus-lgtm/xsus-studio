@@ -1,5 +1,6 @@
 // Compile an explicit multilingual data contract, rather than inventing a DB
 // schema from a business category. No arbitrary SQL, code or remote data source.
+import {validCollectionReports} from './collection-reports.mjs';
 import {validWorkflow,validWorkflowRelation,workflowSource} from './collection-workflow.mjs';
 import {validCapacityRules,capacityTargets,validCapacityTarget} from './collection-capacity.mjs';
 import {createHash} from 'node:crypto';
@@ -24,7 +25,8 @@ const w={
 };
 const head={title:/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es)\s*:\s*(.+)$/iu,fields:/^(?:fushat|fields|champs)\s*:\s*(.+)$/iu,access:/^(?:aksesi|access|acc[eè]s)\s*:\s*(.+)$/iu,rules:/^(?:rregullat|rules|r[eè]gles)\s*:\s*(.+)$/iu,page:/^(?:faqja e koleksionit|collection page|page de la collection)\s*:\s*(.+)$/iu};
 export function validCollectionSchema(s){
- if(!exact(s,s?.version===6?['version','title','access','fields','unique','limit','constraints','uniqueGroups','allocations','workflow']:s?.version===5?['version','title','access','fields','unique','limit','constraints','uniqueGroups','allocations']:s?.version===4?['version','title','access','fields','unique','limit','constraints','uniqueGroups']:s?.version===3?['version','title','access','fields','unique','limit','constraints']:['version','title','access','fields','unique','limit'])||![1,2,3,4,5,6].includes(s.version)||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
+ const required=s?.version===6?['version','title','access','fields','unique','limit','constraints','uniqueGroups','allocations','workflow']:s?.version===5?['version','title','access','fields','unique','limit','constraints','uniqueGroups','allocations']:s?.version===4?['version','title','access','fields','unique','limit','constraints','uniqueGroups']:s?.version===3?['version','title','access','fields','unique','limit','constraints']:['version','title','access','fields','unique','limit'];
+ if(!exact(s,[...required,...(s&&own(s,'reports')?['reports']:[])])||![1,2,3,4,5,6].includes(s.version)||!label(s.title)||!['private','requests'].includes(s.access)||!Number.isSafeInteger(s.limit)||s.limit<1||s.limit>250||!Array.isArray(s.fields)||!s.fields.length||s.fields.length>8||new Set(s.fields.map(f=>f?.key)).size!==s.fields.length||!Array.isArray(s.unique)||s.unique.length>3||new Set(s.unique).size!==s.unique.length)return false;
  for(const f of s.fields){
   if(!f||typeof f.key!=='string'||!key.test(f.key)||['constructor','prototype'].includes(f.key)||!label(f.label)||typeof f.required!=='boolean')return false;
   const common=['key','label','type','required'];
@@ -39,7 +41,7 @@ export function validCollectionSchema(s){
  const inputUnique=k=>s.fields.some(f=>f.key===k&&f.required&&!['computed','lookup'].includes(f.type));
  if(![3,4,5,6].includes(s.version)&&(s.version===2)!==s.fields.some(f=>f.type==='reference')||[3,4,5,6].includes(s.version)&&!validBusinessRules(s))return false;
  if([4,5,6].includes(s.version)&&(!Array.isArray(s.uniqueGroups)||s.uniqueGroups.length>3||s.version===4&&!s.uniqueGroups.length&&!s.fields.some(f=>f.type==='lookup')||s.uniqueGroups.some(g=>!Array.isArray(g)||g.length<2||g.length>4||new Set(g).size!==g.length||!g.every(inputUnique))||new Set(s.uniqueGroups.map(g=>JSON.stringify([...g].sort()))).size!==s.uniqueGroups.length))return false;
- return s.unique.every(inputUnique)&&(s.version!==5||validCapacityRules(s))&&(s.version!==6||validWorkflow(s)&&Array.isArray(s.allocations)&&(s.allocations.length===0||validCapacityRules(s)));
+ return validCollectionReports(s)&&s.unique.every(inputUnique)&&(s.version!==5||validCapacityRules(s))&&(s.version!==6||validWorkflow(s)&&Array.isArray(s.allocations)&&(s.allocations.length===0||validCapacityRules(s)));
 }
 export function schemaFingerprint(s){if(!validCollectionSchema(s))throw TypeError('Invalid collection schema');return hash(JSON.stringify(s)).slice(0,24)}
 function parseField(raw){
@@ -113,7 +115,7 @@ export function parseCollectionRequests(prompt,lang){
  const workflowHelp=({sq:'Rrjedha: Pas miratimit të Kërkesa; Kopjo Kodi nga Kodi. Kërkesa duhet të jetë një lidhje unike e detyrueshme; çdo fushë e detyrueshme plotësohet nga burimi.',en:'Workflow: After approval of Request; Copy Code from Code. Request must be a required unique reference and every required input must be mapped.',fr:'Flux: Après approbation de Demande; Copier Code depuis Code. Demande doit être une référence unique obligatoire et chaque champ requis doit être mappé.'})[lang];
  const capacityHelp=({sq:'Për kapacitetin: Rezervo Sasia nga Produkti sipas Stoku. Lidhja dhe sasia (numër i plotë pozitiv) duhet të jenë të detyrueshme; Stoku duhet të jetë numër i plotë jo negativ në tabelën e lidhur.',en:'Capacity: Reserve Quantity from Product using Stock. Use a required reference, a required positive integer quantity and a required nonnegative integer stock field in the linked table.',fr:'Capacité : Réserver Quantité depuis Produit selon Stock. Utilisez une référence obligatoire, une quantité entière positive obligatoire et un stock entier non négatif obligatoire dans la table liée.'})[lang];
  const lines=prompt.split(/\r?\n/),base=[],plans=[],invalid=()=>({questions:[w[lang].question,...(/^(?:rrjedha|workflow|flux)\s*:/imu.test(prompt)?[workflowHelp]:[]),...(/(?:rezervo|reserve|r[eé]server|r[eé]servez)\s+.+?\s+(?:nga|from|depuis)\s+/iu.test(prompt)?[capacityHelp]:[]),...(/(?:rregulla biznesi|business rules|r[eè]gles m[eé]tier|llogarit|calculate|calculez)/iu.test(prompt)?[{sq:'Për rregullat e serverit: Rregulla biznesi: Llogarit Totali si Sasia shumëzuar me Çmimi; Prano vetëm nëse Totali <= Buxheti. Fushat numerike duhet të jenë të detyrueshme. Për detyrime me kusht: Kërko Adresa është plotësuar kur Mënyra == "Dërgesë"; Adresa opsionale, Mënyra zgjedhje e detyrueshme.',en:'Server rules: Business rules: Calculate Total as Quantity times Price; Accept only if Total <= Budget. Numeric fields must be required. Conditional obligation: Require Address is provided when Method == "Delivery"; Address optional, Method a required choice.',fr:'Règles métier: Calculez Total comme Quantité multiplié par Prix; Acceptez seulement si Total <= Budget. Les champs numériques doivent être obligatoires. Obligation conditionnelle : Exigez Adresse est renseignée lorsque Mode == "Livraison" ; Adresse facultative et Mode un choix obligatoire.'}[lang]]:[])]});
- for(let i=0;i<lines.length;i++){const m=head.title.exec(lines[i].trim());if(!m){if(/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es|rregulla biznesi|business rules|r[eè]gles m[eé]tier|rrjedha|workflow|flux)\s*:/iu.test(lines[i].trim()))return invalid();base.push(lines[i]);continue}
+ for(let i=0;i<lines.length;i++){const m=head.title.exec(lines[i].trim());if(!m){if(/^(?:koleksion t[eë] dh[eë]nash|data collection|collection de donn[eé]es|rregulla biznesi|business rules|r[eè]gles m[eé]tier|rrjedha|workflow|flux|reports|raporte|rapports)\s*:/iu.test(lines[i].trim()))return invalid();base.push(lines[i]);continue}
   try{
    if(plans.length>=4)throw Error();const fields=head.fields.exec(lines[++i]?.trim()??''),access=head.access.exec(lines[++i]?.trim()??''),rules=head.rules.exec(lines[++i]?.trim()??'');if(!fields||!access||!rules)throw Error();
    const mode=fold(access[1]),visibility=['privat','private','prive'].includes(mode)?'private':['kerkesa publike','public requests','demandes publiques'].includes(mode)?'requests':null;
@@ -130,6 +132,8 @@ export function parseCollectionRequests(prompt,lang){
     if(!schema.unique.includes(via))schema.unique.push(via);
     schema={...schema,version:6,constraints:schema.constraints??[],uniqueGroups,allocations,workflow:{via,mappings}}
    }
+   const reports=/^(?:reports|raporte|rapports)\s*:\s*(.+)$/iu.exec(lines[i+1]?.trim()??'');
+   if(reports){i++;schema={...schema,reports:JSON.parse(reports[1])}}
    const p=head.page.exec(lines[i+1]?.trim()??'');if(p)i++;plans.push({schema,page:p?p[1].trim():'index.html'});
   }catch{return invalid()}
  }

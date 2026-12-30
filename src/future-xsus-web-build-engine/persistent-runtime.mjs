@@ -16,6 +16,7 @@ import {parseDesignMemoryRequest,prepareHistoricalDesign} from './design-memory.
 import {actualVisualIdentity} from './design-diversity.mjs';
 import {visualProfile} from './similarity-metric.mjs';
 import {prepareProgramEdit,isProgramEditRequest,programEditKinds} from './program-edits.mjs';
+import {ownerCollectionReports,singleCollectionReport} from './collection-reports.mjs';
 import {collectionSourceState,collectionReceipt,collectionId} from './collection-source.mjs';
 import {createProjectAccess,eligibleCollections,validateGrant} from './project-access.mjs';
 import {runCollectionQA} from './collection-qa.mjs';
@@ -230,7 +231,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   return {owner:state.owner,sourceRevision:saved.revision,accessRevision:state.revision,member,schemas};
  }
  function portalView(c,data){
-  const visible=data.collections.filter(x=>x.active&&c.member.collectionIds.includes(x.id)).map(x=>({...x,records:x.records.filter(r=>c.member.role==='employee'||r.actor===c.member.accountId&&r.actorRole==='client').map(({actor,actorRole,...r})=>r)}));
+  const visible=data.collections.filter(x=>x.active&&c.member.collectionIds.includes(x.id)).map(x=>({...x,...(x.schema.reports?{schema:Object.fromEntries(Object.entries(x.schema).filter(([k])=>k!=='reports'))}:{}),records:x.records.filter(r=>c.member.role==='employee'||r.actor===c.member.accountId&&r.actorRole==='client').map(({actor,actorRole,...r})=>r)}));
   return {version:1,role:c.member.role,revision:data.revision,sourceRevision:c.sourceRevision,accessRevision:c.accessRevision,collections:visible};
  }
  async function businessAccessView(token,id,input,mutating=false){
@@ -415,8 +416,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    return result
   })
  },
- getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return {...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false,admissionRuleVersion:1,admissionConditionVersion:1}})},
- mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return {...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false,admissionRuleVersion:1,admissionConditionVersion:1}})},
+ getCollections(token,id){return serialProject(id,async()=>{const c=await collectionContext(token,id);return ownerCollectionReports({...await collections.get(c.owner,id,c.schemas),sourceRevision:c.sourceRevision,publicAccess:false,admissionRuleVersion:1,admissionConditionVersion:1})})},
+ mutateCollections(token,id,input){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');if(!input||input.sourceRevision!==c.sourceRevision)throw Error('Revision conflict');if(Object.keys(input).length!==6||!['action','collectionId','expectedRevision','requestId','sourceRevision','payload'].every(k=>Object.hasOwn(input,k)))throw TypeError('Invalid collection request');return ownerCollectionReports({...await collections.mutate(c.owner,id,c.schemas,input),sourceRevision:c.sourceRevision,publicAccess:false,admissionRuleVersion:1,admissionConditionVersion:1})})},
+ getCollectionReport(token,id,collection,report){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');const data=await collections.get(c.owner,id,c.schemas);return singleCollectionReport(data,collection,report,c.sourceRevision)})},
  publicCollect(id,collection,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{
   const owner=await publicActive(id),release=await publications.get(id,owner);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
   const entries=Object.entries(release.pages).flatMap(([path,page])=>(page.collections??[]).map(record=>({record,path,lang:page.lang}))).filter(x=>x.record.id===collection);

@@ -146,6 +146,31 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
     if(schemas.some(x=>x.schema.allocations?.length))expectedCapacity(out,schemas)
    });
   }
+  // Generated reports must return the actual persisted, status-scoped
+  // values. Compute the oracle independently from the returned record set.
+  for(const c of schemas.filter(x=>x.schema.reports?.length)){
+   await run('owner-report-results',c,async()=>{
+    const d=await state(),data=d.collections.find(x=>x.id===c.id);
+    must(d.backendReportVersion===1&&data.reports?.length===c.schema.reports.length);
+    for(const r of c.schema.reports){
+     const result=await runtime.getCollectionReport('owner',job.id,c.id,r.id);
+     const groups=r.groupBy===null?[null]:c.schema.fields.find(f=>f.key===r.groupBy).options;
+     const expected=groups.map(group=>{
+      const rows=data.records.filter(row=>(r.status==='all'||row.status===r.status)&&(group===null||row.values[r.groupBy]===group));
+      const n=rows.length,values=rows.map(row=>r.field===null?0:row.values[r.field]),sum=values.reduce((a,b)=>a+b,0);
+      const value=r.operation==='count'?n:r.operation==='sum'?sum:n===0?null:r.operation==='average'?sum/n:r.operation==='minimum'?Math.min(...values):Math.max(...values);
+      return {group,count:n,value:value===null?null:Number(value.toPrecision(12))}
+     });
+     must(result.version===1&&result.publicAccess===false&&result.sourceRevision===1&&result.revision===d.revision&&result.collectionId===c.id&&eq(result.report,r)&&eq(result.rows,expected)&&eq(data.reports.find(x=>x.id===r.id)?.rows,expected));
+    }
+   });
+   await run('owner-report-access',c,async()=>{
+    const r=c.schema.reports[0];
+    await denied(()=>runtime.getCollectionReport('anonymous',job.id,c.id,r.id),['Unauthorized']);
+    await denied(()=>runtime.getCollectionReport('other',job.id,c.id,r.id),['Not found']);
+    await denied(()=>runtime.getCollectionReport('owner',job.id,c.id,'unconfigured_report'),['Not found']);
+   });
+  }
   if(schemas.some(x=>x.schema.allocations?.length))await run('capacity-balance',null,async()=>expectedCapacity(await state(),schemas));
   // Test a real over-capacity approval where an independent input is possible.
   for(const c of schemas.filter(c=>c.schema.allocations?.length&&!c.schema.workflow)){
@@ -197,6 +222,10 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
   if(privateIds.length)await run('employee-scope-and-revocation',null,async()=>{
    await grant('employee','employee',privateIds);
    const p=await runtime.getPortal('employee',job.id);must(p.role==='employee'&&eq(p.collections.map(c=>c.id).sort(),[...privateIds].sort())&&p.collections.every(c=>c.records.every(r=>!Object.hasOwn(r,'actor')&&!Object.hasOwn(r,'actorRole'))));
+   for(const c of schemas.filter(x=>privateIds.includes(x.id)&&x.schema.reports?.length)){
+    must(!p.collections.find(x=>x.id===c.id).schema.reports&&!p.collections.find(x=>x.id===c.id).reports);
+    await denied(()=>runtime.getCollectionReport('employee',job.id,c.id,c.schema.reports[0].id),['Not found']);
+   }
    await denied(()=>runtime.getCollections('employee',job.id),['Not found']);await denied(()=>runtime.getAccess('employee',job.id),['Not found']);await denied(()=>runtime.getVersion('employee',job.id,1),['Not found']);
    await revoke('employee');await denied(()=>runtime.getPortal('employee',job.id),['Not found'])
   });else add('employee-scope-and-revocation','not_applicable',null,'not_applicable');
