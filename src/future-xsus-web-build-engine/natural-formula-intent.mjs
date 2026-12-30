@@ -66,7 +66,8 @@ function getName(label){
 }
 // Conservative bounds proof, including intermediate results. A range crossing
 // zero is rejected rather than hiding undefined arithmetic at valid inputs.
-function proveRanges(graph){
+export function proveNaturalRanges(graph){
+ if(graph.inputs.some(f=>!['integer','decimal'].includes(f.domain?.kind)))throw Error('Explicit numeric bounds required');
  const ranges=new Map(graph.inputs.map(f=>[f.key,[f.domain.min,f.domain.max]])),integerKeys=new Set(graph.inputs.filter(f=>f.domain.kind==='integer').map(f=>f.key)),integers=new Set(integerKeys);
  const integral=tokens=>tokens.every(t=>typeof t==='number'?Number.isSafeInteger(t):t.startsWith('$')?integers.has(t.slice(1)):t!=='/');
  const interval=tokens=>{
@@ -112,7 +113,7 @@ export function parseNaturalFormulaIntent(prompt,language){
    if(refs.size!==nodes.length||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Duplicate variable');
    const operand=term=>{const key=refs.get(term.trim());if(key)return '$'+key;const n=parseBusinessNumber(term.trim());if(!Number.isFinite(n))throw Error('Unknown operand');return n};
    const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision})=>({key,label,program:decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]}))};
-   const plan={graph,page};proofs.set(plan,proveRanges(graph));plans.push(plan);
+   const plan={graph,page};proofs.set(plan,proveNaturalRanges(graph));plans.push(plan);
   };
   for(const p of ps.slice(start+1)){
    if(active(p)&&g.intro.test(p.s)){finish();title=original(p,g.intro,1);inputs=[];definitions=[];page=null;continue}

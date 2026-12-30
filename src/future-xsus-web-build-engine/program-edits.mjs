@@ -4,6 +4,8 @@ import {parseBusinessNumber} from './business-number.mjs';
 import {tierEditKinds,isTierEditStart,parseTierEdit,tierHelp} from './tier-conversation.mjs';
 import {normalizeNaturalCommand,extractPreservationRequest} from './natural-edit-request.mjs';
 import {editTieredGraph} from './generative-code.mjs';
+import {naturalBusinessEditKinds,hasNaturalBusinessCue,parseNaturalBusinessEdit,applyNaturalBusinessEdits,verifyNaturalBusinessHandoff,naturalBusinessHelp} from './natural-business-edit.mjs';
+import {collectionSourceState} from './collection-source.mjs';
 import {domainEditKinds,isDomainEditStart,parseDomainEdit,applyDomainEdit} from './program-domain-edits.mjs';
 // Explicit multilingual program edits. Apply the whole transaction to the
 // saved dependency graph, then recompile the actual HTML/CSS/JS. Unknown
@@ -22,6 +24,8 @@ const conversationHeader=new RegExp('^(?:in (?:the )?(?:program|tool|interactive
 const conversationStart=/^(?:in (?:the )?(?:program|tool|interactive tool)|n[eë] (?:programin|mjetin(?: interaktiv)?)|dans (?:le programme|l[’']outil(?: interactif)?))\s+["“«]/iu;
 const conjunction=/^\s+(?:and|dhe|et)\s+(?=(?:change|set|add|remove|rename|increase|decrease|move|ndrysho|vendos|shto|hiq|riem[eë]rto|rrit|ul|zhvendos|modifie(?:r|z)?|d[eé]fini(?:r|ssez)|ajoute(?:r|z)?|supprime(?:r|z)?|renomme(?:r|z)?|augmente(?:r|z)?|diminue(?:r|z)?|d[eé]place(?:r|z)?)\b)/iu;
 const tierWords=/(?:rate of tier|threshold of tier|tarif[eë]n e nivelit|pragun e nivelit|tarif de la tranche|seuil de la tranche)/iu;
+const naturalCue=(p,language)=>p.replace(/[“”«»]/g,'"').split(/(?:[;\n]|[,:]\s+)/u).some(part=>hasNaturalBusinessCue(part.trim(),language));
+const businessCommand=(p,language)=>{const normalized=normalizeNaturalCommand(p.replace(/^S’il\s/iu,"S'il "));return naturalCue(normalized,language)?extractPreservationRequest(normalized):tierCommand(p)};
 const tierCommand=p=>tierWords.test(p)?extractPreservationRequest(normalizeNaturalCommand(p.replace(/^S’il\s/iu,"S'il "))):{command:p,preserve:false};
 const beginning=/^(?:edit (?:the )?(?:program|interactive tool)|ndrysho (?:programin|mjetin interaktiv)|modifie(?:r|z)? (?:le programme|l[’']outil interactif))\b/iu;
 const Q=(prefix,infix='',suffix='')=>new RegExp('^(?:'+prefix+')\\s+'+quoted+(infix?'\\s+(?:'+infix+')\\s+'+quoted:'')+suffix+'[.!]?$','iu');
@@ -36,7 +40,7 @@ const syntax={
  moveOutput:Q('move (?:the )?result|zhvendos rezultatin|d[eé]place(?:r|z)? le r[eé]sultat','before|para|avant'),
  renameTitle:Q('change (?:the )?program title to|ndrysho titullin e programit n[eë]|modifie(?:r|z)? le titre du programme en')
 };
-export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds]);
+export const programEditKinds=Object.freeze(['program-percent','program-formula','program-add-output','program-add-input','program-remove-output','program-remove-input','program-rename-output','program-rename-input','program-move-output','program-title','program-layout','program-relative','program-link-map','program-link-create','program-unlink','program-link-peer','program-memory-restore',...domainEditKinds,...tierEditKinds,...naturalBusinessEditKinds]);
 const opNames={formula:'program-formula',addOutput:'program-add-output',addInput:'program-add-input',removeOutput:'program-remove-output',removeInput:'program-remove-input',renameOutput:'program-rename-output',renameInput:'program-rename-input',moveOutput:'program-move-output',renameTitle:'program-title'};
 const explain={
  en:'Specify an existing program and exact result names, e.g. Edit program "Quote": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column. Provide all dependent formulas if you remove a used field or result. To link existing tools: Connect to program "Summary" transferring "Total" to "Amount". To edit an existing transfer: Remap transfer "Base" to "Amount". To edit typed inputs: In tool "Quote", set range of "Days" to 1..45 and change value of option "Premium" in "Package" to 25.',
@@ -54,7 +58,8 @@ function clauses(value){
  }
  if(quote)throw Error('Unclosed quote');const end=normalized.slice(start).trim();if(end)out.push(end);return out;
 }
-function parseOperation(text){
+function parseOperation(text,language){
+ const natural=parseNaturalBusinessEdit(text,language);if(natural)return natural;
  const tier=parseTierEdit(text);if(tier)return tier;
  const domain=parseDomainEdit(text);if(domain)return domain;
  // Relative changes scale the existing expression, not a guessed replacement
@@ -85,15 +90,16 @@ function inventory(files){
 }
 function focusedProgram(files,focus){if(focus?.kind!=='section')return false;try{return inventory(files).some(r=>r.path===focus.path&&fold(r.graph.title)===fold(focus.name))}catch{return false}}
 export function isProgramEditRequest(prompt,language,{files,focus}={}){
- if(typeof prompt!=='string')return false;prompt=tierCommand(prompt).command;if(beginning.test(prompt.trim())||conversationStart.test(prompt.trim())||isTierEditStart(prompt.trim()))return true;
+ if(typeof prompt!=='string')return false;prompt=businessCommand(prompt,language).command;if(beginning.test(prompt.trim())||conversationStart.test(prompt.trim())||isTierEditStart(prompt.trim()))return true;
  if(!files||!focusedProgram(files,focus))return false;
- try{return !!parseOperation(clauses(prompt)[0]??'')}catch{return true}
+ try{return !!parseOperation(clauses(prompt)[0]??'',language)}catch{return true}
 }
 function select(entries,files,name,pageName){
  let path=null;if(pageName)path=resolveAssistantPage(files,pageName);
  const found=entries.filter(r=>fold(r.graph.title)===fold(name)&&(!path||r.path===path));if(found.length!==1)throw Error('Ambiguous program');return found[0];
 }
-function editGraph(record,ops,{deferLink=false}={}){
+function editGraph(record,ops,{deferLink=false,language}={}){
+ if(ops.some(o=>naturalBusinessEditKinds.includes(o.kind))){if(deferLink||ops.some(o=>!naturalBusinessEditKinds.includes(o.kind)))throw Error('Edit the natural business rules separately');return applyNaturalBusinessEdits(record.graph,ops,language)}
  if(ops.some(o=>tierEditKinds.includes(o.kind))){if(deferLink||ops.some(o=>!tierEditKinds.includes(o.kind)))throw Error('Edit tiers separately');const next=editTieredGraph(record.graph,ops);programOrder(next);return next}
  const graph=structuredClone(record.graph),pending=new Map(),initialKeys=new Set([...graph.inputs,...graph.outputs].map(n=>n.key));
  if(deferLink)delete graph.link;
@@ -139,15 +145,17 @@ function editGraph(record,ops,{deferLink=false}={}){
 export function prepareProgramEdit(files,prompt,language,{focus,projectId,revision}={}){
  if(!isProgramEditRequest(prompt,language,{files,focus}))return null;
  try{
-  const request=tierCommand(prompt),entries=inventory(files),parts=clauses(request.command);if(!parts.length)throw Error('Missing edit');
+  const request=businessCommand(prompt,language),entries=inventory(files),parts=clauses(request.command);if(!parts.length)throw Error('Missing edit');
   const groups=[];let current=null;
   for(const part of parts){const m=header.exec(part)||conversationHeader.exec(part);
-   if(m){current={record:select(entries,files,m[1],m[2]),ops:[]};groups.push(current);if(m[3].trim()){const op=parseOperation(m[3]);if(!op)throw Error('Unsupported edit');current.ops.push(op)}}
-   else {if(!current){if(!focusedProgram(files,focus))throw Error('Missing target');current={record:select(entries,files,focus.name,focus.path),ops:[]};groups.push(current)}const op=parseOperation(part);if(!op)throw Error('Unsupported edit');current.ops.push(op)}
+   if(m){current={record:select(entries,files,m[1],m[2]),ops:[]};groups.push(current);if(m[3].trim()){const op=parseOperation(m[3],language);if(!op)throw Error('Unsupported edit');current.ops.push(op)}}
+   else {if(!current){if(!focusedProgram(files,focus))throw Error('Missing target');current={record:select(entries,files,focus.name,focus.path),ops:[]};groups.push(current)}const op=parseOperation(part,language);if(!op)throw Error('Unsupported edit');current.ops.push(op)}
   }
   if(!groups.length||groups.some(g=>!g.ops.length)||groups.length>4||new Set(groups.map(g=>g.record.id)).size!==groups.length||groups.reduce((n,g)=>n+g.ops.length,0)>8)throw Error('Edit scope too large');
+  const anyNatural=groups.some(g=>g.ops.some(o=>naturalBusinessEditKinds.includes(o.kind)));
+  if(anyNatural&&groups.some(g=>g.ops.some(o=>!naturalBusinessEditKinds.includes(o.kind))))throw Error('Edit natural rules separately');
   const anyTier=groups.some(g=>g.ops.some(o=>tierEditKinds.includes(o.kind)));
-  if((request.preserve||anyTier)&&groups.some(g=>g.ops.some(o=>!tierEditKinds.includes(o.kind))))throw Error('Edit tier schedules separately');
+  if((request.preserve&&!anyNatural||anyTier)&&groups.some(g=>g.ops.some(o=>!tierEditKinds.includes(o.kind))))throw Error('Edit tier schedules separately');
   // The mapped pair is one transaction. Explicitly modifying its source
   // link authorizes the reciprocal peer block, not unrelated source or fields.
   const edits=groups.flatMap(g=>g.ops.filter(o=>['program-link-map','program-link-create','program-unlink'].includes(o.kind)).map(op=>({g,op})));
@@ -164,7 +172,7 @@ export function prepareProgramEdit(files,prompt,language,{focus,projectId,revisi
    peerGroup.ops.push({kind:'program-link-peer'}); // derived, never parsed as a user command
   }
   if(groups.length>4||groups.reduce((n,g)=>n+g.ops.length,0)>8)throw Error('Edit scope too large');
-  const changes=groups.map(g=>({id:g.record.id,graph:editGraph(g.record,g.ops.filter(o=>!['program-link-map','program-link-create','program-unlink','program-link-peer'].includes(o.kind)),{deferLink:touched.has(g.record.id)})}));
+  const changes=groups.map(g=>({id:g.record.id,graph:editGraph(g.record,g.ops.filter(o=>!['program-link-map','program-link-create','program-unlink','program-link-peer'].includes(o.kind)),{deferLink:touched.has(g.record.id),language})}));
   const byId=new Map(changes.map(c=>[c.id,c.graph]));
   const resolveKey=(nodes,name)=>{const a=nodes.filter(n=>fold(n.label)===fold(name)||n.key===fold(name));if(a.length!==1)throw Error('Unknown transfer field');return a[0].key};
   for(const {g,op} of edits){
@@ -180,7 +188,13 @@ export function prepareProgramEdit(files,prompt,language,{focus,projectId,revisi
    source.link={direction:'send',binding,peer:op.peerId,path:posix.relative(posix.dirname(g.record.path),op.peerPath),mapping};target.link={direction:'receive',binding,peer:g.record.id,mapping};
   }
   for(const c of changes){programOrder(c.graph);if(JSON.stringify(c.graph)===JSON.stringify(entries.find(r=>r.id===c.id).graph))throw Error('No changes')}
+  if(anyNatural)for(const {graph} of changes)if(graph.link?.direction==='send')verifyNaturalBusinessHandoff(graph,byId.get(graph.link.peer)??entries.find(r=>r.id===graph.link.peer)?.graph);
   const candidate=recompileProgramSource(files,changes);
+  if(anyNatural){
+   const before=collectionSourceState(files),after=collectionSourceState(candidate);
+   const contracts=s=>s.records.map(({id,schema,block,path})=>({id,schema,block,path}));
+   if(!before.ok||!after.ok||JSON.stringify(contracts(before))!==JSON.stringify(contracts(after)))throw Error('Collection contracts changed');
+  }
   assertCalculatorsPreserved(files,candidate,language,{programEditIds:changes.map(c=>c.id)});assertFiltersPreserved(files,candidate,language);assertComponentsPreserved(files,candidate,language);
   const scope=new Set([...groups.map(g=>g.record.path),'xs-program.js','design.css']);
   if(Object.keys(files).length!==Object.keys(candidate).length||Object.keys(files).some(p=>!scope.has(p)&&files[p]!==candidate[p]))throw Error('Unrelated source changed');
@@ -188,5 +202,5 @@ export function prepareProgramEdit(files,prompt,language,{focus,projectId,revisi
   const last=groups.at(-1),lastGraph=changes.at(-1).graph;
   const nextFocus=validateAssistantFocus(candidate,{kind:'section',path:last.record.path,name:lastGraph.title});
   return {files:candidate,operations,focus:nextFocus,programEdit:{version:1,targets:groups.map((g,i)=>({path:g.record.path,id:g.record.id,title:changes[i].graph.title,operations:g.ops.length}))}};
- }catch{if(isTierEditStart(prompt.trim())||tierWords.test(prompt))throw clarificationError([tierHelp[language]]);return reject(language)}
+ }catch{if(naturalCue(prompt,language))throw clarificationError([naturalBusinessHelp[language]]);if(isTierEditStart(prompt.trim())||tierWords.test(prompt))throw clarificationError([tierHelp[language]]);return reject(language)}
 }
