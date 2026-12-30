@@ -1,3 +1,4 @@
+import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
 import {parseCreativeCanvasPreference,verifyCreativeCanvas} from './creative-canvas.mjs';
 import {parseDynamicArchitecture,preflightDynamicArchitecture,verifyDynamicArchitecture} from './dynamic-architecture.mjs';
 import {createSmartPublicationRegistry,smartScope} from './smart-publication.mjs';
@@ -270,7 +271,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',canvasPreference=parseCreativeCanvasPreference(input.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
+ const language=input.language??'en',outline=analyzeDeepPromptOutline(input.prompt,language);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
  const architecture=parseDynamicArchitecture(canvasPreference.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
  const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
@@ -314,8 +315,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if((canvasPreference.mode==='adaptive'||canvasGroups?.length)&&!verifyCreativeCanvas(result.result.project.files,canvasGroups))throw clarificationError([{en:'The adaptive composition could not be verified.',sq:'Kompozimi adaptiv nuk mund të verifikohej.',fr:'La composition adaptative n’a pas pu être vérifiée.'}[language]]);
  if(architecture.routes.length&&(!result.result.plan?.design?.siteArchitecture||!verifyDynamicArchitecture(result.result.project.files,result.result.plan.design.siteArchitecture)))throw clarificationError([{en:'The requested visitor journey could not be verified.',sq:'Rrugëtimi i kërkuar nuk mund të verifikohej.',fr:'Le parcours demandé n’a pas pu être vérifié.'}[language]]);
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
+ if(!verifyDeepPromptOutline(result.result.project.files,outline,language,projectName))throw clarificationError(outlineClarification(language).questions);
  artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
- await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
+ await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(outline.active?{...requirements,pageList:{names:outline.declaredPages,count:outline.declaredPages.length}}:requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
  return {job,artifact,publicationAuthorized:false};
  }catch(e){
   if(job){

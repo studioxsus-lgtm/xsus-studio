@@ -1,3 +1,4 @@
+import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
 import {parseExperience,applyPremiumExperience} from './premium-experience.mjs';
 import {parseDynamicContent,composeDynamicContent,composeDynamicFlexible} from './dynamic-content.mjs';
 import {createEngineeringPlan,executeEngineeringPlan,completeEngineeringPlan,planningClarification} from './engineering-plan.mjs';
@@ -43,6 +44,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const outline=analyzeDeepPromptOutline(prompt,language);if(outline.questions)return {status:'clarification_required',questions:outline.questions,executable:false,publicationAuthorized:false};prompt=outline.prompt;
  const canvasPreference=parseCreativeCanvasPreference(prompt,language);
  if(canvasPreference.questions)return {status:'clarification_required',questions:canvasPreference.questions,executable:false,publicationAuthorized:false};
  prompt=canvasPreference.prompt;
@@ -70,8 +72,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const brandPreference=parseBrandPreference(prompt,language);
  if(brandPreference.status==='clarification_required')return {...brandPreference,executable:false,publicationAuthorized:false};
  prompt=brandPreference.prompt;
- const declarations=parseGenerationDeclarations(prompt,language);
+ let declarations=parseGenerationDeclarations(prompt,language);
  if(declarations.questions)return {status:'clarification_required',questions:declarations.questions,executable:false,publicationAuthorized:false};
+ if(outline.active&&outline.logic){if(declarations.collections.plans.length||declarations.programs.plans.length)return outlineClarification(language);declarations={...declarations,collections:{...declarations.collections,plans:outline.logic.collections},programs:{...declarations.programs,plans:outline.logic.programs},hasNatural:true}}
  const {collections,programs}=declarations;prompt=declarations.basePrompt;
  const businessIntent=parseBusinessIntent(prompt,language);
  if(businessIntent.questions)return {status:'clarification_required',questions:businessIntent.questions,executable:false,publicationAuthorized:false};
@@ -97,6 +100,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const flowConflict=validateBusinessIntentRequirements(businessIntent,requirements,language);if(flowConflict)return {status:'clarification_required',questions:flowConflict.questions,executable:false,publicationAuthorized:false};
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
+ if(outline.active){if(!flex)return outlineClarification(language);flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true}
  let brief=useFlex?null:legacy;
  const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
  const coreRequest={...request,prompt:businessReviewPrompt(request.prompt,businessGoals.goals,language)};
@@ -119,7 +123,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const groundedBase=groundPageContent(editorial,{...request,name:grounded.name,intent:requirements});
  const dynamicFallback=composeDynamicContent(groundedBase,dynamicContent,{...request,name:grounded.name,fallbackOnly:true});
  const groundedSpec=dynamicFallback.spec;
- const reviewedMatch=requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
+ const reviewedMatch=!outline.active&&requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
@@ -193,6 +197,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const visualIntelligence={...visualBusiness,...(canvas.groups.length?{adaptiveCanvas:{groups:canvas.groups}}:{}),...(experience.mode?{interactiveExperience:{mode:experience.mode,applied:interaction.applied,pages:interaction.pages,mediaPages:interaction.mediaPages}}:{}),...(creativeDirection?.concept?{creativeConcept:{id:creativeDirection.concept,applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})}}:{}),originalVisualComposition:{applied:originalVisual.applied,...(originalVisual.reason?{reason:originalVisual.reason}:{})},brandIdentity:{...brandPlan,applied:identity.applied,pages:identity.pages??[]},responsiveIntelligence:{applied:responsive.applied,...responsive.plan},depthIntelligence:{...depthPlan,applied:depth.applied,solids:depth.solids??0},animationIntelligence:{...animationPlan,applied:motion.applied},colorIntelligence:color,typographyIntelligence:{...typography,applied:typographyApplied},imageIntelligence:{...image,applied:!!imaged.placement,placement:imaged.placement},componentIntelligence:{...componentPlan,applied:componentVisual.components.length>0,components:componentVisual.components},appliedDirection:creativeDirection?.id??null,dynamicLayoutGroups:dynamic.groups,appliedAxes:creativeDirection?Object.fromEntries(['hero','type','cards','nav','motif','palette'].map(k=>[k,originalVisual.fallbackAxes?.[k]??creativeDirection[k]])):null};
  if(canvas.groups.length&&!verifyCreativeCanvas(result.project.files,canvas.groups))return planningClarification(language);
  if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
+ if(!verifyDeepPromptOutline(result.project.files,outline,language,grounded.name))return outlineClarification(language);
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
  return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
