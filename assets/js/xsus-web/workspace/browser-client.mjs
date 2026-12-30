@@ -1,4 +1,4 @@
-import {verifyPublicRoutes} from './publication-verification.mjs?v=138';
+import {verifyPublicRoutes} from './publication-verification.mjs?v=148';
 export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}){
  const base=new URL(baseUrl);
  if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash||typeof getToken!=='function'||typeof fetchImpl!=='function')throw TypeError('Invalid client configuration');
@@ -55,6 +55,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  getPortal:id=>request('/projects/'+projectId(id)+'/portal'),
  mutatePortal:(id,input)=>request('/projects/'+projectId(id)+'/portal',{method:'POST',body:input}),
  testCollections:(id,input)=>request('/projects/'+projectId(id)+'/collection-tests',{method:'POST',body:input}),
+ getCollectionReport(id,collection,report){if(typeof collection!=='string'||! /^[a-f0-9]{24}$/.test(collection)||typeof report!=='string'||! /^[a-z][a-z0-9_]{0,23}$/.test(report))throw TypeError('Invalid report ID');return request('/projects/'+projectId(id)+'/collections/'+collection+'/reports/'+report)},
  getCollections:id=>request('/projects/'+projectId(id)+'/collections'),
  mutateCollections:(id,input)=>request('/projects/'+projectId(id)+'/collections',{method:'POST',body:input}),
  getOperations:id=>request('/projects/'+projectId(id)+'/operations'),

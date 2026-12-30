@@ -1,5 +1,5 @@
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=142';
-import {checkedCollectionQA} from './collection-qa-view.mjs?v=99';
+import {checkedCollectionQA} from './collection-qa-view.mjs?v=148';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 const int=(n,max=100)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 export async function checkedDevelopmentCycle(raw,before,after,plan,repairCycle,cryptoImpl=globalThis.crypto){

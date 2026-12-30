@@ -1,4 +1,6 @@
 const codes={
+ 'owner-report-results':['Generated server report results','Rezultatet e raporteve të serverit','Résultats des rapports du serveur'],
+ 'owner-report-access':['Owner report access protected','Aksesi i raportit i mbrojtur','Accès aux rapports protégé'],
  'source-contract':['Saved source contract','Kontrata e kodit të ruajtur','Contrat du code enregistré'],
  'fixture-runtime':['Isolated test setup','Përgatitja e testit të izoluar','Préparation du test isolé'],
  'anonymous-denied':['Anonymous access rejected','Aksesi anonim refuzuar','Accès anonyme refusé'],

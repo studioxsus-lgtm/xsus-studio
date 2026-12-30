@@ -1,7 +1,14 @@
-import {mountCollectionQA} from './collection-qa-view.mjs?v=99';
+import {checkedBackendReports,checkedReportResponse,renderBackendReports} from './backend-report-view.mjs?v=148';
+import {mountCollectionQA} from './collection-qa-view.mjs?v=148';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
 const labels={
+ 'Server reports':['Raportet e serverit','Rapports du serveur'],
+ 'Run server report':['Ekzekuto raportin','Exécuter le rapport'],
+ 'Server report verified':['Raporti u verifikua në server','Rapport vérifié sur le serveur'],
+ 'Server report unavailable. Refresh records.':['Raporti nuk është i disponueshëm. Rifresko regjistrat.','Rapport indisponible. Actualisez les dossiers.'],
+ 'Count':['Numërim','Nombre'],'Sum':['Shumë','Somme'],'Average':['Mesatare','Moyenne'],'Minimum':['Minimumi','Minimum'],'Maximum':['Maksimumi','Maximum'],
+ 'All statuses':['Të gjitha gjendjet','Tous les statuts'],'Grouped by':['Grupuar sipas','Regroupé par'],'Result':['Rezultati','Résultat'],'Records':['Regjistra','Dossiers'],'Not available':['Nuk disponohet','Non disponible'],
  'Data collections':['Koleksionet e të dhënave','Collections de données'],
  'Private records on the server. Public requests are accepted only after publication.':['Regjistra privatë në server. Kërkesat publike pranohen vetëm pas publikimit.','Dossiers privés sur le serveur. Les demandes publiques sont acceptées uniquement après publication.'],
  'Refresh records':['Rifresko regjistrat','Actualiser les dossiers'],
@@ -165,11 +172,12 @@ export function verifyAdmissionSaved(previous,next,proposal){
  return next;
 }
 export function checkedCollections(raw,revision){
- if(!raw||raw.version!==1||raw.admissionRuleVersion!==undefined&&raw.admissionRuleVersion!==1||raw.admissionConditionVersion!==undefined&&raw.admissionConditionVersion!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
+ if(!raw||raw.version!==1||raw.backendReportVersion!==undefined&&raw.backendReportVersion!==1||raw.admissionRuleVersion!==undefined&&raw.admissionRuleVersion!==1||raw.admissionConditionVersion!==undefined&&raw.admissionConditionVersion!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
  let count=0;for(const c of raw.collections){
   if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!checkedRules(c)||!validConditions(c)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
   count+=c.records.length;
   for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&!c.schema.allocations?.length||!['visitor','owner','member','workflow'].includes(r.origin)||(r.origin==='workflow')!==!!c.schema.workflow||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(['computed','lookup'].includes(f.type)?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||!validAvailability(r,c.schema))throw Error('Invalid collection response')}
+  checkedBackendReports(raw,c);
  }
  if(count>500)throw Error('Invalid collection response');
  for(const c of raw.collections)for(const f of c.schema.fields.filter(f=>f.type==='reference')){
@@ -221,6 +229,7 @@ export function mountCollections({document,container,app,onOpenPage}){
    }
    if(c.admissionRules?.length){const list=make('p');list.textContent=t('Prospective admission rules')+': '+c.admissionRules.map(r=>c.schema.fields.find(f=>f.key===r.field).label+' '+r.min+'–'+r.max).join(' · ');section.append(list)}
    if(c.admissionConditions?.length){const list=make('ul');for(const condition of c.admissionConditions){const li=make('li');li.textContent=describeCondition(c.schema,condition,t);list.append(li)}section.append(make('strong','Prospective admission rules'),list)}
+   const reports=renderBackendReports({document,c,t,button:btn,onRun:typeof app.collections.report==='function'?runReport:null});if(reports)section.append(reports);
    const conditional=data.admissionConditionVersion===1,fields=c.schema.fields,anyTrigger=fields.some(f=>f.required&&['integer','decimal','computed','lookup','choice'].includes(f.type));
    if(data.admissionRuleVersion===1&&c.active&&c.schema.access==='private'&&(fields.some(numericField)||conditional&&anyTrigger)){
     const panel=make('details');panel.className='studio-rule-editor';panel.open=ruleDraft?.id===c.id||ruleReview?.collectionId===c.id;
@@ -288,6 +297,14 @@ export function mountCollections({document,container,app,onOpenPage}){
   const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;ruleReview=null;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
   try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;rejectedDraft=null;statusCopy='Saved on server'}
   catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;if(['Business rule rejected','Duplicate collection value','Insufficient collection capacity','Workflow source unavailable'].includes(error?.code)){statusCopy=error.code;return}data=null;editing=null;rejectedDraft=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
+  finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
+ }
+ async function runReport(collectionId,reportId){
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;
+  const previous=data,c=previous.collections.find(c=>c.id===collectionId&&c.active),r=c?.schema.reports?.find(x=>x.id===reportId);if(!r)return;
+  const turn=++epoch;busy=true;statusCopy='';render();
+  try{const result=await app.collections.report(s.id,collectionId,reportId);if(disposed||turn!==epoch||workspaceKey!==key)return;checkedReportResponse(result,s.revision,previous,c,r);statusCopy='Server report verified'}
+  catch{if(disposed||turn!==epoch||workspaceKey!==key)return;statusCopy='Server report unavailable. Refresh records.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  async function ruleAction(collectionId,action,payload){

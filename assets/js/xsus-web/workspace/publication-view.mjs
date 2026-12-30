@@ -7,7 +7,7 @@ import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelli
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
 import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
-import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=138';
+import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=148';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
 import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=142';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=142';

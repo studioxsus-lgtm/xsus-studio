@@ -1,4 +1,4 @@
-import {checkedCollectionQA} from './collection-qa-view.mjs?v=99';
+import {checkedCollectionQA} from './collection-qa-view.mjs?v=148';
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 const pagePath=p=>typeof p==='string'&&p.length<=220&&/^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(p);
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=100;

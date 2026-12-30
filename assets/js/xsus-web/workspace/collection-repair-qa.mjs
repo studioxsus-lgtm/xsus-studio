@@ -1,4 +1,4 @@
-import {checkedCollectionQA} from './collection-qa-view.mjs?v=99';
+import {checkedCollectionQA} from './collection-qa-view.mjs?v=148';
 const hasCollections=files=>Object.entries(files??{}).some(([path,html])=>path.endsWith('.html')&&typeof html==='string'&&/\b(?:data-xs-collection\s*=|class="xs-data-collection|id="xs-collection-)/i.test(html.replace(/<!--[\s\S]*?-->|<(script|style|template|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,'')));
 export const needsCollectionRepairVerification=(result,before)=>!!result.repairReport&&(hasCollections(before)||hasCollections(result.files)||result.repairReport.fixes?.some(f=>['repair-collection-definition','repair-collection-identity'].includes(f.code)));
 export function checkedCollectionRepairVerification(proof,id,revision){
