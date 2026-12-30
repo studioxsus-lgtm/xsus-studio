@@ -1,3 +1,4 @@
+import {parseVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
 import {parseCreativeCanvasPreference,verifyCreativeCanvas} from './creative-canvas.mjs';
 import {parseDynamicArchitecture,preflightDynamicArchitecture,verifyDynamicArchitecture} from './dynamic-architecture.mjs';
@@ -272,7 +273,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',outline=analyzeDeepPromptOutline(input.prompt,language);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
+ const language=input.language??'en',rhythmPreference=parseVisualRhythm(input.prompt,language);if(rhythmPreference.questions)throw clarificationError(rhythmPreference.questions);const outline=analyzeDeepPromptOutline(rhythmPreference.prompt,language);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
  const architecture=parseDynamicArchitecture(canvasPreference.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
  const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
@@ -300,7 +301,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  // Before any artifact is stored, compare the actual draft and optionally
  // recompose existing trusted source. At most three local candidates; no
  // additional Future/Hyper calls, no user data or previously saved edits.
- if(result.visualIntelligence?.originalVisualComposition?.applied&&!result.visualIntelligence?.creativeConcept?.applied){
+ if(rhythmPreference.mode!=='adaptive'&&result.visualIntelligence?.originalVisualComposition?.applied&&!result.visualIntelligence?.creativeConcept?.applied){
   const original=result.result.project,visual=actualVisualIdentity(original.files),baseline=visualProfile(original.files);
   if(visual&&baseline){
    const alternatives=projectOriginalAlternatives(visual,baseline),choices=await registry.suggestVisualRefinements(owner,job.id,baseline,alternatives);
@@ -312,6 +313,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ const rhythmGroups=result.visualIntelligence?.creativeRhythm?.groups;
+ if(rhythmPreference.mode==='adaptive'&&!verifyVisualRhythm(result.result.project.files,rhythmGroups,rhythmPreference,result.result.plan?.pages))throw clarificationError([{en:'The requested visual rhythm could not be verified.',sq:'Ritmi vizual i kërkuar nuk mund të verifikohej.',fr:'Le rythme visuel demandé n’a pas pu être vérifié.'}[language]]);
  const canvasGroups=result.visualIntelligence?.adaptiveCanvas?.groups;
  if((canvasPreference.mode==='adaptive'||canvasGroups?.length)&&!verifyCreativeCanvas(result.result.project.files,canvasGroups))throw clarificationError([{en:'The adaptive composition could not be verified.',sq:'Kompozimi adaptiv nuk mund të verifikohej.',fr:'La composition adaptative n’a pas pu être vérifiée.'}[language]]);
  if(architecture.routes.length&&(!result.result.plan?.design?.siteArchitecture||!verifyDynamicArchitecture(result.result.project.files,result.result.plan.design.siteArchitecture)))throw clarificationError([{en:'The requested visitor journey could not be verified.',sq:'Rrugëtimi i kërkuar nuk mund të verifikohej.',fr:'Le parcours demandé n’a pas pu être vérifié.'}[language]]);
