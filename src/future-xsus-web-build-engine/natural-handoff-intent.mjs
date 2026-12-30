@@ -50,7 +50,7 @@ export function attachNaturalHandoffs(plans,links,fold,proofs){
    // Exported outputs use a 12-significant-digit display representation.
    // Include rounded endpoints in the bound proof, too.
    const low=Math.min(min,Number(min.toPrecision(12))),high=Math.max(max,Number(max.toPrecision(12)));
-   if(low<d.min||high>d.max||d.kind==='integer'&&!proof.integers.has(a.key))throw Error('Receiver cannot accept every value');
+   if(!['integer','decimal'].includes(d.kind)||low<d.min||high>d.max||d.kind==='integer'&&!proof.integers.has(a.key))throw Error('Receiver cannot accept every value');
    return {from:a.label,to:b.label};
   });
   source.transfer={target:target.graph.title,mapping};used.add(source);used.add(target);

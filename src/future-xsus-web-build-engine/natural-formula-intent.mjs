@@ -2,6 +2,7 @@
 // No invented relationships, arbitrary JavaScript or sector-specific templates.
 import {parseBusinessNumber} from './business-number.mjs';
 import {programIdentifier,programOrder} from './program-source.mjs';
+import {readNaturalCodeClause,compileNaturalCodeExpression,naturalCodeQuestion} from './natural-code-intent.mjs';
 import {readNaturalDecision,compileNaturalDecision,decisionCanVary,decisionQuestion} from './natural-decision-intent.mjs';
 import {readNaturalHandoff,hasHandoffCue,handoffQuestion,attachNaturalHandoffs} from './natural-handoff-intent.mjs';
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/’/gu,"'").toLowerCase().trim();
@@ -67,8 +68,11 @@ function getName(label){
 // Conservative bounds proof, including intermediate results. A range crossing
 // zero is rejected rather than hiding undefined arithmetic at valid inputs.
 export function proveNaturalRanges(graph){
- if(graph.inputs.some(f=>!['integer','decimal'].includes(f.domain?.kind)))throw Error('Explicit numeric bounds required');
- const ranges=new Map(graph.inputs.map(f=>[f.key,[f.domain.min,f.domain.max]])),integerKeys=new Set(graph.inputs.filter(f=>f.domain.kind==='integer').map(f=>f.key)),integers=new Set(integerKeys);
+ // Validate graph before inspecting choice metadata or proving ranges.
+ const order=programOrder(graph);
+ if(graph.inputs.some(f=>!['integer','decimal','choice'].includes(f.domain?.kind)))throw Error('Explicit numeric bounds required');
+ const choices=new Map(graph.inputs.filter(f=>f.domain.kind==='choice').map(f=>[f.key,f.domain.options.map(o=>o.value)]));
+ const ranges=new Map(graph.inputs.map(f=>[f.key,f.domain.kind==='choice'?[Math.min(...choices.get(f.key)),Math.max(...choices.get(f.key))]:[f.domain.min,f.domain.max]])),integerKeys=new Set(graph.inputs.filter(f=>f.domain.kind==='integer'||choices.get(f.key)?.every(Number.isSafeInteger)).map(f=>f.key)),integers=new Set(integerKeys);
  const integral=tokens=>tokens.every(t=>typeof t==='number'?Number.isSafeInteger(t):t.startsWith('$')?integers.has(t.slice(1)):t!=='/');
  const interval=tokens=>{
   const s=[];
@@ -83,12 +87,12 @@ export function proveNaturalRanges(graph){
   }
   return s[0];
  };
- for(const o of programOrder(graph)){
+ for(const o of order){
   if(Array.isArray(o.program)){ranges.set(o.key,interval(o.program));if(integral(o.program))integers.add(o.key);continue}
   // Both branches must be safe over the complete ranges. This conservative
   // analysis deliberately refuses uncertain correlations or guarded zero
   // divisions rather than promising arithmetic it cannot prove.
-  if(!decisionCanVary(o.program,ranges,integerKeys))throw Error('Constant condition');
+  if(!decisionCanVary(o.program,ranges,integerKeys,choices))throw Error('Constant condition');
   const yes=interval(o.program.yes),no=interval(o.program.no);
   ranges.set(o.key,[Math.min(yes[0],no[0]),Math.max(yes[1],no[1])]);
  if(integral(o.program.yes)&&integral(o.program.no))integers.add(o.key);
@@ -97,7 +101,7 @@ export function proveNaturalRanges(graph){
 }
 export function parseNaturalFormulaIntent(prompt,language){
  const g=grammar[language],none={basePrompt:prompt,plans:[]};if(!g)return none;
- const fail=()=>({questions:[g.question,...(hasDecision?[decisionQuestion[language]]:[]),...(hasHandoff?[handoffQuestion(language)]:[])],plans:[]});
+ const fail=()=>({questions:[g.question,naturalCodeQuestion(language),...(hasDecision?[decisionQuestion[language]]:[]),...(hasHandoff?[handoffQuestion(language)]:[])],plans:[]});
  const ps=parts(prompt),active=p=>!p.protected&&!p.quoted;
  const hasHandoff=ps.some(p=>active(p)&&hasHandoffCue(p.s,language));
  const hasDecision=ps.some(p=>active(p)&&/^(?:if|nese|si)\s/u.test(p.s));
@@ -106,17 +110,20 @@ export function parseNaturalFormulaIntent(prompt,language){
  try{
   const start=anchors[0],base=ps.slice(0,start).map(p=>p.raw),plans=[],links=[],proofs=new Map();
   if(ps.slice(0,start).some(p=>active(p)&&hasHandoffCue(p.s,language)))throw Error('Declare the tools before the handoff');
-  let title=original(ps[start],g.intro,1),inputs=[],definitions=[],page=null;
+  let title=original(ps[start],g.intro,1),inputs=[],definitions=[],page=null,layout=null,extended=false,constants=new Map();
   const finish=()=>{
-   if(!name.test(title)||!page||inputs.length<3||definitions.length<2)throw Error('Incomplete formula');
+   if(!name.test(title)||!page||inputs.length<(extended?1:3)||definitions.length<2)throw Error('Incomplete formula');
    const nodes=[...inputs,...definitions],refs=new Map(nodes.map(n=>[fold(n.label),n.key]));
    if(refs.size!==nodes.length||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Duplicate variable');
+   if([...constants.keys()].some(k=>nodes.some(n=>n.key===k||fold(n.label)===k)))throw Error('Constant name collision');
+   const usedConstants=new Set();
    const operand=term=>{const key=refs.get(term.trim());if(key)return '$'+key;const n=parseBusinessNumber(term.trim());if(!Number.isFinite(n))throw Error('Unknown operand');return n};
-   const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision})=>({key,label,program:decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]}))};
+   const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision,expression})=>({key,label,program:expression!==undefined?compileNaturalCodeExpression(expression,nodes,language,constants,usedConstants):decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]})),...(layout?{layout}:{})};
+   if(usedConstants.size!==constants.size)throw Error('Unused constant');
    const plan={graph,page};proofs.set(plan,proveNaturalRanges(graph));plans.push(plan);
   };
   for(const p of ps.slice(start+1)){
-   if(active(p)&&g.intro.test(p.s)){finish();title=original(p,g.intro,1);inputs=[];definitions=[];page=null;continue}
+   if(active(p)&&g.intro.test(p.s)){finish();title=original(p,g.intro,1);inputs=[];definitions=[];page=null;layout=null;extended=false;constants=new Map();continue}
    if(active(p)&&hasHandoffCue(p.s,language)){
     if(!page)throw Error('Complete the tool first');
     const handoff=readNaturalHandoff(p.s,language);if(!handoff)throw Error('Unresolved handoff');links.push(handoff);continue;
@@ -128,6 +135,16 @@ export function parseNaturalFormulaIntent(prompt,language){
     base.push(p.raw);continue
    }
    if(safeTrailing.test(p.s)){base.push(p.raw);continue}
+   const code=readNaturalCodeClause(p,language,original,getName);
+   if(code){
+    if(page)throw Error('Complete the custom controls before selecting a page');
+    extended=true;
+    if(code.kind==='input')inputs.push(code.field);
+    else if(code.kind==='result')definitions.push(code.definition);
+    else if(code.kind==='constant'){if(constants.has(code.key)||constants.size>=8)throw Error('Repeated or excessive constants');constants.set(code.key,code.literal)}
+    else if(code.kind==='layout'){if(layout)throw Error('Repeated layout');layout=code.layout}
+    continue;
+   }
    let m=g.input.exec(p.s);
    if(m&&!page){
     const min=parseBusinessNumber(m[3]),max=parseBusinessNumber(m[4]);

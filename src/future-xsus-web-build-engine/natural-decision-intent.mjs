@@ -90,9 +90,10 @@ export function compileNaturalDecision(d,language,{refs,operand,number}){
 // For each comparison, conservative interval evidence of whether both outcomes
 // are possible. This is not a claim that correlated derived variables are
 // independent. Reject rules that are provably constant over declared domains.
-export function decisionCanVary(p,ranges,integerKeys=new Set()){
+export function decisionCanVary(p,ranges,integerKeys=new Set(),choices=new Map()){
  const list=p.version===2?p.conditions:[p],combine=outcomes=>p.mode==='any'?outcomes.some(Boolean):outcomes.every(Boolean);
  function probes(field,thresholds){
+  if(choices.has(field))return choices.get(field);
   const [a,b]=ranges.get(field),bounds=[a,b,...thresholds.filter(t=>t>=a&&t<=b)].sort((x,y)=>x-y);
   if(integerKeys.has(field)){
    return [...new Set(bounds.flatMap(t=>[Math.floor(t)-1,Math.floor(t),Math.ceil(t),Math.ceil(t)+1]))].filter(t=>t>=a&&t<=b);

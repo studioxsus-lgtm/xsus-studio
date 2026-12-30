@@ -217,7 +217,7 @@ export function synthesizeProgramSource(project,plans,lang){
    files[path]=html.replace('</main>',()=>programMarkup(p.graph,p.id,siteLang)+'</main>');
    if(!files[path].includes('<script src="'+src+'" defer></script>'))files[path]=files[path].replace('</body>','<script src="'+src+'" defer></script></body>');
   }
-  files['xs-program.js']=compileProgramArtifact(Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(p=>readProgramPage(files,p).records));if(!files['design.css'].includes(programCss))files['design.css']+=programCss;if(allocated.some(r=>hasTypedInputs(r.graph))&&!files['design.css'].includes(typedProgramCss))files['design.css']+=typedProgramCss;
+  files['xs-program.js']=compileProgramArtifact(Object.keys(files).filter(p=>p.endsWith('.html')).sort().flatMap(p=>readProgramPage(files,p).records));if(!files['design.css'].includes(programCss))files['design.css']+=programCss;if(allocated.some(r=>r.graph.layout)&&!files['design.css'].includes(programLayoutCss))files['design.css']+=programLayoutCss;if(allocated.some(r=>hasTypedInputs(r.graph))&&!files['design.css'].includes(typedProgramCss))files['design.css']+=typedProgramCss;
   if(Object.keys(files).filter(p=>p.endsWith('.html')).some(p=>!programState(files,p).ok))throw Error();
   const base=validateProject(files),audit=auditGeneratedWebsite(files),validation={valid:base.valid&&audit.valid,errors:[...base.errors,...audit.errors],technical:audit};
   if(!validation.valid)return {...project,status:'validation_failed',validation};
