@@ -101,7 +101,7 @@ export function applyOriginalComposition(html,path,plan){
 }
 export function clearOriginalComposition(files){
  for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){
-  files[path]=clearComponentPresentation(clearTypographyPresentation(clearDynamicLayout(files[path]))).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
+  files[path]=clearComponentPresentation(clearTypographyPresentation(clearDynamicLayout(files[path]))).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v)&&!/^xs-v134-(?:canvas|grid|span-(?:[3-9]|1[0-2]))$/.test(c));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
  }
 }
 // Layout variants are composable across the same reviewed page. Each selector

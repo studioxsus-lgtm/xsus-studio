@@ -1,3 +1,4 @@
+import {parseCreativeCanvasPreference,verifyCreativeCanvas} from './creative-canvas.mjs';
 import {parseDynamicArchitecture,preflightDynamicArchitecture,verifyDynamicArchitecture} from './dynamic-architecture.mjs';
 import {createSmartPublicationRegistry,smartScope} from './smart-publication.mjs';
 import {orchestrateDevelopment} from './development-orchestrator.mjs';
@@ -269,7 +270,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',architecture=parseDynamicArchitecture(input.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
+ const language=input.language??'en',canvasPreference=parseCreativeCanvasPreference(input.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
+ const architecture=parseDynamicArchitecture(canvasPreference.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
  const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
  const requirementPrompt=declarations.hasNatural?declarations.basePrompt:businessGoals.basePrompt;
@@ -308,6 +310,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ const canvasGroups=result.visualIntelligence?.adaptiveCanvas?.groups;
+ if((canvasPreference.mode==='adaptive'||canvasGroups?.length)&&!verifyCreativeCanvas(result.result.project.files,canvasGroups))throw clarificationError([{en:'The adaptive composition could not be verified.',sq:'Kompozimi adaptiv nuk mund të verifikohej.',fr:'La composition adaptative n’a pas pu être vérifiée.'}[language]]);
  if(architecture.routes.length&&(!result.result.plan?.design?.siteArchitecture||!verifyDynamicArchitecture(result.result.project.files,result.result.plan.design.siteArchitecture)))throw clarificationError([{en:'The requested visitor journey could not be verified.',sq:'Rrugëtimi i kërkuar nuk mund të verifikohej.',fr:'Le parcours demandé n’a pas pu être vérifié.'}[language]]);
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
