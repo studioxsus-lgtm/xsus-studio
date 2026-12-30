@@ -59,7 +59,7 @@ const siblingBlock=n=>n.tag==='section'&&n.parent?.tag==='main'||n.tag==='articl
 // markup are not a free-form design surface. Do not edit or delete them
 // through the visual editor. Their dedicated editor remains available.
 const functionalKind=new Set(['contact','booking','reservations','catalog','orders','events','gallery','support','donations','workflow','calculator','search']);
-const functionalAttrs=/^data-xs-(?:component|collection|program(?:-[a-z-]+)?|calculator|calculation|filter(?:-[a-z-]+)?|feature|workflow(?:-[a-z-]+)?|business-action|(?:sortable|sort-column)|wizard(?:-[a-z-]+)?|search|pledge|support|amount|number|input|count)$/;
+const functionalAttrs=/^data-xs-(?:component|collection|program(?:-[a-z-]+)?|calculator|calculation|filter(?:-[a-z-]+)?|feature|workflow(?:-[a-z-]+)?|business-action|(?:sortable|sort-column)|wizard(?:-[a-z-]+)?|config(?:-[a-z-]+)?|search|pledge|support|amount|number|input|count)$/;
 const functionalNode=n=>['form','input','button','select','textarea','output','script','iframe','object','embed'].includes(n.tag)||Object.keys(n.attrs).some(k=>functionalAttrs.test(k))||n.tag==='section'&&functionalKind.has(n.attrs['data-section-kind']?.value);
 function isProtected(n){for(let p=n;p;p=p.parent)if(functionalNode(p)||classList(p).includes('xs-depth-scene')||p.tag==='figcaption'&&classList(p.parent??p).includes('xs-ai-stock'))return true;return false}
 function containsProtected(n){return functionalNode(n)||n.children.some(containsProtected)}

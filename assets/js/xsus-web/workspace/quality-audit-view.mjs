@@ -1,7 +1,7 @@
 import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=125';
 import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
 import {checkedDesignMeasurement,checkedHitMeasurement,hitFields} from './design-quality-score.mjs?v=139';
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=142';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=149';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const visualCounts=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];
@@ -23,7 +23,7 @@ export function checkedBehaviorPlan(raw){
 }
 export function checkedBehaviorMeasurement(data,expected,knownIds=null){
  if(!expected||!data||data.type!=='xsus-behavior-v'+expected.version||data.behaviorVersion!==expected.version||data.ready!==true||!['caseCount','passed','failed'].every(k=>integer(data[k]))||data.caseCount!==expected.caseCount||data.passed+data.failed!==data.caseCount)return null;
- const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled','choice-content','choice-initial','choice-switch','choice-reset','wizard-content','wizard-validation','wizard-summary','wizard-reset','business-contact-copy','business-contact-limit','business-catalog-inquiry','business-booking-quantity','business-booking-preserve','business-order-quantity','business-order-preserve','business-order-unavailable','business-private-safety']);
+ const allowed=new Set(['faq-content','faq-initial','faq-open','faq-close','table-caption','table-headers','table-rows','table-bounds','table-sort','contact-fields','contact-validation','contact-route','contact-disabled','choice-content','choice-initial','choice-switch','choice-reset','wizard-content','wizard-validation','wizard-summary','wizard-reset','configurator-content','configurator-initial','configurator-totals','configurator-reset','business-contact-copy','business-contact-limit','business-catalog-inquiry','business-booking-quantity','business-booking-preserve','business-order-quantity','business-order-preserve','business-order-unavailable','business-private-safety']);
  const failures=data.componentFailures;
  if(failures!==undefined&&(expected.version!==3||!Array.isArray(failures)||failures.length>Math.min(data.failed,expected.components*4+(expected.sortCases??0)+(expected.businessCases??0))||failures.some(code=>!allowed.has(code))||failures.filter(code=>code.startsWith('business-')).length>(expected.businessCases??0)))return null;
  const diagnostics=data.diagnosticCases,diagnosticCodes={program:['program_controls_missing','program_input_validation','program_output_mismatch','probe_exception'],calculator:['calculator_controls_missing','calculator_input_validation','calculator_output_mismatch','calculator_visibility_mismatch','probe_exception'],collection:['collection_structure','collection_invalid_acceptance','collection_valid_rejection','collection_private_safety']};
