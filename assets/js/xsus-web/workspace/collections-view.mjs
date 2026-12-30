@@ -52,6 +52,21 @@ const labels={
  'Business constraints':['Kushtet e biznesit','Conditions métier'],
  'Business rule rejected':['Rregulli i biznesit nuk u plotësua. Kontrollo kushtet dhe vlerat.','La règle métier n’est pas satisfaite. Vérifiez les conditions et les valeurs.'],
  'AND':['DHE','ET'],'OR':['OSE','OU'],'When':['Kur','Lorsque'],'required:':['kërkohet:','obligatoire :'],'must be provided':['duhet plotësuar','doit être renseigné'],
+ 'AI table rules':['Rregullat e tabelës me AI','Règles de la table par IA'],
+ 'New and edited records only; existing records and source versions stay unchanged.':['Vetëm regjistrat e rinj dhe të modifikuar; regjistrat ekzistues dhe versionet e kodit nuk ndryshojnë.','Uniquement les nouveaux dossiers et les dossiers modifiés ; les dossiers existants et les versions du code restent inchangés.'],
+ 'Prospective admission rules':['Rregullat për regjistrat e ardhshëm','Règles d’admission prospectives'],
+ 'Describe a table rule':['Përshkruaj rregullin e tabelës','Décrivez une règle de la table'],
+ 'Propose table rule':['Propozo rregullin e tabelës','Proposer la règle de la table'],
+ 'Approve table rule':['Mirato rregullin e tabelës','Approuver la règle de la table'],
+ 'Discard rule proposal':['Hidh poshtë propozimin','Annuler la proposition'],
+ 'Current range':['Kufijtë aktualë','Limites actuelles'],
+ 'New range':['Kufijtë e rinj','Nouvelles limites'],
+ 'Existing records retained':['Regjistra ekzistues të ruajtur','Dossiers existants conservés'],
+ 'Existing records outside the new range (retained)':['Regjistra ekzistues jashtë kufijve të rinj (ruhen)','Dossiers existants hors limites (conservés)'],
+ 'Rule saved on server':['Rregulli u ruajt në server','Règle enregistrée sur le serveur'],
+ 'Rule already applied':['Rregulli është tashmë aktiv','Règle déjà appliquée'],
+ 'Specify one required numeric field and a minimum or maximum for new records.':['Përcakto një fushë numerike të detyrueshme dhe minimumin ose maksimumin për regjistrat e rinj.','Indiquez un champ numérique obligatoire et un minimum ou maximum pour les nouveaux dossiers.'],
+ 'Rule proposal expired. Refresh and propose again.':['Propozimi skadoi. Rifresko dhe propozo përsëri.','Proposition expirée. Actualisez et proposez à nouveau.'],
  'Loading records…':['Duke ngarkuar regjistrat…','Chargement des dossiers…']
 };
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(x);
@@ -78,10 +93,39 @@ function validBusinessSchema(s){
  return Array.isArray(s.constraints)&&s.constraints.length<=4&&(s.constraints.length>0||s.fields.some(f=>f.type==='computed')||[4,5,6].includes(s.version))&&s.fields.filter(f=>f.type==='computed').length<=4&&s.fields.every(f=>f.type!=='computed'||f.required===true&&(Array.isArray(f.program)||f.program&&typeof f.program==='object'))&&s.constraints.every(c=>c?.mode==='when'?exact(c,['mode','trigger','require'])&&group(c.trigger,typed,true)&&group(c.require,typed,true):group(c,legacy));
 
 }
+const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+const numericField=f=>f.required&&['integer','decimal'].includes(f.type);
+const validRange=(f,r)=>f&&numericField(f)&&exact(r,['min','max'])&&[r.min,r.max].every(n=>Number.isFinite(n)&&n>=f.min&&n<=f.max&&(f.type!=='integer'||Number.isSafeInteger(n)))&&r.min<=r.max;
+function checkedRules(c){
+ const rules=c.admissionRules;
+ if(rules===undefined)return true;
+ return c.schema.access==='private'&&Array.isArray(rules)&&rules.length<=c.schema.fields.length&&new Set(rules.map(r=>r?.field)).size===rules.length&&rules.every(r=>{const f=c.schema.fields.find(f=>f.key===r?.field);return exact(r,['field','min','max'])&&validRange(f,{min:r.min,max:r.max})&&(r.min!==f.min||r.max!==f.max)});
+}
+export function checkedAdmissionProposal(p,data,c,sourceRevision){
+ if(!p||p.version!==1||p.admissionRuleVersion!==1||p.publicAccess!==false||p.sourceRevision!==sourceRevision||p.revision!==data.revision||p.collectionId!==c.id||!c.active||c.schema.access!=='private'||!['review','unchanged','clarification'].includes(p.status))throw Error('Invalid collection rule proposal');
+ if(p.status==='clarification'){if(!['unsupported_collection','unknown_table','unsupported_request','unknown_field','invalid_value'].includes(p.reason))throw Error('Invalid collection rule proposal');return p}
+ const h=p.change,f=c.schema.fields.find(f=>f.key===h?.field);
+ if(!exact(h,['field','before','after','existing','outside'])||!validRange(f,h.before)||!validRange(f,h.after)||h.existing!==c.records.length||h.outside!==c.records.filter(r=>r.values[h.field]<h.after.min||r.values[h.field]>h.after.max).length)throw Error('Invalid collection rule proposal');
+ const current=(c.admissionRules??[]).find(r=>r.field===h.field)??f;
+ if(current.min!==h.before.min||current.max!==h.before.max||Number(h.before.min!==h.after.min)+Number(h.before.max!==h.after.max)!==(p.status==='review'?1:0)||p.status==='review'&&(!uuid(p.proposalId)||!Number.isFinite(Date.parse(p.expiresAt))))throw Error('Invalid collection rule proposal');
+ return p;
+}
+export function verifyAdmissionSaved(previous,next,proposal){
+ const c=previous.collections.find(c=>c.id===proposal.collectionId),f=c.schema.fields.find(f=>f.key===proposal.change.field),after=proposal.change.after;
+ const expected=(c.admissionRules??[]).filter(r=>r.field!==f.key);
+ if(after.min!==f.min||after.max!==f.max)expected.push({field:f.key,...after});
+ expected.sort((a,b)=>a.field.localeCompare(b.field,'en'));
+ if(next.revision!==previous.revision+1||next.replayed!==false||next.admissionRuleVersion!==1||next.collections.length!==previous.collections.length)throw Error('Invalid collection rule response');
+ for(const old of previous.collections){
+  const n=next.collections.find(x=>x.id===old.id);
+  if(!n||JSON.stringify(n.schema)!==JSON.stringify(old.schema)||n.active!==old.active||n.path!==old.path||JSON.stringify(n.records)!==JSON.stringify(old.records)||JSON.stringify(n.admissionRules??[])!==JSON.stringify(old.id===c.id?expected:old.admissionRules??[]))throw Error('Invalid collection rule response');
+ }
+ return next;
+}
 export function checkedCollections(raw,revision){
- if(!raw||raw.version!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
+ if(!raw||raw.version!==1||raw.admissionRuleVersion!==undefined&&raw.admissionRuleVersion!==1||raw.publicAccess!==false||raw.sourceRevision!==revision||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.collections)||raw.collections.length>24||new Set(raw.collections.map(c=>c.id)).size!==raw.collections.length)throw Error('Invalid collection response');
  let count=0;for(const c of raw.collections){
-  if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
+  if(!c||! /^[a-f0-9]{24}$/.test(c.id)||typeof c.active!=='boolean'||c.active&&(typeof c.path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html$/.test(c.path))||!c.active&&c.path!==null||!validSchema(c.schema)||!checkedRules(c)||!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection response');
   count+=c.records.length;
   for(const r of c.records){if(!r||!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&!c.schema.allocations?.length||!['visitor','owner','member','workflow'].includes(r.origin)||(r.origin==='workflow')!==!!c.schema.workflow||!r.values||Object.keys(r.values).length!==c.schema.fields.length||!c.schema.fields.every(f=>Object.hasOwn(r.values,f.key)&&(['computed','lookup'].includes(f.type)?typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key])&&Math.abs(r.values[f.key])<=1e12:(r.values[f.key]===null&&!f.required||typeof r.values[f.key]==='string'&&r.values[f.key].length<=200||typeof r.values[f.key]==='number'&&Number.isFinite(r.values[f.key]))))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||!validAvailability(r,c.schema))throw Error('Invalid collection response')}
  }
@@ -111,7 +155,7 @@ export function mountCollections({document,container,app,onOpenPage}){
  const root=make('details');root.className='studio-operations studio-collections';root.hidden=true;
  const summary=make('summary','Data collections'),note=make('p','Private records on the server. Public requests are accepted only after publication.'),refresh=make('button','Refresh records'),status=make('p'),regions=make('div');
  refresh.type='button';status.setAttribute('role','status');regions.className='studio-ops-regions';root.append(summary,note,refresh,status);const qa=mountCollectionQA({document,container:root,app});root.append(regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
- let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null,rejectedDraft=null;
+ let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null,rejectedDraft=null,ruleDraft=null,ruleReview=null;
  const snapshot=()=>app.workspace.snapshot();
  const locked=()=>{const s=snapshot();return busy||s.dirty||s.busy||!!s.proposal};
  function visibleMarker(s){return Object.values(s.source?.files??{}).some(v=>typeof v==='string'&&v.includes('data-xs-collection='))}
@@ -132,6 +176,22 @@ export function mountCollections({document,container,app,onOpenPage}){
     if(c.schema.allocations?.length){const p=make('p');p.textContent=t('Capacity rules')+': '+c.schema.allocations.map(a=>label(a.quantity)+' → '+label(a.via)+' / '+(related(c.schema.fields.find(f=>f.key===a.via))?.schema.fields.find(f=>f.key===a.capacity)?.label??a.capacity)).join(' · ');section.append(p)}
     const calculated=c.schema.fields.filter(f=>f.type==='computed');if(calculated.length){const p=make('p');p.textContent=t('Calculated on server')+': '+calculated.map(f=>f.label).join(', ');section.append(p)}
     if(c.schema.constraints.length){const title=make('strong','Business constraints'),list=make('ul');for(const rule of c.schema.constraints){const row=make('li');const describe=p=>p.kind==='present'?label(p.field)+' '+t('must be provided'):p.kind==='choice'?label(p.field)+' '+p.compare+' «'+p.value+'»':label(p.left)+' '+p.compare+' '+(p.right.kind==='field'?label(p.right.value):p.right.value);const group=g=>g.predicates.map(describe).join(' '+t(g.mode==='any'?'OR':'AND')+' ');row.textContent=rule.mode==='when'?t('When')+' '+group(rule.trigger)+', '+t('required:')+' '+group(rule.require):group(rule);list.append(row)}section.append(title,list)}
+   }
+   if(c.admissionRules?.length){const list=make('p');list.textContent=t('Prospective admission rules')+': '+c.admissionRules.map(r=>c.schema.fields.find(f=>f.key===r.field).label+' '+r.min+'–'+r.max).join(' · ');section.append(list)}
+   if(data.admissionRuleVersion===1&&c.active&&c.schema.access==='private'&&c.schema.fields.some(numericField)){
+    const panel=make('details');panel.className='studio-rule-editor';panel.open=ruleDraft?.id===c.id||ruleReview?.collectionId===c.id;
+    panel.append(make('summary','AI table rules'),make('p','New and edited records only; existing records and source versions stay unchanged.'));
+    const caption=make('label'),input=make('textarea');input.maxLength=500;input.rows=2;input.disabled=locked();input.value=ruleDraft?.id===c.id?ruleDraft.prompt:'';
+    const sample=c.schema.fields.find(numericField),sampleValue=Math.min(sample.max,sample.min+(sample.type==='integer'?1:0.5));
+    const example={sq:'Për regjistrat e rinj, kërko "'+sample.label+'" minimumi '+sampleValue+'.',fr:'Pour les nouveaux dossiers, exigez que "'+sample.label+'" soit au moins '+sampleValue+'.',en:'For new records, require "'+sample.label+'" to be at least '+sampleValue+'.'}[document.documentElement.lang]??'For new records, require "'+sample.label+'" to be at least '+sampleValue+'.';
+    caption.append(make('span','Describe a table rule'),input);input.placeholder=example;
+    input.addEventListener('input',()=>{ruleDraft={id:c.id,prompt:input.value};if(ruleReview){ruleReview=null;const old=panel.querySelector('.studio-rule-review');old?.remove()}});
+    panel.append(caption,btn('Propose table rule',()=>{if(input.value.trim())void ruleAction(c.id,'rule.propose',{prompt:input.value})}));
+    if(ruleReview?.collectionId===c.id){
+     const preview=make('div');preview.className='studio-rule-review';const h=ruleReview.change,f=c.schema.fields.find(f=>f.key===h.field);
+     preview.append(make('strong',f.label),make('p',t('Current range')+': '+h.before.min+'–'+h.before.max),make('p',t('New range')+': '+h.after.min+'–'+h.after.max),make('p',t('Existing records retained')+': '+h.existing),make('p',t('Existing records outside the new range (retained)')+': '+h.outside),btn('Approve table rule',()=>void ruleAction(c.id,'rule.apply',{proposalId:ruleReview.proposalId,approved:true})),btn('Discard rule proposal',()=>{ruleReview=null;render()}));panel.append(preview)
+    }
+    section.append(panel);
    }
    const source=c.schema.workflow?related(workflowVia(c.schema)):null,successors=data.collections.filter(x=>x.active&&workflowVia(x.schema)?.target===c.id);
    if(c.schema.workflow){section.append(make('p',t('Workflow source')+': '+(source?.schema.title??'')+(source?.path?' · '+source.path:'')),make('p','Created automatically after source approval. Review the pending record.'))}
@@ -171,18 +231,35 @@ export function mountCollections({document,container,app,onOpenPage}){
  }
  async function load(){
   const s=snapshot(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(!key||s.busy||s.dirty)return;const turn=++epoch;
-  busy=true;statusCopy='Loading records…';render();
+  busy=true;ruleReview=null;statusCopy='Loading records…';render();
   try{const result=await app.collections.get(s.id);if(disposed||turn!==epoch||workspaceKey!==key)return;data=checkedCollections(result,s.revision);knownRecords=data.collections.length>0;statusCopy=''}
   catch{if(disposed||turn!==epoch||workspaceKey!==key)return;data=null;statusCopy='Records unavailable. Refresh to retry.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  async function mutate(collectionId,action,payload){
-  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;ruleReview=null;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
   try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;rejectedDraft=null;statusCopy='Saved on server'}
   catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;if(['Business rule rejected','Duplicate collection value','Insufficient collection capacity','Workflow source unavailable'].includes(error?.code)){statusCopy=error.code;return}data=null;editing=null;rejectedDraft=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
- function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;rejectedDraft=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
+ async function ruleAction(collectionId,action,payload){
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;
+  const previous=data,c=previous.collections.find(c=>c.id===collectionId),review=ruleReview,turn=++epoch;
+  if(!c||!c.active||c.schema.access!=='private'||action==='rule.apply'&&(!review||review.collectionId!==collectionId||review.revision!==previous.revision))return;
+  busy=true;statusCopy='';ruleReview=null;render();
+  try{
+   const input={collectionId,action,payload,requestId:document.defaultView.crypto.randomUUID(),sourceRevision:s.revision,expectedRevision:previous.revision},result=await app.collections.mutate(s.id,input);
+   if(disposed||turn!==epoch||workspaceKey!==key)return;
+   if(action==='rule.propose'){
+    const p=checkedAdmissionProposal(result,previous,c,s.revision);
+    if(p.status==='review')ruleReview=p;else statusCopy=p.status==='unchanged'?'Rule already applied':'Specify one required numeric field and a minimum or maximum for new records.';
+   }else{
+    data=verifyAdmissionSaved(previous,checkedCollections(result,s.revision),review);statusCopy='Rule saved on server';ruleDraft=null;editing=null;rejectedDraft=null;
+   }
+  }catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;statusCopy=error?.code==='Proposal expired'?'Rule proposal expired. Refresh and propose again.':error?.code==='Revision conflict'?'Revision conflict':'Save failed. Refresh to check the latest data.';if(action==='rule.apply'){data=null;editing=null;rejectedDraft=null}}
+  finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
+ }
+ function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;editing=null;rejectedDraft=null;ruleDraft=null;ruleReview=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
  refresh.addEventListener('click',()=>{if(!locked())void load()});const off=app.workspace.subscribe(changed);changed();
  return Object.freeze({translate(){render();qa.translate()},dispose(){disposed=true;epoch++;off?.();qa.dispose();root.remove()}});
 }

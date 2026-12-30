@@ -1,4 +1,4 @@
-import {checkedCollections} from './collections-view.mjs?v=140';
+import {checkedCollections} from './collections-view.mjs?v=145';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
@@ -92,6 +92,7 @@ export function mountProjectAccess({document,container,app,accountId}){
   const related=f=>data.collections.find(c=>c.id===f.target);
   for(const c of data.collections){
    const section=make('section');section.className='studio-ops-region';section.append(make('h3',c.schema.title));
+   if(c.admissionRules?.length)section.append(make('p',({sq:'Rregullat për regjistrat e ardhshëm',fr:'Règles d’admission prospectives',en:'Prospective admission rules'}[document.documentElement.lang]??'Prospective admission rules')+': '+c.admissionRules.map(r=>c.schema.fields.find(f=>f.key===r.field).label+' '+r.min+'–'+r.max).join(' · ')));
    const via=c.schema.workflow?c.schema.fields.find(f=>f.key===c.schema.workflow.via):null;
    if(via)section.append(make('p',t('workflow')+' · '+(related(via)?.schema.title??'')+' · '+c.path));
    for(const next of data.collections.filter(x=>x.schema.workflow&&x.schema.fields.find(f=>f.key===x.schema.workflow.via)?.target===c.id))section.append(make('p',t('next')+': '+next.schema.title+' · '+next.path));
