@@ -5,10 +5,11 @@ import {parseBusinessNumber} from './business-number.mjs';
 import {programOrder,parseProgramRequests,programIdentifier} from './program-source.mjs';
 import {parseCollectionRequests} from './collection-source.mjs';
 import {parseTieredProgramRequests} from './generative-code.mjs';
+import {parseNaturalTierIntent} from './natural-tier-intent.mjs';
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ').replace(/[’]/gu,"'");
 const unitGroups={
  en:{ticket:['ticket','tickets'],person:['person','people','guest','guests','participant','participants'],hour:['hour','hours'],day:['day','days'],night:['night','nights'],item:['item','items','product','products','unit','units'],copy:['copy','copies'],km:['km','kilometer','kilometers','kilometre','kilometres'],area:['m2','m²','square meter','square meters','square metre','square metres'],kg:['kg','kilogram','kilograms']},
- sq:{ticket:['biletë','bileta','biletave','biletës'],person:['person','persona','personave','mysafir','mysafirë','mysafirëve','pjesëmarrës','pjesëmarrësve'],hour:['orë','orët','orëve','orës'],day:['ditë','ditët','ditëve','ditës'],night:['natë','net','netë','netëve','natës'],item:['artikull','artikuj','artikujve','produkt','produkte','produkteve','njësi','njësive'],copy:['kopje','kopjet','kopjeve'],km:['km','kilometër','kilometra','kilometrave'],area:['m2','m²','metër katror','metra katrorë','metrave katrorë'],kg:['kg','kilogram','kilogramë','kilogramëve']},
+ sq:{ticket:['biletë','bileta','biletave','biletës','biletash'],person:['person','persona','personave','mysafir','mysafirë','mysafirëve','pjesëmarrës','pjesëmarrësve'],hour:['orë','orët','orëve','orës','orësh'],day:['ditë','ditët','ditëve','ditës','ditësh'],night:['natë','net','netë','netëve','natës'],item:['artikull','artikuj','artikujve','produkt','produkte','produkteve','njësi','njësive','njësish'],copy:['kopje','kopjet','kopjeve'],km:['km','kilometër','kilometra','kilometrave'],area:['m2','m²','metër katror','metra katrorë','metrave katrorë'],kg:['kg','kilogram','kilogramë','kilogramëve']},
  fr:{ticket:['billet','billets','ticket','tickets'],person:['personne','personnes','participant','participants','invité','invités'],hour:['heure','heures'],day:['jour','jours'],night:['nuit','nuits'],item:['article','articles','produit','produits','unité','unités'],copy:['copie','copies','exemplaire','exemplaires'],km:['km','kilomètre','kilomètres'],area:['m2','m²','mètre carré','mètres carrés'],kg:['kg','kilogramme','kilogrammes']}
 };
 const unit=(lang,s)=>Object.keys(unitGroups[lang]).find(k=>unitGroups[lang][k].some(u=>fold(u)===fold(s)))??null;
@@ -224,14 +225,15 @@ export function parseNaturalProgramIntent(prompt,lang){
 // Use the SAME extraction at HTTP admission and actual generation, so inline
 // page lists never conflict with a subsequently parsed visitor clause.
 export function parseGenerationDeclarations(prompt,language){
- const tiered=parseTieredProgramRequests(prompt,language,programIdentifier);if(tiered.questions)return {questions:tiered.questions};
- try{tiered.plans.forEach(p=>programOrder(p.graph))}catch{return {questions:[{en:'The tiered estimate has conflicting field or output names.',sq:'Përllogaritja me nivele ka emra fushash ose rezultatesh në konflikt.',fr:'L’estimation par tranches contient des noms de champs ou de résultats contradictoires.'}[language]]}}
+ const naturalTier=parseNaturalTierIntent(prompt,language,{unit,unitLabels});if(naturalTier.questions)return {questions:naturalTier.questions};
+ const tiered=parseTieredProgramRequests(naturalTier.basePrompt,language,programIdentifier);if(tiered.questions)return {questions:tiered.questions};
+ try{[...naturalTier.plans,...tiered.plans].forEach(p=>programOrder(p.graph))}catch{return {questions:[{en:'The tiered estimate has conflicting field or output names.',sq:'Përllogaritja me nivele ka emra fushash ose rezultatesh në konflikt.',fr:'L’estimation par tranches contient des noms de champs ou de résultats contradictoires.'}[language]]}}
  const collections=parseCollectionRequests(tiered.basePrompt,language);
  if(collections.questions)return {questions:collections.questions};
  const programs=parseProgramRequests(collections.basePrompt,language);
  if(programs.questions)return {questions:programs.questions};
  const natural=parseNaturalProgramIntent(programs.basePrompt,language);
  if(natural.questions)return {questions:natural.questions};
- if(tiered.plans.length+programs.plans.length+natural.plans.length>4)return {questions:[{en:'Please limit the project to four interactive programs.',sq:'Kufizo projektin në katër mjete interaktive.',fr:'Limitez le projet à quatre outils interactifs.'}[language]]};
- return {collections,programs:{...programs,plans:[...programs.plans,...natural.plans,...tiered.plans]},basePrompt:natural.basePrompt,hasNatural:natural.plans.length>0||tiered.plans.length>0};
+ if(naturalTier.plans.length+tiered.plans.length+programs.plans.length+natural.plans.length>4)return {questions:[{en:'Please limit the project to four interactive programs.',sq:'Kufizo projektin në katër mjete interaktive.',fr:'Limitez le projet à quatre outils interactifs.'}[language]]};
+ return {collections,programs:{...programs,plans:[...programs.plans,...natural.plans,...naturalTier.plans,...tiered.plans]},basePrompt:natural.basePrompt,hasNatural:natural.plans.length>0||naturalTier.plans.length>0||tiered.plans.length>0};
 }
