@@ -6,6 +6,7 @@ import {programOrder,parseProgramRequests,programIdentifier} from './program-sou
 import {parseCollectionRequests} from './collection-source.mjs';
 import {parseTieredProgramRequests} from './generative-code.mjs';
 import {parseNaturalTierIntent} from './natural-tier-intent.mjs';
+import {parseNaturalFormulaIntent} from './natural-formula-intent.mjs';
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ').replace(/[’]/gu,"'");
 const unitGroups={
  en:{ticket:['ticket','tickets'],person:['person','people','guest','guests','participant','participants'],hour:['hour','hours'],day:['day','days'],night:['night','nights'],item:['item','items','product','products','unit','units'],copy:['copy','copies'],km:['km','kilometer','kilometers','kilometre','kilometres'],area:['m2','m²','square meter','square meters','square metre','square metres'],kg:['kg','kilogram','kilograms']},
@@ -225,7 +226,8 @@ export function parseNaturalProgramIntent(prompt,lang){
 // Use the SAME extraction at HTTP admission and actual generation, so inline
 // page lists never conflict with a subsequently parsed visitor clause.
 export function parseGenerationDeclarations(prompt,language){
- const naturalTier=parseNaturalTierIntent(prompt,language,{unit,unitLabels});if(naturalTier.questions)return {questions:naturalTier.questions};
+ const formula=parseNaturalFormulaIntent(prompt,language);if(formula.questions)return {questions:formula.questions};
+ const naturalTier=parseNaturalTierIntent(formula.basePrompt,language,{unit,unitLabels});if(naturalTier.questions)return {questions:naturalTier.questions};
  const tiered=parseTieredProgramRequests(naturalTier.basePrompt,language,programIdentifier);if(tiered.questions)return {questions:tiered.questions};
  try{[...naturalTier.plans,...tiered.plans].forEach(p=>programOrder(p.graph))}catch{return {questions:[{en:'The tiered estimate has conflicting field or output names.',sq:'Përllogaritja me nivele ka emra fushash ose rezultatesh në konflikt.',fr:'L’estimation par tranches contient des noms de champs ou de résultats contradictoires.'}[language]]}}
  const collections=parseCollectionRequests(tiered.basePrompt,language);
@@ -234,6 +236,6 @@ export function parseGenerationDeclarations(prompt,language){
  if(programs.questions)return {questions:programs.questions};
  const natural=parseNaturalProgramIntent(programs.basePrompt,language);
  if(natural.questions)return {questions:natural.questions};
- if(naturalTier.plans.length+tiered.plans.length+programs.plans.length+natural.plans.length>4)return {questions:[{en:'Please limit the project to four interactive programs.',sq:'Kufizo projektin në katër mjete interaktive.',fr:'Limitez le projet à quatre outils interactifs.'}[language]]};
- return {collections,programs:{...programs,plans:[...programs.plans,...natural.plans,...naturalTier.plans,...tiered.plans]},basePrompt:natural.basePrompt,hasNatural:natural.plans.length>0||naturalTier.plans.length>0||tiered.plans.length>0};
+ if(formula.plans.length+naturalTier.plans.length+tiered.plans.length+programs.plans.length+natural.plans.length>4)return {questions:[{en:'Please limit the project to four interactive programs.',sq:'Kufizo projektin në katër mjete interaktive.',fr:'Limitez le projet à quatre outils interactifs.'}[language]]};
+ return {collections,programs:{...programs,plans:[...programs.plans,...natural.plans,...naturalTier.plans,...tiered.plans,...formula.plans]},basePrompt:natural.basePrompt,hasNatural:formula.plans.length>0||natural.plans.length>0||naturalTier.plans.length>0||tiered.plans.length>0};
 }
