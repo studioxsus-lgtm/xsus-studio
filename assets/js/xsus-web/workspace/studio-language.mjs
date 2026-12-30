@@ -1,4 +1,8 @@
 const labels = {
+ "Named visitor journeys":["Rrugëtimet e emërtuara të vizitorëve","Parcours nommés des visiteurs"],
+ "Named journeys match the saved source":["Rrugëtimet përputhen me kodin e ruajtur","Les parcours correspondent au code enregistré"],
+ "Named journey source changed; review the original architecture.":["Kodi i rrugëtimeve ka ndryshuar; kontrollo arkitekturën fillestare.","Le code des parcours a changé ; vérifiez l’architecture initiale."],
+ "These paths guide navigation only; they do not grant permissions or publish the website.":["Këto rrugë udhëheqin navigimin; nuk japin autorizime dhe nuk publikojnë website-in.","Ces parcours guident uniquement la navigation ; ils n’accordent aucune permission et ne publient pas le site."],
  "Release its managed subdomain before moving it to trash.":["Liro nëndomenin XSUS para zhvendosjes në kosh.","Libérez son sous-domaine XSUS avant de le mettre à la corbeille."],
  "Linked project unavailable.":["Projekti i lidhur nuk është i disponueshëm.","Projet lié indisponible."],
  "Proposal backend verification failed. No changes were saved.":["Verifikimi i backend-it të propozimit dështoi. Asnjë ndryshim nuk u ruajt.","La vérification du backend de la proposition a échoué. Aucune modification enregistrée."],

@@ -1,3 +1,4 @@
+import {namedArchitecturePanel} from './named-architecture-view.mjs?v=147';
 import {mountMonitoringView} from './monitoring-view.mjs?v=138';
 import {mountBackupView} from './backup-view.mjs?v=138';
 import {galleryPresets} from './gallery-presets.mjs';
@@ -19,7 +20,7 @@ import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
 import {mountQualityAudit} from './quality-audit-view.mjs?v=142';
 import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=142';
 import {functionalImpactLines} from './functional-impact.mjs?v=92';
-import {studioText,localizeStudio} from './studio-language.mjs?v=144';
+import {studioText,localizeStudio} from './studio-language.mjs?v=147';
 import {mountWebsiteOperations} from './operations-view.mjs?v=138';
 import {mountPublication} from './publication-view.mjs?v=142';
 import {mountSeoView} from './seo-view.mjs?v=138';
@@ -158,6 +159,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const change=m.lastChange,changeLabel={generated:'Website generated',manual:'Manual source save','targeted-edit':'Accepted AI changes','replacement-draft':'Accepted website replacement',restore:'Restored version'}[change?.kind];
   const last=make('p',t('Last saved change')+': '+(changeLabel?t(changeLabel)+(change?.restoredFrom?' '+change.restoredFrom:'')+(change?.operations.length?' · '+change.operations.map(o=>t(operationLabels[o.kind]??'Proposed change')).join(', '):''):t('No recorded change')));
   const nodes=[summary,check,features,excluded,last,list];const integration=integrationMemoryPanel(document,a.integrations,t);if(integration)nodes.splice(2,0,integration);const decisions=decisionMemoryPanel(document,m.decisionMemory,t,operationLabels,document.documentElement.lang);if(decisions)nodes.splice(2,0,decisions);const design=designMemoryPanel(document,a.designMemory,m.revision);if(design)nodes.splice(2,0,design);const similarity=visualSimilarityPanel(document,a.visualSimilarity);if(similarity)nodes.splice(3,0,similarity);
+  const named=namedArchitecturePanel(document,a.namedArchitecture,t);if(named)nodes.splice(2,0,named);
   const engineering=engineeringPlanPanel(document,a.engineeringPlan,t);if(engineering)nodes.splice(2,0,engineering);
   const business=businessIntelligencePanel(document,a.businessIntelligence,t);if(business)nodes.splice(2,0,business);
   const flow=a.businessFlow;
