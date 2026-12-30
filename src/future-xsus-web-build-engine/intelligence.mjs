@@ -80,7 +80,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const businessIntent=parseBusinessIntent(prompt,language);
  if(businessIntent.questions)return {status:'clarification_required',questions:businessIntent.questions,executable:false,publicationAuthorized:false};
  prompt=businessIntent.basePrompt;
- const components=parseComponents(prompt,language);if(components.status==='clarification_required')return {...components,executable:false,publicationAuthorized:false};
+ let components=parseComponents(prompt,language);if(components.status==='clarification_required')return {...components,executable:false,publicationAuthorized:false};
+ if(outline.active&&outline.componentPlans){if(components.plans.length)return outlineClarification(language);components={...components,plans:outline.componentPlans}}
  if(components.plans.length){if(!components.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the components.',sq:'Përshkruaj website-in dhe faqet e tij, krahas komponentëve.',fr:'Décrivez aussi le site et ses pages, en plus des composants.'}[language]],executable:false,publicationAuthorized:false};prompt=components.basePrompt}
  const filters=parseFilterLists(prompt,language);if(filters.status==='clarification_required')return {...filters,executable:false,publicationAuthorized:false};
  if(filters.plans.length){if(!filters.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the filter list.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas listës me filtra.',fr:'Décrivez aussi le site et ses pages, en plus de la liste filtrable.'}[language]],executable:false,publicationAuthorized:false};prompt=filters.basePrompt}

@@ -27,7 +27,7 @@ export function createInteractiveBehaviorPlan(files,path,release=null,liveCatalo
  const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
  if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.collectionForms?{collectionForms:calc.summary.collectionForms,collectionCases:calc.summary.collectionCases}:{}),...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
- const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
+ const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps,configuration})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,configuration,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
  const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
  const businessRecords=release?createBusinessBehaviorPlan(files,path,release,liveCatalog):[],businessCases=businessRecords.reduce((n,r)=>n+r.cases.length,0);
@@ -60,7 +60,7 @@ function combinedProbe(plan,calcProbe,filterProbe){
 // Four checks per component. No form is submitted and no content is returned.
 export function browserComponentProbe(records){
  let passed=0,failed=0,measured=0,kind='',index=0;const failures=[];
- const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],choice:['choice-content','choice-initial','choice-switch','choice-reset'],wizard:['wizard-content','wizard-validation','wizard-summary','wizard-reset'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
+ const codes={faq:['faq-content','faq-initial','faq-open','faq-close'],table:['table-caption','table-headers','table-rows','table-bounds'],choice:['choice-content','choice-initial','choice-switch','choice-reset'],wizard:['wizard-content','wizard-validation','wizard-summary','wizard-reset'],configurator:['configurator-content','configurator-initial','configurator-totals','configurator-reset'],contact:['contact-fields','contact-validation','contact-route','contact-disabled']};
  const check=fn=>{measured++;const code=codes[kind]?.[index++];let ok=false;try{ok=!!fn()}catch{}if(ok)passed++;else{failed++;if(code)failures.push(code)}};
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const r of records){
@@ -127,6 +127,16 @@ export function browserComponentProbe(records){
     prev.click();const last=steps.length-1,change=(last%2+1)%2;radio[last][change].click();next.click();expected[last]=r.steps[last].label+': '+r.steps[last].options[change];
     return ok&&shown(steps.length)&&equal([...results.children].map(x=>x.textContent),expected)});
    check(()=>{reset.click();return initial()});
+  }else if(r.kind==='configurator'){
+   const cfg=r.configuration,panel=box?.querySelector('.xs-config-panel'),fields=box?[...box.querySelectorAll('input[data-xs-config-option]')]:[],count=box?.querySelector('[data-xs-config-count]'),total=box?.querySelector('[data-xs-config-total]'),reset=box?.querySelector('[data-xs-config-reset]');
+   const state=indices=>{
+    const sum=indices.reduce((v,i)=>v+cfg.options[i].price,cfg.base),expected=indices.length<cfg.min?panel.getAttribute('data-xs-config-incomplete'):(sum/100).toFixed(2)+' '+cfg.currency;
+    return count.textContent===String(indices.length)&&total.textContent===expected&&fields.every((f,i)=>f.checked===indices.includes(i)&&f.disabled===(!f.checked&&indices.length===cfg.max));
+   };
+   check(()=>box?.getAttribute('data-xs-component')==='configurator'&&panel&&Number(panel.getAttribute('data-xs-config-base'))===cfg.base&&Number(panel.getAttribute('data-xs-config-min'))===cfg.min&&Number(panel.getAttribute('data-xs-config-max'))===cfg.max&&panel.getAttribute('data-xs-config-currency')===cfg.currency&&equal(fields.map(f=>({label:f.closest('label').querySelector('.xs-config-label').textContent,price:Number(f.value)})),cfg.options)&&fields.every(f=>f.type==='checkbox'));
+   check(()=>state([]));
+   check(()=>{let chosen=[],ok=true;for(let i=0;i<cfg.max;i++){fields[i].click();chosen.push(i);ok=state(chosen)&&ok}if(cfg.max<fields.length){fields[cfg.max].click();ok=state(chosen)&&ok}fields[0].click();chosen.shift();ok=state(chosen)&&ok;if(cfg.max<fields.length){fields[cfg.max].click();chosen.push(cfg.max);ok=state(chosen)&&ok}return ok});
+   check(()=>{reset.click();return state([])&&fields.every(f=>f.closest('label').scrollWidth<=f.closest('label').clientWidth+2)});
   }else if(r.kind==='contact'){
    const form=box?.querySelector('form'),fields=form?[...form.querySelectorAll('input,textarea')]:[];
    check(()=>equal(fields.map(f=>f.name),['name','email','message']));

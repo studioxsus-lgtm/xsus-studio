@@ -1,3 +1,4 @@
+import {parseComponents,componentState} from './component-synthesis.mjs';
 import {compileNamedArchitecture,namedArchitectureHasEdge,namedArchitectureClarification,verifyNamedArchitecture} from './named-architecture.mjs';
 import {parseDynamicArchitecture} from './dynamic-architecture.mjs';
 // V15.1: Hierarchical brief understanding across SQ/EN/FR.
@@ -17,9 +18,9 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const clean=v=>v.trim().replace(/^["“«](.*)["”»]$/u,'$1').trim();
 const textOk=(s,n)=>s.length>0&&s.length<=n&&!/[\u0000-\u001f<>]/u.test(s);
 const locales={
- en:{journeys:['visitor journeys','visitor architecture','navigation architecture'],pages:['pages','website pages'],roles:['functional requirements','user requirements','business requirements'],logic:['functional logic','calculations and data','business logic'],actors:{visitors:'visitor',customers:'visitor',clients:'visitor',owner:'owner',administrator:'owner','visitors must not':'deny','customers must not':'deny','visitors cannot':'deny'},prefix:{visitor:'Visitors must be able to ',owner:'The owner must be able to ',deny:'Visitors must not be able to '},header:'Website pages:',section:'Section:',end:'Technical requirements:',noPayment:'No online payments.',question:n=>'Please clarify the structured brief at line '+n+': use unique page/section names, explicit Heading, Text, Card or Button fields and supported visitor/owner actions or typed functional logic. No omitted requirements will be guessed.',verify:'The generated website could not preserve every declared page, section, action or business requirement. Please review the brief.'},
- sq:{journeys:['rrugetimet e vizitoreve','arkitektura e navigimit','rrugetimet'],pages:['faqet','faqet e website-it','faqet e faqes'],roles:['kerkesat funksionale','kerkesat e perdoruesve','kerkesat e biznesit'],logic:['logjika funksionale','llogaritjet dhe te dhenat','logjika e biznesit'],actors:{vizitoret:'visitor',klientet:'visitor',pronari:'owner',administratori:'owner','vizitoret nuk duhet':'deny','klientet nuk duhet':'deny','vizitoret nuk mund':'deny'},prefix:{visitor:'Vizitorët duhet të mund të ',owner:'Pronari duhet të mund të ',deny:'Vizitorët nuk duhet të mund të '},header:'Faqet:',section:'Seksion:',end:'Kërkesa teknike:',noPayment:'Pa pagesa online.',question:n=>'Sqaro kërkesën e strukturuar në rreshtin '+n+': përdor emra unikë faqesh/seksionesh, fusha Titulli, Teksti, Kartë ose Buton dhe veprime të mbështetura të vizitorit/pronarit ose logjikë të tipizuar. Nuk hamendësohen kërkesat që mungojnë.',verify:'Website-i i gjeneruar nuk ruajti çdo faqe, seksion, veprim ose kërkesë biznesi të deklaruar. Rishiko kërkesën.'},
- fr:{journeys:['parcours des visiteurs','parcours visiteurs','architecture de navigation'],pages:['pages','pages du site'],roles:['exigences fonctionnelles','besoins utilisateurs','exigences metier'],logic:['logique fonctionnelle','calculs et donnees','logique metier'],actors:{visiteurs:'visitor',clients:'visitor',proprietaire:'owner',administrateur:'owner','visiteurs ne doivent pas':'deny','clients ne doivent pas':'deny','visiteurs ne peuvent pas':'deny'},prefix:{visitor:'Les visiteurs doivent pouvoir ',owner:'Le propriétaire doit pouvoir ',deny:'Les visiteurs ne doivent pas pouvoir '},header:'Pages du site:',section:'Rubrique:',end:'Exigences techniques:',noPayment:'Sans paiement en ligne.',question:n=>'Précisez le cahier des charges à la ligne '+n+' : noms uniques des pages/rubriques, champs Titre, Texte, Carte ou Bouton, actions visiteurs/propriétaire prises en charge ou logique typée. Aucune exigence omise ne sera inventée.',verify:'Le site généré ne préserve pas chaque page, rubrique, action ou exigence métier déclarée. Revoyez le cahier des charges.'}
+ en:{components:['interactive components','components'],journeys:['visitor journeys','visitor architecture','navigation architecture'],pages:['pages','website pages'],roles:['functional requirements','user requirements','business requirements'],logic:['functional logic','calculations and data','business logic'],actors:{visitors:'visitor',customers:'visitor',clients:'visitor',owner:'owner',administrator:'owner','visitors must not':'deny','customers must not':'deny','visitors cannot':'deny'},prefix:{visitor:'Visitors must be able to ',owner:'The owner must be able to ',deny:'Visitors must not be able to '},header:'Website pages:',section:'Section:',end:'Technical requirements:',noPayment:'No online payments.',question:n=>'Please clarify the structured brief at line '+n+': use unique page/section names, explicit Heading, Text, Card or Button fields and supported visitor/owner actions or typed functional logic. No omitted requirements will be guessed.',verify:'The generated website could not preserve every declared page, section, action or business requirement. Please review the brief.'},
+ sq:{components:['komponentet interaktive','komponentet'],journeys:['rrugetimet e vizitoreve','arkitektura e navigimit','rrugetimet'],pages:['faqet','faqet e website-it','faqet e faqes'],roles:['kerkesat funksionale','kerkesat e perdoruesve','kerkesat e biznesit'],logic:['logjika funksionale','llogaritjet dhe te dhenat','logjika e biznesit'],actors:{vizitoret:'visitor',klientet:'visitor',pronari:'owner',administratori:'owner','vizitoret nuk duhet':'deny','klientet nuk duhet':'deny','vizitoret nuk mund':'deny'},prefix:{visitor:'Vizitorët duhet të mund të ',owner:'Pronari duhet të mund të ',deny:'Vizitorët nuk duhet të mund të '},header:'Faqet:',section:'Seksion:',end:'Kërkesa teknike:',noPayment:'Pa pagesa online.',question:n=>'Sqaro kërkesën e strukturuar në rreshtin '+n+': përdor emra unikë faqesh/seksionesh, fusha Titulli, Teksti, Kartë ose Buton dhe veprime të mbështetura të vizitorit/pronarit ose logjikë të tipizuar. Nuk hamendësohen kërkesat që mungojnë.',verify:'Website-i i gjeneruar nuk ruajti çdo faqe, seksion, veprim ose kërkesë biznesi të deklaruar. Rishiko kërkesën.'},
+ fr:{components:['composants interactifs','composants'],journeys:['parcours des visiteurs','parcours visiteurs','architecture de navigation'],pages:['pages','pages du site'],roles:['exigences fonctionnelles','besoins utilisateurs','exigences metier'],logic:['logique fonctionnelle','calculs et donnees','logique metier'],actors:{visiteurs:'visitor',clients:'visitor',proprietaire:'owner',administrateur:'owner','visiteurs ne doivent pas':'deny','clients ne doivent pas':'deny','visiteurs ne peuvent pas':'deny'},prefix:{visitor:'Les visiteurs doivent pouvoir ',owner:'Le propriétaire doit pouvoir ',deny:'Les visiteurs ne doivent pas pouvoir '},header:'Pages du site:',section:'Rubrique:',end:'Exigences techniques:',noPayment:'Sans paiement en ligne.',question:n=>'Précisez le cahier des charges à la ligne '+n+' : noms uniques des pages/rubriques, champs Titre, Texte, Carte ou Bouton, actions visiteurs/propriétaire prises en charge ou logique typée. Aucune exigence omise ne sera inventée.',verify:'Le site généré ne préserve pas chaque page, rubrique, action ou exigence métier déclarée. Revoyez le cahier des charges.'}
 };
 const fieldNames={heading:['heading','headline','title','titulli','titull','titre'],text:['text','body','description','subtitle','teksti','tekst','pershkrimi','nentitulli','texte','sous-titre'],card:['card','item','karte','artikull','carte','element'],button:['button','cta','buton','bouton'],layout:['layout','kompozimi','mise en page']};
 const limitFor={heading:200,text:1000,card:800,button:195,layout:30};
@@ -32,7 +33,7 @@ const plainExclusions={
 const headings=(raw)=>/^\s*(#{2,4})\s+([^#].*?)\s*$/u.exec(raw);
 const headingText=v=>clean(v.replace(/^\*\*(.*?)\*\*$/u,'$1'));
 const namedHeading=(v,prefix)=>{let text=headingText(v),ordinal=null;const m=/^(\d{1,2})[.)]\s+(.+)$/u.exec(text);if(m){ordinal=Number(m[1]);text=headingText(m[2])}text=headingText(text.replace(prefix,''));return {text,ordinal}};
-function block(h,c){const m=/^(.*?)(?:\s*:\s*(\d{1,2}))?\s*:?$/u.exec(h);if(!m)return null;const t=fold(m[1]);for(const k of ['pages','roles','logic','journeys'])if(c[k].includes(t))return {mode:k,count:m[2]===undefined?null:Number(m[2])};return null}
+function block(h,c){const m=/^(.*?)(?:\s*:\s*(\d{1,2}))?\s*:?$/u.exec(h);if(!m)return null;const t=fold(m[1]);for(const k of ['pages','roles','logic','journeys','components'])if(c[k].includes(t))return {mode:k,count:m[2]===undefined?null:Number(m[2])};return null}
 const bullet=raw=>raw.trim().replace(/^[-*]\s+/u,'').trim();
 const noEmpty=(arr)=>arr.filter(x=>x.trim()).join('\n').trim();
 function findExactTarget(model,page,target){
@@ -46,8 +47,8 @@ export function analyzeDeepPromptOutline(prompt,language='en'){
  const lines=prompt.split(/\r?\n/u);
  // Leave every existing plain-text V6–V14 prompt byte-for-byte unchanged.
  const hasBlock=mode=>lines.some(raw=>{const h=headings(raw);return h?.[1]==='##'&&block(headingText(h[2]),c)?.mode===mode});
- if(!hasBlock('pages'))return hasBlock('journeys')?namedArchitectureClarification(language,'outline'):{active:false,prompt};
- let mode='base',page=null,section=null,actor=null,count=null,seen=new Set(),base=[],pageRows=[],roleRows=[],logicRows=[],pages=[],flows=[],flow=null,lineNo=1;
+ if(!hasBlock('pages'))return hasBlock('journeys')||hasBlock('components')?namedArchitectureClarification(language,'outline'):{active:false,prompt};
+ let mode='base',page=null,section=null,actor=null,count=null,seen=new Set(),base=[],pageRows=[],roleRows=[],logicRows=[],componentRows=[],pages=[],flows=[],flow=null,lineNo=1;
  const fail=n=>failResult(language,n??lineNo);
  for(const [i,raw] of lines.entries()){
   lineNo=i+1;if(!raw.trim())continue;if(/^\s*(?:```|~~~)/u.test(raw))return fail();const heading=headings(raw);
@@ -109,11 +110,12 @@ export function analyzeDeepPromptOutline(prompt,language='en'){
    if(chain.length<2||chain.length>12||chain.some(x=>!textOk(x,120)||/[:/\\]/u.test(x)))return namedArchitectureClarification(language,'graph');
    flow.chains.push(chain);continue
   }
+  if(mode==='components'){if(!/^\s*[-*]\s+/u.test(raw)||componentRows.length>=6||bullet(raw).length>1200||!textOk(bullet(raw),1200))return fail();componentRows.push(bullet(raw));continue}
   if(mode==='logic'){
    if(logicRows.length>=90||bullet(raw).length>1000||!bullet(raw)||/[\u0000-\u001f]/u.test(bullet(raw)))return fail();logicRows.push(bullet(raw));continue
   }
  }
- if(!base.length||pages.length<2||count!==null&&(count!==pages.length||count<2||count>30)||seen.has('roles')&&!roleRows.length||seen.has('logic')&&!logicRows.length)return fail();
+ if(!base.length||pages.length<2||count!==null&&(count!==pages.length||count<2||count>30)||seen.has('roles')&&!roleRows.length||seen.has('logic')&&!logicRows.length||seen.has('components')&&!componentRows.length)return fail();
  const fieldLine=f=>({heading:'Heading',text:'Text',card:'Card',button:'Button',layout:'Layout'}[f.kind])+': '+f.value;
  for(const [i,p] of pages.entries()){
   pageRows.push((i+1)+'. '+p.title,...p.fields.map(fieldLine));
@@ -152,6 +154,16 @@ export function analyzeDeepPromptOutline(prompt,language='en'){
   if(all.some(x=>!x.page||model.pages.filter(p=>fold(p.title)===fold(x.page)||p.path===x.page).length!==1))return fail();
   logic={programs:check.programs.plans,collections:check.collections.plans};
  }
+ let componentPlans=null;
+ if(componentRows.length){
+  const check=parseComponents(['XSUS website.',...componentRows].join('\n'),language);
+  if(check.status!=='ready')return {questions:check.questions};
+  if(check.basePrompt!=='XSUS website.'||check.plans.length!==componentRows.length||check.plans.some(p=>model.pages.filter(x=>fold(x.title)===fold(p.page)||x.path===p.page).length!==1))return fail();
+  const whole=parseComponents([structure,...componentRows].join('\n'),language);if(whole.status!=='ready'||whole.plans.length!==check.plans.length||JSON.stringify(whole.plans)!==JSON.stringify(check.plans))return fail();
+  const identity=p=>model.pages.find(x=>fold(x.title)===fold(p.page)||x.path===p.page).path+'\n'+fold(p.title);
+  if(new Set(check.plans.map(identity)).size!==check.plans.length)return fail();
+  componentPlans=check.plans;
+ }
  let namedArchitecture=null;
  if(seen.has('journeys')){
   if(!flows.length||flows.some(f=>!f.chains.length))return namedArchitectureClarification(language,'graph');
@@ -167,9 +179,9 @@ export function analyzeDeepPromptOutline(prompt,language='en'){
    if(!peer||!namedArchitectureHasEdge(namedArchitecture,target(p.page),target(peer.page)))return namedArchitectureClarification(language,'dependency');
   }
  }
- const normalized=[structure,...logicRows].join('\n');
+ const normalized=[structure,...logicRows,...componentRows].join('\n');
  if(normalized.length>12000)return fail();
- return {active:true,prompt:structure,model,declaredPages:pages.map(p=>p.title),goals:rolePlan.goals,requirements,logic,...(namedArchitecture?{namedArchitecture}:{})};
+ return {active:true,prompt:structure,model,declaredPages:pages.map(p=>p.title),goals:rolePlan.goals,requirements,logic,...(componentPlans?{componentPlans}:{}),...(namedArchitecture?{namedArchitecture}:{})};
 }
 export function outlineClarification(language){return {status:'clarification_required',questions:[locales[language].verify],executable:false,publicationAuthorized:false}}
 export function verifyDeepPromptOutline(files,outline,language,name){
@@ -193,6 +205,15 @@ export function verifyDeepPromptOutline(files,outline,language,name){
  if(validateBusinessGoals(files,outline.goals,language,outline.requirements))return false;
  const features=websiteFeatures(files);
  if(outline.requirements.disabled.some(k=>k==='orders'?ordersAllowed(files):Object.hasOwn(features,k)&&features[k]))return false;
+ if(outline.componentPlans){
+  const states=html.map(path=>({path,...componentState(files,path)}));
+  if(states.some(s=>!s.ok))return false;
+  const actual=states.flatMap(s=>s.blocks.map(b=>({...b,path:s.path})));if(actual.length!==outline.componentPlans.length)return false;
+  for(const plan of outline.componentPlans){
+   const path=resolveAssistantPage(files,plan.page),row=actual.find(b=>b.path===path&&b.kind===plan.kind&&b.title===plan.title);
+   if(!row||Object.keys(plan).filter(k=>!['page','kind','title'].includes(k)).some(k=>JSON.stringify(row[k])!==JSON.stringify(plan[k])))return false;
+  }
+ }
  if(outline.logic){
   const actualPrograms=html.flatMap(path=>programState(files,path).records.map(r=>({...r,path})));
   if(actualPrograms.length!==outline.logic.programs.length)return false;
