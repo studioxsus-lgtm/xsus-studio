@@ -1,6 +1,6 @@
 import {checkedSavedDevelopment} from './development-cycle-view.mjs?v=142';
 import {checkedIntegrationMemory} from './integration-memory-view.mjs?v=123';
-import {checkedDecisionMemory} from './decision-memory-view.mjs?v=122';
+import {checkedDecisionMemory,tierMatchesSummary} from './decision-memory-view.mjs?v=143';
 import {validProgramInput} from './program-input-domain.mjs?v=120';
 import {checkedEngineeringPlan} from './engineering-plan-view.mjs?v=119';
 import {checkedBusinessIntelligence} from './business-intelligence-view.mjs?v=110';
@@ -65,7 +65,9 @@ export function checkedProjectMemory(raw,{id,revision,files}){
  const decisionMemory=checkedDecisionMemory(raw.decisionMemory,revision,kinds);
  if(decisionMemory&&analysis.programs?.complete===true){
   const current=analysis.programs.programs.filter(p=>p.inputs.some(f=>f.domain)).map(({id,path,title,inputs})=>({id,path,title,inputs:inputs.filter(f=>f.domain)}));
-  if(JSON.stringify(current)!==JSON.stringify(decisionMemory.entries.at(-1).programs))invalid();
+  const checkpoints=decisionMemory.entries.at(-1).programs;
+  if(JSON.stringify(current)!==JSON.stringify(checkpoints.map(({tierSchedule,tierRecallable,...p})=>p)))invalid();
+  for(const p of checkpoints)if(p.tierSchedule&&!tierMatchesSummary(p.tierSchedule,analysis.programs.programs.find(x=>x.id===p.id&&x.path===p.path)))invalid();
  }
  return structuredClone({version:1,projectId:id,revision,focusManaged:raw.focusManaged,focus:f,lastChange:c,origin:o,analysis,...(decisionMemory?{decisionMemory}:{}),publicAccess:false});
 }
