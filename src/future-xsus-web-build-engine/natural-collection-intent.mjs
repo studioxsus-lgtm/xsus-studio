@@ -1,4 +1,4 @@
-// V14.5: natural-language, server-authoritative collection declarations.
+// V14.5–V14.6: natural-language, server-authoritative collection declarations.
 // Lower only explicitly named fields/ranges, decisions and obligations to the
 // existing collection compiler. No schema guesses, SQL or new storage.
 import {parseBusinessNumber} from './business-number.mjs';
@@ -16,6 +16,12 @@ const grammar={
   numeric:/^record (.+?) as (?:a |an )?(required|optional) (integer|whole number|decimal(?: number)?) from (.+?) to (.+)$/u,
   basic:/^record (.+?) as (?:a |an )?(required|optional) (text|email|date)$/u,
   choice:/^record (.+?) as (?:a )?(required|optional) choice between (.+)$/u,
+  reference:/^record (.+?) as (?:a |an )?(required|optional) reference to (.+?) by (.+)$/u,
+  lookup:/^derive (.+?) from (.+?) through (.+)$/u,
+  allocation:/^reserve (.+?) from (.+?) using (.+)$/u,
+  workflow:/^after approval of (.+?), create this record$/u,
+  copy:/^copy (.+?) from (.+)$/u,
+  group:/^make (.+?) unique together$/u,
   cap:/^(?:limit|allow) (?:the collection to |up to )?(.+?) records$/u,
   unique:/^make (.+?) unique$/u,
   calc:/^(?:calculate|compute) (.+?) by (multiplying|dividing|adding|subtracting) (.+)$/u,
@@ -24,7 +30,7 @@ const grammar={
   guard:/^accept only if (.+)$/u,
   require:/^require (.+)$/u,
   page:/^(?:show|place|manage) (?:the collection|it) on (?:the )?(.+?) page$/u,
-  question:'Specify the named private or public request collection, required/optional named fields and their ranges or quoted choices, record limit, explicit calculations/acceptance rules and destination page. No fields, prices or rules will be guessed.'
+  question:'Specify the named private or public request collection, required/optional named fields and their ranges or quoted choices, record limit, explicit calculations, references, lookup sources or approval mappings when needed, and destination page. No fields, prices or rules will be guessed.'
  },
  sq:{
   intro:/^(?:krijo|shto|nderto) (?:nje )?koleksion (?:te dhenash )?(privat|per kerkesa publike) (?:me emrin|te quajtur) (.+)$/u,
@@ -32,6 +38,12 @@ const grammar={
   numeric:/^regjistro (.+?) si (?:nje )?(numer i plote|numer dhjetor|dhjetor) (te detyrueshem|opsional) nga (.+?) deri ne (.+)$/u,
   basic:/^regjistro (.+?) si (tekst|email|date) (te detyrueshem|opsional)$/u,
   choice:/^regjistro (.+?) si zgjedhje (te detyrueshme|opsionale) midis (.+)$/u,
+  reference:/^regjistro (.+?) si lidhje (te detyrueshme|opsionale) me (.+?) sipas (.+)$/u,
+  lookup:/^merr (.+?) nga (.+?) permes (.+)$/u,
+  allocation:/^rezervo (.+?) nga (.+?) sipas (.+)$/u,
+  workflow:/^pas miratimit te (.+?), krijo kete regjister$/u,
+  copy:/^kopjo (.+?) nga (.+)$/u,
+  group:/^beji (.+?) unike se bashku$/u,
   cap:/^(?:kufizo koleksionin ne|lejo deri ne) (.+?) regjistra$/u,
   unique:/^beje (.+?) unik$/u,
   calc:/^(?:llogarit|perllogarit) (.+?) duke (shumezuar|pjesetuar|shtuar|zbritur) (.+)$/u,
@@ -40,7 +52,7 @@ const grammar={
   guard:/^prano vetem nese (.+)$/u,
   require:/^kerko (.+)$/u,
   page:/^(?:shfaqe|vendose|shfaq koleksionin|menaxho koleksionin) ne faqen (.+)$/u,
-  question:'Emërto koleksionin privat ose për kërkesa publike, fushat e detyrueshme/opsionale me kufij ose zgjedhje të cituara, numrin maksimal të regjistrave, llogaritjet/rregullat dhe faqen. Nuk shpiken fusha, çmime ose kushte.'
+  question:'Emërto koleksionin privat ose për kërkesa publike, fushat e detyrueshme/opsionale me kufij ose zgjedhje të cituara, numrin maksimal të regjistrave, llogaritjet, lidhjet, burimet e vlerave ose hartëzimet pas miratimit kur kërkohen dhe faqen. Nuk shpiken fusha, çmime ose kushte.'
  },
  fr:{
   intro:/^(?:creez|ajoutez|construisez) (?:une )?collection de donnees (privee|de demandes publiques) (?:nommee|appelee) (.+)$/u,
@@ -48,6 +60,12 @@ const grammar={
   numeric:/^enregistrez (.+?) comme (?:un )?(nombre entier|entier|nombre decimal|decimal) (obligatoire|facultatif) de (.+?) a (.+)$/u,
   basic:/^enregistrez (.+?) comme (texte|email|date) (obligatoire|facultatif)$/u,
   choice:/^enregistrez (.+?) comme (?:un )?choix (obligatoire|facultatif) entre (.+)$/u,
+  reference:/^enregistrez (.+?) comme (?:une )?reference (obligatoire|facultative) vers (.+?) par (.+)$/u,
+  lookup:/^derivez (.+?) de (.+?) via (.+)$/u,
+  allocation:/^reservez (.+?) depuis (.+?) selon (.+)$/u,
+  workflow:/^apres approbation de (.+?), creez ce dossier$/u,
+  copy:/^copiez (.+?) depuis (.+)$/u,
+  group:/^rendez (.+?) uniques ensemble$/u,
   cap:/^(?:limitez la collection a|autorisez jusqu'a) (.+?) (?:dossiers|enregistrements)$/u,
   unique:/^rendez (.+?) unique$/u,
   calc:/^(?:calculez|determinez) (.+?) en (multipliant|divisant|additionnant|ajoutant|soustrayant) (.+)$/u,
@@ -56,7 +74,7 @@ const grammar={
   guard:/^acceptez seulement si (.+)$/u,
   require:/^exigez (.+)$/u,
   page:/^(?:affichez|placez|gerez) (?:la collection|les dossiers) sur la page (.+)$/u,
-  question:'Nommez la collection privée ou de demandes publiques, précisez chaque champ obligatoire/facultatif, ses bornes ou choix cités, la limite de dossiers, les calculs/règles et la page. Aucun champ, prix ou règle ne sera inventé.'
+  question:'Nommez la collection privée ou de demandes publiques, précisez chaque champ obligatoire/facultatif, ses bornes ou choix cités, la limite de dossiers, les calculs, références, sources de valeurs ou correspondances après approbation si nécessaires et la page. Aucun champ, prix ou règle ne sera inventé.'
  }
 };
 function parts(prompt){
@@ -114,24 +132,26 @@ export function parseNaturalCollectionIntent(prompt,language){
  const anchors=ps.map((p,i)=>active(p)&&g.intro.test(p.s)?i:-1).filter(i=>i>=0);
  if(!anchors.length)return ps.some(p=>active(p)&&g.cue.test(p.s))?fail():none;
  try{
-  const base=[],declarations=[];let current=null,completed=0,separateTool=false;
+  const base=[],declarations=[],titles=new Set();let current=null,completed=0,separateTool=false;
   function finish(){
-   const {title,access,fields,derived,guards,limit,unique,page}=current;
-   if(!page||!fields.length||limit===null||!derived.length&&!guards.length||completed>=4||!name.test(title))throw Error('Incomplete collection');
+   const {title,access,fields,derived,guards,limit,unique,page,groups,allocations,workflow,copies}=current;
+   if(!page||!fields.length||limit===null||completed>=4||!name.test(title)||titles.has(fold(title)))throw Error('Incomplete or ambiguous collection');
+   titles.add(fold(title));
    const all=[...fields,...derived],refs=new Map(all.filter(f=>f.numeric&&f.required).map(n=>[fold(n.label),key(n.label)]));
    if(all.length>8||new Set(all.map(n=>key(n.label))).size!==all.length||all.some(n=>!fieldName(n.label)))throw Error('Duplicate or invalid field');
    const operand=t=>{const k=refs.get(t.trim());if(k)return '$'+k;const n=parseBusinessNumber(t.trim());if(!Number.isFinite(n))throw Error('Unknown reference');return n};
    const rules=derived.map(d=>{const v=d.decision?conditionalText(compileNaturalDecision(d.decision,language,{refs,operand,number:parseBusinessNumber})):expression([...d.terms.map(operand),d.op]);return 'Calculate '+d.label+' as '+v});
    rules.push(...guards);
+   if(copies.length&&!workflow)throw Error('Missing approval trigger');
    const fieldsText=fields.map(f=>f.label+(f.required?'':'?')+' = '+f.type).join('; ');
    // Structural headers are intentionally language-neutral; labels retain
    // original language. Existing parser supports these exact canonical headers.
-   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+'\nBusiness rules: '+rules.join('; ')+'\nCollection page: '+page);
+   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+groups.map(x=>'; unique together '+x.join(', ')).join('')+allocations.map(x=>'; Reserve '+x[0]+' from '+x[1]+' using '+x[2]).join('')+(rules.length?'\nBusiness rules: '+rules.join('; '):'')+(workflow?'\nWorkflow: After approval of '+workflow+copies.map(x=>'; Copy '+x[0]+' from '+x[1]).join(''):'')+'\nCollection page: '+page);
    completed++;current=null;separateTool=false;
   }
   for(const p of ps){
    const start=active(p)&&g.intro.exec(p.s);
-   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null};continue}
+   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null,groups:[],allocations:[],workflow:null,copies:[]};continue}
    if(!current){
     if(active(p)&&g.cue.test(p.s))throw Error('Incomplete collection intro');
     if(completed&&!separateTool){
@@ -142,7 +162,20 @@ export function parseNaturalCollectionIntent(prompt,language){
    }
    if(p.protected||!active(p))throw Error('Unexpected declaration in collection');
    if(safeTrailing.test(p.s)){base.push(p.raw);continue}
-   let m=g.numeric.exec(p.s);
+   const labels=(pattern,indices)=>indices.map(i=>{const v=original(p,pattern,i);if(!fieldName(v))throw Error('Invalid relation field');return v});
+   let m=g.reference.exec(p.s);
+   if(m){const [label,display]=labels(g.reference,[1,4]),target=original(p,g.reference,3);if(!name.test(target))throw Error('Invalid target');current.fields.push({label,required:isRequired(m[2]),type:'Reference('+target+'|'+display+')'});continue}
+   m=g.lookup.exec(p.s);
+   if(m){const [label,source,via]=labels(g.lookup,[1,2,3]);current.fields.push({label,required:true,numeric:true,type:'Lookup('+via+'|'+source+')'});continue}
+   m=g.allocation.exec(p.s);
+   if(m){current.allocations.push(labels(g.allocation,[1,2,3]));continue}
+   m=g.workflow.exec(p.s);
+   if(m){if(current.workflow)throw Error('Duplicate trigger');current.workflow=labels(g.workflow,[1])[0];continue}
+   m=g.copy.exec(p.s);
+   if(m){if(!current.workflow)throw Error('Missing trigger');current.copies.push(labels(g.copy,[1,2]));continue}
+   m=g.group.exec(p.s);
+   if(m){const members=original(p,g.group,1).split(',').map(x=>x.trim());if(members.length<2||members.length>4||!members.every(fieldName))throw Error('Invalid composite uniqueness');current.groups.push(members);continue}
+   m=g.numeric.exec(p.s);
    if(m){const label=original(p,g.numeric,1),type=language==='en'?m[3]:m[2],required=isRequired(language==='en'?m[2]:m[3]);current.fields.push({label,required,numeric:true,type:(int(type)?'integer':'decimal')+' '+numericText(parseBusinessNumber(m[4]))+' to '+numericText(parseBusinessNumber(m[5]))});continue}
    m=g.basic.exec(p.s);
    if(m){const label=original(p,g.basic,1),type=language==='en'?m[3]:m[2],required=isRequired(language==='en'?m[2]:m[3]);current.fields.push({label,required,type:/^(?:text|texte|tekst)$/u.test(type)?'text':type});continue}

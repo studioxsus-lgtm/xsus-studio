@@ -4,7 +4,8 @@ import {createPersistentRuntime} from '../../persistent-runtime.mjs';
 import {createPersistentGateway} from '../../persistent-gateway.mjs';
 import {importArchive} from '../../archive-import.mjs';
 import {mkdtemp,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';import {randomUUID} from 'node:crypto';
-import {cases} from '../fixtures/v6-workflow-fixtures.mjs';
+import {cases as structuredCases} from '../fixtures/v6-workflow-fixtures.mjs';
+import {cases as naturalCases} from '../fixtures/v14-natural-relations-fixtures.mjs';
 const transport={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
 async function setup(t){
  const directory=await mkdtemp(join(tmpdir(),'xsus-workflow-v6-')),accounts=Object.fromEntries(['owner','employee','other'].map(x=>[x,randomUUID()])),config={directory,verifyIdentity:async token=>accounts[token]?{id:accounts[token]}:null,generate:input=>generateFromPrompt(input,transport)},runtime=await createPersistentRuntime(config),{server}=createPersistentGateway({runtime,maxBodyBytes:1048576});
@@ -15,7 +16,7 @@ async function setup(t){
  const generate=async(prompt,language)=>{const {job}=await json('owner','/projects',{name:'QA Workflow',language,prompt},201);await runtime.saveVersion('owner',job.id,importArchive((await runtime.download('owner',job.id)).archive).files,0);return job.id};
  return {config,runtime,accounts,call,json,generate,base}
 }
-for(const [language,c] of Object.entries(cases))test('HTTP multi-page approval workflow, role scope, atomic stock and persistence '+language,async t=>{
+for(const [format,cases] of Object.entries({structured:structuredCases,natural:naturalCases}))for(const [language,c] of Object.entries(cases))test('HTTP multi-page approval workflow, role scope, atomic stock and persistence '+format+' '+language,async t=>{
  const {config,runtime,accounts,call,json,generate}=await setup(t),id=await generate(c.prompt,language),ep='/projects/'+id+'/collections',access='/projects/'+id+'/access',portal='/projects/'+id+'/portal';
  let data=await json('owner',ep);assert.equal(data.collections.length,4);const collection=title=>data.collections.find(x=>x.schema.title===title);
  assert.notEqual(collection(c.request).path,collection(c.order).path);assert.notEqual(collection(c.order).path,collection(c.dispatch).path);
