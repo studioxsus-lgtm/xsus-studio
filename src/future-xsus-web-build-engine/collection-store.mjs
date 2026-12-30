@@ -1,3 +1,4 @@
+import {validAdmissionConditions,admitConditions,planAdmissionCondition} from './collection-conditions.mjs';
 import {workflowSource,workflowPayload} from './collection-workflow.mjs';
 import {validAdmissionRules,admitRecord,planAdmissionRule} from './collection-admission.mjs';
 import {capacityLedger} from './collection-capacity.mjs';
@@ -35,7 +36,7 @@ function verifyState(s){
  if(!s||s.version!==1||!Number.isSafeInteger(s.revision)||s.revision<0||!Array.isArray(s.collections)||s.collections.length>maxSchemas||!Array.isArray(s.receipts)||s.receipts.length>maxReceipts||new Set(s.collections.map(c=>c.id)).size!==s.collections.length)throw Error('Invalid collection storage');
  let total=0;
  for(const c of s.collections){
-  checkSchema(c);if(Object.hasOwn(c,'admissionRules')&&!validAdmissionRules(c.schema,c.admissionRules))throw Error('Invalid collection storage');if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
+  checkSchema(c);if(Object.hasOwn(c,'admissionConditions')&&!validAdmissionConditions(c.schema,c.admissionConditions))throw Error('Invalid collection storage');if(Object.hasOwn(c,'admissionRules')&&!validAdmissionRules(c.schema,c.admissionRules))throw Error('Invalid collection storage');if(!Array.isArray(c.records)||c.records.length>c.schema.limit||new Set(c.records.map(r=>r.id)).size!==c.records.length)throw Error('Invalid collection storage');total+=c.records.length;
   for(const r of c.records){if(!uuid(r.id)||!['pending','approved','rejected','cancelled'].includes(r.status)||r.status==='cancelled'&&!c.schema.allocations?.length||!['owner','visitor','member','workflow'].includes(r.origin)||(r.origin==='workflow')!==!!c.schema.workflow||(r.origin==='member'?(!uuid(r.actor)||!['employee','client'].includes(r.actorRole)):Object.hasOwn(r,'actor')||Object.hasOwn(r,'actorRole'))||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||JSON.stringify(validateCollectionValues(c.schema,r.values,{stored:true,lookup:linkedLookup(s,c.schema)}))!==JSON.stringify(r.values)||uniqueConflict(c.schema,c.records,r.values,r.id))throw Error('Invalid collection storage')}
  }
  for(const c of s.collections)for(const r of c.records){
@@ -61,7 +62,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
   await mkdir(resolve(path,'..'),{recursive:true,mode:0o700});const temp=path+'.'+randomUUID()+'.tmp';let file;try{file=await open(temp,'wx',0o600);await file.writeFile(raw);await file.sync();await file.close();file=null;await rename(temp,path)}finally{await file?.close();await rm(temp,{force:true})}
  }
  function view(s,active){const balance=capacityLedger(s,active),available=new Map(active.map(checkSchema).map(({id,schema,path})=>[id,{id,schema,path,active:true,records:[]}]));
-  for(const c of s.collections){const current=available.get(c.id);available.set(c.id,{id:c.id,schema:c.schema,path:current?.path??null,active:!!current,...(c.admissionRules?{admissionRules:structuredClone(c.admissionRules)}:{}),records:c.records.map(r=>{const availability=balance(c.id,r);return {...structuredClone(r),...(availability?{availability}:{})}})})}
+  for(const c of s.collections){const current=available.get(c.id);available.set(c.id,{id:c.id,schema:c.schema,path:current?.path??null,active:!!current,...(c.admissionRules?{admissionRules:structuredClone(c.admissionRules)}:{}),...(c.admissionConditions?{admissionConditions:structuredClone(c.admissionConditions)}:{}),records:c.records.map(r=>{const availability=balance(c.id,r);return {...structuredClone(r),...(availability?{availability}:{})}})})}
   return {version:1,revision:s.revision,collections:[...available.values()]};
  }
  function find(s,active,id,create=false){const current=active.find(c=>c.id===id);let row=s.collections.find(c=>c.id===id);
@@ -71,7 +72,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
  function replay(s,requestId,digest){const prior=s.receipts.find(x=>x.id===requestId);if(prior&&prior.digest!==digest)throw Error('Request ID conflict');return !!prior}
  function remember(s,requestId,digest){s.revision++;s.receipts=[...s.receipts,{id:requestId,digest}].slice(-maxReceipts)}
  function add(s,row,values,origin,actor,actorRole){
-  admitRecord(row.admissionRules,values);
+  admitRecord(row.admissionRules,values);admitConditions(row.admissionConditions,values);
   if((origin==='workflow')!==!!row.schema.workflow)throw Error('Invalid collection transition');
   if(row.records.length>=row.schema.limit||s.collections.reduce((n,c)=>n+c.records.length,0)>=maxRecords)throw Error('Collection quota exceeded');
   if(uniqueConflict(row.schema,row.records,values))throw Error('Duplicate collection value');
@@ -96,26 +97,27 @@ export function createCollectionStore({directory,clock=Date.now}={}){
      if(member||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<1)throw Error('Not found');
      const current=active.find(c=>c.id===collectionId);
      if(!current||current.schema.access!=='private')throw Error('Not found');
-     const existing=s.collections.find(c=>c.id===collectionId),rules=existing?.admissionRules??[],records=existing?.records??[];
+     const existing=s.collections.find(c=>c.id===collectionId),rules=existing?.admissionRules??[],conditions=existing?.admissionConditions??[],records=existing?.records??[];
      if(action==='rule.propose'){
-      if(!exact(payload,['prompt']))throw TypeError('Invalid collection request');
-      const result=planAdmissionRule(current.schema,rules,records,payload.prompt);
+      if(!exact(payload,['prompt'])&&!(exact(payload,['prompt','policyVersion'])&&payload.policyVersion===2))throw TypeError('Invalid collection request');
+      let result=planAdmissionRule(current.schema,rules,records,payload.prompt);
+      if(payload.policyVersion===2&&result.status==='clarification')result=planAdmissionCondition(current.schema,conditions,records,payload.prompt);
       const base={version:1,revision:s.revision,collectionId,status:result.status};
       if(result.status==='clarification')return {...base,reason:result.reason};
       if(result.status==='unchanged')return {...base,change:result.change};
       const now=clock();for(const [k,v] of ruleReceipts)if(v.until<=now)ruleReceipts.delete(k);
       while(ruleReceipts.size>=500)ruleReceipts.delete(ruleReceipts.keys().next().value);
       const proposalId=randomUUID(),until=now+300000;
-      ruleReceipts.set(proposalId,{path,collectionId,sourceRevision:input.sourceRevision,revision:s.revision,rules:result.rules,until});
+      ruleReceipts.set(proposalId,{path,collectionId,sourceRevision:input.sourceRevision,revision:s.revision,rules:result.rules??rules,conditions:result.conditions??conditions,conditional:!!result.conditions,until});
       return {...base,change:result.change,proposalId,expiresAt:new Date(until).toISOString()};
      }
      if(!exact(payload,['proposalId','approved'])||!uuid(payload.proposalId)||payload.approved!==true)throw TypeError('Invalid collection request');
      const p=ruleReceipts.get(payload.proposalId);
      if(!p||p.until<=clock())throw Error('Proposal expired');
      if(p.path!==path||p.collectionId!==collectionId||p.sourceRevision!==input.sourceRevision||p.revision!==s.revision)throw Error('Proposal mismatch');
-     if(!validAdmissionRules(current.schema,p.rules))throw TypeError('Invalid collection rules');
+     if(!validAdmissionRules(current.schema,p.rules)||!validAdmissionConditions(current.schema,p.conditions))throw TypeError('Invalid collection rules');
      const {row}=find(s,active,collectionId,true);
-     row.admissionRules=structuredClone(p.rules);
+     if(p.conditional)row.admissionConditions=structuredClone(p.conditions);else row.admissionRules=structuredClone(p.rules);
      remember(s,requestId,digest);await write(path,s);ruleReceipts.delete(payload.proposalId);
      return {...view(s,active),replayed:false};
     }
@@ -123,7 +125,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
     if(action==='create'){if(row.schema.workflow)throw Error('Invalid collection transition');if(!current||!exact(payload,['values']))throw TypeError('Invalid collection request');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);add(s,row,values,member?'member':'owner',member?.accountId,member?.role)}
     else{
      const r=row.records.find(r=>r.id===payload?.id);if(!r)throw Error('Not found');
-     if(action==='update'){if(row.schema.workflow||!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);admitRecord(row.admissionRules,values);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
+     if(action==='update'){if(row.schema.workflow||!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);admitRecord(row.admissionRules,values);admitConditions(row.admissionConditions,values);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
      if(action==='review'){
       if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');
       const successors=payload.status==='approved'?active.filter(c=>workflowSource(c.schema)===row.id):[];
