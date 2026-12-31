@@ -3,6 +3,7 @@
 // existing collection compiler. No schema guesses, SQL or new storage.
 import {readNaturalReport,compileNaturalReports,reportCue,reportHelp} from './natural-report-intent.mjs';
 import {readNaturalCodeClause,compileNaturalCodeExpression} from './natural-code-intent.mjs';
+import {numericMacroArity} from './numeric-macros.mjs';
 import {numericArity} from './numeric-functions.mjs';
 import {parseBusinessNumber} from './business-number.mjs';
 import {readNaturalDecision,compileNaturalDecision} from './natural-decision-intent.mjs';
@@ -145,7 +146,11 @@ export function parseNaturalCollectionIntent(prompt,language){
    const operand=t=>{const k=refs.get(t.trim());if(k)return '$'+k;const n=parseBusinessNumber(t.trim());if(!Number.isFinite(n))throw Error('Unknown reference');return n};
    if([...constants.keys()].some(k=>all.some(f=>key(f.label)===k||fold(f.label)===k)))throw Error('Constant name collision');
    const usedConstants=new Set(),nodes=all.filter(f=>f.numeric&&f.required).map(f=>({key:key(f.label),label:f.label}));
-   const rules=derived.map(d=>{const v=d.expression!==undefined?expression(compileNaturalCodeExpression(d.expression,nodes,language,constants,usedConstants)):d.decision?conditionalText(compileNaturalDecision(d.decision,language,{refs,operand,number:parseBusinessNumber})):expression([...d.terms.map(operand),d.op]);return 'Calculate '+d.label+' as '+v});
+   const formula=raw=>{
+    const macro=[...raw.matchAll(/([a-z][a-z0-9_]*)\s*\(/giu)].some(m=>numericMacroArity(m[1].toLowerCase()));
+    return macro?compileNaturalCodeExpression(raw,nodes,language,constants,usedConstants,{allowMacros:true,preserveSource:true}):expression(compileNaturalCodeExpression(raw,nodes,language,constants,usedConstants));
+   };
+   const rules=derived.map(d=>{const v=d.expression!==undefined?formula(d.expression):d.decision?conditionalText(compileNaturalDecision(d.decision,language,{refs,operand,number:parseBusinessNumber})):expression([...d.terms.map(operand),d.op]);return 'Calculate '+d.label+' as '+v});
    if(usedConstants.size!==constants.size)throw Error('Unused constant');
    const compiledReports=compileNaturalReports(reports,all,access,key);
    rules.push(...guards);

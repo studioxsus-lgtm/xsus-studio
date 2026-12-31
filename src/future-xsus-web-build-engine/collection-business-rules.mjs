@@ -103,7 +103,7 @@ export function compileBusinessRules(raw,base){
  }
  if(!derived.length&&!guards.length||nodes.length>8)throw Error('Invalid business logic');
  const percent=new RegExp('(?<![\\p{L}\\d])('+businessNumberPattern+')\\s*(?:%|percent|p[eë]r qind|pour cent)(?![\\p{L}])','giu');
- for(const {f,expression} of derived){const normalized=expression.replace(percent,(_,v)=>{const n=parseBusinessNumber(v);if(!number(n))throw Error('Ambiguous percentage');return String(n)+'%'});f.program=compileProgramExpression(conditionalExpression(normalized,nodes),nodes.filter(numeric),null,null,{allowMacros:false})}
+ for(const {f,expression} of derived){const normalized=expression.replace(percent,(_,v)=>{const n=parseBusinessNumber(v);if(!number(n))throw Error('Ambiguous percentage');return String(n)+'%'});f.program=compileProgramExpression(conditionalExpression(normalized,nodes),nodes.filter(numeric),null,null,{allowMacros:true})}
  const constraints=guards.map(g=>typeof g==='string'?condition(g,nodes):compileConditionalObligation(g.obligation,nodes));const fields=nodes;
  if(!validBusinessRules({fields,constraints}))throw Error('Invalid business logic');return {fields,constraints};
 }

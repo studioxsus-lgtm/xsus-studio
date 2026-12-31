@@ -74,11 +74,15 @@ function validateGraph(graph){
  if(!validTransfer(graph))throw Error('Invalid transfer');
  return order;
 }
-export function compileProgramExpression(rawExpression,nodes,constants=null,usedConstants=null,{allowMacros=true}={}){
+export function canonicalProgramExpression(rawExpression,nodes,constants=null,usedConstants=null){
  if(typeof rawExpression!=='string'||!rawExpression.trim()||rawExpression.length>600)throw Error('Invalid expression');
- const keys=nodes.map(n=>n.key);let expression=normalize(rawExpression,nodes);
+ let expression=normalize(rawExpression,nodes);
  if(constants)expression=expression.replace(/(?<![a-z0-9_])[a-z][a-z0-9_]*(?![a-z0-9_])/g,k=>{if(!constants.has(k))return k;usedConstants?.add(k);return constants.get(k)});
  if(expression.length>600)throw Error('Invalid expression');
+ return expression;
+}
+export function compileProgramExpression(rawExpression,nodes,constants=null,usedConstants=null,{allowMacros=true}={}){
+ const keys=nodes.map(n=>n.key),expression=canonicalProgramExpression(rawExpression,nodes,constants,usedConstants);
  const refs=[...new Set([...expression.matchAll(/[a-z][a-z0-9_]*/g)].filter(m=>!((numericArity(m[0])||allowMacros&&numericMacroArity(m[0]))&&/^\s*\(/.test(expression.slice(m.index+m[0].length)))).map(m=>m[0]))].filter(k=>!['if','and','or'].includes(k));
  if(refs.some(k=>!keys.includes(k)))throw Error('Unknown reference');
  return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys,{allowFunctions:true,allowMacros});

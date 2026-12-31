@@ -15,14 +15,41 @@ const config={
  sq:{cue:/^(?:API (?:private|privat|publike|publik|e pronarit)|API\s*["“«:])/iu,head:/^API private\s+["“«]([^"”»]+)["”»]\s*:\s*(.+)$/iu,collection:/^koleksioni\s+/iu,field:/^fushat\s+/iu,status:/^statusi\s+(.+)$/iu,sort:/^rendit\s+(["“«][^"”»]+["”»])\s+(rritës|zbritës|rrites|zbrites)$/iu,limit:/^kufiri\s+(\d{1,2})$/iu,statuses:{miratuar:'approved','ne pritje':'pending',refuzuar:'rejected',anuluar:'cancelled','te gjitha':'all'},directions:{rrites:'asc',zbrites:'desc'},question:'Deklaro API private me emër unik në thonjëza, koleksion privat ekzistues, fusha të sakta, status, renditje dhe kufirin 1–25 për faqe. API publike ose me shkrim nuk mbështeten.'},
  fr:{cue:/^(?:API (?:priv[eé]e|publique|propri[eé]taire)|API\s*["“«:])/iu,head:/^API priv[eé]e\s+["“«]([^"”»]+)["”»]\s*:\s*(.+)$/iu,collection:/^collection\s+/iu,field:/^champs\s+/iu,status:/^statut\s+(.+)$/iu,sort:/^tri\s+(["“«][^"”»]+["”»])\s+(croissant|d[eé]croissant)$/iu,limit:/^limite\s+(\d{1,2})$/iu,statuses:{approuve:'approved','en attente':'pending',rejete:'rejected',annule:'cancelled',tous:'all'},directions:{croissant:'asc',decroissant:'desc'},question:'Déclarez une API privée avec un nom unique entre guillemets, une collection privée existante, des champs exacts, un statut, un tri et une limite de 1 à 25 par page. Les API publiques ou en écriture ne sont pas prises en charge.'}
 };
+// V18.4: explicit prose compiles to the same owner-only API contract.
+// The entire sentence must match; no guessed fields, access, status or limits.
+const prose={
+ en:{cue:/^(?:create|add|build|I (?:want|need))\s+(?:an?\s+)?(?:(?:private|public|owner|write)\s+)?API\b/iu,
+  pattern:/^(?:create|add|build|I (?:want|need)) (?:a )?private API (?:named|called) (["“«][^"”»]+["”»]) from collection (["“«][^"”»]+["”»]) returning fields (.+?) for (approved|pending|rejected|cancelled|all) records, sorted by (["“«][^"”»]+["”»]) (ascending|descending), with (\d{1,2}) records? per page\.?$/iu,
+  join:/^(?:,\s*)?(?:and)?$/iu,directions:{ascending:'asc',descending:'desc'},statuses:{approved:'approved',pending:'pending',rejected:'rejected',cancelled:'cancelled',all:'all'}},
+ sq:{cue:/^(?:krijo|shto|nd[eë]rto|dua|m[eë] duhet)\s+(?:nj[eë]\s+)?API\b/iu,
+  pattern:/^(?:krijo|shto|nd[eë]rto|dua|m[eë] duhet) (?:nj[eë] )?API private (?:me emrin|të quajtur) (["“«][^"”»]+["”»]) nga koleksioni (["“«][^"”»]+["”»]) që kthen fushat (.+?) për regjistrat (e miratuar|në pritje|e refuzuar|e anuluar|e të gjitha gjendjeve), renditur sipas (["“«][^"”»]+["”»]) (rritës|zbritës), me (\d{1,2}) regjist(?:ra|ër) për faqe\.?$/iu,
+  join:/^(?:,\s*)?(?:dhe)?$/iu,directions:{rrites:'asc',zbrites:'desc'},statuses:{'e miratuar':'approved','ne pritje':'pending','e refuzuar':'rejected','e anuluar':'cancelled','e te gjitha gjendjeve':'all'}},
+ fr:{cue:/^(?:cr[eé]ez|ajoutez|construisez|je veux|je souhaite)\s+(?:une?\s+)?API\b/iu,
+  pattern:/^(?:cr[eé]ez|ajoutez|construisez|je veux|je souhaite) (?:une )?API privée (?:nommée|appelée) (["“«][^"”»]+["”»]) depuis la collection (["“«][^"”»]+["”»]) retournant les champs (.+?) pour les dossiers (approuvés|en attente|refusés|annulés|de tous les statuts), triés par (["“«][^"”»]+["”»]) (croissant|décroissant), avec (\d{1,2}) dossiers? par page\.?$/iu,
+  join:/^(?:,\s*)?(?:et)?$/iu,directions:{croissant:'asc',decroissant:'desc'},statuses:{approuves:'approved','en attente':'pending',refuses:'rejected',annules:'cancelled','de tous les statuts':'all'}}
+};
+function proseFields(raw,g){
+ const matches=[...raw.matchAll(/["“«][^"”»\n]+["”»]/gu)];
+ if(!matches.length||matches.length>8||raw.slice(0,matches[0].index).trim()||raw.slice(matches.at(-1).index+matches.at(-1)[0].length).trim())throw Error('Invalid prose fields');
+ for(let i=1;i<matches.length;i++){const gap=raw.slice(matches[i-1].index+matches[i-1][0].length,matches[i].index).trim();if(!gap||!g.join.test(gap))throw Error('Invalid field separator')}
+ return matches.map(m=>quote(m[0]));
+}
+function readProse(line,g){
+ const m=g.pattern.exec(line);if(!m)throw Error('Incomplete prose API');
+ return {key:slug(quote(m[1])),title:quote(m[1]),collection:quote(m[2]),fields:proseFields(m[3],g),status:g.statuses[fold(m[4])],orderBy:quote(m[5]),direction:g.directions[fold(m[6])],limit:Number(m[7])};
+}
+function validDraft(a,defs){
+ return key(a.key)&&text(a.title)&&defs.length<4&&!defs.some(d=>d.key===a.key)&&statuses.includes(a.status)&&['asc','desc'].includes(a.direction)&&Number.isInteger(a.limit)&&a.limit>=1&&a.limit<=25&&new Set(a.fields.map(fold)).size===a.fields.length;
+}
 export const apiClarification=l=>({status:'clarification_required',questions:[config[l].question],executable:false,publicationAuthorized:false});
 function quote(v){const m=quoted.exec(v);if(!m||!text(m[1]))throw Error('Invalid quoted name');return m[1]}
 function quoteList(v){const matches=[...v.matchAll(/["“«][^"”»\n]+["”»]/gu)];if(!matches.length||matches.length>8||v.slice(0,matches[0].index).trim()||v.slice(matches.at(-1).index+matches.at(-1)[0].length).trim()||matches.slice(1).some((m,i)=>v.slice(matches[i].index+matches[i][0].length,m.index).trim()!==','))throw Error('Invalid API fields');return matches.map(m=>quote(m[0]))}
 export function parseGeneratedApis(prompt,l){
- const c=config[l],defs=[],rest=[];
+ const c=config[l],g=prose[l],defs=[],rest=[];
  for(const raw of prompt.split(/\r?\n/u)){
-  const line=raw.trim().replace(/^[-*]\s+/u,'');if(!c.cue.test(line)){rest.push(raw);continue}
+  const line=raw.trim().replace(/^[-*]\s+/u,'');if(!c.cue.test(line)&&!g.cue.test(line)){rest.push(raw);continue}
   try{
+   if(g.cue.test(line)){const draft=readProse(line,g);if(!validDraft(draft,defs))throw Error();defs.push(draft);continue}
    const m=c.head.exec(line);if(!m||!text(m[1])||!key(slug(m[1]))||defs.length>=4||defs.some(d=>d.key===slug(m[1])))throw Error();
    const parts=m[2].replace(/\.$/u,'').split('|').map(s=>s.trim());if(parts.length!==5||!c.collection.test(parts[0])||!c.field.test(parts[1]))throw Error();
    const status=c.status.exec(parts[2]),sort=c.sort.exec(parts[3]),limit=c.limit.exec(parts[4]);if(!status||!sort||!limit)throw Error();

@@ -1,7 +1,8 @@
 // Real Chromium, actual owner UI from main, real HTTP gateway and durable
 // collection store. Local harness provides only a test identity/workspace.
 import assert from 'node:assert/strict';import {mkdtemp,rm,readFile} from 'node:fs/promises';import {join,resolve} from 'node:path';import {tmpdir} from 'node:os';import {createServer} from 'node:http';import {chromium} from 'playwright-core';import pack from '@sparticuz/chromium';
-import {generateFromPrompt} from '../intelligence.mjs';import {createPersistentRuntime} from '../persistent-runtime.mjs';import {createPersistentGateway} from '../persistent-gateway.mjs';import {createAdmission} from '../admission.mjs';import {importArchive} from '../archive-import.mjs';import {cases,brief,data,expectedRow,transport} from './fixtures/v17-dashboard-fixtures.mjs';
+import {generateFromPrompt} from '../intelligence.mjs';import {createPersistentRuntime} from '../persistent-runtime.mjs';import {createPersistentGateway} from '../persistent-gateway.mjs';import {createAdmission} from '../admission.mjs';import {importArchive} from '../archive-import.mjs';const v18=process.argv.includes('--v18-backend');
+const {cases,brief,data,expectedRow,transport}=await import(v18?'./fixtures/v18-backend-fixtures.mjs':'./fixtures/v17-dashboard-fixtures.mjs');
 if(!process.env.XSUS_MAIN_DIR)throw TypeError('Set XSUS_MAIN_DIR');
 const sourceRoot=resolve(process.env.XSUS_MAIN_DIR,'assets/js/xsus-web/workspace'),directory=await mkdtemp(join(tmpdir(),'xs-v176-browser-'));
 const rt=await createPersistentRuntime({directory,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generateFromPrompt(input,transport)});
@@ -27,7 +28,7 @@ mountCollections({document,container:document.querySelector('main'),app:{workspa
   res.writeHead(404);res.end()
  }catch{res.writeHead(500);res.end()}
 });await new Promise(r=>harness.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+harness.address().port,browser=await chromium.launch({executablePath:await pack.executablePath(),args:pack.args,headless:true});
-const counts={projects:0,ownerViews:0,validWrites:0,approvals:0,dashboardCalls:0,widgetChecks:0,publicViews:0,withdrawn:0};
+const counts={projects:0,ownerViews:0,validWrites:0,approvals:0,dashboardCalls:0,widgetChecks:0,publicViews:0,withdrawn:0,...(v18?{piecewiseValues:0,guardRejections:0}:{})};
 const labels={en:{add:'Add record',approve:'Approve request',refresh:'Refresh dashboard',verified:'Dashboard verified'},sq:{add:'Shto regjistër',approve:'Mirato kërkesën',refresh:'Rifresko panelin',verified:'Paneli u verifikua'},fr:{add:'Ajouter un dossier',approve:'Approuver la demande',refresh:'Actualiser le tableau de bord',verified:'Tableau de bord vérifié'}};
 try{
  for(const [l,c] of Object.entries(cases)){
@@ -38,8 +39,13 @@ try{
   const refresh=async()=>{const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/generated-dashboards/'+c.dashboardKey)),card().getByRole('button',{name:w.refresh,exact:true}).click()]);assert.equal(r.status(),200);counts.dashboardCalls++;await card().getByText(w.verified,{exact:false}).last().waitFor();return await r.json()};
   await open(390);
   const initial=await refresh();assert.equal(initial.widgets[0].report.rows[0].value,null);assert.equal(initial.widgets[1].report.rows[0].value,0);
+  if(v18){
+   await fill({...data(c,0),[c.fields.at(-1)]:c.rows[0].total-0.01});
+   const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/collections')&&r.request().method()==='POST'),form().getByRole('button',{name:w.add,exact:true}).click()]);
+   assert.equal(r.status(),422);assert.equal((await rt.getCollections('owner',id)).collections[0].records.length,0);counts.guardRejections++;
+  }
   for(const [i,row] of c.rows.entries()){
-   await fill(data(c,i));const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/collections')&&r.request().method()==='POST'),form().getByRole('button',{name:w.add,exact:true}).click()]);assert.equal(r.status(),200);await region().getByText(row.input[0],{exact:false}).last().waitFor();counts.validWrites++;
+   await fill(data(c,i));const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/collections')&&r.request().method()==='POST'),form().getByRole('button',{name:w.add,exact:true}).click()]);assert.equal(r.status(),200);await region().getByText(row.input[0],{exact:false}).last().waitFor();counts.validWrites++;if(v18){const record=(await rt.getCollections('owner',id)).collections[0].records[i];assert.equal(record.values[c.subtotalKey],row.subtotal);assert.equal(record.values[c.total],row.total);counts.piecewiseValues+=2;}
   }
   const pending=await refresh();assert.equal(pending.widgets[1].report.rows[0].value,3);assert.equal(pending.widgets[3].api.total,0);
   for(let i=0;i<2;i++){const row=region().locator('.studio-ops-rows article').filter({hasText:c.rows[i].input[0]});const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/collections')&&r.request().method()==='POST'),row.getByRole('button',{name:w.approve,exact:true}).click()]);assert.equal(r.status(),200);counts.approvals++;await row.getByRole('button',{name:w.approve,exact:true}).waitFor({state:'detached'})}
@@ -53,5 +59,5 @@ try{
   await rt.mutatePublication('owner',id,{action:'unpublish',approved:true,expectedRelease:release.release});for(const path of ['index.html',c.path]){assert.equal((await fetch(engine+'/sites/'+id+'/'+path)).status,404);counts.withdrawn++}
   assert.deepEqual(error,[]);await ctx.close();counts.projects++;console.log('PASS',l,JSON.stringify(counts))
  }
- console.log('XSUS_V176_BROWSER '+JSON.stringify(counts));
+ console.log((v18?'XSUS_V184_BROWSER ':'XSUS_V176_BROWSER ')+JSON.stringify(counts));
 }finally{await browser.close();for(const s of [harness,server])await new Promise(r=>{s.close(r);s.closeAllConnections()});await rt.flushTraffic();await rm(directory,{force:true,recursive:true})}

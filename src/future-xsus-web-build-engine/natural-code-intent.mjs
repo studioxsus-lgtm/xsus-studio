@@ -1,6 +1,6 @@
 // V15.3 lowers explicitly described, original UI controls and grouped arithmetic
 // to the existing audited typed program compiler. Never execute prompt text.
-import {compileProgramExpression} from './program-source.mjs';
+import {canonicalProgramExpression,compileProgramExpression} from './program-source.mjs';
 import {validProgramDomain} from './program-input-domain.mjs';
 import {parseBusinessNumber} from './business-number.mjs';
 const grammar={
@@ -55,7 +55,7 @@ export function readNaturalCodeClause(p,language,original,getName){
  if(m)return {kind:'layout',layout:g.layouts[m[1]]};
  return null;
 }
-export function compileNaturalCodeExpression(raw,nodes,language,constants,usedConstants,{allowMacros=false}={}){
+export function compileNaturalCodeExpression(raw,nodes,language,constants,usedConstants,{allowMacros=false,preserveSource=false}={}){
  // Arithmetic-only formulas: the existing DSL accepts only finite numeric
  // literals, named fields and four binary operators. Reject conditional
  // syntax here; the separate, existing explicit IF grammar handles decisions.
@@ -66,5 +66,7 @@ export function compileNaturalCodeExpression(raw,nodes,language,constants,usedCo
  if(/[=<>!?;:{}\[\]\\"\x60]/u.test(source))throw Error('Unsupported expression syntax');
  const result=compileProgramExpression(source,nodes,constants,usedConstants,{allowMacros});
  if(!Array.isArray(result))throw Error('Use an explicit conditional clause');
- return result;
+ // Preserve compact, validated canonical text for a second compiler pass.
+ // Expanding macros to infix would needlessly exceed source token limits.
+ return preserveSource?canonicalProgramExpression(source,nodes,constants,usedConstants):result;
 }
