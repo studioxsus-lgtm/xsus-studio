@@ -1,3 +1,4 @@
+import {checkedScenarioCoverage} from './scenario-coverage-view.mjs?v=153';
 import {checkedNamedArchitecture} from './named-architecture-view.mjs?v=147';
 import {checkedSavedDevelopment} from './development-cycle-view.mjs?v=148';
 import {checkedIntegrationMemory} from './integration-memory-view.mjs?v=123';
@@ -64,6 +65,7 @@ export function checkedProjectMemory(raw,{id,revision,files}){
   if(f&&['faq','table','contact','choice','wizard','configurator'].includes(f.kind)&&components.complete&&!rows.some(row=>row.kind===f.kind&&row.path===f.path&&row.title===f.name))invalid();
   analysis.components={version:1,total:components.total,complete:components.complete,components:rows};
  }
+ const scenario=checkedScenarioCoverage(a.scenarioCoverage,o,analysis,files);if(scenario)analysis.scenarioCoverage=scenario;else delete analysis.scenarioCoverage;
  // Only the known contract is kept. No arbitrary server HTML is rendered.
  const decisionMemory=checkedDecisionMemory(raw.decisionMemory,revision,kinds);
  if(decisionMemory&&analysis.programs?.complete===true){

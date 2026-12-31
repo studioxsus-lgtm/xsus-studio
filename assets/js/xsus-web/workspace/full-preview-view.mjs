@@ -1,4 +1,4 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=152';
+import {studioText,localizeStudio} from './studio-language.mjs?v=153';
 import {createBrowserPreview} from './browser-preview.mjs?v=152';
 
 const widths=Object.freeze({desktop:1280,tablet:768,mobile:390});

@@ -1,3 +1,4 @@
+import {scenarioCoveragePanel} from './scenario-coverage-view.mjs?v=153';
 import {namedArchitecturePanel} from './named-architecture-view.mjs?v=147';
 import {mountMonitoringView} from './monitoring-view.mjs?v=138';
 import {mountBackupView} from './backup-view.mjs?v=138';
@@ -17,19 +18,19 @@ import {designMemoryPanel} from './design-memory-view.mjs?v=109';
 import {collectionRepairLines} from './collection-repair-qa.mjs?v=148';
 import {mountCollections} from './collections-view.mjs?v=148';
 import {coordinatedEditLines} from './coordinated-edit.mjs?v=83';
-import {mountQualityAudit} from './quality-audit-view.mjs?v=152';
-import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=152';
+import {mountQualityAudit} from './quality-audit-view.mjs?v=153';
+import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=153';
 import {functionalImpactLines} from './functional-impact.mjs?v=152';
-import {studioText,localizeStudio} from './studio-language.mjs?v=152';
+import {studioText,localizeStudio} from './studio-language.mjs?v=153';
 import {mountWebsiteOperations} from './operations-view.mjs?v=138';
-import {mountPublication} from './publication-view.mjs?v=152';
+import {mountPublication} from './publication-view.mjs?v=153';
 import {mountSeoView} from './seo-view.mjs?v=138';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=152';
 import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
 import {mountMediaLibrary} from './media-library-view.mjs?v=102';
 import {createBrowserPreview} from './browser-preview.mjs?v=152';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=152';
+import {mountWorkspaceView} from './workspace-view.mjs?v=153';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=18';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=37';
 export function mountUnifiedView({document,container,app,preferences}={}){
@@ -161,6 +162,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
   const nodes=[summary,check,features,excluded,last,list];const integration=integrationMemoryPanel(document,a.integrations,t);if(integration)nodes.splice(2,0,integration);const decisions=decisionMemoryPanel(document,m.decisionMemory,t,operationLabels,document.documentElement.lang);if(decisions)nodes.splice(2,0,decisions);const design=designMemoryPanel(document,a.designMemory,m.revision);if(design)nodes.splice(2,0,design);const similarity=visualSimilarityPanel(document,a.visualSimilarity);if(similarity)nodes.splice(3,0,similarity);
   const named=namedArchitecturePanel(document,a.namedArchitecture,t);if(named)nodes.splice(2,0,named);
   const engineering=engineeringPlanPanel(document,a.engineeringPlan,t);if(engineering)nodes.splice(2,0,engineering);
+  const scenario=scenarioCoveragePanel(document,a.scenarioCoverage,t);if(scenario)nodes.splice(2,0,scenario);
   const business=businessIntelligencePanel(document,a.businessIntelligence,t);if(business)nodes.splice(2,0,business);
   const flow=a.businessFlow;
   if(flow){const panel=make('details'),rows=make('ol');panel.append(make('summary',t('Business journey')+' · '+flow.steps.length+' '+t('Steps')),make('p',t(flow.complete?'Ordered routes and source functions connected':'Business journey needs review')),make('p',t('Source architecture only. Publication and business configuration are separate.')));
