@@ -47,12 +47,37 @@ const purposePattern={
 const purposeSeparator={en:/\s+(?:so that|in order to)\s+/u,sq:/\s+(?:ne menyre qe te|qe te)\s+/u,fr:/\s+(?:afin de|pour que)\s+/u};
 function validPurpose(value,language){return safe(value,160)&&purposePattern[language].test(value)&&!/\b(?:and|or|dhe|ose|et|ou|then|pastaj|puis|pay|payment|email|send|access|approve|paguaj|pagese|dergoj|miratoj|payer|paiement|envoyer|approuver)\b/u.test(value)}
 const reason={
- en:{syntax:'Use a visitor or owner story, for example: As a visitor, I want to request a quote. Unrecognized actions need clarification.',owner:'An owner-management story must be paired with the corresponding visitor action; this avoids enabling public features by assumption.',missing:'The story refers to a named function that has not been defined exactly. Provide its page, inputs, rules or component definition.',conflict:'Stories require and forbid the same capability. Which action should be allowed?',source:'The generated source does not cover every declared story. Review the missing page or function.'},
- sq:{syntax:'Përdor një skenar vizitori ose pronari, p.sh. Si vizitor, dua të kërkoj një ofertë. Veprimet e panjohura kërkojnë sqarim.',owner:'Skenari për menaxhim nga pronari duhet të shoqërohet me veprimin përkatës të vizitorit, që të mos aktivizohet gabimisht një funksion publik.',missing:'Skenari i referohet një funksioni me emër që nuk është përcaktuar saktësisht. Jep faqen, fushat, rregullat ose përkufizimin e komponentit.',conflict:'Skenarët kërkojnë dhe ndalojnë të njëjtin funksion. Cilin veprim lejon?',source:'Kodi i gjeneruar nuk mbulon çdo skenar të deklaruar. Rishiko faqen ose funksionin që mungon.'},
- fr:{syntax:'Utilisez un scénario visiteur ou propriétaire, par exemple : En tant que visiteur, je veux demander un devis. Les actions inconnues nécessitent une précision.',owner:'Un scénario de gestion du propriétaire doit être associé à l’action visiteur correspondante, afin de ne pas activer de fonction publique par hypothèse.',missing:'Le scénario renvoie à une fonction nommée qui n’a pas été définie exactement. Indiquez sa page, ses champs, ses règles ou son composant.',conflict:'Les scénarios exigent et interdisent la même fonction. Quelle action est autorisée ?',source:'Le code généré ne couvre pas tous les scénarios déclarés. Vérifiez la page ou fonction manquante.'}
+ en:{narrativeRole:'Specify whether each action belongs to a visitor or the owner. Other roles or owner prohibitions need an explicit authorization model.',narrativeScope:'Several actions have an ambiguous shared page or name. Specify the exact page and named function for each action separately.',syntax:'Describe each visitor or owner action explicitly, for example: Visitors should be able to request a quote. Unrecognized actions need clarification.',owner:'An owner-management story must be paired with the corresponding visitor action; this avoids enabling public features by assumption.',missing:'The story refers to a named function that has not been defined exactly. Provide its page, inputs, rules or component definition.',conflict:'Stories require and forbid the same capability. Which action should be allowed?',source:'The generated source does not cover every declared story. Review the missing page or function.'},
+ sq:{narrativeRole:'Përcakto nëse çdo veprim i përket vizitorit apo pronarit. Rolet e tjera ose ndalimet për pronarin kërkojnë model autorizimi të qartë.',narrativeScope:'Disa veprime kanë faqe ose emër të përbashkët të paqartë. Përcakto faqen dhe funksionin për secilin veprim veçmas.',syntax:'Përshkruaj çdo veprim të vizitorit ose pronarit, p.sh. Vizitorët duhet të kenë mundësi të kërkojnë një ofertë. Veprimet e panjohura kërkojnë sqarim.',owner:'Skenari për menaxhim nga pronari duhet të shoqërohet me veprimin përkatës të vizitorit, që të mos aktivizohet gabimisht një funksion publik.',missing:'Skenari i referohet një funksioni me emër që nuk është përcaktuar saktësisht. Jep faqen, fushat, rregullat ose përkufizimin e komponentit.',conflict:'Skenarët kërkojnë dhe ndalojnë të njëjtin funksion. Cilin veprim lejon?',source:'Kodi i gjeneruar nuk mbulon çdo skenar të deklaruar. Rishiko faqen ose funksionin që mungon.'},
+ fr:{narrativeRole:'Précisez si chaque action appartient au visiteur ou au propriétaire. Les autres rôles ou interdictions du propriétaire nécessitent un modèle d’autorisation explicite.',narrativeScope:'Plusieurs actions ont une page ou un nom commun ambigu. Indiquez la page et la fonction nommée pour chaque action séparément.',syntax:'Décrivez chaque action visiteur ou propriétaire, par exemple : Les visiteurs devraient pouvoir demander un devis. Les actions inconnues nécessitent une précision.',owner:'Un scénario de gestion du propriétaire doit être associé à l’action visiteur correspondante, afin de ne pas activer de fonction publique par hypothèse.',missing:'Le scénario renvoie à une fonction nommée qui n’a pas été définie exactement. Indiquez sa page, ses champs, ses règles ou son composant.',conflict:'Les scénarios exigent et interdisent la même fonction. Quelle action est autorisée ?',source:'Le code généré ne couvre pas tous les scénarios déclarés. Vérifiez la page ou fonction manquante.'}
 };
 export const scenarioQuestion=(language,key,line)=>({questions:[reason[language][key]+(line?' ('+({en:'line',sq:'rreshti',fr:'ligne'}[language])+' '+line+')':'')]});
 const match=(a,b)=>fold(a)===fold(b);
+// V17.1: natural third-person actor briefs, including multiple independently
+// requested actions. Translate only explicit role/modal sentences, never
+// arbitrary copy, and route each action through the existing verified contract.
+const openNarrative={
+ en:{actor:/^(?:(?:the |a |an )?)(visitors?|customers?|clients?|owners?|administrators?|employees?|staff|members?|users?)\s+(should not be able to|should be able to|need to|needs to|would like to)\s+(.+)$/iu,visitor:/^(?:visitors?|customers?|clients?)$/iu,owner:/^(?:owners?|administrators?)$/iu,deny:/^should not/iu,prefix:{visitor:'As a visitor, I want to ',owner:'As an owner, I need to ',deny:'As a visitor, I must not be able to '},join:/\s+and\s+/giu,price:/^(?:their )?prices(?:\s|$)/iu},
+ sq:{actor:/^(vizitor[eë]t|vizitori|klient[eë]t|klienti|pronari|pronar[eë]t|administratori|administrator[eë]t|punonj[eë]sit|stafi|an[eë]tar[eë]t|p[eë]rdoruesit)\s+(nuk duhet t[eë] ken[eë] mund[eë]si t[eë]|nuk duhet t[eë] ket[eë] mund[eë]si t[eë]|duhet t[eë] ken[eë] mund[eë]si t[eë]|duhet t[eë] ket[eë] mund[eë]si t[eë]|kan[eë] nevoj[eë] t[eë]|ka nevoj[eë] t[eë])\s+(.+)$/iu,visitor:/^(?:vizitor[eë]t|vizitori|klient[eë]t|klienti)$/iu,owner:/^(?:pronari|pronar[eë]t|administratori|administrator[eë]t)$/iu,deny:/^nuk/iu,prefix:{visitor:'Si vizitor, dua të ',owner:'Si pronar, dua të ',deny:'Si vizitor, nuk duhet të mund të '},join:/\s+dhe\s+/giu,price:/^çmimet(?:\s|$)/iu},
+ fr:{actor:/^(?:les? |la |un |une )?(visiteurs?|clients?|clientes?|propri[eé]taires?|administrateurs?|administratrices?|employ[eé]s?|personnel|membres?|utilisateurs?)\s+(ne devraient pas pouvoir|ne devrait pas pouvoir|devraient pouvoir|devrait pouvoir|souhaitent|souhaite|ont besoin de|a besoin de)\s+(.+)$/iu,visitor:/^(?:visiteurs?|clients?|clientes?)$/iu,owner:/^(?:propri[eé]taires?|administrateurs?|administratrices?)$/iu,deny:/^ne /iu,prefix:{visitor:'En tant que visiteur, je veux ',owner:'En tant que propriétaire, je veux ',deny:'En tant que visiteur, je ne dois pas pouvoir '},join:/\s+et\s+/giu,price:/^les prix(?:\s|$)/iu}
+};
+// SQ third-person verbs are normalized with a bounded dictionary (not a
+// generic stemmer). Unsupported verbs remain unsupported and ask a question.
+const sqNarrativeVerbs={kerkojne:'kërkoj',kerkoje:'kërkoj',dergojne:'dërgoj',dergoje:'dërgoj',marrin:'marr',marre:'marr',shohin:'shoh',shohe:'shoh',shikojne:'shikoj',shikoje:'shikoj',shfletojne:'shfletoj',shfletoje:'shfletoj',eksplorojne:'eksploroj',eksploroje:'eksploroj',krahasojne:'krahasoj',krahasoje:'krahasoj',bejne:'bëj',beje:'bëj',lexojne:'lexoj',lexoje:'lexoj',shqyrtojne:'shqyrtoj',shqyrtoje:'shqyrtoj',menaxhojne:'menaxhoj',menaxhoje:'menaxhoj',miratojne:'miratoj',miratoje:'miratoj',konfirmojne:'konfirmoj',konfirmoje:'konfirmoj',perditesojne:'përditësoj',perditesoje:'përditësoj',kontrollojne:'kontrolloj',kontrolloje:'kontrolloj',ndryshojne:'ndryshoj',ndryshoje:'ndryshoj',gjurmojne:'gjurmoj',gjurmoje:'gjurmoj',perdorin:'përdor',perdore:'përdor',plotesojne:'plotësoj',plotesoje:'plotësoj',hapin:'hap',hape:'hap',ekzekutojne:'ekzekutoj',ekzekutoje:'ekzekutoj'};
+const narrativeContent=raw=>raw.trim().replace(/^[-*]\s+/u,'').replace(/[.!?;]$/u,'');
+function narrativeParts(raw,language){
+ const cfg=openNarrative[language],m=cfg.actor.exec(narrativeContent(raw));if(!m)return [raw];
+ const [,actor,modal,body]=m,role=cfg.visitor.test(actor)?'visitor':cfg.owner.test(actor)?'owner':null,deny=cfg.deny.test(modal);
+ if(!role||deny&&role==='owner')return [{issue:'narrativeRole'}];
+ const masked=body.replace(q,v=>'X'.repeat(v.length)),cuts=[...masked.matchAll(cfg.join)].filter(x=>!cfg.price.test(body.slice(x.index+x[0].length)));
+ const chunks=[];let pos=0;for(const cut of cuts){chunks.push(body.slice(pos,cut.index).trim());pos=cut.index+cut[0].length}chunks.push(body.slice(pos).trim());
+ if(chunks.length>1&&chunks.some(c=>/["“«]/u.test(c))&&chunks.some(c=>!/["“«]/u.test(c)))return [{issue:'narrativeScope'}];
+ return chunks.flatMap(chunk=>{
+  if(cfg.actor.test(chunk))return narrativeParts(chunk,language);
+  if(language==='sq')chunk=chunk.replace(/^t[eë]\s+/iu,'').replace(/^([\p{L}]+)\s+/u,(full,verb)=>(sqNarrativeVerbs[fold(verb)]??verb)+' ');
+  return cfg.prefix[deny?'deny':role]+chunk+'.';
+ });
+}
 // Split only sentences that contain a genuine story opening. Quoted labels,
 // decimal numbers, labeled copy and technical declarations remain intact.
 function storyLines(prompt,language,p){
@@ -62,15 +87,15 @@ function storyLines(prompt,language,p){
   const points=[...masked.matchAll(/[.!?;]\s+/gu)].map(m=>m.index+m[0].length);
   const chunks=[];let from=0;
   for(const to of [...points,raw.length]){chunks.push(raw.slice(from,to).trimEnd());from=to}
-  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
+  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return openNarrative[language].actor.test(narrativeContent(c))||m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
   return chunks.filter(Boolean)
- })
+ }).flatMap(raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw)?[raw]:narrativeParts(raw,language))
 }
 export function parseScenarioStories(prompt,language='en'){
  const p=rolePatterns[language];if(!p||typeof prompt!=='string')throw TypeError('Invalid scenario brief');
  const keep=[],stories=[],sentences=[];let block=false,seenHeader=false,blockCount=0;
  for(const [i,raw] of storyLines(prompt,language,p).entries()){
-  const line=i+1,text=raw.trim();
+  const line=i+1;if(typeof raw!=='string')return scenarioQuestion(language,raw.issue,line);const text=raw.trim();
   if(p.header.test(text)){if(seenHeader)return scenarioQuestion(language,'syntax',line);seenHeader=true;block=true;continue}
   if(block&&/^##\s+/u.test(text))block=false;
   const content=text.replace(/^[-*]\s+/u,'').replace(/[.!?;]$/u,'');
