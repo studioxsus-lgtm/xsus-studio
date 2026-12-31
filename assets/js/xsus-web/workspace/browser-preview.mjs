@@ -1,13 +1,13 @@
-import {configuratorScript} from './configurator-preview-runtime.mjs?v=151';
+import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
-import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=151';
-import {programScript,programScriptV2,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=151';
+import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=152';
+import {programScript,programScriptV2,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=152';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=80';
-import {isolatedPreviewDocument,previewPolicy} from './preview-isolation.mjs?v=151';
+import {isolatedPreviewDocument,previewPolicy} from './preview-isolation.mjs?v=152';
 export function createBrowserPreview({document,container,files,onSelect,onNavigate,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();

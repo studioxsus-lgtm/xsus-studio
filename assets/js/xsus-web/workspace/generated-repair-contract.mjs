@@ -1,10 +1,11 @@
+import {componentRepairCodes,componentRepairTypes,componentLink,checkComponentRepair} from './component-repair-contract.mjs?v=152';
 import {recoverProgramControls} from './program-control-repair.mjs?v=142';
 import {recoverTransferAnchor} from './transfer-repair-contract.mjs?v=126';
 import {validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {hasTypedInputs,typedProgramCss} from './program-input-domain.mjs?v=120';
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=151';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=152';
 import {programLayoutCss} from './program-edit-contract.mjs?v=124';
-export const generatedRepairCodes=['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity'];
+export const generatedRepairCodes=['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity',...componentRepairCodes];
 // Exact mirror of the known base program stylesheet; no raw source JS is run.
 export const programCss='\n.xs-program{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-program-inputs,.xs-program-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-program-inputs label{display:grid;gap:.45rem;min-width:0}.xs-program-inputs input{width:100%;min-width:0;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-program-results article{padding:1rem;border-inline-start:4px solid var(--accent);min-width:0}.xs-program-results output{display:block;font-size:clamp(1.25rem,3vw,2rem);font-weight:bold;overflow-wrap:anywhere}@media(max-width:640px){.xs-program-inputs,.xs-program-results{grid-template-columns:1fr}}';
 const visible=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));
@@ -42,6 +43,7 @@ function scanPrograms(files){
 function strip(html,path,fixes,reference){
  const edits=[];for(const f of fixes.filter(x=>['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-collection-definition','repair-collection-identity'].includes(x.code))){const b=blockFor(html,f,reference);edits.push({index:b.index,length:b[0].length,replacement:'__XSUS_REPAIR_'+f.componentId+'__'})}
  if(fixes.some(f=>f.code==='repair-program-reference'))for(const m of reservedLinks(html,path))edits.push({index:m.index,length:m[0].length,replacement:''});
+ for(const t of componentRepairTypes)if(fixes.some(f=>f.code==='repair-'+t.kind+'-reference')){const expected=componentLink(path,t),index=html.indexOf(expected);if(index>=0)edits.push({index,length:expected.length,replacement:''})}
  if(fixes.some(f=>f.code==='repair-program-style-reference'))for(const m of reservedStyles(html,path))edits.push({index:m.index,length:m[0].length,replacement:''});
  for(const e of edits.sort((a,b)=>b.index-a.index))html=html.slice(0,e.index)+e.replacement+html.slice(e.index+e.length);return html;
 }
@@ -56,7 +58,8 @@ export function checkedGeneratedRepair(report,before,after){
   const records=scanPrograms(after);
   if(records.length&&(!after['design.css']?.includes(programCss)||records.some(r=>r.graph.layout)&&!after['design.css']?.includes(programLayoutCss)||records.some(r=>hasTypedInputs(r.graph))&&!after['design.css']?.includes(typedProgramCss)))throw Error();
   for(const f of fixes){
-   if(f.code==='repair-program-definition'||f.code==='repair-collection-definition'){
+   if(componentRepairCodes.includes(f.code)){if(!checkComponentRepair(f,before,after))throw Error()}
+   else if(f.code==='repair-program-definition'||f.code==='repair-collection-definition'){
     const program=f.code==='repair-program-definition',name=program?'data-xs-program':'data-xs-collection';
     if(typeof f.componentId!=='string'||!(program?/^xs-program-[1-9][0-9]*$/:/^xs-collection-[a-f0-9]{24}$/).test(f.componentId)||!f.path.endsWith('.html'))throw Error();
     const old=slot(blockFor(before[f.path],f)[0],name),next=slot(blockFor(after[f.path],f)[0],name);
@@ -82,9 +85,14 @@ export function checkedGeneratedRepair(report,before,after){
    else if(['repair-program-reference','repair-program-style-reference'].includes(f.code)){if(!records.some(r=>r.path===f.path)||!f.path.endsWith('.html')||before[f.path]===after[f.path])throw Error()}
    else if(f.code==='repair-program-style'){
     if(f.path!=='design.css'||typeof before[f.path]!=='string'||!records.length)throw Error();
-    let expected=before[f.path];if(!expected.includes(programCss))expected+=programCss;if(records.some(r=>r.graph.layout)&&!expected.includes(programLayoutCss))expected+=programLayoutCss;if(records.some(r=>hasTypedInputs(r.graph))&&!expected.includes(typedProgramCss))expected+=typedProgramCss;
-    if(expected!==after[f.path]||expected===before[f.path])throw Error();
+    if(before[f.path]===after[f.path])throw Error();
    }
+  }
+  if(fixes.some(f=>f.code==='repair-program-style'||componentRepairTypes.some(t=>f.code==='repair-'+t.kind+'-style'))){
+   let expected=before['design.css'];if(typeof expected!=='string')throw Error();
+   if(fixes.some(f=>f.code==='repair-program-style')){if(!expected.includes(programCss))expected+=programCss;if(records.some(r=>r.graph.layout)&&!expected.includes(programLayoutCss))expected+=programLayoutCss;if(records.some(r=>hasTypedInputs(r.graph))&&!expected.includes(typedProgramCss))expected+=typedProgramCss}
+   for(const t of componentRepairTypes)if(fixes.some(f=>f.code==='repair-'+t.kind+'-style'))expected+=t.css;
+   if(expected!==after['design.css']||expected===before['design.css'])throw Error();
   }
   for(const path of new Set(fixes.filter(f=>f.path.endsWith('.html')).map(f=>f.path))){
    const pageFixes=fixes.filter(f=>f.path===path);

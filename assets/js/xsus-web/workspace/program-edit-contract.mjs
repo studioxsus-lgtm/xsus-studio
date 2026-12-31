@@ -1,6 +1,6 @@
 import {validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {hasTypedInputs,validProgramInput,typedProgramCss} from './program-input-domain.mjs?v=120';
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=151';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=152';
 // Verify the authorized target blocks and canonical generated JS locally.
 // The server separately replays the request against the owner's saved bytes.
 const tierEditKinds=['program-tier-rate','program-tier-threshold'];
