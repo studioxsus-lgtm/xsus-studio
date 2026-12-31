@@ -1,3 +1,4 @@
+import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,applyVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {namedArchitectureRenderPlan,namedArchitectureClarification} from './named-architecture.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
@@ -46,6 +47,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const scenarios=parseScenarioStories(prompt,language);if(scenarios.questions)return {status:'clarification_required',questions:scenarios.questions,executable:false,publicationAuthorized:false};prompt=scenarios.prompt;
  const rhythmPreference=parseVisualRhythm(prompt,language);if(rhythmPreference.questions)return {status:'clarification_required',questions:rhythmPreference.questions,executable:false,publicationAuthorized:false};prompt=rhythmPreference.prompt;
  const outline=analyzeDeepPromptOutline(prompt,language);if(outline.questions)return {status:'clarification_required',questions:outline.questions,executable:false,publicationAuthorized:false};prompt=outline.prompt;
  const canvasPreference=parseCreativeCanvasPreference(prompt,language);
@@ -85,6 +87,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  let components=parseComponents(prompt,language);if(components.status==='clarification_required')return {...components,executable:false,publicationAuthorized:false};
  if(outline.active&&outline.componentPlans){if(components.plans.length)return outlineClarification(language);components={...components,plans:outline.componentPlans}}
  if(components.plans.length){if(!components.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the components.',sq:'Përshkruaj website-in dhe faqet e tij, krahas komponentëve.',fr:'Décrivez aussi le site et ses pages, en plus des composants.'}[language]],executable:false,publicationAuthorized:false};prompt=components.basePrompt}
+ const scenarioConflict=preflightScenarioStories(scenarios.stories,{programs:programs.plans,components:components.plans,collections:collections.plans},language);if(scenarioConflict)return {status:'clarification_required',questions:scenarioConflict.questions,executable:false,publicationAuthorized:false};
  const filters=parseFilterLists(prompt,language);if(filters.status==='clarification_required')return {...filters,executable:false,publicationAuthorized:false};
  if(filters.plans.length){if(!filters.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the filter list.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas listës me filtra.',fr:'Décrivez aussi le site et ses pages, en plus de la liste filtrable.'}[language]],executable:false,publicationAuthorized:false};prompt=filters.basePrompt}
  const synthesis=parseCalculations(prompt,language);
@@ -205,6 +208,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(canvas.groups.length&&!verifyCreativeCanvas(result.project.files,canvas.groups))return planningClarification(language);
  if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
  if(!verifyDeepPromptOutline(result.project.files,outline,language,grounded.name))return outlineClarification(language);
+ const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,scenarios.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
- return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(scenarioCoverage?{scenarioCoverage}:{}),...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }
