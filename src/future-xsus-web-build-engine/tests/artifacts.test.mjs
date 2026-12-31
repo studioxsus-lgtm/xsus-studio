@@ -53,8 +53,8 @@ test('quota scans count all physical files over multiple batches, including temp
  assert.ok((await quota.save('a',draft())).id);
 });
 
-test('V16.1 owner quota increases without changing per-artifact or global caps',async t=>{
- assert.deepEqual(ARTIFACT_LIMITS,{maxBytes:20000000,maxTotalBytes:100000000,maxOwnerBytes:50000000});
+test('V18.3 owner quota increases without changing per-artifact or global caps',async t=>{
+ assert.deepEqual(ARTIFACT_LIMITS,{maxBytes:20000000,maxTotalBytes:100000000,maxOwnerBytes:60000000});
  const {mkdir,truncate}=await import('node:fs/promises');
  const {store,directory}=await fixture(t);
  const ownerA=join(directory,createHash('sha256').update('a').digest('hex'));
@@ -62,11 +62,11 @@ test('V16.1 owner quota increases without changing per-artifact or global caps',
  await mkdir(ownerA);await mkdir(ownerB);
  // Sparse disposable quota markers emulate existing physical file lengths.
  // The legitimate archive still goes through the normal build and integrity checks.
- const aMarker=join(ownerA,'legacy.json');await writeFile(aMarker,'');await truncate(aMarker,40000000);
+ const aMarker=join(ownerA,'legacy.json');await writeFile(aMarker,'');await truncate(aMarker,50000000);
  const a=await store.save('a',draft());assert.equal((await store.read('a',a.id)).sha256,a.sha256);
- await truncate(aMarker,50000000);await assert.rejects(store.save('a',draft()),/Quota exceeded/);
- const bMarker=join(ownerB,'legacy.json');await writeFile(bMarker,'');await truncate(bMarker,49000000);
+ await truncate(aMarker,60000000);await assert.rejects(store.save('a',draft()),/Quota exceeded/);
+ const bMarker=join(ownerB,'legacy.json');await writeFile(bMarker,'');await truncate(aMarker,50000000);await truncate(bMarker,39000000);
  const other=await store.save('b',draft());assert.equal((await store.read('b',other.id)).sha256,other.sha256);
- await truncate(aMarker,52000000);await truncate(bMarker,48500000);await assert.rejects(store.save('b',draft()),/Quota exceeded/);
+ await truncate(aMarker,58000000);await truncate(bMarker,42500000);await assert.rejects(store.save('b',draft()),/Quota exceeded/);
  await assert.rejects(store.read('b',a.id),/Not found/);
 });
