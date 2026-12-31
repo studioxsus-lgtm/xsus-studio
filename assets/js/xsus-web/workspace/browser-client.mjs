@@ -55,6 +55,7 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  getPortal:id=>request('/projects/'+projectId(id)+'/portal'),
  mutatePortal:(id,input)=>request('/projects/'+projectId(id)+'/portal',{method:'POST',body:input}),
  testCollections:(id,input)=>request('/projects/'+projectId(id)+'/collection-tests',{method:'POST',body:input}),
+ getGeneratedDashboard(id,key){if(typeof key!=='string'||! /^[a-z][a-z0-9_]{0,23}$/.test(key))throw TypeError('Invalid generated dashboard');return request('/projects/'+projectId(id)+'/generated-dashboards/'+key)},
  getGeneratedApi(id,key,page){if(typeof key!=='string'||! /^[a-z][a-z0-9_]{0,23}$/.test(key)||!Number.isInteger(page)||page<1||page>250)throw TypeError('Invalid generated API');return request('/projects/'+projectId(id)+'/generated-apis/'+key+'/pages/'+page)},
  getCollectionReport(id,collection,report){if(typeof collection!=='string'||! /^[a-f0-9]{24}$/.test(collection)||typeof report!=='string'||! /^[a-z][a-z0-9_]{0,23}$/.test(report))throw TypeError('Invalid report ID');return request('/projects/'+projectId(id)+'/collections/'+collection+'/reports/'+report)},
  getCollections:id=>request('/projects/'+projectId(id)+'/collections'),

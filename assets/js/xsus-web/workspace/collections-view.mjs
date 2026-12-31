@@ -1,9 +1,21 @@
+import {checkedGeneratedDashboards,checkedDashboardResponse,renderGeneratedDashboards} from './generated-dashboard-view.mjs?v=162';
 import {checkedGeneratedApis,checkedApiResponse,renderGeneratedApis} from './generated-api-view.mjs?v=160';
 import {checkedBackendReports,checkedReportResponse,renderBackendReports} from './backend-report-view.mjs?v=156';
 import {mountCollectionQA} from './collection-qa-view.mjs?v=161';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
 const labels={
+ 'Generated dashboards':['Panelet e gjeneruara','Tableaux de bord générés'],
+ 'Owner only · Verified data from the saved project':['Vetëm pronari · Të dhëna të verifikuara nga projekti i ruajtur','Propriétaire uniquement · Données vérifiées du projet enregistré'],
+ 'Dashboard unavailable: restore the original data sources.':['Paneli nuk është i disponueshëm: rikthe burimet origjinale të të dhënave.','Tableau de bord indisponible : restaurez les sources originales.'],
+ 'Refresh dashboard':['Rifresko panelin','Actualiser le tableau de bord'],
+ 'Dashboard verified':['Paneli u verifikua','Tableau de bord vérifié'],
+ 'Dashboard unavailable. Refresh records.':['Paneli nuk është i disponueshëm. Rifresko regjistrat.','Tableau de bord indisponible. Actualisez les dossiers.'],
+ 'Data revision':['Versioni i të dhënave','Révision des données'],
+ 'Refresh to load verified server results.':['Rifresko për të ngarkuar rezultatet e verifikuara nga serveri.','Actualisez pour charger les résultats vérifiés du serveur.'],
+ 'Metric':['Tregues','Indicateur'],'Chart':['Grafik','Graphique'],'Table':['Tabelë','Tableau'],
+ 'Showing first':['Shfaqen të parët','Premiers résultats'],
+ 'Bar length shows absolute magnitude; signs shown in text.':['Gjatësia tregon madhësinë absolute; shenja shfaqet në tekst.','La longueur indique la valeur absolue ; le signe figure dans le texte.'],
  'Route condition':['Kushti i rrugëtimit','Condition du parcours'],
  'Skipped: condition did not match':['Nuk u krijua: kushti nuk u plotësua','Ignoré : condition non satisfaite'],
  'Created automatically when source approval matches the condition. Review the pending record.':['Krijohet automatikisht kur miratimi plotëson kushtin. Shqyrto regjistrin në pritje.','Créé automatiquement lorsque l’approbation satisfait la condition. Examinez le dossier en attente.'],
@@ -223,7 +235,7 @@ export function checkedCollections(raw,revision){
   if(c.active&&(!source?.active||c.schema.workflow.mappings.some(m=>!source.schema.fields.some(f=>f.key===m.from))))throw Error('Invalid collection response');
   for(const r of c.records){const origin=source?.records.find(x=>x.id===r.values[via.key]&&x.status==='approved');if(!origin||!routeMatches(c.schema.workflow.condition,origin.values)||c.schema.workflow.mappings.some(m=>r.values[m.to]!==origin.values[m.from]))throw Error('Invalid collection response')}
  }
- checkedGeneratedApis(raw);return raw;
+ checkedGeneratedApis(raw);checkedGeneratedDashboards(raw);return raw;
 }
 export function mountCollections({document,container,app,onOpenPage}){
  if(!app?.collections)return {dispose(){},translate(){}};
@@ -232,7 +244,7 @@ export function mountCollections({document,container,app,onOpenPage}){
  const root=make('details');root.className='studio-operations studio-collections';root.hidden=true;
  const summary=make('summary','Data collections'),note=make('p','Private records on the server. Public requests are accepted only after publication.'),refresh=make('button','Refresh records'),status=make('p'),regions=make('div');
  refresh.type='button';status.setAttribute('role','status');regions.className='studio-ops-regions';root.append(summary,note,refresh,status);const qa=mountCollectionQA({document,container:root,app});root.append(regions);container.insertBefore(root,container.querySelector('.xsus-web-workspace'));
- const apiResults=new Map();
+ const apiResults=new Map(),dashboardResults=new Map();
  let data=null,workspaceKey=null,epoch=0,busy=false,disposed=false,editing=null,statusCopy='',knownMarker=false,knownRecords=false,lastLock=null,rejectedDraft=null,ruleDraft=null,ruleReview=null;
  const snapshot=()=>app.workspace.snapshot();
  const locked=()=>{const s=snapshot();return busy||s.dirty||s.busy||!!s.proposal};
@@ -243,7 +255,8 @@ export function mountCollections({document,container,app,onOpenPage}){
  function linkedCount(c,r){return (data?.collections??[]).reduce((n,x)=>n+x.records.filter(record=>x.schema.fields.some(f=>f.type==='reference'&&f.target===c.id&&record.values[f.key]===r.id)).length,0)}
  function render(){
   if(disposed)return;summary.textContent=t('Data collections');note.textContent=t('Private records on the server. Public requests are accepted only after publication.');refresh.textContent=t('Refresh records');refresh.disabled=locked();status.textContent=statusCopy?t(statusCopy):'';
-  root.hidden=!(knownMarker||knownRecords||data?.collections.length||data?.generatedApis?.length);regions.replaceChildren();if(!data)return;
+  root.hidden=!(knownMarker||knownRecords||data?.collections.length||data?.generatedApis?.length||data?.generatedDashboards?.length);regions.replaceChildren();if(!data)return;
+  const dashboardPanel=renderGeneratedDashboards({document,data,t,button:btn,onRun:typeof app.collections.dashboard==='function'?runDashboard:null,results:dashboardResults});if(dashboardPanel)regions.append(dashboardPanel);
   const apiPanel=renderGeneratedApis({document,data,projectId:snapshot().id,t,button:btn,onRun:typeof app.collections.api==='function'?runApi:null,results:apiResults});if(apiPanel)regions.append(apiPanel);
   for(const c of data.collections){
    const section=make('section');section.className='studio-ops-region';section.dataset.collectionId=c.id;
@@ -317,15 +330,23 @@ export function mountCollections({document,container,app,onOpenPage}){
  }
  async function load(){
   const s=snapshot(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(!key||s.busy||s.dirty)return;const turn=++epoch;
-  busy=true;apiResults.clear();ruleReview=null;statusCopy='Loading records…';render();
+  busy=true;apiResults.clear();dashboardResults.clear();ruleReview=null;statusCopy='Loading records…';render();
   try{const result=await app.collections.get(s.id);if(disposed||turn!==epoch||workspaceKey!==key)return;data=checkedCollections(result,s.revision);knownRecords=data.collections.length>0;statusCopy=''}
   catch{if(disposed||turn!==epoch||workspaceKey!==key)return;data=null;statusCopy='Records unavailable. Refresh to retry.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  async function mutate(collectionId,action,payload){
-  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;apiResults.clear();ruleReview=null;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;const turn=++epoch;busy=true;apiResults.clear();dashboardResults.clear();ruleReview=null;statusCopy='';rejectedDraft=(action==='create'||action==='update')?{collectionId,recordId:payload.id??null,values:{...payload.values}}:null;render();
   try{const requestId=document.defaultView.crypto.randomUUID(),input={collectionId,action,payload,requestId,sourceRevision:s.revision,expectedRevision:data.revision};const result=await app.collections.mutate(s.id,input);if(disposed||turn!==epoch||workspaceKey!==key)return;const next=checkedCollections(result,s.revision);if(next.revision!==input.expectedRevision+1||next.replayed!==false)throw Error('Invalid collection response');data=next;knownRecords=data.collections.length>0;editing=null;rejectedDraft=null;statusCopy='Saved on server'}
   catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;if(['Business rule rejected','Duplicate collection value','Insufficient collection capacity','Workflow source unavailable'].includes(error?.code)){statusCopy=error.code;return}data=null;editing=null;rejectedDraft=null;statusCopy=['Duplicate collection value','Collection quota exceeded','Revision conflict','Invalid collection transition','Related record unavailable','Related record in use'].includes(error?.code)?error.code:'Save failed. Refresh to check the latest data.'}
+  finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
+ }
+ async function runDashboard(dashboardKey){
+  const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;
+  const previous=data,dashboard=previous.generatedDashboards?.find(d=>d.key===dashboardKey&&d.active);if(!dashboard)return;
+  const turn=++epoch;busy=true;statusCopy='';dashboardResults.delete(dashboardKey);render();
+  try{const result=await app.collections.dashboard(s.id,dashboardKey);if(disposed||turn!==epoch||workspaceKey!==key||snapshot().dirty||snapshot().busy||snapshot().proposal)return;dashboardResults.set(dashboardKey,checkedDashboardResponse(result,previous,dashboard));statusCopy='Dashboard verified'}
+  catch{if(disposed||turn!==epoch||workspaceKey!==key)return;statusCopy='Dashboard unavailable. Refresh records.'}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
  async function runApi(apiKey,page){
@@ -348,7 +369,7 @@ export function mountCollections({document,container,app,onOpenPage}){
   const s=snapshot(),key=workspaceKey;if(locked()||!data||key!==s.id+':'+s.revision)return;
   const previous=data,c=previous.collections.find(c=>c.id===collectionId),review=ruleReview,turn=++epoch;
   if(!c||!c.active||c.schema.access!=='private'||action==='rule.apply'&&(!review||review.collectionId!==collectionId||review.revision!==previous.revision))return;
-  busy=true;apiResults.clear();statusCopy='';ruleReview=null;render();
+  busy=true;apiResults.clear();dashboardResults.clear();statusCopy='';ruleReview=null;render();
   try{
    const input={collectionId,action,payload,requestId:document.defaultView.crypto.randomUUID(),sourceRevision:s.revision,expectedRevision:previous.revision},result=await app.collections.mutate(s.id,input);
    if(disposed||turn!==epoch||workspaceKey!==key)return;
@@ -361,7 +382,7 @@ export function mountCollections({document,container,app,onOpenPage}){
   }catch(error){if(disposed||turn!==epoch||workspaceKey!==key)return;statusCopy=error?.code==='Proposal expired'?'Rule proposal expired. Refresh and propose again.':error?.code==='Revision conflict'?'Revision conflict':'Save failed. Refresh to check the latest data.';if(action==='rule.apply'){data=null;editing=null;rejectedDraft=null}}
   finally{if(!disposed&&turn===epoch&&workspaceKey===key){busy=false;render()}}
  }
- function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;apiResults.clear();data=null;editing=null;rejectedDraft=null;ruleDraft=null;ruleReview=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
+ function changed(){const s=snapshot(),blocked=locked(),key=s.id&&s.revision>=0?s.id+':'+s.revision:null;if(key!==workspaceKey){workspaceKey=key;epoch++;apiResults.clear();dashboardResults.clear();data=null;editing=null;rejectedDraft=null;ruleDraft=null;ruleReview=null;statusCopy='';busy=false;knownRecords=false;knownMarker=visibleMarker(s);render();if(key&&!s.busy&&!s.dirty)void load()}else{knownMarker=visibleMarker(s);if(key&&!s.busy&&!s.dirty&&!busy&&!data&&!statusCopy)void load();else if(lastLock!==blocked)render()}lastLock=blocked}
  refresh.addEventListener('click',()=>{if(!locked())void load()});const off=app.workspace.subscribe(changed);changed();
  return Object.freeze({translate(){render();qa.translate()},dispose(){disposed=true;epoch++;off?.();qa.dispose();root.remove()}});
 }

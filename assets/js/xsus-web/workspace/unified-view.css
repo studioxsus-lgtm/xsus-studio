@@ -349,3 +349,16 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-stats-advanced details{min-width:0;border:1px solid #33475e;border-radius:8px;padding:9px}
 #xsus-ai-workspace .studio-stats-advanced details summary{cursor:pointer;overflow-wrap:anywhere}
 @media(max-width:520px){#xsus-ai-workspace .studio-stats-advanced{padding:10px}#xsus-ai-workspace .studio-insights-chart{gap:2px;height:68px}}
+/* Generated owner-only dashboards: accessible metrics, grouped charts and tables. */
+#xsus-ai-workspace .studio-dashboard{display:grid;gap:12px;background:#111b2d}
+#xsus-ai-workspace .studio-dashboard h4,#xsus-ai-workspace .studio-dashboard h5{margin:0;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;min-width:0}
+#xsus-ai-workspace .studio-dashboard-widget{display:grid;align-content:start;gap:8px;min-width:0;border:1px solid #405069;border-radius:12px;padding:14px;background:#152236}
+#xsus-ai-workspace .studio-dashboard-widget[data-widget-kind="table"]{grid-column:1/-1}
+#xsus-ai-workspace .studio-dashboard-value{font-size:clamp(1.5rem,4vw,2.4rem);color:#65e8df;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-dashboard-bar{display:grid;gap:4px;min-width:0}
+#xsus-ai-workspace .studio-dashboard-bar meter{width:100%;height:18px;accent-color:#58d4dc}
+#xsus-ai-workspace .studio-dashboard-table{overflow-x:auto;max-width:100%}
+#xsus-ai-workspace .studio-dashboard-table table{width:100%;border-collapse:collapse;text-align:start}
+#xsus-ai-workspace .studio-dashboard-table caption{text-align:start;font-weight:600;padding:6px}
+#xsus-ai-workspace .studio-dashboard-table th,#xsus-ai-workspace .studio-dashboard-table td{padding:8px;border-bottom:1px solid #405069;text-align:start;overflow-wrap:anywhere}
