@@ -1,0 +1,13 @@
+import {cases as old,transport} from './v15-component-generation-fixtures.mjs';
+export {transport};
+const values={
+ en:{table:'Service comparison',faq:'Service questions',columns:['Service','Days','Price','Level'],rows:[['Workshop B','10','100 EUR','Advanced'],['Workshop A','2','25 EUR','Basic'],['Workshop C','2','25 EUR','Advanced'],['Workshop D','5','50 EUR','Standard']],questions:[['How do I choose?','Compare the rows.'],['Is payment required?','No. This is information only.'],['Can I see details?','Open the question.']],tablePrefix:'I want you to add a sortable comparison table',faqPrefix:'Add an accordion FAQ',pageWord:'on page',columnWord:'with columns',rowWord:'rows',questionsWord:'with questions',answer:'answered by'},
+ sq:{table:'Krahasimi i shërbimeve',faq:'Pyetje për shërbimet',columns:['Shërbimi','Ditët','Çmimi','Niveli'],rows:[['Servisi B','10','100 EUR','Avancuar'],['Servisi A','2','25 EUR','Bazë'],['Servisi C','2','25 EUR','Avancuar'],['Servisi D','5','50 EUR','Standard']],questions:[['Si të zgjedh?','Krahaso rreshtat.'],['A kërkohet pagesë?','Jo. Vetëm informacion.'],['A ka detaje?','Hap pyetjen.']],tablePrefix:'Dua të shtosh një tabelë krahasimi me renditje',faqPrefix:'Shto një FAQ me harmonikë',pageWord:'në faqen',columnWord:'me kolonat',rowWord:'rreshtat',questionsWord:'me pyetjet',answer:'me përgjigjen'},
+ fr:{table:'Comparatif services',faq:'Questions services',columns:['Service','Jours','Prix','Niveau'],rows:[['Atelier B','10','100 EUR','Avancé'],['Atelier A','2','25 EUR','Base'],['Atelier C','2','25 EUR','Avancé'],['Atelier D','5','50 EUR','Standard']],questions:[['Comment choisir ?','Comparez les lignes.'],['Faut-il payer ?','Non. Informations seulement.'],['Voir les détails ?','Ouvrez la question.']],tablePrefix:'Je voudrais ajouter un tableau comparatif triable',faqPrefix:'Ajoutez un FAQ accordéon',pageWord:'sur la page',columnWord:'avec les colonnes',rowWord:'lignes',questionsWord:'avec les questions',answer:'avec la réponse'}
+};
+const quote=x=>'"'+x+'"';
+export const cases=Object.fromEntries(Object.entries(old).map(([l,c])=>{
+ const v=values[l],tableCommand=v.tablePrefix+' '+quote(v.table)+' '+v.pageWord+' '+quote(c.page)+' '+v.columnWord+' '+v.columns.map(quote).join(', ')+'; '+v.rowWord+': '+v.rows.map(r=>'('+r.map(quote).join(', ')+')').join(', ')+'.',faqCommand=v.faqPrefix+' '+quote(v.faq)+' '+v.pageWord+' '+quote(c.page)+' '+v.questionsWord+': '+v.questions.map(([q,a])=>quote(q)+' '+v.answer+' '+quote(a)).join('; ')+'.';
+ return [l,{...c,...v,tableCommand,faqCommand}];
+}));
+export const brief=l=>{const c=cases[l];return [c.base,'## '+c.pages+': 2','### '+c.home,'### '+c.page,'## '+c.components,'- '+c.tableCommand,'- '+c.faqCommand,'- '+c.command].join('\n')};

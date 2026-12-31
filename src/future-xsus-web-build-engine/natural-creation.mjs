@@ -1,3 +1,4 @@
+import {richComponentKind,readRichComponent} from './rich-component-intent.mjs';
 import {configuratorName,parseConfigurator} from './configurator-component.mjs';
 import {wizardName,parseWizardSteps} from './wizard-component.mjs';
 import {choiceName,parseChoiceItems} from './choice-component.mjs';
@@ -37,11 +38,13 @@ const choicePattern=re(start(choiceName)+String.raw`\s+(?:with (?:the )?options|
 const unnamedContact=re(String.raw`^${verbs}\s+${article}${contact}\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?<page>${ref})`);
 export function creationKind(command){
  const s=normalizeNaturalCommand(command);
+ const rich=richComponentKind(s);if(rich)return rich;
  const m=new RegExp(String.raw`^${verbs}\s+${article}(?<kind>${calc}|${tab}|${faq}|${choiceName}|${wizardName}|${configuratorName}|contact form|formular(?:in)? (?:e |t[eë] )?kontakt(?:i|it)?|formulaire de contact)(?![\p{L}\p{N}_])`,'iu').exec(s);
  if(!m)return null;const k=fold(m.groups.kind);return /(?:configurator|konfigurues|configurateur)/.test(k)?'configurator':/^(step-by-step|multi-step|guided selector|udhezues|zgjedhes me hapa|assistant par etapes|selecteur par etapes)/.test(k)?'wizard':/^(option selector|package selector|zgjedhes|selecteur)/.test(k)?'choice':/^(calculator|kalkulator|calculateur)/.test(k)?'calculator':/faq/.test(k)?'faq':/^(table|tabel)/.test(k)?'table':'contact';
 }
 export function parseNaturalCreation(command,language){
- const s=normalizeNaturalCommand(command),kind=creationKind(s);
+ const s=normalizeNaturalCommand(command),rich=readRichComponent(s);if(rich)return rich;
+ const kind=creationKind(s);
  if(!kind)return null;
  if(kind==='contact'){
   const direct=unnamedContact.exec(s);
