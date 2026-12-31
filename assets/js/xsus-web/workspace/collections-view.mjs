@@ -1,4 +1,4 @@
-import {checkedBackendReports,checkedReportResponse,renderBackendReports} from './backend-report-view.mjs?v=148';
+import {checkedBackendReports,checkedReportResponse,renderBackendReports} from './backend-report-view.mjs?v=156';
 import {mountCollectionQA} from './collection-qa-view.mjs?v=148';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
@@ -229,7 +229,7 @@ export function mountCollections({document,container,app,onOpenPage}){
    }
    if(c.admissionRules?.length){const list=make('p');list.textContent=t('Prospective admission rules')+': '+c.admissionRules.map(r=>c.schema.fields.find(f=>f.key===r.field).label+' '+r.min+'–'+r.max).join(' · ');section.append(list)}
    if(c.admissionConditions?.length){const list=make('ul');for(const condition of c.admissionConditions){const li=make('li');li.textContent=describeCondition(c.schema,condition,t);list.append(li)}section.append(make('strong','Prospective admission rules'),list)}
-   const reports=renderBackendReports({document,c,t,button:btn,onRun:typeof app.collections.report==='function'?runReport:null});if(reports)section.append(reports);
+   const reports=renderBackendReports({document,data,c,t,button:btn,onRun:typeof app.collections.report==='function'?runReport:null});if(reports)section.append(reports);
    const conditional=data.admissionConditionVersion===1,fields=c.schema.fields,anyTrigger=fields.some(f=>f.required&&['integer','decimal','computed','lookup','choice'].includes(f.type));
    if(data.admissionRuleVersion===1&&c.active&&c.schema.access==='private'&&(fields.some(numericField)||conditional&&anyTrigger)){
     const panel=make('details');panel.className='studio-rule-editor';panel.open=ruleDraft?.id===c.id||ruleReview?.collectionId===c.id;

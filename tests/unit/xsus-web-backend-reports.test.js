@@ -38,3 +38,22 @@ it('accepts actual new isolated QA codes without fabricated or unknown cases',()
  const qa={version:1,projectId:project,sourceRevision:1,mode:'isolated-saved-source',productionDataChanged:false,externalRequests:false,collections:1,status:'passed',counts:{passed:2,failed:0,inconclusive:0,notApplicable:0},tests:['owner-report-results','owner-report-access'].map(code=>({code,status:'passed',collectionId:cid,title:'Requests',path:'index.html'}))};
  expect(checkedCollectionQA(qa,project,1)).toEqual(qa);
 });
+const parentId='222222222222222222222222',a='dddddddd-dddd-4ddd-8ddd-dddddddddddd',b='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',pending='ffffffff-ffff-4fff-8fff-ffffffffffff';
+function joined(){
+ const d=data(),c=d.collections[0],parent={id:parentId,active:true,path:'index.html',schema:{version:1,title:'Workshops',access:'private',fields:[{key:'code',label:'Code',type:'text',required:true}],unique:['code'],limit:10},records:[[a,'Workshop A','approved'],[b,'Workshop B','approved'],[pending,'Pending workshop','pending']].map(([id,code,status])=>({...rows[0],id,status,values:{code}}))};
+ c.schema.fields[0]={key:'method',label:'Workshop',type:'reference',required:true,target:parentId,display:'code'};
+ c.records[0].values.method=a;c.records[1].values.method=b;
+ c.reports[0].rows=[{group:a,count:1,value:25},{group:b,count:0,value:0}];d.collections.unshift(parent);return d;
+}
+it('reference report checks approved parent IDs and totals, not supplied group labels',()=>{
+ const d=joined(),c=d.collections[1];expect(checkedCollections(d,1)).toEqual(d);
+ const res={version:1,publicAccess:false,sourceRevision:1,revision:d.revision,collectionId:cid,report:c.schema.reports[0],rows:c.reports[0].rows};expect(checkedReportResponse(res,1,d,c,c.schema.reports[0])).toEqual(res);
+ for(const mutate of [x=>x.collections[1].reports[0].rows[0].group='Workshop A',x=>x.collections[1].reports[0].rows.push({group:pending,count:0,value:0}),x=>x.collections[1].reports[0].rows.pop(),x=>x.collections[1].reports[0].rows[0].value=26,x=>x.collections[0].active=false,x=>x.collections[0].records[0].status='pending',x=>x.collections[1].schema.fields[0].required=false,x=>x.collections[1].schema.fields[0].target='333333333333333333333333']){const clone=joined();mutate(clone);expect(()=>checkedCollections(clone,1)).toThrow()}
+ expect(()=>checkedReportResponse({...res,rows:[{group:a,count:1,value:25},{group:b,count:1,value:5}]},1,d,c,c.schema.reports[0])).toThrow('Invalid collection report');
+});
+it('shows human labels for reference groups and verified owner aggregate without leaking raw ID as visible text',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='en';const d=joined(),c=d.collections[1],res={version:1,publicAccess:false,sourceRevision:1,revision:d.revision,collectionId:cid,report:c.schema.reports[0],rows:c.reports[0].rows},report=vi.fn(async()=>res);
+ const view=mountCollections({document,container:document.body,app:{workspace:{snapshot:()=>({id:project,revision:1,dirty:false,busy:false,source:{files:{'index.html':'data-xs-collection='}}}),subscribe:()=>()=>{}},collections:{get:async()=>d,report}}});await delay();const panel=document.body.querySelector('.studio-backend-reports');
+ expect(panel.querySelector('[data-report-group="'+a+'"]').textContent).toContain('Workshop A: 25');expect(panel.querySelector('[data-report-group="'+b+'"]').textContent).toContain('Workshop B: 0');expect(panel.textContent).not.toContain(a);expect(panel.textContent).not.toContain('Pending workshop');
+ panel.querySelector('[data-report-id=approved_totals] button').click();await delay();expect(report).toHaveBeenCalledWith(project,cid,'approved_totals');expect(document.body.textContent).toContain('Server report verified');view.dispose()
+});
