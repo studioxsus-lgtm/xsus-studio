@@ -1,3 +1,4 @@
+import {parseEditorialMosaic,verifyEditorialMosaic,editorialMosaicQuestion} from './editorial-mosaic.mjs';
 import {parseComponents} from './component-synthesis.mjs';
 import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
@@ -275,7 +276,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',scenarios=parseScenarioStories(input.prompt,language);if(scenarios.questions)throw clarificationError(scenarios.questions);const rhythmPreference=parseVisualRhythm(scenarios.prompt,language);if(rhythmPreference.questions)throw clarificationError(rhythmPreference.questions);const bindings=scenarioFeatureBindings(scenarios.stories),scoped=Object.keys(bindings).length>0;const outline=analyzeDeepPromptOutline(rhythmPreference.prompt,language,bindings,scenarios.stories);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
+ const language=input.language??'en',scenarios=parseScenarioStories(input.prompt,language);if(scenarios.questions)throw clarificationError(scenarios.questions);const mosaicPreference=parseEditorialMosaic(scenarios.prompt,language);if(mosaicPreference.questions)throw clarificationError(mosaicPreference.questions);const rhythmPreference=parseVisualRhythm(mosaicPreference.prompt,language);if(rhythmPreference.questions)throw clarificationError(rhythmPreference.questions);const bindings=scenarioFeatureBindings(scenarios.stories),scoped=Object.keys(bindings).length>0;const outline=analyzeDeepPromptOutline(rhythmPreference.prompt,language,bindings,scenarios.stories);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
  const architecture=parseDynamicArchitecture(canvasPreference.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
  const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
@@ -313,7 +314,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  // Before any artifact is stored, compare the actual draft and optionally
  // recompose existing trusted source. At most three local candidates; no
  // additional Future/Hyper calls, no user data or previously saved edits.
- if(rhythmPreference.mode!=='adaptive'&&result.visualIntelligence?.originalVisualComposition?.applied&&!result.visualIntelligence?.creativeConcept?.applied){
+ if(mosaicPreference.mode!=='adaptive'&&rhythmPreference.mode!=='adaptive'&&result.visualIntelligence?.originalVisualComposition?.applied&&!result.visualIntelligence?.creativeConcept?.applied){
   const original=result.result.project,visual=actualVisualIdentity(original.files),baseline=visualProfile(original.files);
   if(visual&&baseline){
    const alternatives=projectOriginalAlternatives(visual,baseline),choices=await registry.suggestVisualRefinements(owner,job.id,baseline,alternatives);
@@ -325,6 +326,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ const mosaicGroups=result.visualIntelligence?.editorialMosaic?.groups;if(mosaicPreference.mode==='adaptive'&&!verifyEditorialMosaic(result.result.project.files,mosaicGroups,mosaicPreference,result.result.plan?.pages))throw clarificationError(editorialMosaicQuestion(language).questions);
  const rhythmGroups=result.visualIntelligence?.creativeRhythm?.groups;
  if(rhythmPreference.mode==='adaptive'&&!verifyVisualRhythm(result.result.project.files,rhythmGroups,rhythmPreference,result.result.plan?.pages))throw clarificationError([{en:'The requested visual rhythm could not be verified.',sq:'Ritmi vizual i kërkuar nuk mund të verifikohej.',fr:'Le rythme visuel demandé n’a pas pu être vérifié.'}[language]]);
  const canvasGroups=result.visualIntelligence?.adaptiveCanvas?.groups;
