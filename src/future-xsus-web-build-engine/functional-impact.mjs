@@ -36,7 +36,7 @@ function inventory(files){
   if(!filters.ok)issue('filter-definition');
   else for(const b of filters.blocks){
    if(!filters.runtimeLinked)issue('filter-runtime');
-   add({kind:'filter',id:b.id,title:b.title,data:{entries:b.entries},runtime:'xs-filter.js',linked:!!filters.runtimeLinked});
+   add({kind:'filter',id:b.id,title:b.title,data:{entries:b.entries,...(b.pageSize!==undefined?{pageSize:b.pageSize}:{})},runtime:'xs-filter.js',linked:!!filters.runtimeLinked});
   }
   const calculations=calculationImpactInventory(files,path);
   if(!calculations.complete)issue('calculator-definition');
@@ -60,7 +60,7 @@ function inventory(files){
  // A malformed source cannot claim complete dependency coverage.
  return {records,edges,issues,capabilities};
 }
-const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout'],['transfer','program-transfer']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],configurator:[['configuration','definition']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries']],contact:[['form','form-definition']]};
+const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout'],['transfer','program-transfer']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],configurator:[['configuration','definition']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries'],['pageSize','definition']],contact:[['form','form-definition']]};
 function aspects(a,b){
  const changes=[];
  if(a.title!==b.title)changes.push('title');

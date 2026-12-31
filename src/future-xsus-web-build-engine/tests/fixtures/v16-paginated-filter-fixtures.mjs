@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {generateFromPrompt} from '../../intelligence.mjs';
+export const transport={interpret:async request=>({contractVersion:'1.0.0',status:'ready',prompt:request.prompt}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
+export const examples={
+ en:['Create a museum website with two pages: Home, Exhibitions. No online payments.','Filter list: Museum directory','Entry','Page size','Filter list page: Exhibitions',['Painting|Art|Modern painting','Coins|History|Ancient coins','Sculpture|Art|Marble sculpture','Map|History|Historical map','Ceramics|Art|Ceramic objects','Textiles|Art|Fabric collection']],
+ sq:['Krijo website për muze me dy faqe: Kreu, Ekspozitat. Pa pagesa online.','Lista me filtra: Drejtoria e muzeut','Artikull','Artikuj për faqe','Faqja e listës: Ekspozitat',['Piktura|Arti|Piktura moderne','Monedha|Historia|Monedha antike','Skulptura|Arti|Skulptura mermeri','Harta|Historia|Harta historike','Qeramika|Arti|Objekte qeramike','Tekstile|Arti|Koleksion tekstilesh']],
+ fr:['Créez un site de musée avec deux pages : Accueil, Expositions. Sans paiements en ligne.','Liste filtrable: Répertoire du musée','Entrée','Articles par page','Page de la liste: Expositions',['Peinture|Art|Peinture moderne','Monnaies|Histoire|Monnaies antiques','Sculpture|Art|Sculpture en marbre','Carte|Histoire|Carte historique','Céramique|Art|Objets en céramique','Textiles|Art|Collection textile']]
+};
+export function brief(lang,size=2){const [base,title,entry,label,target,rows]=examples[lang];return [base,title,...rows.map(r=>entry+': '+r),...(size===null?[]:[label+': '+size]),target].join('\n')}
+export async function make(lang,size=2){const result=await generateFromPrompt({name:'QA V16.6 '+lang,language:lang,prompt:brief(lang,size)},transport);assert.equal(result.status,'draft',JSON.stringify(result.questions??result));const files=result.result.project.files,path=Object.keys(files).find(p=>p.endsWith('.html')&&files[p].includes('data-xs-filter="1"'));assert(path);return {files,path};}

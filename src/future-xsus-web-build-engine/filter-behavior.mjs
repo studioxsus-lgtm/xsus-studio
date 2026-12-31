@@ -3,12 +3,18 @@ import {componentState} from './component-synthesis.mjs';
 import {filterSourceState} from './filter-synthesis.mjs';
 import {createCalculationBehaviorPlan,privateCalculationScript,browserCalculationProbe} from './calculation-behavior.mjs';
 const norm=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
-function filterCases(entries){
+function filterCases(entries,pageSize){
  const keys=[...new Set(entries.map(e=>e.key))],title=entries[0].title;
  const raw=[['all',''],[keys[0],''],[keys[1],''],['all',title],[keys[0],title]];
  let miss='__xsus_no_matching_entry__';while(entries.some(e=>norm(e.title+e.category+e.body).includes(miss)))miss+='_';
  raw.push(['all',miss],['all','']);
- return raw.map(([key,query])=>({key,query,visible:entries.flatMap((e,i)=>(key==='all'||e.key===key)&&norm(e.title+e.category+e.body).includes(norm(query))?[i]:[])}));
+ const matches=(key,query)=>entries.flatMap((e,i)=>(key==='all'||e.key===key)&&norm(e.title+e.category+e.body).includes(norm(query))?[i]:[]);
+ if(!pageSize)return raw.map(([key,query])=>({key,query,visible:matches(key,query)}));
+ const describe=(key,query,index,action)=>{const all=matches(key,query),pages=Math.ceil(all.length/pageSize),page=Math.max(0,Math.min(index,pages-1));return {key,query,action,visible:all.slice(page*pageSize,(page+1)*pageSize),matched:all.length,page:pages?page+1:0,pages}};
+ const cases=raw.map(([key,query])=>describe(key,query,0,'filter'));
+ const max=Math.ceil(entries.length/pageSize)-1;
+ cases.push(describe('all','',0,'previous'),describe('all','',1,'next'),describe('all','',2,'next'),describe('all','',Math.max(0,Math.min(2,max)-1),'previous'),describe(keys[0],'',0,'filter'),describe('all',miss,0,'filter'),describe('all','',0,'reset'));
+ return cases;
 }
 function sortingCases(rows,lang){
  const collator=new Intl.Collator(lang,{numeric:true,sensitivity:'base'});
@@ -22,16 +28,17 @@ function sortingCases(rows,lang){
 export function createInteractiveBehaviorPlan(files,path,release=null,liveCatalog=[]){
  const calc=createCalculationBehaviorPlan(files,path),filter=filterSourceState(files,path,{definitionOnly:true}),components=componentState(files,path);
  if(!filter.present&&!components.present)return calc;
- const records=filter.ok?filter.blocks.map(b=>({id:b.id,total:b.rows,cases:filterCases(b.entries)})):[];
+ const records=filter.ok?filter.blocks.map(b=>({id:b.id,total:b.rows,...(b.pageSize?{pageSize:b.pageSize}:{}),cases:filterCases(b.entries,b.pageSize)})):[];
+ const paginationCases=records.filter(r=>r.pageSize).length*7;
  const filters=filter.present?(filter.ok?filter.blocks.length:1):0;
  const sourceProblems=calc.summary.sourceProblems+(filter.ok&&(!filter.present||filter.runtimeLinked)?0:filters);
- if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.collectionForms?{collectionForms:calc.summary.collectionForms,collectionCases:calc.summary.collectionCases}:{}),...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
+ if(!components.present)return {summary:{version:2,calculators:calc.summary.calculators,...(calc.summary.collectionForms?{collectionForms:calc.summary.collectionForms,collectionCases:calc.summary.collectionCases}:{}),...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,...(paginationCases?{paginationCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0),sourceProblems,inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
  const componentRecords=components.ok?components.blocks.map(({kind,id,title,items,columns,rows,exclusive,sortable,steps,configuration})=>({kind,id,title,items,columns,rows,exclusive,sortable,steps,configuration,...(sortable?{sortCases:sortingCases(rows,lang)}:{})})):[];
  const sortCases=componentRecords.reduce((n,r)=>n+(r.sortCases?.length??0),0);
  const count=components.ok?componentRecords.length:1;
  const businessRecords=release?createBusinessBehaviorPlan(files,path,release,liveCatalog):[],businessCases=businessRecords.reduce((n,r)=>n+r.cases.length,0);
- return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.collectionForms?{collectionForms:calc.summary.collectionForms,collectionCases:calc.summary.collectionCases}:{}),...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,components:count,...(sortCases?{sortCases}:{}),...(businessCases?{businessCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases+businessCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords,businessRecords};
+ return {summary:{version:3,calculators:calc.summary.calculators,...(calc.summary.collectionForms?{collectionForms:calc.summary.collectionForms,collectionCases:calc.summary.collectionCases}:{}),...(calc.summary.programs?{programs:calc.summary.programs,programCases:calc.summary.programCases}:{}),...(calc.summary.ruleCases?{ruleCases:calc.summary.ruleCases}:{}),filters,...(paginationCases?{paginationCases}:{}),components:count,...(sortCases?{sortCases}:{}),...(businessCases?{businessCases}:{}),caseCount:calc.summary.caseCount+records.reduce((n,r)=>n+r.cases.length,0)+componentRecords.length*4+sortCases+businessCases,sourceProblems:sourceProblems+(components.ok?0:count),inconclusive:calc.summary.inconclusive},records:calc.records,filterRecords:records,componentRecords,businessRecords};
 }
 // Runs only in the private quality iframe. It independently checks which
 // individual cards remain visible, the live count and reset. No values or
@@ -41,10 +48,13 @@ function browserFilterProbe(records){
  for(const r of records){
   const box=document.getElementById(r.id)?.closest('[data-xs-filter="1"]'),q=box?.querySelector('[data-xs-filter-query]'),category=box?.querySelector('[data-xs-filter-category]'),out=box?.querySelector('[data-xs-filter-count]'),rows=box?[...box.querySelectorAll('[data-xs-filter-key]')]:[];
   const usable=!!q&&!!category&&!!out&&rows.length===r.total,beforeQ=q?.value,beforeCategory=category?.value;
+  const nav=r.pageSize?box?.querySelector('[data-xs-filter-page-size]'):null,status=nav?.querySelector('[data-xs-filter-page-status]'),prev=nav?.querySelector('[data-xs-filter-page-action="previous"]'),next=nav?.querySelector('[data-xs-filter-page-action="next"]'),reset=nav?.querySelector('[data-xs-filter-page-action="reset"]');
   for(const c of r.cases){measured++;if(!usable){failed++;continue}
-   try{category.value=c.key;category.dispatchEvent(new Event('change',{bubbles:true}));q.value=c.query;q.dispatchEvent(new Event('input',{bubbles:true}));
+   try{
+    if(r.pageSize&&(!nav||Number(nav.getAttribute('data-xs-filter-page-size'))!==r.pageSize||!status||!prev||!next||!reset)){failed++;continue}
+    if(c.action==='next')next.click();else if(c.action==='previous')prev.click();else if(c.action==='reset')reset.click();else{category.value=c.key;category.dispatchEvent(new Event('change',{bubbles:true}));q.value=c.query;q.dispatchEvent(new Event('input',{bubbles:true}));}
     const visible=rows.flatMap((el,i)=>!el.hidden&&getComputedStyle(el).display!=='none'?[i]:[]);
-    if(JSON.stringify(visible)===JSON.stringify(c.visible)&&out.textContent===c.visible.length+' / '+r.total)passed++;else failed++;
+    if(JSON.stringify(visible)===JSON.stringify(c.visible)&&out.textContent===(c.matched??c.visible.length)+' / '+r.total&&(!r.pageSize||status.textContent===c.page+' / '+c.pages&&prev.disabled===(c.page<=1)&&next.disabled===(c.page>=c.pages)&&q.value===c.query&&category.value===c.key))passed++;else failed++;
    }catch{failed++}
   }
   try{if(usable){category.value=beforeCategory;category.dispatchEvent(new Event('change',{bubbles:true}));q.value=beforeQ;q.dispatchEvent(new Event('input',{bubbles:true}))}}catch{}
