@@ -38,7 +38,7 @@ import {isCombinedComponentEdit,prepareComponentEdit,isFunctionalComponentEditRe
 import {componentKinds,assertComponentsPreserved} from './component-synthesis.mjs';
 import {calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {editWebsiteContextually,isCalculationRuleRequest} from './contextual-edit.mjs';
-import {filterEditKinds} from './filter-edits.mjs';
+import {filterEditKinds,isAdvancedFilterEditRequest} from './filter-edits.mjs';
 import {assertFiltersPreserved} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
@@ -760,7 +760,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }else if(isCalculatorCreationRequest(input.prompt)||result.operations?.some(o=>o.kind==='add-calculator')){
    const expected=prepareCalculatorAddition(authoritative,input.prompt,input.language??'en');
    if(!expected||result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid calculator addition proposal');
-  }else if((['faq','table','contact','choice','wizard','configurator'].includes(creationKind(input.prompt))||isCombinedComponentEdit(input.prompt,input.language??'en')||isFunctionalComponentEditRequest(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en'))&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
+  }else if((['faq','table','contact','choice','wizard','configurator'].includes(creationKind(input.prompt))||isCombinedComponentEdit(input.prompt,input.language??'en')||isFunctionalComponentEditRequest(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en')||isAdvancedFilterEditRequest(input.prompt,input.language??'en'))&&result.mode!=='targeted-edit'){throw TypeError('Invalid component edit proposal');
   }else if(result.mode==='targeted-edit'){
    if(['faq','table','contact','choice','wizard','configurator'].includes(creationKind(input.prompt))||isCombinedComponentEdit(input.prompt,input.language??'en')||isFunctionalComponentEditRequest(input.prompt,input.language??'en')||result.operations?.some(o=>componentKinds.includes(o.kind)||functionalComponentKinds.includes(o.kind))){
     const expected=prepareComponentEdit(authoritative,input.prompt,input.language??'en',{focus});
@@ -768,7 +768,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     if(!expected.operations.some(o=>filterEditKinds.includes(o.kind)))assertFiltersPreserved(authoritative,candidate,input.language??'en');if(!expected.operations.some(o=>calculationEditKinds.includes(o.kind)))assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
    }else{
     assertComponentsPreserved(authoritative,candidate,input.language??'en');
-   if(isCalculationRuleRequest(input.prompt,input.language??'en')||result.operations?.some(o=>filterEditKinds.includes(o.kind)||calculationEditKinds.includes(o.kind))){
+   if(isAdvancedFilterEditRequest(input.prompt,input.language??'en')||isCalculationRuleRequest(input.prompt,input.language??'en')||result.operations?.some(o=>filterEditKinds.includes(o.kind)||calculationEditKinds.includes(o.kind))){
     // Recompute the exact authorized compound candidate against saved bytes
     // and saved focus. A claimed operation cannot authorize unrelated changes.
     const expected=editWebsiteContextually(input.prompt,authoritative,input.language??'en',{focus});
@@ -784,16 +784,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
-  let quality,repairCycle,developmentCycle;
+  let quality,repairCycle,developmentCycle;const advancedFilter=result.operations?.some(o=>['filter-pagination','filter-reorder-entry'].includes(o.kind))===true;
   if(isRepairRequest(input.prompt)&&result.repairReport&&(input.verifyProposal===true||result.repairReport.generatedRecovery===true)){repairCycle=describeRepairCycle(authoritative,candidate,input.expectedRevision,result.repairReport);if(repairCycle.after.findingCount){const unresolved=unresolvedTransferQuestion(candidate,input.expectedRevision,input.language??'en');throw clarificationError(unresolved??[{en:'The candidate has unresolved diagnostic findings. No changes were saved.',sq:'Propozimi ende ka probleme të pazgjidhura. Nuk u ruajt asnjë ndryshim.',fr:'La proposition présente des problèmes non résolus. Aucune modification enregistrée.'}[input.language??'en']])}}
-  if(designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
+  if(advancedFilter||designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    quality.errorIntelligence=diagnoseSavedRevision(candidate,input.expectedRevision);
    if(repairCycle&&!quality.staticPassed)throw clarificationError([{en:'The repaired candidate did not pass preflight. No changes were saved.',sq:'Propozimi i riparuar nuk kaloi kontrollin paraprak. Nuk u ruajt asnjë ndryshim.',fr:'La proposition réparée n’a pas passé le contrôle préalable. Aucune modification enregistrée.'}[input.language??'en'],...quality.issues.slice(0,8).map(x=>[x.path,x.code].filter(Boolean).join(' · '))]);
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
-  if(input.verifyProposal===true&&quality){
+  if((advancedFilter||input.verifyProposal===true)&&quality){
    developmentCycle=await orchestrateDevelopment({projectId:id,revision:input.expectedRevision,before:authoritative,candidate,quality,repairCycle,collectionRepairVerification,backendCheck:publicationBackendQA});
    if(quality.staticPassed&&!developmentCycle.readyForBrowser){
     // No browser receipt can be issued for inconclusive or failed backend tests.

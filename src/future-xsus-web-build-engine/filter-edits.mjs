@@ -1,9 +1,10 @@
+import {splitEditInstructions} from './compound-edit-intent.mjs';
 // Bounded conversational edits to the canonical list definition, never
 // arbitrary HTML or JavaScript. Keep the existing list ID and other sources.
-import {filterSourceState,replaceFilterEntries} from './filter-synthesis.mjs';
+import {filterSourceState,replaceFilterEntries,setFilterPageSize} from './filter-synthesis.mjs';
 import {resolveAssistantPage,validateAssistantFocus} from './assistant-edits.mjs';
 import {clarificationError} from './requirements-intent.mjs';
-import {normalizeNaturalCommand} from './natural-edit-request.mjs';
+import {normalizeNaturalCommand,extractPreservationRequest} from './natural-edit-request.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const quoted='(?:"[^"\\n]+"|“[^”\\n]+”|«[^»\\n]+»)';
 const val=s=>s?.slice(1,-1).trim();
@@ -39,6 +40,19 @@ const n='('+naturalRef+')';
 const body='('+copy+')';
 const naturalSuffix='(?:\\s+(?:('+current+')|'+name+'(?:\\s+'+n+')?))(?:\\s+'+page+'\\s+'+n+')?';
 const targetFields=(m,start)=>({followup:!!m[start],name:unwrap(m[start+1]),page:unwrap(m[start+2]),unique:!m[start]&&!m[start+1]});
+const numeric='([-+]?\\d+(?:[.,]\\d+)?)';
+const sizeWords='(?:the page size|page size|the number of (?:items|entries) per page|numrin e (?:artikujve|elementeve) p[eë]r faqe|numrin p[eë]r faqe|le nombre d[’\'](?:entr[eé]es|articles) par page|la taille de page)';
+const itemsPerPage='(?:(?:items|entries) per page|artikuj p[eë]r faqe|elemente p[eë]r faqe|(?:articles|entr[eé]es) par page)';
+const disable='(?:disable|turn off|remove|[çc]aktivizo|hiq|d[eé]sactive(?:r|z)?|supprime(?:r|z)?)';
+const paginationWord='(?:pagination|the pagination|ndarjen n[eë] faqe|faqosjen|la pagination)';
+const reorderVerb='(?:move|zhvendos|d[eé]place(?:r|z)?)';
+const side='(before|after|para|pas|avant|apr[eè]s)';
+const paginationPatterns=[
+ [pattern(change+'\\s+'+sizeWords+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+numeric),'filter-pagination',m=>({...targetFields(m,1),size:Number(m[4].replace(',','.'))})],
+ [pattern('(?:show|display|shfaq|affiche(?:r|z)?)\\s+'+numeric+'\\s+'+itemsPerPage+'\\s+'+inList+naturalSuffix),'filter-pagination',m=>({size:Number(m[1].replace(',','.')),...targetFields(m,2)})],
+ [pattern(disable+'\\s+'+paginationWord+'\\s+'+inList+naturalSuffix),'filter-pagination',m=>({size:null,...targetFields(m,1)})],
+ [pattern(reorderVerb+'\\s+'+item+'\\s+'+n+'\\s+'+side+'\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix),'filter-reorder-entry',m=>({title:unwrap(m[1]),side:/^(?:before|para|avant)$/iu.test(m[2])?'before':'after',anchor:unwrap(m[3]),...targetFields(m,4)})]
+];
 const naturalPatterns=[
  [pattern(add+'\\s+'+item+'\\s+'+n+'\\s+(?:with category|me kategori|avec (?:la )?cat[eé]gorie)\\s+'+n+'\\s+(?:and description|dhe p[eë]rshkrim|et (?:la )?description)\\s+'+body+'\\s+'+inList+naturalSuffix),'filter-add-entry',m=>({title:unwrap(m[1]),category:unwrap(m[2]),body:unwrap(m[3]),...targetFields(m,4)})],
  [pattern(remove+'\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix),'filter-remove-entry',m=>({title:unwrap(m[1]),...targetFields(m,2)})],
@@ -48,17 +62,21 @@ const naturalPatterns=[
  [pattern(rename+'\\s+'+category+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+'+to+'\\s+'+n),'filter-rename-category',m=>({category:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})],
  [pattern('(?:move|zhvendos|kal[oö]|d[eé]place(?:r|z)?)\\s+'+item+'\\s+'+n+'\\s+'+inList+naturalSuffix+'\\s+(?:to category|n[eë] kategorin[eë]|dans la cat[eé]gorie)\\s+'+n),'filter-edit-category',m=>({title:unwrap(m[1]),...targetFields(m,2),value:unwrap(m[5])})]
 ];
-export const filterEditKinds=Object.freeze(patterns.map(x=>x[1]));
+export const filterEditKinds=Object.freeze([...new Set([...patterns,...paginationPatterns].map(x=>x[1]))]);
 const words={
- en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description, using quotes if needed. Keep 2–40 entries and 2–12 distinct categories.',invalid:'The existing list is not valid. Repair the source before editing.'},
- sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim; përdor thonjëza nëse nevojiten. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
- fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description, entre guillemets si nécessaire. Gardez 2–40 entrées et 2–12 catégories distinctes.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
+ en:{target:'Specify the exact filter list name and page if repeated. Use “this list” after selecting a list.',data:'Specify a unique entry title, category and description, using quotes if needed. Keep 2–40 entries and 2–12 distinct categories.',pagination:'Specify an integer from 1 to 12 items per page, or disable pagination explicitly.',invalid:'The existing list is not valid. Repair the source before editing.'},
+ sq:{target:'Përcakto emrin e saktë të listës dhe faqen nëse përsëritet. Përdor “këtë listë” pas zgjedhjes së saj.',data:'Jep titull unik, kategori dhe përshkrim; përdor thonjëza nëse nevojiten. Ruaj 2–40 artikuj dhe 2–12 kategori të ndryshme.',pagination:'Përcakto një numër të plotë nga 1 deri në 12 artikuj për faqe ose çaktivizo ndarjen në faqe shprehimisht.',invalid:'Lista ekzistuese nuk është e vlefshme. Riparo kodin para ndryshimit.'},
+ fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description, entre guillemets si nécessaire. Gardez 2–40 entrées et 2–12 catégories distinctes.',pagination:'Indiquez un entier de 1 à 12 entrées par page ou désactivez explicitement la pagination.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
 };
 const reject=(lang,key)=>{throw clarificationError([words[lang][key]])};
 export function parseFilterEdit(command){
  const c=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
- for(const [re,kind,fields] of [...patterns,...naturalPatterns]){const m=re.exec(c);if(m)return {kind,...fields(m)}}
+ for(const [re,kind,fields] of [...paginationPatterns,...patterns,...naturalPatterns]){const m=re.exec(c);if(m)return {kind,...fields(m)}}
  return null;
+}
+export function isAdvancedFilterEditRequest(prompt,language){
+ try{return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.some(c=>['filter-pagination','filter-reorder-entry'].includes(parseFilterEdit(c)?.kind))}
+ catch{return false}
 }
 function target(files,op,language,focus){
  let path=null,list=op.name;
@@ -75,8 +93,16 @@ function target(files,op,language,focus){
 }
 export function applyFilterEdit(files,op,language,focus){
  const list=target(files,op,language,focus),rows=list.entries.map(({title,category,body})=>({title,category,body}));
+ if(op.kind==='filter-pagination'){
+  const updated=setFilterPageSize(files,list.path,list.id,op.size);if(!updated)reject(language,'pagination');
+  Object.assign(files,updated);return {path:list.path,focus:validateAssistantFocus(files,{kind:'filter',path:list.path,name:list.title})};
+ }
  const idx=rows.findIndex(r=>fold(r.title)===fold(op.title));
  if(op.kind==='filter-add-entry'){if(idx>=0)reject(language,'data');rows.push({title:op.title,category:op.category,body:op.body})}
+ else if(op.kind==='filter-reorder-entry'){
+  const anchor=rows.findIndex(r=>fold(r.title)===fold(op.anchor));if(idx<0||anchor<0||idx===anchor)reject(language,'data');
+  const [entry]=rows.splice(idx,1),position=rows.findIndex(r=>fold(r.title)===fold(op.anchor));rows.splice(position+(op.side==='after'?1:0),0,entry);
+ }
  else if(op.kind==='filter-rename-category'){
   const matches=rows.filter(r=>fold(r.category)===fold(op.category));if(!matches.length||rows.some(r=>fold(r.category)===fold(op.value)&&fold(r.category)!==fold(op.category)))reject(language,'data');
   for(const r of matches)r.category=op.value;

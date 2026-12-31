@@ -60,7 +60,7 @@ function inventory(files){
  // A malformed source cannot claim complete dependency coverage.
  return {records,edges,issues,capabilities};
 }
-const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout'],['transfer','program-transfer']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],configurator:[['configuration','definition']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries'],['pageSize','definition']],contact:[['form','form-definition']]};
+const dataAspects={program:[['fields','fields'],['results','program-results'],['formula','formula'],['dependencies','program-dependencies'],['layout','program-layout'],['transfer','program-transfer']],collection:[['schema','definition']],wizard:[['steps','wizard-steps']],configurator:[['configuration','definition']],choice:[['items','choice-options']],calculator:[['fields','fields'],['formula','formula'],['condition','condition'],['visibility','visibility-link'],['result','result-label'],['note','definition']],faq:[['questions','faq-content'],['mode','faq-mode']],table:[['columns','table-columns'],['rows','table-rows'],['sorting','table-sorting']],filter:[['entries','filter-entries'],['pageSize','filter-pagination']],contact:[['form','form-definition']]};
 function aspects(a,b){
  const changes=[];
  if(a.title!==b.title)changes.push('title');
@@ -75,7 +75,7 @@ export function compareFunctionalImpact(before,after){
  for(const k of allKeys){
   const a=old.records.get(k),b=next.records.get(k);
   const fields=a&&b?aspects(a,b):[a?'removed':'added'];
-  if(fields.length){changed.add(k);changes.push({...ref(b??a),change:!a?'added':!b?'removed':'updated',aspects:fields,...((b??a).kind==='calculator'&&fields.includes('condition')?{conditionChange:{before:a.data.condition,after:b.data.condition}}:{}),...(a&&b&&b.kind==='calculator'&&fields.includes('formula')&&!same(a.data.adjustment,b.data.adjustment)?{adjustmentChange:{before:a.data.adjustment,after:b.data.adjustment}}:{})});review.add((b??a).path)}else unchangedDefinitionCount++;
+  if(fields.length){changed.add(k);changes.push({...ref(b??a),change:!a?'added':!b?'removed':'updated',aspects:fields,...((b??a).kind==='calculator'&&fields.includes('condition')?{conditionChange:{before:a.data.condition,after:b.data.condition}}:{}),...(a&&b&&b.kind==='filter'&&fields.includes('filter-pagination')?{paginationChange:{before:a.data.pageSize??null,after:b.data.pageSize??null}}:{}),...(a&&b&&b.kind==='calculator'&&fields.includes('formula')&&!same(a.data.adjustment,b.data.adjustment)?{adjustmentChange:{before:a.data.adjustment,after:b.data.adjustment}}:{})});review.add((b??a).path)}else unchangedDefinitionCount++;
   // Even an unchanged definition can have changed behavior when it reads a
   // shared interpreter that was upgraded or restored.
   if(a&&b&&b.runtime&&a.runtime===b.runtime&&before[b.runtime]!==after[b.runtime]){
