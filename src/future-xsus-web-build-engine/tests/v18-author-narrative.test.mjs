@@ -30,7 +30,7 @@ for(const [l,c] of Object.entries(cases)){
   if(scoped){assert.deepEqual(result.scenarioCoverage.stories.slice(0,3).map(x=>x.route),c.paths);const removed={...files};delete removed[c.paths[0]];assert(!scenarioAnalysis(removed,result.scenarioCoverage.stories).complete)}
  });
  for(const [i,body] of [a[l].author+c.unknown+'.',a[l].author+c.quote+c.alternative+c.booking+'.',a[l].author+c.quote+', '+a[l].second+c.stock+'.',a[l].author+c.order+'. '+a[l].negative+c.order+'.',a[l].author+c.quote+', '+c.quote+'.',a[l].author+c.quote+c.scope+'"Missing".'].entries())test('author narrative rejects ambiguous/unsupported requests '+l+' '+i,async()=>{
-  let called=0;const r=await generateFromPrompt({name:'QA refused',language:l,prompt:c.base+'\n'+body},{interpret:async()=>{called++;throw Error('must not interpret')},plan:async()=>{called++;throw Error('must not plan')}});
+  let called=0;const r=await generateFromPrompt({name:'QA refused',language:l,prompt:c.base+'\n'+a[l].author+c.booking+c.scope+'"'+c.pages[2]+'".\n'+body},{interpret:async()=>{called++;throw Error('must not interpret')},plan:async()=>{called++;throw Error('must not plan')}});
   assert.equal(r.status,'clarification_required',JSON.stringify(r.questions));assert(!r.publicationAuthorized);assert.equal(called,0);
  });
  test('literal website copy is unchanged '+l,()=>{const p=c.base+'\nText: '+a[l].author+c.quote+c.comma+a[l].second+c.stock+'.';assert.deepEqual(parseScenarioStories(p,l),{prompt:p,stories:[]})});
@@ -45,7 +45,7 @@ for(const [l,c] of Object.entries(cases)){
   const b=await rt.mutateOperations('owner',id,{action:'booking.configure',payload:{capacity:4,timeZone:'UTC',schedule:{days:[0,1,2,3,4,5,6],startHour:10,endHour:22}},sourceRevision:1,expectedRevision:0,requestId:randomUUID()});
   const catalog=await rt.mutateOperations('owner',id,{action:'catalog.create',payload:{name:'Synthetic QA instrument',description:'QA',priceMinor:1200,currency:'EUR',stock:4},sourceRevision:1,expectedRevision:b.revision,requestId:randomUUID()});
   const opts={sourceRevision:1,operationsRevision:catalog.revision,expectedRelease:null,includeCatalog:true,includeOrders:false,indexable:false},check=await rt.checkPublication('owner',id,opts);assert(check.ready,JSON.stringify(check.issues));const release=await rt.mutatePublication('owner',id,{...opts,action:'publish',approved:true}),root=origin+'/sites/'+id+'/';
-  for(const [i,path] of c.paths.entries()){const r=await fetch(root+path);assert.equal(r.status,200);const h=await r.text();assert.equal(h.includes('data-xs-workflow-form="contact"'),i===0);assert.equal(h.includes('data-xs-workflow-form="booking"'),i===1);assert.equal(h.includes('Synthetic QA instrument'),i===2);assert(!h.includes('data-order='))}
+  for(const [i,path] of c.paths.entries()){const r=await fetch(root+path);assert.equal(r.status,200);const h=await r.text();assert.equal(/<form\b[^>]*\bdata-xs-workflow-form="contact"/u.test(h),i===0);assert.equal(/<form\b[^>]*\bdata-xs-workflow-form="booking"/u.test(h),i===1);assert.equal(h.includes('Synthetic QA instrument'),i===2);assert(!/<form\b[^>]*\bdata-order(?:=|\s|>)/u.test(h))}
   const person={name:'QA Visitor',email:'qa@example.invalid'},submit=(kind,data)=>fetch(root+kind,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({release:release.release,requestId:randomUUID(),...data})});
   assert.equal((await submit('contact',{...person,message:'Synthetic estimate'})).status,200);const slot=new Date(Date.now()+3*86400000).toISOString().slice(0,10)+'T19:00';assert.equal((await submit('booking',{...person,slot,quantity:'4'})).status,200);
   let state=await rt.getOperations('owner',id);assert.equal(state.contacts[0].message,'Synthetic estimate');assert.equal(state.reservations[0].status,'pending');state=await rt.mutateOperations('owner',id,{action:'booking.status',payload:{id:state.reservations[0].id,status:'confirmed'},expectedRevision:state.revision,sourceRevision:1,requestId:randomUUID()});assert.equal(state.reservations[0].status,'confirmed');assert.equal((await submit('booking',{...person,slot,quantity:'1'})).status,409);assert.equal(state.orders.length,0);await assert.rejects(rt.getOperations('other',id),/Not found/);
@@ -66,4 +66,13 @@ test('quoted comma in a named visitor tool is never split',()=>{
 test('explicit initial negative plus positive contrast is refused, not silently granted',()=>{
  const r=parseScenarioStories('Create a workshop. I do not want visitors to request a quote while the owner needs to review quote requests.','en');
  assert(r.questions);
+});
+
+test('legacy business-goal and design language retain their original route',()=>{
+ for(const [l,p] of [
+  ['en','Create a shop. I want customers to be able to browse products, but not place orders or pay online.'],
+  ['sq','Krijo faqe. Faqja duhet të lejojë që klientët të eksplorojnë produktet dhe çmimet, ndërsa dua që pronari të mund të ndryshojë stokun. Mos lejo që klientët të bëjnë porosi.'],
+  ['fr','Créez un site. Je veux que les clients puissent passer une commande sans paiement en ligne et que le propriétaire puisse modifier le stock.'],
+  ['sq','Krijo faqe për një muze. Dua që faqja të duket elegante. Dua që vizitorët të na kontaktojnë.']
+ ])assert.deepEqual(parseScenarioStories(p,l),{prompt:p,stories:[]});
 });

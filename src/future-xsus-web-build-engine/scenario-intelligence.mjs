@@ -107,7 +107,7 @@ function authorOpening(raw,language){
 }
 function authorParts(raw,language){
  const f=authorForms[language],content=narrativeContent(raw),negative=f.denyLead.exec(content),lead=negative??f.lead.exec(content);
- if(!lead||!authorOpening(raw,language))return [raw];
+ if(!lead||!authorOpening(raw,language)||/\b(?:but not|por jo|mais pas)\b/u.test(fold(content.replace(q,v=>'X'.repeat(v.length)))))return [raw];
  const body=content.slice(lead[0].length),masked=body.replace(q,v=>'X'.repeat(v.length));
  const sections=[];let start=0;
  for(const cut of masked.matchAll(f.separator)){sections.push(body.slice(start,cut.index).trim());start=cut.index+cut[0].length}
@@ -133,18 +133,42 @@ function authorParts(raw,language){
   return f.part(actor,parts.join(f.join),Boolean(negative)||deny)+'.';
  });
 }
+// The pre-existing business-goal parser has a broader, independently tested
+// grammar for simple author desires, implicit exclusions and pricing. Invoke
+// the new scenario normalizer only for a genuinely compound/scoped brief.
+// This keeps established goals, localized errors and memory contracts intact.
+const protectedStoryLine=raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw);
+function authorNovel(raw,language){
+ if(!authorOpening(raw,language))return false;
+ const f=authorForms[language],content=narrativeContent(raw),lead=f.denyLead.exec(content)??f.lead.exec(content),body=content.slice(lead[0].length),masked=body.replace(q,v=>'X'.repeat(v.length)),normalized=fold(masked);
+ // Inline positive/negative legacy goal clauses must retain the old parser.
+ if(/\b(?:but not|por jo|mais pas)\b/u.test(normalized))return false;
+ const contrast=[...masked.matchAll(f.separator)];
+ if(contrast.length){const tail=body.slice(contrast[0].index+contrast[0][0].length);if(f.lead.test(tail)||f.denyLead.test(tail)||/^(?:the site should enable|the website should enable|le site doit permettre)\b/iu.test(tail))return false;return true}
+ const scope={en:/\b(?:on (?:the )?page|in (?:the )?collection) x+/u,sq:/\b(?:ne faqen|ne koleksionin) x+/u,fr:/\b(?:sur la page|dans la collection) x+/u}[language];
+ return scope.test(normalized)||[...masked.matchAll(/,\s+/gu)].length>=2;
+}
+function hasAuthorScenario(prompt,language){
+ return prompt.split(/\r?\n/u).some(raw=>{
+  if(protectedStoryLine(raw))return false;
+  const masked=raw.replace(q,v=>'X'.repeat(v.length));let start=0;
+  for(const boundary of masked.matchAll(/[.!?;]\s+/gu)){if(authorNovel(raw.slice(start,boundary.index+1),language))return true;start=boundary.index+boundary[0].length}
+  return authorNovel(raw.slice(start),language);
+ });
+}
 // Split only sentences that contain a genuine story opening. Quoted labels,
 // decimal numbers, labeled copy and technical declarations remain intact.
 function storyLines(prompt,language,p){
+ const active=hasAuthorScenario(prompt,language);
  return prompt.split(/\r?\n/u).flatMap(raw=>{
   if(/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw))return [raw];
   const masked=raw.replace(q,m=>'X'.repeat(m.length));
   const points=[...masked.matchAll(/[.!?;]\s+/gu)].map(m=>m.index+m[0].length);
   const chunks=[];let from=0;
   for(const to of [...points,raw.length]){chunks.push(raw.slice(from,to).trimEnd());from=to}
-  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return authorOpening(c,language)||openNarrative[language].actor.test(narrativeContent(c))||m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
+  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return active&&authorOpening(c,language)||openNarrative[language].actor.test(narrativeContent(c))||m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
   return chunks.filter(Boolean)
- }).flatMap(raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw)?[raw]:authorParts(raw,language).flatMap(part=>typeof part==='string'?narrativeParts(part,language):[part]))
+ }).flatMap(raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw)?[raw]:active?authorParts(raw,language).flatMap(part=>typeof part==='string'?narrativeParts(part,language):[part]):narrativeParts(raw,language))
 }
 export function parseScenarioStories(prompt,language='en'){
  const p=rolePatterns[language];if(!p||typeof prompt!=='string')throw TypeError('Invalid scenario brief');
