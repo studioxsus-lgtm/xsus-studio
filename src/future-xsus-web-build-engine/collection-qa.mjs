@@ -15,6 +15,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const unknownKey=s=>Array.from({length:9},(_,i)=>'qa_forbidden_'+i).find(k=>!s.fields.some(f=>f.key===k));
 const must=x=>{if(!x)throw Error('assertion_failed')};
+const routeMatches=(schema,values)=>{const c=schema.workflow?.condition;if(!c)return true;const states=c.predicates.map(p=>{const a=values[p.field],b=p.value;switch(p.op){case '==':return a===b;case '!=':return a!==b;case '>=':return a>=b;case '<=':return a<=b;case '>':return a>b;case '<':return a<b;default:throw Error('assertion_failed')}});return c.mode==='any'?states.includes(true):!states.includes(false)};
 const inputField=f=>!['computed','lookup'].includes(f.type);
 // Check the persisted values with the independent expression-tree oracle,
 // rather than relying solely on the same validator used by the writer.
@@ -138,7 +139,7 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
     }
     await run('stale-revision-denied',c,()=>denied(()=>mutate(c,'create',{values:fixture.values},{revision:data.revision}),['Revision conflict']));
    }
-   const before=await state(),successors=schemas.filter(x=>workflowSource(x.schema)===c.id),expected=new Map();
+   const before=await state(),allSuccessors=schemas.filter(x=>workflowSource(x.schema)===c.id),successors=allSuccessors.filter(x=>routeMatches(x.schema,row.values)),expected=new Map();
    // Check successor contract using exact mapped input; if the fixture cannot
    // satisfy a downstream guard, the positive workflow is explicitly inconclusive.
    let expectedRejection=null;
@@ -154,6 +155,30 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
     const replay=await mutate(c,'review',{id:row.id,status:'approved'},{requestId:receipt});must(replay.replayed===true&&replay.revision===out.revision&&eq(replay.collections,out.collections));
     if(schemas.some(x=>x.schema.allocations?.length))expectedCapacity(out,schemas)
    });
+   // Exercise both true and false outcomes for every conditional edge. This
+   // uses fresh valid fixtures and verifies all sibling counts atomically.
+   const conditional=allSuccessors.filter(x=>x.schema.workflow.condition);
+   if(conditional.length){
+    const covered=new Map(conditional.map(x=>[x.id,new Set([routeMatches(x.schema,row.values)])]));
+    if(!c.schema.workflow&&!c.schema.allocations?.length){
+     for(const stage of conditional)for(const wanted of [true,false]){
+      if(covered.get(stage.id).has(wanted))continue;
+      const snapshot=await state(),fixture=fixtureCandidates(c,snapshot,schemas,++serial).find(f=>routeMatches(stage.schema,f.normalized)===wanted);
+      if(!fixture)continue;
+      await run('conditional-workflow-branch',stage,async()=>{
+       const created=await mutate(c,'create',{values:fixture.values}),root=created.collections.find(x=>x.id===c.id).records.at(-1),receipt=randomUUID();
+       const selected=allSuccessors.filter(x=>routeMatches(x.schema,root.values)),predicted=structuredClone(created),origin=predicted.collections.find(x=>x.id===c.id).records.find(x=>x.id===root.id);origin.status='approved';
+       const expectedTargets=new Map(selected.map(x=>[x.id,validateCollectionValues(x.schema,workflowPayload(x.schema,c.schema,origin),{lookup:lookup(predicted,x.schema)})]));
+       const approved=await mutate(c,'review',{id:root.id,status:'approved'},{requestId:receipt});
+       must(approved.revision===created.revision+1&&approved.collections.find(x=>x.id===c.id).records.at(-1).status==='approved');
+       for(const destination of allSuccessors){const old=created.collections.find(x=>x.id===destination.id),next=approved.collections.find(x=>x.id===destination.id),match=expectedTargets.has(destination.id);must(next.records.length===old.records.length+(match?1:0));if(match){const r=next.records.at(-1);must(r.origin==='workflow'&&r.status==='pending'&&eq(r.values,expectedTargets.get(destination.id)))}else must(eq(old.records,next.records))}
+       const replay=await mutate(c,'review',{id:root.id,status:'approved'},{requestId:receipt});must(replay.replayed&&eq(replay.collections,approved.collections));
+       for(const target of conditional)covered.get(target.id).add(routeMatches(target.schema,root.values));
+      });
+     }
+    }
+    for(const stage of conditional)add('conditional-workflow-coverage',covered.get(stage.id).size===2?'passed':'inconclusive',stage,covered.get(stage.id).size===2?undefined:'sample_unavailable');
+   }
   }
   // Generated reports must return the actual persisted, status-scoped
   // values. Compute the oracle independently from the returned record set.
@@ -192,7 +217,7 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
   }
   for(const c of schemas.filter(c=>c.schema.allocations?.length&&c.schema.workflow)){
    await run('workflow-oversell-denied',c,async()=>{
-    const source=schemas.find(x=>x.id===workflowSource(c.schema));if(!source||source.schema.workflow||source.schema.allocations?.length)return 'not_applicable';
+    const source=schemas.find(x=>x.id===workflowSource(c.schema));if(!source||source.schema.workflow||source.schema.allocations?.length||c.schema.workflow.condition)return 'not_applicable';
     const before=await state();if([source,c].some(x=>before.collections.find(y=>y.id===x.id).records.length>=x.schema.limit))return 'not_applicable';
     let selected;
     for(const f of fixtureCandidates(source,before,schemas,++serial,{maxQuantity:true})){
@@ -201,7 +226,7 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
      const oversell=c.schema.allocations.some(a=>{const via=c.schema.fields.find(x=>x.key===a.via),target=before.collections.find(x=>x.id===via.target)?.records.find(r=>r.id===predicted[a.via]);return target&&predicted[a.quantity]>(target.availability?.[a.capacity]?.available??target.values[a.capacity])});
      if(!oversell)continue;
      // All other successors must also accept the candidate before testing this stage.
-     try{for(const other of schemas.filter(x=>workflowSource(x.schema)===source.id&&x.id!==c.id))validateCollectionValues(other.schema,workflowPayload(other.schema,source.schema,candidate),{lookup:lookup(before,other.schema)})}catch{continue}
+     try{for(const other of schemas.filter(x=>workflowSource(x.schema)===source.id&&x.id!==c.id&&routeMatches(x.schema,candidate.values??candidate)))validateCollectionValues(other.schema,workflowPayload(other.schema,source.schema,candidate),{lookup:lookup(before,other.schema)})}catch{continue}
      selected=f;break
     }
     if(!selected)return 'not_applicable';

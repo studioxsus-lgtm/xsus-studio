@@ -1,3 +1,4 @@
+import {workflowConditionMatches} from './workflow-condition.mjs';
 import {validAdmissionConditions,admitConditions,planAdmissionCondition} from './collection-conditions.mjs';
 import {workflowSource,workflowPayload} from './collection-workflow.mjs';
 import {validAdmissionRules,admitRecord,planAdmissionRule} from './collection-admission.mjs';
@@ -128,7 +129,7 @@ export function createCollectionStore({directory,clock=Date.now}={}){
      if(action==='update'){if(row.schema.workflow||!current||r.status!=='pending'||!exact(payload,['id','values']))throw Error('Invalid collection transition');const values=validateCollectionValues(row.schema,payload.values,{lookup:linkedLookup(s,row.schema,active)});verifyReferences(s,row.schema,values,active);admitRecord(row.admissionRules,values);admitConditions(row.admissionConditions,values);if(uniqueConflict(row.schema,row.records,values,r.id))throw Error('Duplicate collection value');r.values=values;r.updatedAt=new Date(clock()).toISOString()}
      if(action==='review'){
       if(!exact(payload,['id','status'])||r.status!=='pending'||!['approved','rejected'].includes(payload.status))throw Error('Invalid collection transition');
-      const successors=payload.status==='approved'?active.filter(c=>workflowSource(c.schema)===row.id):[];
+      const successors=payload.status==='approved'?active.filter(c=>workflowSource(c.schema)===row.id&&workflowConditionMatches(c.schema.workflow.condition,r.values)):[];
       if(payload.status==='approved'&&(row.schema.allocations?.length||row.schema.workflow||successors.length)){if(!current)throw Error('Invalid collection transition');verifyReferences(s,row.schema,r.values,active)}
       // An employee cannot acquire write permissions to an ungranted stage as a side effect.
       if(member&&successors.some(c=>!member.collectionIds.includes(c.id)))throw Error('Not found');

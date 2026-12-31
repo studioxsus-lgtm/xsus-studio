@@ -1,3 +1,4 @@
+import {parseWorkflowCondition} from './workflow-condition.mjs';
 // Compile an explicit multilingual data contract, rather than inventing a DB
 // schema from a business category. No arbitrary SQL, code or remote data source.
 import {validCollectionReports} from './collection-reports.mjs';
@@ -128,9 +129,9 @@ export function parseCollectionRequests(prompt,lang){
    const flow=/^(?:rrjedha|workflow|flux)\s*:\s*(.+)$/iu.exec(lines[i+1]?.trim()??'');
    if(flow){
     i++;const parts=flow[1].split(';').map(x=>x.trim()),start=/^(?:pas miratimit t[eë]|after approval of|apr[eè]s approbation de)\s+(.+)$/iu.exec(parts.shift()??'');if(!start)throw Error();
-    const via=identifier(start[1]),mappings=parts.map(part=>{const m=/^(?:kopjo|copy|copier|copiez)\s+(.+?)\s+(?:nga|from|depuis)\s+(.+)$/iu.exec(part);if(!m)throw Error();return {to:identifier(m[1]),from:identifier(m[2])}});
+    const via=identifier(start[1]),conditions=parts.filter(p=>/^(?:when|kur|lorsque)\s+/iu.test(p));if(conditions.length>1)throw Error();const condition=conditions.length?parseWorkflowCondition(conditions[0].replace(/^(?:when|kur|lorsque)\s+/iu,'')):undefined;const mappings=parts.filter(p=>!conditions.includes(p)).map(part=>{const m=/^(?:kopjo|copy|copier|copiez)\s+(.+?)\s+(?:nga|from|depuis)\s+(.+)$/iu.exec(part);if(!m)throw Error();return {to:identifier(m[1]),from:identifier(m[2])}});
     if(!schema.unique.includes(via))schema.unique.push(via);
-    schema={...schema,version:6,constraints:schema.constraints??[],uniqueGroups,allocations,workflow:{via,mappings}}
+    schema={...schema,version:6,constraints:schema.constraints??[],uniqueGroups,allocations,workflow:{via,mappings,...(condition?{condition}:{})}}
    }
    const reports=/^(?:reports|raporte|rapports)\s*:\s*(.+)$/iu.exec(lines[i+1]?.trim()??'');
    if(reports){i++;schema={...schema,reports:JSON.parse(reports[1])}}

@@ -137,7 +137,7 @@ export function parseNaturalCollectionIntent(prompt,language){
  try{
   const base=[],declarations=[],titles=new Set();let current=null,completed=0,separateTool=false;
   function finish(){
-   const {title,access,fields,derived,guards,limit,unique,page,groups,allocations,workflow,copies,reports,constants}=current;
+   const {title,access,fields,derived,guards,limit,unique,page,groups,allocations,workflow,condition,copies,reports,constants}=current;
    if(!page||!fields.length||limit===null||completed>=4||!name.test(title)||titles.has(fold(title)))throw Error('Incomplete or ambiguous collection');
    titles.add(fold(title));
    const all=[...fields,...derived],refs=new Map(all.filter(f=>f.numeric&&f.required).map(n=>[fold(n.label),key(n.label)]));
@@ -149,16 +149,16 @@ export function parseNaturalCollectionIntent(prompt,language){
    if(usedConstants.size!==constants.size)throw Error('Unused constant');
    const compiledReports=compileNaturalReports(reports,all,access,key);
    rules.push(...guards);
-   if(copies.length&&!workflow)throw Error('Missing approval trigger');
+   if((copies.length||condition)&&!workflow)throw Error('Missing approval trigger');
    const fieldsText=fields.map(f=>f.label+(f.required?'':'?')+' = '+f.type).join('; ');
    // Structural headers are intentionally language-neutral; labels retain
    // original language. Existing parser supports these exact canonical headers.
-   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+groups.map(x=>'; unique together '+x.join(', ')).join('')+allocations.map(x=>'; Reserve '+x[0]+' from '+x[1]+' using '+x[2]).join('')+(rules.length?'\nBusiness rules: '+rules.join('; '):'')+(workflow?'\nWorkflow: After approval of '+workflow+copies.map(x=>'; Copy '+x[0]+' from '+x[1]).join(''):'')+(compiledReports.length?'\nReports: '+JSON.stringify(compiledReports):'')+'\nCollection page: '+page);
+   declarations.push('Data collection: '+title+'\nFields: '+fieldsText+'\nAccess: '+access+'\nRules: maximum '+limit+unique.map(x=>'; unique '+x).join('')+groups.map(x=>'; unique together '+x.join(', ')).join('')+allocations.map(x=>'; Reserve '+x[0]+' from '+x[1]+' using '+x[2]).join('')+(rules.length?'\nBusiness rules: '+rules.join('; '):'')+(workflow?'\nWorkflow: After approval of '+workflow+(condition?'; When '+condition:'')+copies.map(x=>'; Copy '+x[0]+' from '+x[1]).join(''):'')+(compiledReports.length?'\nReports: '+JSON.stringify(compiledReports):'')+'\nCollection page: '+page);
    completed++;current=null;separateTool=false;
   }
   for(const p of ps){
    const start=active(p)&&g.intro.exec(p.s);
-   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null,groups:[],allocations:[],workflow:null,copies:[],reports:[],constants:new Map()};continue}
+   if(start){if(current)throw Error('Missing page');current={title:original(p,g.intro,2),access:['private','privat','privee'].includes(start[1])?'private':'public requests',fields:[],derived:[],guards:[],limit:null,unique:[],page:null,groups:[],allocations:[],workflow:null,condition:null,copies:[],reports:[],constants:new Map()};continue}
    if(!current){
     if(active(p)&&(g.cue.test(p.s)||reportCue(p.s,language)))throw Error('Incomplete collection intro or misplaced report');
     if(completed&&!separateTool){
@@ -185,6 +185,8 @@ export function parseNaturalCollectionIntent(prompt,language){
    if(m){current.allocations.push(labels(g.allocation,[1,2,3]));continue}
    m=g.workflow.exec(p.s);
    if(m){if(current.workflow)throw Error('Duplicate trigger');current.workflow=labels(g.workflow,[1])[0];continue}
+   const routeCondition={en:/^run only when (.+)$/u,sq:/^ekzekuto vetem kur (.+)$/u,fr:/^executez seulement lorsque (.+)$/u}[language];
+   if(routeCondition.test(p.s)){if(!current.workflow||current.condition)throw Error('Invalid route condition');current.condition=original(p,routeCondition,1);if(/[;\n]/u.test(current.condition))throw Error('Invalid route condition');continue}
    m=g.copy.exec(p.s);
    if(m){if(!current.workflow)throw Error('Missing trigger');current.copies.push(labels(g.copy,[1,2]));continue}
    m=g.group.exec(p.s);
