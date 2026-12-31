@@ -1,3 +1,4 @@
+import {prepareApplicationEdit} from './application-edit.mjs';
 import {prepareProgramEdit} from './program-edits.mjs';
 import {prepareVisualRepair} from './visual-repair.mjs';
 import {prepareCreativeRedesign} from './creative-redesign.mjs';
@@ -18,6 +19,8 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
  if(!isExplicitReplacement(input.prompt)){
+  const application=prepareApplicationEdit(original,input.prompt,language,{projectId:input.projectId,revision:input.revision});
+  if(application)return {...application,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
   const program=prepareProgramEdit(original,input.prompt,language,{focus:input.focus,projectId:input.projectId,revision:input.revision});
   if(program)return {...program,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
   const visual=prepareVisualRepair(original,input.prompt,language);
