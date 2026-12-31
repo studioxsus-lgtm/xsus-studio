@@ -1,3 +1,4 @@
+import {numericMacroArity,lowerNumericMacro} from './numeric-macros.mjs';
 import {numericArity} from './numeric-functions.mjs';
 // Independent, deterministic code synthesis from explicitly supplied calculation rules.
 // This is a bounded compiler, not a learned language model or arbitrary JS execution.
@@ -14,11 +15,11 @@ const maxNumber=1e12;
 const operator=new Set(['+','-','*','/']);
 // Expressions are lowered to a postfix program of literals, known fields and four operators.
 // No JavaScript, member access, assignments, functions or dynamic evaluation is allowed.
-export function compileFormula(source,fields,{allowConstant=false,allowFunctions=false}={}){
+export function compileFormula(source,fields,{allowConstant=false,allowFunctions=false,allowMacros=false}={}){
  if(typeof source!=='string'||source.length>240||!Array.isArray(fields)||!fields.length||fields.length>12||fields.some(x=>!fieldName.test(x))||new Set(fields).size!==fields.length)throw TypeError('Invalid calculation formula');
  const tokens=source.match(/\d+(?:\.\d+)?|[a-z][a-z0-9_]*|[(),+*/-]|\s+/g);if(!tokens||tokens.join('')!==source)throw TypeError('Unsupported formula token');
  const input=tokens.filter(x=>!/\s/.test(x));if(input.length>80)throw TypeError('Calculation too complex');let i=0;
- function factor(depth){if(depth>16)throw TypeError('Formula depth');const token=input[i++];if(token==='('){const v=expression(depth+1);if(input[i++]!==')')throw TypeError('Unclosed expression');return v}if(allowFunctions&&numericArity(token)&&input[i]==='('){i++;const values=[...expression(depth+1)];if(numericArity(token)===2){if(input[i++]!==',')throw TypeError('Expected function separator');values.push(...expression(depth+1))}if(input[i++]!==')')throw TypeError('Invalid function arity');return [...values,token]}if(token==='-')return [0,...factor(depth+1),'-'];if(token&&/^\d/.test(token)){const n=Number(token);if(!Number.isFinite(n)||Math.abs(n)>maxNumber)throw TypeError('Invalid literal');return [n]}if(typeof token==='string'&&fields.includes(token))return ['$'+token];throw TypeError('Unknown field or incomplete formula')}
+ function factor(depth){if(depth>16)throw TypeError('Formula depth');const token=input[i++];if(token==='('){const v=expression(depth+1);if(input[i++]!==')')throw TypeError('Unclosed expression');return v}if(allowFunctions&&(numericArity(token)||allowMacros&&numericMacroArity(token))&&input[i]==='('){i++;const macro=allowMacros&&numericMacroArity(token),arity=macro||numericArity(token),args=[expression(depth+1)];for(let j=1;j<arity;j++){if(input[i++]!==',')throw TypeError('Expected function separator');args.push(expression(depth+1))}if(input[i++]!==')')throw TypeError('Invalid function arity');return macro?lowerNumericMacro(token,args):[...args.flat(),token]}if(token==='-')return [0,...factor(depth+1),'-'];if(token&&/^\d/.test(token)){const n=Number(token);if(!Number.isFinite(n)||Math.abs(n)>maxNumber)throw TypeError('Invalid literal');return [n]}if(typeof token==='string'&&fields.includes(token))return ['$'+token];throw TypeError('Unknown field or incomplete formula')}
  function product(depth){let v=factor(depth);while(['*','/'].includes(input[i])){const op=input[i++];v=[...v,...factor(depth),op]}return v}
  function expression(depth){let v=product(depth);while(['+','-'].includes(input[i])){const op=input[i++];v=[...v,...product(depth),op]}return v}
  const result=expression(0);if(i!==input.length||!validFormula(result,{allowConstant,allowFunctions}))throw TypeError('Invalid calculation');return result;

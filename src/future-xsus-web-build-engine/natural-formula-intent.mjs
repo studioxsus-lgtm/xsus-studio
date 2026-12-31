@@ -107,7 +107,7 @@ export function parseNaturalFormulaIntent(prompt,language){
    if([...constants.keys()].some(k=>nodes.some(n=>n.key===k||fold(n.label)===k)))throw Error('Constant name collision');
    const usedConstants=new Set();
    const operand=term=>{const key=refs.get(term.trim());if(key)return '$'+key;const n=parseBusinessNumber(term.trim());if(!Number.isFinite(n))throw Error('Unknown operand');return n};
-   const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision,expression})=>({key,label,program:expression!==undefined?compileNaturalCodeExpression(expression,nodes,language,constants,usedConstants):decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]})),...(layout?{layout}:{})};
+   const graph={title,inputs,outputs:definitions.map(({key,label,terms,op,decision,expression})=>({key,label,program:expression!==undefined?compileNaturalCodeExpression(expression,nodes,language,constants,usedConstants,{allowMacros:true}):decision?compileNaturalDecision(decision,language,{refs,operand,number:parseBusinessNumber}):[...terms.map(operand),op]})),...(layout?{layout}:{})};
    if(usedConstants.size!==constants.size)throw Error('Unused constant');
    const plan={graph,page};proofs.set(plan,proveNaturalRanges(graph));plans.push(plan);
   };

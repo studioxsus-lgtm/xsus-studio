@@ -1,3 +1,4 @@
+import {numericMacroArity} from './numeric-macros.mjs';
 import {numericArity,hasNumericFunctions,numericInterval,extendedRuntime} from './numeric-functions.mjs';
 import {hasTypedTransfer,transferScriptV2} from './typed-transfer-runtime.mjs';
 import {parseProgramInput,validProgramInput,hasTypedInputs,typedProgramCss,typedInputMarkup,runTypedPrograms,compiledInputDomains,programScriptV2} from './program-input-domain.mjs';
@@ -73,14 +74,14 @@ function validateGraph(graph){
  if(!validTransfer(graph))throw Error('Invalid transfer');
  return order;
 }
-export function compileProgramExpression(rawExpression,nodes,constants=null,usedConstants=null){
+export function compileProgramExpression(rawExpression,nodes,constants=null,usedConstants=null,{allowMacros=true}={}){
  if(typeof rawExpression!=='string'||!rawExpression.trim()||rawExpression.length>600)throw Error('Invalid expression');
  const keys=nodes.map(n=>n.key);let expression=normalize(rawExpression,nodes);
  if(constants)expression=expression.replace(/(?<![a-z0-9_])[a-z][a-z0-9_]*(?![a-z0-9_])/g,k=>{if(!constants.has(k))return k;usedConstants?.add(k);return constants.get(k)});
  if(expression.length>600)throw Error('Invalid expression');
- const refs=[...new Set([...expression.matchAll(/[a-z][a-z0-9_]*/g)].filter(m=>!(numericArity(m[0])&&/^\s*\(/.test(expression.slice(m.index+m[0].length)))).map(m=>m[0]))].filter(k=>!['if','and','or'].includes(k));
+ const refs=[...new Set([...expression.matchAll(/[a-z][a-z0-9_]*/g)].filter(m=>!((numericArity(m[0])||allowMacros&&numericMacroArity(m[0]))&&/^\s*\(/.test(expression.slice(m.index+m[0].length)))).map(m=>m[0]))].filter(k=>!['if','and','or'].includes(k));
  if(refs.some(k=>!keys.includes(k)))throw Error('Unknown reference');
- return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys,{allowFunctions:true});
+ return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys,{allowFunctions:true,allowMacros});
 }
 export function parseProgramRequests(prompt,lang){
  const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question,{en:'Optional explicit domains: Days [integer 1..30]; Package [choice Basic=10|Premium=20].',sq:'Kufijtë opsionalë: Ditët [numër i plotë 1..30]; Paketa [zgjedhje Bazë=10|Premium=20].',fr:'Domaines facultatifs : Jours [entier 1..30]; Offre [choix Base=10|Premium=20].'}[lang]]});
