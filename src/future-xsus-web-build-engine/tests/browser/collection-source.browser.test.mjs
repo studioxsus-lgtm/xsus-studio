@@ -50,6 +50,12 @@ test('private collection schema and records are not rendered in public site',asy
  // instance and accidentally leave the private schema visible.
  const altered={...files,'index.html':files['index.html'].replace(block,()=>'<script>const hidden='+'`'+block+'`'+'</script>'+block)};
  await runtime.saveVersion('owner',id,altered,0);
- const input={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};const published=await runtime.mutatePublication('owner',id,{...input,action:'publish',approved:true});
+ const input={sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};
+ // V15.8 fails closed instead of silently stripping unreviewed script bytes.
+ const check=await runtime.checkPublication('owner',id,input);assert.equal(check.ready,false);assert.equal(check.pages.find(p=>p.path==='index.html').reason,'unsafe_script');
+ await assert.rejects(runtime.mutatePublication('owner',id,{...input,action:'publish',approved:true}),/Unsupported public source/);
+ assert.equal((await runtime.getPublication('owner',id)).published,false);
+ await runtime.saveVersion('owner',id,files,1);
+ const published=await runtime.mutatePublication('owner',id,{...input,sourceRevision:2,action:'publish',approved:true});
  const html=await runtime.publicPage(id,'index.html');assert.doesNotMatch(html,/Secret inventory label|Internal inventory|private item|data-xs-collection/);await assert.rejects(runtime.publicCollect(id,c.id,{release:published.release,requestId:randomUUID(),values:{secret_inventory_label:'attack',count:2}}),/Not found/);
 });

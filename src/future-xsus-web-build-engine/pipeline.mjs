@@ -1,3 +1,4 @@
+import {generatedSearchScript} from './reviewed-search-runtime.mjs';
 import {repairWebsite} from './automatic-repair.mjs';
 import {applyOriginalComposition,originalCompositionCss} from './original-composition.mjs';
 import {applySiteArchitecture,siteArchitectureCss} from './site-architecture.mjs';
@@ -42,7 +43,7 @@ export function generateUnifiedProject({name,pages,design={},language='en'}){
  const anchor=design.visualProfile?(leadingHero?'</section>':'</h1>'):'<main>';
  files[page.path]=files[page.path].replace(anchor,anchor+search).replace('</body>','<script src="'+script+'" defer></script></body>');
  }
- if(searchable){files['xs-search.js']="document.querySelectorAll('[data-xs-search]').forEach(input=>{const main=input.closest('main');const cards=[...main.querySelectorAll('.item')];const status=main.querySelector('[data-xs-count]');function filter(){const q=input.value.trim().toLocaleLowerCase(document.documentElement.lang);let count=0;for(const card of cards){card.hidden=!card.textContent.toLocaleLowerCase(document.documentElement.lang).includes(q);if(!card.hidden)count++}status.textContent=String(count)+' / '+cards.length}input.addEventListener('input',filter);filter()});";files['design.css']+=' .xs-search{padding:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.xs-search input{max-width:100%;padding:.75rem;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--accent);border-radius:.5rem}.item[hidden]{display:none!important}';}
+ if(searchable){files['xs-search.js']=generatedSearchScript;files['design.css']+=' .xs-search{padding:1rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.xs-search input{max-width:100%;padding:.75rem;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--accent);border-radius:.5rem}.item[hidden]{display:none!important}';}
  if(design.visualProfile){files['index.html']=professionalHome(files['index.html'],pages,design.visualProfile,{actionRoles:creativeActionRoles(design.creativeDirection)});files['design.css']+=professionalCss+professionalLayout(design.visualProfile);}
  if(design.visualProfile||design.advancedStyle){
   for(const page of pages)files[page.path]=markPageRole(files[page.path],pageRole(page));

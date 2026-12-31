@@ -1,3 +1,4 @@
+import {generatedSearchScript} from './reviewed-search-runtime.mjs';
 import {configuratorScript} from './configurator-component.mjs';
 import {bookingAvailability,renderBookingCalendar,bookingCalendarCss,bookingCalendarScript} from './advanced-booking.mjs';
 import {basketCss} from './advanced-basket.mjs';
@@ -58,16 +59,36 @@ function safePage(source,path,files,id){
  const components=componentState(files,path);if(!components.ok)fail('invalid_component');const controlled=new Set();const choiceInputs=new Set(components.blocks.filter(b=>b.kind==='choice'||b.kind==='wizard').flatMap(b=>b.html.match(/<input[^>]+>/g)??[]));
  const configuratorInputs=new Set(components.blocks.filter(b=>b.kind==='configurator').flatMap(b=>b.html.match(/<input[^>]+>/g)??[]));
  const wizardButtons=new Set(components.blocks.filter(b=>b.kind==='wizard'||b.kind==='configurator').flatMap(b=>b.html.match(/<button[^>]+>/g)??[]));
+ // Executable links must bind to an exact reviewed runtime and a real feature
+ // on this page. Drafts may be saved, but unknown code must not silently be
+ // discarded at release, leaving a non-functional published website.
+ const scripts=new Map([
+  ['xs-search.js',{allowed:source.includes('data-xs-search'),sources:[generatedSearchScript]}],
+  ['xs-brief.js',{allowed:source.includes('data-xs-brief'),sources:[structuredBriefScript]}],
+  ['xs-calculation.js',{allowed:source.includes('data-xs-calculator="1"'),sources:[calculationScript,calculationRuleScript,calculationMultiRuleScript]}],
+  ['xs-filter.js',{allowed:source.includes('data-xs-filter="1"'),sources:[filterScript]}],
+  ['xs-table-sort.js',{allowed:components.blocks.some(b=>b.sortable),sources:[tableSortScript]}],
+  ['xs-wizard.js',{allowed:components.blocks.some(b=>b.kind==='wizard'),sources:[wizardScript]}],
+  ['xs-configurator.js',{allowed:components.blocks.some(b=>b.kind==='configurator'),sources:[configuratorScript]}],
+  ['xs-program.js',{allowed:programs.ok&&programs.total>0,sources:[files['xs-program.js']]}]
+ ]);
+ const seenScripts=new Set();
  const tokens=source.match(/<!doctype html>|<[^<>]*>|[^<>]+/gi);
  if(!tokens||tokens.join('')!==source)fail();
  let output='',skip=null,style='',lang='en',imageCount=0,calculation=null,calculationCount=0,calculationRules=false,multiRules=false,filterDepth=null,programDepth=null;const stack=[];
  for(const raw of tokens){
-  if(!raw.startsWith('<')){if(!skip)output+=raw;continue}
+  if(!raw.startsWith('<')){if(skip==='script')fail('unsafe_script');if(!skip)output+=raw;continue}
   if(/^<!doctype html>$/i.test(raw)){if(output||skip)fail();output+='<!doctype html>';continue}
   const parsed=/^<(\/?)([a-z][a-z0-9-]*)([^<>]*)>$/i.exec(raw);if(!parsed)fail();
   const [,closing,tag0,rest]=parsed,tag=tag0.toLowerCase();
-  if(skip){if(closing&&tag===skip){skip=null}continue}
-  if(!closing&&['script','form'].includes(tag)){skip=tag;continue}
+  if(skip){if(skip==='script'&&raw!=='</script>'||skip==='form'&&tag==='script')fail('unsafe_script');if(closing&&tag===skip){skip=null}continue}
+  if(!closing&&tag==='script'){
+   const src=/^<script src="([^"]+)" defer>$/.exec(raw)?.[1];
+   const expected=src&&[...scripts].find(([name])=>src===posix.relative(posix.dirname(path),name));
+   if(!expected||!expected[1].allowed||seenScripts.has(expected[0])||typeof files[expected[0]]!=='string'||!expected[1].sources.includes(files[expected[0]]))fail('unsafe_script');
+   seenScripts.add(expected[0]);skip='script';continue
+  }
+  if(!closing&&tag==='form'){skip=tag;continue}
   if(closing){if(rest.trim()||stack.pop()!==tag)fail();if(calculation&&stack.length===calculation.depth){const fields=calculation.fields,program=calculation.program;if(!program||!fields.size||fields.size>12||!programUsesFields(program,[...fields]))fail('invalid_calculation');calculation=null}if(filterDepth!==null&&stack.length===filterDepth)filterDepth=null;if(programDepth!==null&&stack.length===programDepth)programDepth=null;output+='</'+tag+'>';continue}
   const attrs=Object.create(null);let rem=rest;
   while(rem.length){if(!rem.trim())break;const a=/^\s+([a-z][a-z0-9-]*)(?:="([^"]*)")?/i.exec(rem);if(!a||Object.hasOwn(attrs,a[1].toLowerCase()))fail();attrs[a[1].toLowerCase()]=a[2]??null;rem=rem.slice(a[0].length)}
@@ -140,7 +161,7 @@ const words={
  fr:['Contactez-nous','Nom','E-mail','Message','Envoyer','Demander une réservation','Date et heure (UTC)','Personnes','Envoyer la demande','Demande uniquement ; confirmation du propriétaire requise.','Catalogue','Stock','Aucun article publié.','Votre demande a été reçue.','Retour au site','Votre nom, courriel et demande sont transmis au propriétaire du site.']
 };
 const searchScript="document.querySelectorAll('[data-xs-search]').forEach(i=>i.addEventListener('input',()=>{let n=0;for(const c of document.querySelectorAll('.item:not([data-catalog-card])')){c.hidden=!c.textContent.toLowerCase().includes(i.value.trim().toLowerCase());if(!c.hidden)n++}const o=document.querySelector('[data-xs-count]');if(o)o.textContent=String(n)}));";
-export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(bookingCalendarScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationRuleScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationMultiRuleScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(filterScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(tableSortScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(wizardScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(configuratorScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(businessWorkflowScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(programScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(programScriptV2).digest('base64')+"' 'sha256-"+createHash('sha256').update(transferScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(transferScriptV2).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
+export const publicCsp="default-src 'none'; script-src 'sha256-"+createHash('sha256').update(searchScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(bookingCalendarScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(orderScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(catalogScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(structuredBriefScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(galleryScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationRuleScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(calculationMultiRuleScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(filterScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(tableSortScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(wizardScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(configuratorScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(businessWorkflowScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(programScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(programScriptV2).digest('base64')+"' 'sha256-"+createHash('sha256').update(transferScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(transferScriptV2).digest('base64')+"'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; media-src 'none'; manifest-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; sandbox allow-forms allow-scripts";
 function form(release,kind,w,lang,snapshot=null){
  const common='<input type="hidden" name="release" value="'+release.release+'"><input type="hidden" name="requestId" value="'+randomUUID()+'"><label>'+w[1]+'<input name="name" required maxlength="100"></label><label>'+w[2]+'<input name="email" type="email" required maxlength="254"></label>';
  const zone=release.bookingTimeZone??'UTC',hours=release.bookingSchedule??defaultBookingSchedule();
