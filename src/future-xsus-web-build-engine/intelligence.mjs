@@ -1,3 +1,4 @@
+import {parseGeneratedDashboards,compileGeneratedDashboards,generatedDashboardAnalysis,dashboardClarification} from './generated-dashboards.mjs';
 import {parseGeneratedApis,compileGeneratedApis,generatedApiAnalysis,apiClarification} from './generated-apis.mjs';
 import {parseOutcomeJourneys,compileOutcomeArchitecture,outcomeClarification} from './outcome-architecture.mjs';
 import {verifyNamedArchitecture} from './named-architecture.mjs';
@@ -51,6 +52,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const dashboardSpec=parseGeneratedDashboards(prompt,language);if(dashboardSpec.questions)return dashboardSpec;prompt=dashboardSpec.prompt;
  const apiSpec=parseGeneratedApis(prompt,language);if(apiSpec.questions)return apiSpec;prompt=apiSpec.prompt;
  const outcomes=parseOutcomeJourneys(prompt,language);if(outcomes.questions)return outcomes;prompt=outcomes.prompt;
  const scenarios=parseScenarioStories(prompt,language);if(scenarios.questions)return {status:'clarification_required',questions:scenarios.questions,executable:false,publicationAuthorized:false};prompt=scenarios.prompt;
@@ -89,6 +91,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(outline.active&&outline.logic){if(declarations.collections.plans.length||declarations.programs.plans.length)return outlineClarification(language);declarations={...declarations,collections:{...declarations.collections,plans:outline.logic.collections},programs:{...declarations.programs,plans:outline.logic.programs},hasNatural:true}}
  const {collections,programs}=declarations;prompt=declarations.basePrompt;
  const apis=compileGeneratedApis(apiSpec.defs,collections.plans,language);if(apis.questions)return apis;
+ const dashboards=compileGeneratedDashboards(dashboardSpec.defs,collections.plans,apis,language);if(dashboards.questions)return dashboards;
  const businessIntent=parseBusinessIntent(prompt,language);
  if(businessIntent.questions)return {status:'clarification_required',questions:businessIntent.questions,executable:false,publicationAuthorized:false};
  prompt=businessIntent.basePrompt;
@@ -232,8 +235,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
  if(outcomePlan&&!verifyNamedArchitecture(result.project.files,outcomePlan))return outcomeClarification(language);
  if(!verifyDeepPromptOutline(result.project.files,outline,language,grounded.name))return outlineClarification(language);
+ if(dashboards.length&&!generatedDashboardAnalysis(result.project.files,dashboards,apis).every(a=>a.active))return dashboardClarification(language);
  if(apis.length&&!generatedApiAnalysis(result.project.files,apis).every(a=>a.active))return apiClarification(language);
  const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,bound.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
- return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(apis.length?{generatedApis:apis}:{}),...(scenarioCoverage?{scenarioCoverage}:{}),...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(apis.length?{generatedApis:apis}:{}),...(dashboards.length?{generatedDashboards:dashboards}:{}),...(scenarioCoverage?{scenarioCoverage}:{}),...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

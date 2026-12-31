@@ -151,13 +151,14 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const operationsMatch=/^\/projects\/([a-f0-9-]{36})\/operations$/.exec(req.url);
  const accessMatch=/^\/projects\/([a-f0-9-]{36})\/(access|portal|business-access|business-portal)$/.exec(req.url);
  const collectionTestsMatch=/^\/projects\/([a-f0-9-]{36})\/collection-tests$/.exec(req.url);
+ const dashboardMatch=/^\/projects\/([a-f0-9-]{36})\/generated-dashboards\/([a-z][a-z0-9_]{0,23})$/.exec(req.url);
  const generatedApiMatch=/^\/projects\/([a-f0-9-]{36})\/generated-apis\/([a-z][a-z0-9_]{0,23})\/pages\/([1-9][0-9]{0,2})$/.exec(req.url);
  const reportMatch=/^\/projects\/([a-f0-9-]{36})\/collections\/([a-f0-9]{24})\/reports\/([a-z][a-z0-9_]{0,23})$/.exec(req.url);
  const collectionsMatch=/^\/projects\/([a-f0-9-]{36})\/collections$/.exec(req.url);
  const seoIntelligenceMatch=/^\/projects\/([a-f0-9-]{36})\/seo-intelligence$/.exec(req.url);
  const monitoringMatch=/^\/projects\/([a-f0-9-]{36})\/monitoring$/.exec(req.url);
  const analyticsMatch=/^\/projects\/([a-f0-9-]{36})\/analytics$/.exec(req.url);
- if(!match&&!versionMatch&&!memoryMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!backupMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch&&!monitoringMatch&&!seoIntelligenceMatch&&!collectionsMatch&&!reportMatch&&!generatedApiMatch&&!accessMatch&&!collectionTestsMatch)return send(404,{error:'Not found'});
+ if(!match&&!versionMatch&&!memoryMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!backupMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch&&!monitoringMatch&&!seoIntelligenceMatch&&!collectionsMatch&&!reportMatch&&!generatedApiMatch&&!dashboardMatch&&!accessMatch&&!collectionTestsMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -172,7 +173,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  // All recognized private project routes share the same early tenant check.
  // The two delegated portals are the only exceptions to owner-only access.
  if(typeof runtime.authorizeRequest==='function'){
-  const target=[accessMatch,collectionTestsMatch,generatedApiMatch,reportMatch,collectionsMatch,analyticsMatch,mediaMatch,projectManagementMatch,seoIntelligenceMatch,monitoringMatch,backupMatch,domainMatch,publicationMatch,operationsMatch,memoryMatch,proposalMatch,versionMatch,match].find(Boolean);
+  const target=[accessMatch,collectionTestsMatch,dashboardMatch,generatedApiMatch,reportMatch,collectionsMatch,analyticsMatch,mediaMatch,projectManagementMatch,seoIntelligenceMatch,monitoringMatch,backupMatch,domainMatch,publicationMatch,operationsMatch,memoryMatch,proposalMatch,versionMatch,match].find(Boolean);
   const scope=accessMatch&&['portal','business-portal'].includes(accessMatch[2])?accessMatch[2]:'owner';
   try{await runtime.authorizeRequest(token,target?.[1]??null,scope,actor=>{if(abuse)releaseAccount=abuse.account(actor,{mutation:req.method==='POST',generation:generationOperation})});}catch(e){
    if(['Unauthorized','Not found'].includes(e?.message))try{onIsolationDenial({scope,status:e.message==='Unauthorized'?401:404})}catch{}
@@ -197,6 +198,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
   work();return send(200,await runtime.testCollections(token,collectionTestsMatch[1],input));
  }
+ if(dashboardMatch){if(req.method!=='GET')return send(405,{error:'Method not allowed'});if(typeof runtime.getGeneratedDashboard!=='function')return send(503,{error:'Dashboard unavailable'});return send(200,await runtime.getGeneratedDashboard(token,dashboardMatch[1],dashboardMatch[2]))}
  if(generatedApiMatch){if(req.method!=='GET')return send(405,{error:'Method not allowed'});if(typeof runtime.getGeneratedApi!=='function')return send(503,{error:'API unavailable'});return send(200,await runtime.getGeneratedApi(token,generatedApiMatch[1],generatedApiMatch[2],Number(generatedApiMatch[3])))}
  if(reportMatch){if(req.method!=='GET')return send(405,{error:'Method not allowed'});if(typeof runtime.getCollectionReport!=='function')return send(503,{error:'Collection unavailable'});return send(200,await runtime.getCollectionReport(token,reportMatch[1],reportMatch[2],reportMatch[3]))}
  if(collectionsMatch){

@@ -1,0 +1,9 @@
+# V17.6 — custom owner dashboards
+
+Compose private, named dashboards from saved collection reports and named V17.4 APIs. For example, append to a request that declares the matching collection, reports and API:
+
+    Private dashboard "Workshop overview": metric "Average quote" from report "Average approved" in collection "Print requests" | chart "Totals by method" from report "Approved totals" in collection "Print requests" | table "Approved records" from API "Approved quotes"
+
+Albanian and French use their localized declaration grammar. A project may declare up to two panels, each with 1–6 named widgets. Metrics use ungrouped reports (count, sum, average, minimum, maximum); charts use grouped reports (choice/reference); tables use the first page of an existing projected private API, with exact total and visible row count. The API's independent pagination remains available in Generated APIs. A negative chart value is labeled with its sign and bars explicitly represent absolute magnitude.
+
+The authenticated owner GET route `/projects/:projectId/generated-dashboards/:key` reads one serial collection snapshot. All widgets carry the same source and data revision. No caller-defined queries, arbitrary code, payments, writes, external I/O, public or employee access. The dashboard contract is immutable project origin metadata, bound to verified saved collection fingerprints and API definitions; changes that break any dependency disable the dashboard. The owner panel checks widget contract, source and collection revision, and all values independently against the authenticated collection snapshot. Refresh after mutations; stale output is cleared, not cached or exposed publicly. Responsive accessible metric cards, labeled meters and semantic tables display actual verified values. Existing projects without dashboards are unchanged.
