@@ -179,6 +179,8 @@ const labels = {
   'Add calculator input':['Shto fushë kalkulatori','Ajouter un champ au calculateur'],
   'Remove calculator input':['Hiq fushë kalkulatori','Retirer un champ du calculateur'],
   'Change calculator result label':['Ndrysho etiketën e rezultatit','Modifier le libellé du résultat'],
+  'Restore verified configurator controls':['Rikthe kontrollet e verifikuara të konfiguruesit','Restaurer les contrôles vérifiés du configurateur'],
+  'Restore verified guide controls':['Rikthe kontrollet e verifikuara të udhëzuesit','Restaurer les contrôles vérifiés du guide'],
   'Try calculator changes in the proposal preview before saving. No values are sent.':['Provo kalkulatorin në parapamjen e propozimit para ruajtjes. Nuk dërgohet asnjë vlerë.','Testez le calculateur dans l’aperçu de la proposition avant enregistrement. Aucune valeur n’est envoyée.'],
   'Edit program "Quote" on page "Home": Change formula of "Tax" to "Subtotal times 10%"; Set layout to one column.':['Ndrysho programin "Oferta" në faqen "Kreu": Ndrysho formulën e "TVSH" në "Nëntotali shumëzuar me 10%"; Paraqitja me një kolonë.','Modifiez le programme "Devis" sur la page "Accueil": Modifiez la formule de "Taxe" en "Base multiplié par 10%"; Disposition en une colonne.'],
   'In tool "Quote", change formula of "Total" to "Base + 12"; On page "Prices", add a section "Notice": "Updated estimate".':["Në mjetin \"Oferta\", ndrysho formulën e \"Totali\" në \"Baza + 12\"; Në faqen \"Çmimet\", shto seksionin \"Njoftim\": \"Oferta e përditësuar\".","Dans le programme \"Devis\", modifiez la formule de \"Total\" en \"Base + 12\"; Sur la page \"Tarifs\", ajoutez une section \"Avis\": \"Devis actualisé\"."],

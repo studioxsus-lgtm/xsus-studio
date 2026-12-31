@@ -1,0 +1,23 @@
+import {test,expect} from 'vitest';
+import {recoverComponentControls} from '../../assets/js/xsus-web/workspace/component-control-repair.mjs';
+import {checkedGeneratedRepair} from '../../assets/js/xsus-web/workspace/generated-repair-contract.mjs';
+import {wizardCss,configuratorCss} from '../../assets/js/xsus-web/workspace/component-repair-contract.mjs';
+import {wizardScript} from '../../assets/js/xsus-web/workspace/wizard-preview-runtime.mjs';
+import {configuratorScript} from '../../assets/js/xsus-web/workspace/configurator-preview-runtime.mjs';
+const config='<section class="xs-synth-component xs-component-configurator" data-xs-component="configurator" aria-labelledby="xs-component-1"><h2 id="xs-component-1">Quote</h2><p>Local estimate</p><div class="xs-config-panel" data-xs-config-base="3000" data-xs-config-currency="EUR" data-xs-config-min="1" data-xs-config-max="2" data-xs-config-incomplete="Choose more options"><div class="xs-config-options"><label class="xs-config-option"><input type="checkbox" data-xs-config-option="0" value="1250"><span class="xs-config-label">A</span><span class="xs-config-price">12.50 EUR</span></label><label class="xs-config-option"><input type="checkbox" data-xs-config-option="1" value="500"><span class="xs-config-label">B</span><span class="xs-config-price">5.00 EUR</span></label></div><p>Selected: <span data-xs-config-count="1">0</span> / 2</p><output aria-live="polite" data-xs-config-total="1">Choose more options</output><button type="button" data-xs-config-reset="1">Reset</button></div></section>';
+const wizard='<section class="xs-synth-component xs-component-wizard" data-xs-component="wizard" aria-labelledby="xs-component-2"><h2 id="xs-component-2">Guide</h2><p class="xs-wizard-progress" aria-live="polite">Step 1</p>'+[1,2].map(n=>'<div class="xs-wizard-step" data-xs-wizard-step="'+n+'" aria-labelledby="xs-component-2-step-'+n+'"><h3 id="xs-component-2-step-'+n+'" class="xs-wizard-title">Step '+n+'</h3><div class="xs-wizard-options">'+['A','B'].map((l,i)=>'<label class="xs-wizard-option"><input type="radio" name="xs-wizard-2-'+n+'" value="'+(i+1)+'" aria-label="'+l+'"><span class="xs-wizard-option-label">'+l+'</span></label>').join('')+'</div></div>').join('')+'<button type="button" data-xs-wizard-nav="previous" disabled>Previous</button><button type="button" data-xs-wizard-nav="next" disabled>Next</button><button type="button" data-xs-wizard-nav="reset">Reset</button></section>';
+const badConfig=config.replace('type="checkbox" data-xs-config-option="0"','type="text"').replace('aria-live="polite" data-xs-config-total="1"','aria-live="off"').replace('type="button" data-xs-config-reset="1"','type="submit"');
+const badWizard=wizard.replace('type="radio" name="xs-wizard-2-1" value="1" aria-label="A"','type="checkbox" name="xs-wizard-99-9" value="9" aria-label="Wrong"').replace('type="button" data-xs-wizard-nav="next" disabled','type="submit" data-xs-wizard-nav="next"');
+const page=(a,b)=>'<html lang="en"><head><title>QA</title></head><body><main>'+a+b+'</main><script src="xs-configurator.js" defer></script><script src="xs-wizard.js" defer></script></body></html>';
+const before={'index.html':page(badConfig,badWizard),'design.css':configuratorCss+wizardCss,'xs-configurator.js':configuratorScript,'xs-wizard.js':wizardScript},after={...before,'index.html':page(config,wizard)};
+const report={generatedRecovery:true,fixes:[{path:'index.html',code:'repair-configurator-controls',componentId:'xs-component-1'},{path:'index.html',code:'repair-wizard-controls',componentId:'xs-component-2'}]};
+test('exact browser-side repair proof supports derived controls on one page',()=>{
+ expect(recoverComponentControls(badConfig)?.block).toBe(config);
+ expect(recoverComponentControls(badWizard)?.block).toBe(wizard);
+ expect(checkedGeneratedRepair(report,before,after)).toBe(true);
+});
+test('refuses arbitrary code, hidden extra edits, wrong component ID, and guessed prices or labels',()=>{
+ for(const bad of [{...after,'index.html':after['index.html'].replace('value="1250"','value="999"')},{...after,'index.html':after['index.html'].replace('>A</span>','>New option</span>')},{...after,'index.html':after['index.html'].replace('</main>','<p>Extra content</p></main>')},{...after,'xs-configurator.js':'void 0'}])expect(()=>checkedGeneratedRepair(report,before,bad)).toThrow('Invalid generated repair evidence');
+ expect(()=>checkedGeneratedRepair({...report,fixes:[{...report.fixes[0],componentId:'xs-component-9'},report.fixes[1]]},before,after)).toThrow('Invalid generated repair evidence');
+ expect(()=>checkedGeneratedRepair({...report,fixes:report.fixes.slice(0,1)},before,after)).toThrow('Invalid generated repair evidence');
+});
