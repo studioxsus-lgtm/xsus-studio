@@ -84,6 +84,55 @@ function narrativeParts(raw,language){
   return cfg.prefix[deny?'deny':role]+chunk+'.';
  });
 }
+// V18.1: author-centred natural requests. Normalize only explicit actors and
+// permissions; never infer a role from a verb or split quoted business copy.
+const authorForms={
+ en:{lead:/^(?:i (?:want|would like) |(?:the )?(?:website|site) should allow )/iu,denyLead:/^i (?:do not|don't) want /iu,actor:/^((?:the |a |an )?(?:visitors?|customers?|clients?|owners?|administrators?|employees?|staff|members?|users?))\s+((?:not to |to not |to )(?:be able to )?)(.+)$/iu,deny:/\bnot\b/iu,separator:/,?\s+(?:while|whereas)\s+/giu,join:' and ',part:(a,b,d)=>a+' '+(d?'should not be able to ':'should be able to ')+b},
+ sq:{lead:/^(?:dua q[eë] |d[eë]shiroj q[eë] |(?:faqja|website-i) duhet t[eë] lejoj[eë] q[eë] )/iu,denyLead:/^nuk dua q[eë] /iu,actor:/^((?:vizitor[eë]t|vizitori|klient[eë]t|klienti|pronari|pronar[eë]t|administratori|administrator[eë]t|punonj[eë]sit|stafi|an[eë]tar[eë]t|p[eë]rdoruesit))\s+(t[eë](?: mos)? (?:mund t[eë] )?)(.+)$/iu,deny:/\bmos\b/iu,separator:/,?\s+(?:nd[eë]rsa|kurse)\s+/giu,join:' dhe të ',part:(a,b,d)=>a+' '+(d?'nuk duhet të kenë mundësi të ':'duhet të kenë mundësi të ')+b},
+ fr:{lead:/^(?:je (?:veux|souhaite|voudrais) que )/iu,denyLead:/^je ne (?:veux|souhaite) pas que /iu,actor:/^((?:les? |la |un |une )?(?:visiteurs?|clients?|clientes?|propri[eé]taires?|administrateurs?|administratrices?|employ[eé]s?|personnel|membres?|utilisateurs?))\s+((?:ne (?:puissent|puisse) pas |(?:puissent|puisse) ))(.+)$/iu,deny:/^ne /iu,separator:/,?\s+(?:tandis que|alors que)\s+/giu,join:' et ',part:(a,b,d)=>a+' '+(d?'ne devraient pas pouvoir ':'devraient pouvoir ')+b}
+};
+// Leave established quantity/typed-input declarations to the numeric parser.
+// They must not be reinterpreted as public capability grants.
+const numericAuthorInput={
+ en:/^(?:enter|select|choose|specify|type) (?:the number of |the quantity of |how many |number of |quantity of |(?:a )?(?:whole|decimal) number of )[\p{L}\p{N} '-]+$/u,
+ sq:/^(?:vendosin|shkruajne|zgjedhin|fusin|percaktojne) (?:numrin e |sasine e |sa |(?:nje |numrin e )?(?:numer )?(?:i plote|te plote|plote|dhjetor) (?:te |i )?)[\p{L}\p{N} '-]+$/u,
+ fr:/^(?:saisir|indiquer|choisir|entrer) (?:le nombre d[' ]|le nombre de |la quantite d[' ]|la quantite de |combien d[' ]|combien de )[\p{L}\p{N} '-]+$/u
+};
+function authorOpening(raw,language){
+ const f=authorForms[language],content=narrativeContent(raw),negative=f.denyLead.exec(content),prefix=negative??f.lead.exec(content),parsed=prefix&&f.actor.exec(content.slice(prefix[0].length));
+ if(!parsed)return false;
+ const [,actor,modal,action]=parsed;
+ if(!negative&&!f.deny.test(modal)&&numericAuthorInput[language].test(fold(action))&&!/\b(?:and|or|while|whereas|dhe|ose|ndersa|kurse|et|ou|tandis|alors)\b/u.test(fold(action)))return false;
+ return true;
+}
+function authorParts(raw,language){
+ const f=authorForms[language],content=narrativeContent(raw),negative=f.denyLead.exec(content),lead=negative??f.lead.exec(content);
+ if(!lead||!authorOpening(raw,language))return [raw];
+ const body=content.slice(lead[0].length),masked=body.replace(q,v=>'X'.repeat(v.length));
+ const sections=[];let start=0;
+ for(const cut of masked.matchAll(f.separator)){sections.push(body.slice(start,cut.index).trim());start=cut.index+cut[0].length}
+ sections.push(body.slice(start).trim());if(sections.length>8||negative&&sections.length>1)return [{issue:'narrativeScope'}];
+ return sections.map((section,i)=>{
+  const m=f.actor.exec(section);
+  // A contrast clause may also use the existing fully explicit role/modal.
+  if(!m){if(i>0&&openNarrative[language].actor.test(section))return section+'.';return {issue:'narrativeRole'}}
+  const [,actor,modal,action]=m,deny=f.deny.test(modal);
+  if(negative&&deny)return {issue:'narrativeScope'};
+  // Comma-separated actions belong to this explicit actor; preserve punctuation
+  // inside quoted labels. Reject empty list segments rather than swallowing them.
+  const protectedAction=action.replace(q,v=>'X'.repeat(v.length)),cuts=[...protectedAction.matchAll(/,\s+/gu)];
+  let pos=0,parts=[];for(const cut of cuts){parts.push(action.slice(pos,cut.index).trim());pos=cut.index+cut[0].length}parts.push(action.slice(pos).trim());
+  if(parts.some(x=>!x))return {issue:'syntax'};
+  if(parts.length>1){
+   const leading={en:/^and\s+/iu,sq:/^dhe\s+(?:t[eë]\s+)?/iu,fr:/^et\s+/iu}[language];
+   // A conjunction after a comma is optional in natural lists. It is not a
+   // permission for a different actor: explicit new actors need a contrast.
+   parts=parts.map((x,j)=>j?x.replace(leading,''):x);
+   if(parts.some(x=>!x||openNarrative[language].actor.test(x)||f.actor.test(x)))return {issue:'narrativeScope'};
+  }
+  return f.part(actor,parts.join(f.join),Boolean(negative)||deny)+'.';
+ });
+}
 // Split only sentences that contain a genuine story opening. Quoted labels,
 // decimal numbers, labeled copy and technical declarations remain intact.
 function storyLines(prompt,language,p){
@@ -93,9 +142,9 @@ function storyLines(prompt,language,p){
   const points=[...masked.matchAll(/[.!?;]\s+/gu)].map(m=>m.index+m[0].length);
   const chunks=[];let from=0;
   for(const to of [...points,raw.length]){chunks.push(raw.slice(from,to).trimEnd());from=to}
-  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return openNarrative[language].actor.test(narrativeContent(c))||m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
+  if(chunks.length<2||!chunks.some(c=>{const x=fold(c.replace(/^[-*]\s+/u,'')),m=p.start.exec(x);return authorOpening(c,language)||openNarrative[language].actor.test(narrativeContent(c))||m&&p.actor.test(x.slice(m[0].length).replace(q,(_,v)=>v))}))return [raw];
   return chunks.filter(Boolean)
- }).flatMap(raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw)?[raw]:narrativeParts(raw,language))
+ }).flatMap(raw=>/^\s*(?:[-*]\s*)?(?:[\p{L} -]+):\s*/u.test(raw)||/^\s*#/u.test(raw)?[raw]:authorParts(raw,language).flatMap(part=>typeof part==='string'?narrativeParts(part,language):[part]))
 }
 export function parseScenarioStories(prompt,language='en'){
  const p=rolePatterns[language];if(!p||typeof prompt!=='string')throw TypeError('Invalid scenario brief');
