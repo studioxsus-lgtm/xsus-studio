@@ -10,7 +10,7 @@ const grammar={
   constant:/^use (?:the )?constant ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^use (?:a )?(stacked|two-column|compact) layout for the calculator$/u,
   layouts:{stacked:'stack','two-column':'columns',compact:'compact'},
-  question:'For custom code, state each choice and its numeric value (Basic=10 | Premium=20), optional named constants (Use constant Factor = 1.1), each formula with named fields, + - * / and parentheses, and the calculator layout (stacked, two-column or compact).'
+  question:'For custom code, state each choice and its numeric value (Basic=10 | Premium=20), optional named constants (Use constant Factor = 1.1), each formula with named fields, + - * / and parentheses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), and the calculator layout (stacked, two-column or compact).'
  },
  sq:{
   expression:/^(?:llogarit|perllogarit) (.+?) me formulen (.+)$/u,
@@ -18,7 +18,7 @@ const grammar={
   constant:/^perdor konstanten ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^perdor (?:nje )?kompozim (me nje kolone|me dy kolona|kompakt) per kalkulatorin$/u,
   layouts:{'me nje kolone':'stack','me dy kolona':'columns',kompakt:'compact'},
-  question:'Për kod të personalizuar, jep zgjedhjet me vlerat numerike (Bazë=10 | Premium=20), konstantet opsionale (Përdor konstanten Norma = 0,9), formulat me emrat e fushave, + - * / dhe kllapa, si dhe kompozimin e kalkulatorit (me një kolonë, me dy kolona ose kompakt).'
+  question:'Për kod të personalizuar, jep zgjedhjet me vlerat numerike (Bazë=10 | Premium=20), konstantet opsionale (Përdor konstanten Norma = 0,9), formulat me emrat e fushave, + - * / dhe kllapa, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), si dhe kompozimin e kalkulatorit (me një kolonë, me dy kolona ose kompakt).'
  },
  fr:{
   expression:/^(?:calculez|determinez) (.+?) avec (?:la )?formule (.+)$/u,
@@ -26,7 +26,7 @@ const grammar={
   constant:/^utilisez (?:la )?constante ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^utilisez une mise en page (a une colonne|a deux colonnes|compacte) pour le calculateur$/u,
   layouts:{'a une colonne':'stack','a deux colonnes':'columns',compacte:'compact'},
-  question:'Pour le code personnalisé, indiquez chaque choix et sa valeur numérique (Base=10 | Premium=20), les constantes facultatives (Utilisez la constante Coefficient = 1,05), les formules avec les noms des champs, + - * / et parenthèses, et la mise en page du calculateur.'
+  question:'Pour le code personnalisé, indiquez chaque choix et sa valeur numérique (Base=10 | Premium=20), les constantes facultatives (Utilisez la constante Coefficient = 1,05), les formules avec les noms des champs, + - * / et parenthèses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), et la mise en page du calculateur.'
  }
 };
 export const naturalCodeQuestion=l=>grammar[l]?.question;
@@ -61,8 +61,8 @@ export function compileNaturalCodeExpression(raw,nodes,language,constants,usedCo
  // syntax here; the separate, existing explicit IF grammar handles decisions.
  const arithmetic=raw.replace(/−/gu,'-');
  const source=language==='en'?arithmetic:arithmetic.replace(/(?<=\d),(?=\d)/gu,'.');
- // No punctuation allowing an instruction or function call. Parentheses
- // are allowed only as arithmetic grouping (validated by compileFormula).
+ // Fixed-arity whitelisted numeric calls are accepted by the typed compiler.
+ // All other syntax, calls and arbitrary code fail closed.
  if(/[=<>!?;:{}\[\]\\"\x60]/u.test(source))throw Error('Unsupported expression syntax');
  const result=compileProgramExpression(source,nodes,constants,usedConstants);
  if(!Array.isArray(result))throw Error('Use an explicit conditional clause');

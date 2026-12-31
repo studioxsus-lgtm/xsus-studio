@@ -1,5 +1,8 @@
+import {numericArity,hasNumericFunctions,numericInterval,extendedRuntime} from './numeric-functions.mjs';
 import {hasTypedTransfer,transferScriptV2} from './typed-transfer-runtime.mjs';
 import {parseProgramInput,validProgramInput,hasTypedInputs,typedProgramCss,typedInputMarkup,runTypedPrograms,compiledInputDomains,programScriptV2} from './program-input-domain.mjs';
+export {hasNumericFunctions};
+export const programScriptV3=extendedRuntime(programScriptV2);
 export {programScriptV2,typedProgramCss,hasTypedInputs} from './program-input-domain.mjs';
 // Compositional compiler for original, bounded numeric applications. A request
 // defines its own dependency graph, not a sector-specific calculator template.
@@ -52,15 +55,21 @@ function normalize(expression,nodes){
 function validateGraph(graph){
  if(!graph||Object.keys(graph).length!==3+(graph.layout===undefined?0:1)+(graph.link===undefined?0:1)||graph.layout!==undefined&&!['stack','columns','compact'].includes(graph.layout)||!label(graph.title)||!Array.isArray(graph.inputs)||graph.inputs.length<1||graph.inputs.length>8||!Array.isArray(graph.outputs)||graph.outputs.length<2||graph.outputs.length>6||graph.inputs.length+graph.outputs.length>12)throw Error('Invalid graph shape');
  const nodes=[...graph.inputs,...graph.outputs];if(nodes.some(n=>!n||typeof n.key!=='string'||!key.test(n.key)||['if','and','or'].includes(n.key)||!label(n.label))||new Set(nodes.map(n=>n.key)).size!==nodes.length)throw Error('Invalid graph identifiers');
- if(graph.inputs.some(n=>!validProgramInput(n))||graph.outputs.some(n=>Object.keys(n).length!==3||!validCalculationProgram(n.program)||n.program?.show))throw Error('Invalid program');
+ if(graph.inputs.some(n=>!validProgramInput(n))||graph.outputs.some(n=>Object.keys(n).length!==3||!validCalculationProgram(n.program,{allowFunctions:true})||n.program?.show))throw Error('Invalid program');
  const aliases=new Map();for(const n of nodes){for(const alias of [fold(n.label),n.key]){if(aliases.has(alias)&&aliases.get(alias)!==n.key)throw Error('Ambiguous field alias');aliases.set(alias,n.key)}}
  const available=new Set(graph.inputs.map(n=>n.key)),used=new Set();
  const pending=[...graph.outputs],order=[];
  while(pending.length){
-  const next=pending.findIndex(n=>programFields(n.program).every(k=>available.has(k)));if(next<0)throw Error('Missing variable or cyclic dependency');
-  const [node]=pending.splice(next,1);for(const dep of programFields(node.program))used.add(dep);available.add(node.key);order.push(node);
+  const next=pending.findIndex(n=>programFields(n.program,{allowFunctions:true}).every(k=>available.has(k)));if(next<0)throw Error('Missing variable or cyclic dependency');
+  const [node]=pending.splice(next,1);for(const dep of programFields(node.program,{allowFunctions:true}))used.add(dep);available.add(node.key);order.push(node);
  }
  if(graph.inputs.some(n=>!used.has(n.key)))throw Error('Unused input');
+ if(hasNumericFunctions(graph)){
+  if(graph.inputs.some(f=>!f.domain))throw Error('Explicit typed bounds required for numeric functions');
+  const ranges=new Map(graph.inputs.map(f=>[f.key,f.domain.kind==='choice'?[Math.min(...f.domain.options.map(o=>o.value)),Math.max(...f.domain.options.map(o=>o.value))]:[f.domain.min,f.domain.max]]));
+  const integers=new Set(graph.inputs.filter(f=>f.domain.kind==='integer'||f.domain.kind==='choice'&&f.domain.options.every(o=>Number.isSafeInteger(o.value))).map(f=>f.key));
+  for(const n of order){const branches=Array.isArray(n.program)?[n.program]:[n.program.yes,n.program.no],proofs=branches.map(t=>numericInterval(t,ranges,integers));ranges.set(n.key,[Math.min(...proofs.map(p=>p.range[0])),Math.max(...proofs.map(p=>p.range[1]))]);if(proofs.every(p=>p.integral))integers.add(n.key)}
+ }
  if(!validTransfer(graph))throw Error('Invalid transfer');
  return order;
 }
@@ -69,9 +78,9 @@ export function compileProgramExpression(rawExpression,nodes,constants=null,used
  const keys=nodes.map(n=>n.key);let expression=normalize(rawExpression,nodes);
  if(constants)expression=expression.replace(/(?<![a-z0-9_])[a-z][a-z0-9_]*(?![a-z0-9_])/g,k=>{if(!constants.has(k))return k;usedConstants?.add(k);return constants.get(k)});
  if(expression.length>600)throw Error('Invalid expression');
- const refs=[...new Set(expression.match(/[a-z][a-z0-9_]*/g)??[])].filter(k=>!['if','and','or'].includes(k));
+ const refs=[...new Set([...expression.matchAll(/[a-z][a-z0-9_]*/g)].filter(m=>!(numericArity(m[0])&&/^\s*\(/.test(expression.slice(m.index+m[0].length)))).map(m=>m[0]))].filter(k=>!['if','and','or'].includes(k));
  if(refs.some(k=>!keys.includes(k)))throw Error('Unknown reference');
- return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys);
+ return /^if\s*\(/u.test(expression)?compileCalculationProgram(expression,refs):compileFormula(expression,keys,{allowFunctions:true});
 }
 export function parseProgramRequests(prompt,lang){
  const lines=prompt.split(/\r?\n/),base=[],plans=[],question=()=>({questions:[words[lang].question,{en:'Optional explicit domains: Days [integer 1..30]; Package [choice Basic=10|Premium=20].',sq:'Kufijtë opsionalë: Ditët [numër i plotë 1..30]; Paketa [zgjedhje Bazë=10|Premium=20].',fr:'Domaines facultatifs : Jours [entier 1..30]; Offre [choix Base=10|Premium=20].'}[lang]]});
@@ -134,12 +143,14 @@ function runPrograms(compiled){
 }
 export const programScript='('+runPrograms.toString()+')();';
 function emitExpression(tokens){
+ if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)throw Error('Invalid numeric source');
  const stack=[];for(const t of tokens){
-  if(typeof t==='number')stack.push(String(t));
-  else if(t.startsWith('$'))stack.push('check(values.get('+JSON.stringify(t.slice(1))+'))');
-  else {const b=stack.pop(),a=stack.pop();stack.push('check(('+a+')'+t+'('+b+'))')}
+  if(typeof t==='number'){if(!Number.isFinite(t)||Math.abs(t)>1e12)throw Error('Invalid literal');stack.push(String(t))}
+  else if(typeof t==='string'&&/^\$[a-z][a-z0-9_]{0,23}$/u.test(t))stack.push('check(values.get('+JSON.stringify(t.slice(1))+'))');
+  else if(numericArity(t)){if(stack.length<numericArity(t))throw Error('Invalid function arity');const args=stack.splice(stack.length-numericArity(t));stack.push('check(Math.'+t+'('+args.join(',')+'))')}
+  else {if(!['+','-','*','/'].includes(t)||stack.length<2)throw Error('Unsupported operator');const b=stack.pop(),a=stack.pop();stack.push('check(('+a+')'+t+'('+b+'))')}
  }
- return stack[0];
+ if(stack.length!==1)throw Error('Invalid numeric source');return stack[0];
 }
 function emitPredicate(c){return '(check(values.get('+JSON.stringify(c.field)+'))'+({'==':'===','!=':'!=='}[c.compare]??c.compare)+String(c.threshold)+')'}
 function emitNode(p){if(Array.isArray(p))return emitExpression(p);
@@ -249,6 +260,6 @@ export function recompileProgramSource(files,changes){
 export function programAnalysis(files){
  const paths=Object.keys(files).filter(p=>p.endsWith('.html')).sort(),states=paths.map(path=>({path,...programState(files,path)})),total=states.reduce((n,x)=>n+x.total,0);
  if(!total)return null;
- const programs=states.flatMap(s=>s.records.map(({id,graph})=>({id,path:s.path,title:graph.title,...(graph.link?{link:graph.link}:{}),...(graph.layout?{layout:graph.layout}:{}),inputs:graph.inputs,outputs:graph.outputs.map(n=>({key:n.key,label:n.label,dependsOn:programFields(n.program)}))}))).slice(0,30);
+ const programs=states.flatMap(s=>s.records.map(({id,graph})=>({id,path:s.path,title:graph.title,...(graph.link?{link:graph.link}:{}),...(graph.layout?{layout:graph.layout}:{}),inputs:graph.inputs,outputs:graph.outputs.map(n=>({key:n.key,label:n.label,dependsOn:programFields(n.program,{allowFunctions:true})}))}))).slice(0,30);
  return {version:1,total,complete:states.every(s=>s.ok)&&programs.length===total,programs};
 }

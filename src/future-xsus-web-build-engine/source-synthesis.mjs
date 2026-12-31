@@ -1,3 +1,4 @@
+import {numericArity} from './numeric-functions.mjs';
 // Independent, deterministic code synthesis from explicitly supplied calculation rules.
 // This is a bounded compiler, not a learned language model or arbitrary JS execution.
 import {posix} from 'node:path';
@@ -13,18 +14,18 @@ const maxNumber=1e12;
 const operator=new Set(['+','-','*','/']);
 // Expressions are lowered to a postfix program of literals, known fields and four operators.
 // No JavaScript, member access, assignments, functions or dynamic evaluation is allowed.
-export function compileFormula(source,fields,{allowConstant=false}={}){
+export function compileFormula(source,fields,{allowConstant=false,allowFunctions=false}={}){
  if(typeof source!=='string'||source.length>240||!Array.isArray(fields)||!fields.length||fields.length>12||fields.some(x=>!fieldName.test(x))||new Set(fields).size!==fields.length)throw TypeError('Invalid calculation formula');
- const tokens=source.match(/\d+(?:\.\d+)?|[a-z][a-z0-9_]*|[()+*/-]|\s+/g);if(!tokens||tokens.join('')!==source)throw TypeError('Unsupported formula token');
+ const tokens=source.match(/\d+(?:\.\d+)?|[a-z][a-z0-9_]*|[(),+*/-]|\s+/g);if(!tokens||tokens.join('')!==source)throw TypeError('Unsupported formula token');
  const input=tokens.filter(x=>!/\s/.test(x));if(input.length>80)throw TypeError('Calculation too complex');let i=0;
- function factor(depth){if(depth>16)throw TypeError('Formula depth');const token=input[i++];if(token==='('){const v=expression(depth+1);if(input[i++]!==')')throw TypeError('Unclosed expression');return v}if(token==='-')return [0,...factor(depth+1),'-'];if(token&&/^\d/.test(token)){const n=Number(token);if(!Number.isFinite(n)||Math.abs(n)>maxNumber)throw TypeError('Invalid literal');return [n]}if(typeof token==='string'&&fields.includes(token))return ['$'+token];throw TypeError('Unknown field or incomplete formula')}
+ function factor(depth){if(depth>16)throw TypeError('Formula depth');const token=input[i++];if(token==='('){const v=expression(depth+1);if(input[i++]!==')')throw TypeError('Unclosed expression');return v}if(allowFunctions&&numericArity(token)&&input[i]==='('){i++;const values=[...expression(depth+1)];if(numericArity(token)===2){if(input[i++]!==',')throw TypeError('Expected function separator');values.push(...expression(depth+1))}if(input[i++]!==')')throw TypeError('Invalid function arity');return [...values,token]}if(token==='-')return [0,...factor(depth+1),'-'];if(token&&/^\d/.test(token)){const n=Number(token);if(!Number.isFinite(n)||Math.abs(n)>maxNumber)throw TypeError('Invalid literal');return [n]}if(typeof token==='string'&&fields.includes(token))return ['$'+token];throw TypeError('Unknown field or incomplete formula')}
  function product(depth){let v=factor(depth);while(['*','/'].includes(input[i])){const op=input[i++];v=[...v,...factor(depth),op]}return v}
  function expression(depth){let v=product(depth);while(['+','-'].includes(input[i])){const op=input[i++];v=[...v,...product(depth),op]}return v}
- const result=expression(0);if(i!==input.length||!validFormula(result,{allowConstant}))throw TypeError('Invalid calculation');return result;
+ const result=expression(0);if(i!==input.length||!validFormula(result,{allowConstant,allowFunctions}))throw TypeError('Invalid calculation');return result;
 }
-export function validFormula(tokens,{allowConstant=false}={}){
+export function validFormula(tokens,{allowConstant=false,allowFunctions=false}={}){
  if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)return false;
- let depth=0,field=false;for(const token of tokens){if(typeof token==='number'&&Number.isFinite(token)&&Math.abs(token)<=maxNumber)depth++;else if(typeof token==='string'&&token.startsWith('$')&&fieldName.test(token.slice(1))){depth++;field=true}else if(operator.has(token)&&depth>=2)depth--;else return false}return depth===1&&(field||allowConstant);
+ let depth=0,field=false;for(const token of tokens){if(typeof token==='number'&&Number.isFinite(token)&&Math.abs(token)<=maxNumber)depth++;else if(typeof token==='string'&&token.startsWith('$')&&fieldName.test(token.slice(1))){depth++;field=true}else if(allowFunctions&&numericArity(token)&&depth>=numericArity(token))depth-=numericArity(token)-1;else if(operator.has(token)&&depth>=2)depth--;else return false}return depth===1&&(field||allowConstant);
 }
 // A rule has one comparison (v1), or two comparisons joined by AND/OR (v2).
 // Branches are evaluated lazily; unselected division by zero does not poison the result.
@@ -44,15 +45,15 @@ function meaningfulCombination(p){
  const results=[a-1,a,(a+b)/2,b,b+1].map(n=>p.mode==='all'?p.conditions.every(c=>truth(c,n)):p.conditions.some(c=>truth(c,n)));
  return results.includes(true)&&results.includes(false);
 }
-export function validCalculationProgram(p){
- if(!isConditionalProgram(p))return validFormula(p);
+export function validCalculationProgram(p,{allowFunctions=false}={}){
+ if(!isConditionalProgram(p))return validFormula(p,{allowFunctions});
  const showOk=!Object.hasOwn(p,'show')||p.show&&Object.keys(p.show).length===2&&['faq','table'].includes(p.show.kind)&&typeof p.show.id==='string'&&/^xs-component-[1-9][0-9]?$/.test(p.show.id);
  const shape=p.version===1&&Object.keys(p).length===(p.show===undefined?6:7)&&validPredicate({field:p.field,compare:p.compare,threshold:p.threshold})||
  p.version===2&&Object.keys(p).length===(p.show===undefined?5:6)&&['all','any'].includes(p.mode)&&Array.isArray(p.conditions)&&p.conditions.length===2&&p.conditions.every(validPredicate)&&!['field','compare','threshold'].every(k=>p.conditions[0][k]===p.conditions[1][k])&&meaningfulCombination(p);
  return !!(shape&&showOk&&validFormula(p.yes,{allowConstant:true})&&validFormula(p.no,{allowConstant:true}));
 }
-export function programFields(p){
- if(!validCalculationProgram(p))return [];
+export function programFields(p,{allowFunctions=false}={}){
+ if(!validCalculationProgram(p,{allowFunctions}))return [];
  const tokens=isConditionalProgram(p)?[...predicates(p).map(c=>'$'+c.field),...p.yes,...p.no]:p;
  return [...new Set(tokens.filter(t=>typeof t==='string'&&t.startsWith('$')).map(t=>t.slice(1)))];
 }

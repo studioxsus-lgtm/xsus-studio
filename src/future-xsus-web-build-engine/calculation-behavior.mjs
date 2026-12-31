@@ -1,3 +1,4 @@
+import {numericArity} from './numeric-functions.mjs';
 import {hasTypedInputs,validProgramValue} from './program-input-domain.mjs';
 import {collectionPageState} from './collection-source.mjs';
 import {programState,programOrder} from './program-source.mjs';
@@ -20,9 +21,9 @@ export function evaluateCalculationOracle(program,values,{raw=false}={}){
   const matched=ruleMatches(program,values);if(matched===null)return null;
   return evaluateCalculationOracle(matched?program.yes:program.no,values,{raw});
  }
- const stack=[];for(const token of program){if(typeof token==='number')stack.push({literal:token});else if(token.startsWith('$'))stack.push({field:token.slice(1)});else{if(stack.length<2||!['+','-','*','/'].includes(token))return null;const right=stack.pop(),left=stack.pop();stack.push({operator:token,left,right})}}
+ const stack=[];for(const token of program){if(typeof token==='number')stack.push({literal:token});else if(token.startsWith('$'))stack.push({field:token.slice(1)});else if(numericArity(token)===1){if(!stack.length)return null;stack.push({operator:token,left:stack.pop()})}else{if(stack.length<2||!['+','-','*','/','min','max'].includes(token))return null;const right=stack.pop(),left=stack.pop();stack.push({operator:token,left,right})}}
  if(stack.length!==1)return null;
- const evaluate=node=>{let v;if(Object.hasOwn(node,'literal'))v=node.literal;else if(Object.hasOwn(node,'field'))v=values[node.field];else{const a=evaluate(node.left),b=evaluate(node.right);if(a===null||b===null||node.operator==='/'&&b===0)return null;switch(node.operator){case '+':v=a+b;break;case '-':v=a-b;break;case '*':v=a*b;break;case '/':v=a/b;break;default:return null}}return Number.isFinite(v)&&Math.abs(v)<=limit?v:null};
+ const evaluate=node=>{let v;if(Object.hasOwn(node,'literal'))v=node.literal;else if(Object.hasOwn(node,'field'))v=values[node.field];else{const a=evaluate(node.left);if(a===null)return null;if(numericArity(node.operator)===1){const value=node.operator==='abs'?Math.abs(a):node.operator==='round'?Math.round(a):node.operator==='ceil'?Math.ceil(a):Math.floor(a);return Number.isFinite(value)&&Math.abs(value)<=limit?value:null}const b=evaluate(node.right);if(b===null||node.operator==='/'&&b===0)return null;switch(node.operator){case 'min':v=Math.min(a,b);break;case 'max':v=Math.max(a,b);break;case '+':v=a+b;break;case '-':v=a-b;break;case '*':v=a*b;break;case '/':v=a/b;break;default:return null}}return Number.isFinite(v)&&Math.abs(v)<=limit?v:null};
  const result=evaluate(stack[0]);return result===null?null:raw?result:String(Number(result.toPrecision(12)));
 }
 export function createCalculationBehaviorPlan(files,path){

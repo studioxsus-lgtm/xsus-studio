@@ -1,3 +1,4 @@
+import {numericInterval} from './numeric-functions.mjs';
 // V14.2: explicit multilingual calculation prose -> a typed dependency DAG.
 // No invented relationships, arbitrary JavaScript or sector-specific templates.
 import {parseBusinessNumber} from './business-number.mjs';
@@ -73,20 +74,8 @@ export function proveNaturalRanges(graph){
  if(graph.inputs.some(f=>!['integer','decimal','choice'].includes(f.domain?.kind)))throw Error('Explicit numeric bounds required');
  const choices=new Map(graph.inputs.filter(f=>f.domain.kind==='choice').map(f=>[f.key,f.domain.options.map(o=>o.value)]));
  const ranges=new Map(graph.inputs.map(f=>[f.key,f.domain.kind==='choice'?[Math.min(...choices.get(f.key)),Math.max(...choices.get(f.key))]:[f.domain.min,f.domain.max]])),integerKeys=new Set(graph.inputs.filter(f=>f.domain.kind==='integer'||choices.get(f.key)?.every(Number.isSafeInteger)).map(f=>f.key)),integers=new Set(integerKeys);
- const integral=tokens=>tokens.every(t=>typeof t==='number'?Number.isSafeInteger(t):t.startsWith('$')?integers.has(t.slice(1)):t!=='/');
- const interval=tokens=>{
-  const s=[];
-  for(const t of tokens){
-   if(typeof t==='number'){s.push([t,t]);continue}
-   if(t.startsWith('$')){s.push(ranges.get(t.slice(1)));continue}
-   const [c,d]=s.pop(),[a,b]=s.pop();
-   if(t==='/'&&c<=0&&d>=0)throw Error('Possible division by zero');
-   const values=[a,b].flatMap(x=>[c,d].map(y=>t==='+'?x+y:t==='-'?x-y:t==='*'?x*y:x/y));
-   if(values.some(v=>!Number.isFinite(v)||Math.abs(v)>1e12))throw Error('Outside numeric limits');
-   s.push([Math.min(...values),Math.max(...values)]);
-  }
-  return s[0];
- };
+ const integral=tokens=>numericInterval(tokens,ranges,integers).integral;
+ const interval=tokens=>numericInterval(tokens,ranges,integers).range;
  for(const o of order){
   if(Array.isArray(o.program)){ranges.set(o.key,interval(o.program));if(integral(o.program))integers.add(o.key);continue}
   // Both branches must be safe over the complete ranges. This conservative
