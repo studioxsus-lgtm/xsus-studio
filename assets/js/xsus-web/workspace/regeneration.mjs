@@ -1,9 +1,10 @@
+import {checkedApplicationEdit} from './application-edit-contract.mjs?v=163';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=161';
 import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=142';
 import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=161';
 import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=155';
-import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=155';
+import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=163';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=158';
 import {checkedProposalPlan} from './proposal-quality.mjs?v=158';
@@ -54,9 +55,11 @@ export function createRegeneration({editor,propose}={}){
     changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||c.path.endsWith('.html')&&(op.path==='design.css'||op.path===c.path)&&strip(candidate[c.path])===strip(base.files[c.path])))||
     !changes.some(c=>c.path.endsWith('.html'))||op.path==='design.css'&&result.focus!==undefined||op.path!=='design.css'&&(result.focus?.kind!=='page'||result.focus?.path!==op.path))throw Error('Invalid creative redesign proposal');
  }
- const programEdit=checkedProgramEdit(result.programEdit,base.files,candidate,checkedOperations,result.focus,result.programRestore);
+ const applicationEdit=checkedApplicationEdit(result.applicationEdit,base.files,candidate,checkedOperations);
+ if(applicationEdit&&(result.programEdit!==undefined||result.coordinatedEdit!==undefined||result.focus!==undefined||result.programRestore!==undefined||result.restoredFrom!==undefined||result.contextualEditing!==true))throw Error('Invalid application edit proposal');
+ const programEdit=applicationEdit?.programEdit??checkedProgramEdit(result.programEdit,base.files,candidate,checkedOperations,result.focus,result.programRestore);
  if(programEdit&&result.contextualEditing!==true)throw Error('Invalid program edit proposal');
- const coordinatedEdit=checkedCoordinatedEdit(result.coordinatedEdit,base.files,candidate,checkedOperations);
+ const coordinatedEdit=applicationEdit?.coordinatedEdit??checkedCoordinatedEdit(result.coordinatedEdit,base.files,candidate,checkedOperations);
  if(coordinatedEdit&&(result.contextualEditing!==true||result.focus!==undefined))throw Error('Invalid coordinated edit proposal');
  // Mixed edits are limited to explicit page-local operations and scoped page
  // styles. The server independently replays the full request; the client
@@ -123,6 +126,7 @@ export function createRegeneration({editor,propose}={}){
  const collectionRepairVerification=result.collectionRepairVerification===undefined?null:checkedCollectionRepairVerification(result.collectionRepairVerification,result.collectionRepairVerification.before?.projectId,qualityVerification?.sourceRevision);
  if(collectionRepairVerification&&(!checkedReport||!qualityVerification?.required))throw Error('Invalid collection repair verification');
  const developmentCycle=await checkedDevelopmentCycle(result.developmentCycle,base.files,candidate,qualityVerification,repairCycle);
+ if(applicationEdit&&!developmentCycle)throw Error('Proposal verification unavailable');
  if(checkedOperations?.some(o=>o.kind==='repair-filter-runtime')&&expectedFilterScript(candidate)===filterScriptV2&&(!qualityVerification?.required||!repairCycle||!developmentCycle?.readyForBrowser))throw Error('Pagination repair verification required');
  const dependencyImpact=checkedDependencyImpact(result.dependencyImpact,base.files,candidate);
  const functionalImpact=checkedFunctionalImpact(result.functionalImpact,base.files,candidate);

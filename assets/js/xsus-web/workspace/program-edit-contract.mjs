@@ -181,3 +181,25 @@ export function checkedProgramEdit(raw,before,after,operations,focus,restore){
   return {version:1,targets:raw.targets.map(({id,path,title,operations})=>({id,path,title,operations})),...(domainChanges.length?{domainChanges}:{}),...(tierChanges.length?{tierChanges}:{}),...(businessRuleChanges.length?{businessRuleChanges}:{})};
  }catch{throw Error('Invalid program edit proposal')}
 }
+
+// V17.8: independently reconstruct the program-only intermediate source from
+// the recognized saved and candidate blocks. Then run the existing program
+// contract and page transaction contract separately, not a weaker mixed mode.
+export function isolatedApplicationPrograms(raw,before,after,operations){
+ if(!raw||raw.version!==1||!Array.isArray(raw.targets)||!raw.targets.length||raw.targets.length>4)throw Error('Invalid application edit proposal');
+ const old=scan(before),next=scan(after),ids=new Set(raw.targets.map(t=>t.id)),files={...before};
+ if(old.length!==next.length||old.some(r=>!next.some(n=>n.id===r.id&&n.path===r.path)))throw Error('Invalid application edit proposal');
+ for(const [path,html] of Object.entries(before).filter(([p])=>p.endsWith('.html'))){
+  let current=html;
+  for(const r of old.filter(r=>r.path===path).sort((a,b)=>b.index-a.index)){
+   const n=next.find(x=>x.id===r.id);
+   if(!ids.has(r.id)){if(n.block!==r.block)throw Error('Invalid application edit proposal');continue}
+   current=current.slice(0,r.index)+n.block+current.slice(r.index+r.block.length);
+  }
+  files[path]=current;
+ }
+ files['xs-program.js']=after['xs-program.js'];
+ if(next.some(r=>r.graph.layout)&&!before['design.css'].includes(programLayoutCss))files['design.css']+=programLayoutCss;
+ const last=raw.targets.at(-1),focus={kind:'section',path:last.path,name:last.title};
+ return {files,program:checkedProgramEdit(raw,before,files,operations,focus,undefined)};
+}
