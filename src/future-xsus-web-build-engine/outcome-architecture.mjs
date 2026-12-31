@@ -1,5 +1,6 @@
 // V17.2: bind an explicitly ordered visitor outcome journey to the reviewed
 // page model. A journey is navigation, never an authorization or transaction.
+import {naturalJourneyLines} from './natural-journey-intent.mjs';
 import {compileNamedArchitecture} from './named-architecture.mjs';
 import {scenarioActionReference} from './scenario-intelligence.mjs';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -13,27 +14,32 @@ const locales={
 export const outcomeClarification=language=>({status:'clarification_required',questions:[locales[language].question],executable:false,publicationAuthorized:false});
 export function parseOutcomeJourneys(prompt,language){
  const c=locales[language],rest=[],flows=[];
- for(const raw of prompt.split(/\r?\n/u)){
-  const line=raw.trim();if(!c.prefix.test(line)){rest.push(raw);continue}
-  const m=c.header.exec(line);if(!m||!safe(m[1],100))return outcomeClarification(language);
-  const title=m[1],body=m[2].replace(/\.$/u,'');
-  // Do not split arrow characters inside quoted names.
-  const mask=body.replace(/["“«][^"”»\n]+["”»]/gu,v=>'X'.repeat(v.length));
-  const parts=[];let start=0;
-  for(const arrow of mask.matchAll(/\s*(?:→|->)\s*/gu)){parts.push(body.slice(start,arrow.index).trim());start=arrow.index+arrow[0].length}
-  parts.push(body.slice(start).trim());
-  if(parts.length<2||parts.length>12||!quoted.test(parts[0])||parts.some(x=>!safe(x,160)))return outcomeClarification(language);
-  const steps=parts.map(part=>{
-   const page=quoted.exec(part);if(page)return {kind:'page',value:page[1]};
-   if(c.func.test(part)){const ref=quoted.exec(part.replace(c.func,''));return ref?{kind:'function',value:ref[1]}:null}
-   if(/["“«"”»]/u.test(part))return null;
-   return {kind:'action',value:part};
-  });
-  if(steps.some(s=>!s)||!steps.some(s=>s.kind!=='page')||steps.some(s=>!safe(s.value,120)))return outcomeClarification(language);
-  let flow=flows.find(f=>fold(f.title)===fold(title));
-  if(!flow){flow={title,chains:[]};flows.push(flow)}
-  if(flow.title!==title||flow.chains.length>=4||flows.length>6)return outcomeClarification(language);
-  flow.chains.push(steps);
+ const lines=naturalJourneyLines(prompt,language);if(!lines)return outcomeClarification(language);
+ for(const raw of lines){
+  let title,chains;
+  if(typeof raw==='string'){
+   const line=raw.trim();if(!c.prefix.test(line)){rest.push(raw);continue}
+   const m=c.header.exec(line);if(!m||!safe(m[1],100))return outcomeClarification(language);
+   title=m[1];const body=m[2].replace(/\.$/u,'');
+   const mask=body.replace(/["“«][^"”»\n]+["”»]/gu,v=>'X'.repeat(v.length));
+   const parts=[];let start=0;for(const arrow of mask.matchAll(/\s*(?:→|->)\s*/gu)){parts.push(body.slice(start,arrow.index).trim());start=arrow.index+arrow[0].length}
+   parts.push(body.slice(start).trim());chains=[parts];
+  }else{title=raw.title;chains=raw.chains}
+  if(!safe(title,100))return outcomeClarification(language);
+  for(const parts of chains){
+   if(parts.length<2||parts.length>12||!quoted.test(parts[0])||parts.some(x=>!safe(x,160)))return outcomeClarification(language);
+   const steps=parts.map(part=>{
+    const page=quoted.exec(part);if(page)return {kind:'page',value:page[1]};
+    if(c.func.test(part)){const ref=quoted.exec(part.replace(c.func,''));return ref?{kind:'function',value:ref[1]}:null}
+    if(/["“«"”»]/u.test(part))return null;
+    return {kind:'action',value:part};
+   });
+   if(steps.some(s=>!s)||!steps.some(s=>s.kind!=='page')||steps.some(s=>!safe(s.value,120)))return outcomeClarification(language);
+   let flow=flows.find(f=>fold(f.title)===fold(title));
+   if(!flow){flow={title,chains:[]};flows.push(flow)}
+   if(flow.title!==title||flow.chains.length>=4||flows.length>6)return outcomeClarification(language);
+   flow.chains.push(steps);
+  }
  }
  if(!flows.length)return {prompt,flows};
  const clean=rest.join('\n');
