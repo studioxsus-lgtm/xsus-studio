@@ -39,7 +39,7 @@ import {componentKinds,assertComponentsPreserved} from './component-synthesis.mj
 import {calculationEditKinds,assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {editWebsiteContextually,isCalculationRuleRequest} from './contextual-edit.mjs';
 import {filterEditKinds,isAdvancedFilterEditRequest} from './filter-edits.mjs';
-import {assertFiltersPreserved} from './filter-synthesis.mjs';
+import {assertFiltersPreserved,filterPaginationStyleState} from './filter-synthesis.mjs';
 import {parseHistoricalEdit,prepareHistoricalEdit} from './historical-context-edit.mjs';
 import {compareSourceDependencies} from './source-dependencies.mjs';
 import {compareFunctionalImpact} from './functional-impact.mjs';
@@ -784,16 +784,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
-  let quality,repairCycle,developmentCycle;const advancedFilter=result.operations?.some(o=>['filter-pagination','filter-reorder-entry'].includes(o.kind))===true;
-  if(isRepairRequest(input.prompt)&&result.repairReport&&(input.verifyProposal===true||result.repairReport.generatedRecovery===true)){repairCycle=describeRepairCycle(authoritative,candidate,input.expectedRevision,result.repairReport);if(repairCycle.after.findingCount){const unresolved=unresolvedTransferQuestion(candidate,input.expectedRevision,input.language??'en');throw clarificationError(unresolved??[{en:'The candidate has unresolved diagnostic findings. No changes were saved.',sq:'Propozimi ende ka probleme të pazgjidhura. Nuk u ruajt asnjë ndryshim.',fr:'La proposition présente des problèmes non résolus. Aucune modification enregistrée.'}[input.language??'en']])}}
-  if(advancedFilter||designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
+  let quality,repairCycle,developmentCycle;const filterRepair=result.operations?.some(o=>o.kind==='repair-filter-runtime')===true&&filterPaginationStyleState(candidate).required;const advancedFilter=result.operations?.some(o=>['filter-pagination','filter-reorder-entry'].includes(o.kind))===true;
+  if(isRepairRequest(input.prompt)&&result.repairReport&&(input.verifyProposal===true||filterRepair||result.repairReport.generatedRecovery===true)){repairCycle=describeRepairCycle(authoritative,candidate,input.expectedRevision,result.repairReport);if(repairCycle.after.findingCount){const unresolved=unresolvedTransferQuestion(candidate,input.expectedRevision,input.language??'en');throw clarificationError(unresolved??[{en:'The candidate has unresolved diagnostic findings. No changes were saved.',sq:'Propozimi ende ka probleme të pazgjidhura. Nuk u ruajt asnjë ndryshim.',fr:'La proposition présente des problèmes non résolus. Aucune modification enregistrée.'}[input.language??'en']])}}
+  if(advancedFilter||filterRepair||designRequest||collectionRepairVerification||input.verifyProposal===true||result.programEdit!==undefined||isVisualRepairRequest(input.prompt)||isCreativeRedesignRequest(input.prompt)||result.repairReport?.historyRevision||result.repairReport?.generatedRecovery===true||result.repairReport?.runtimeUpgraded===true){
    quality=proposalQualityPlan(job.owner,id,candidate,input.expectedRevision);
    quality.errorIntelligence=diagnoseSavedRevision(candidate,input.expectedRevision);
    if(repairCycle&&!quality.staticPassed)throw clarificationError([{en:'The repaired candidate did not pass preflight. No changes were saved.',sq:'Propozimi i riparuar nuk kaloi kontrollin paraprak. Nuk u ruajt asnjë ndryshim.',fr:'La proposition réparée n’a pas passé le contrôle préalable. Aucune modification enregistrée.'}[input.language??'en'],...quality.issues.slice(0,8).map(x=>[x.path,x.code].filter(Boolean).join(' · '))]);
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
-  if((advancedFilter||input.verifyProposal===true)&&quality){
+  if((advancedFilter||filterRepair||input.verifyProposal===true)&&quality){
    developmentCycle=await orchestrateDevelopment({projectId:id,revision:input.expectedRevision,before:authoritative,candidate,quality,repairCycle,collectionRepairVerification,backendCheck:publicationBackendQA});
    if(quality.staticPassed&&!developmentCycle.readyForBrowser){
     // No browser receipt can be issued for inconclusive or failed backend tests.

@@ -1,7 +1,7 @@
 import {posix} from 'node:path';
 import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
-import {auditGeneratedWebsite} from './quality-audit.mjs';
+import {auditGeneratedWebsite,balancedCss} from './quality-audit.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,6 +64,19 @@ export function filterPaginationSharedChange(before,after,path){
  if(path==='xs-filter.js')return typeof before[path]==='string'&&before[path]===expectedFilterScript(before)&&after[path]===expectedFilterScript(after)&&before[path]!==after[path]&&[filterScript,filterScriptV2].includes(before[path])&&[filterScript,filterScriptV2].includes(after[path]);
  return path==='design.css'&&typeof before[path]==='string'&&!before[path].includes(filterPaginationCss)&&after[path]===before[path]+filterPaginationCss&&expectedFilterScript(after)===filterScriptV2;
 }
+// Audit the reserved stylesheet independently of the executable. A complete
+// absent block is recoverable; partial or conflicting rules are not.
+export function filterPaginationStyleState(files){
+ const required=expectedFilterScript(files)===filterScriptV2;
+ if(!required)return {required:false,ok:true,missing:false};
+ const css=files['design.css'];
+ if(typeof css!=='string'||!balancedCss(css))return {required:true,ok:false,missing:false};
+ const parts=css.split(filterPaginationCss);
+ const reserved=/xs-filter-pagination|XSUS paginated list/i;
+ const ok=parts.length===2;
+ const missing=parts.length===1&&!reserved.test(css);
+ return {required,ok,missing};
+}
 function pagination(p,language){if(p.pageSize===undefined)return '';const w=navWords[language];return '<div class="xs-filter-pagination" data-xs-filter-page-size="'+p.pageSize+'" aria-label="'+esc(w.label)+'"><button type="button" data-xs-filter-page-action="previous" disabled>'+esc(w.prev)+'</button><output data-xs-filter-page-status="1" aria-live="polite">1 / '+Math.ceil(p.rows.length/p.pageSize)+'</output><button type="button" data-xs-filter-page-action="next"'+(p.rows.length<=p.pageSize?' disabled':'')+'>'+esc(w.next)+'</button><button type="button" data-xs-filter-page-action="reset">'+esc(w.reset)+'</button></div>'}
 export const filterCss='\n/* XSUS filter list */ .xs-synth-filter{min-width:0;max-width:100%;overflow-wrap:anywhere}.xs-filter-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}.xs-filter-controls label{display:grid;gap:.45rem;min-width:0}.xs-filter-controls :is(input,select){width:100%;max-width:100%;min-height:44px;padding:.7rem;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--accent);border-radius:.5rem}.xs-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin-block:1rem}.xs-filter-card{border:1px solid var(--accent);border-radius:.5rem;padding:1rem;min-width:0}.xs-filter-card[hidden]{display:none!important}.xs-filter-tag{color:var(--accent);font-weight:bold}.xs-filter-count{font-weight:bold}@media(max-width:640px){.xs-filter-controls,.xs-filter-grid{grid-template-columns:1fr}}';
 function render(p,language,id){
@@ -80,13 +93,13 @@ export function filterSourceState(files,path,{definitionOnly=false}={}){
  const src=posix.relative(posix.dirname(path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
  const present=markerCount>0||html.includes('xs-filter.js');
  if(!present)return {ok:true,blocks:[],present:false};
- const runtimeLinked=files['xs-filter.js']===expectedFilterScript(files)&&html.split(script).length===2&&html.split('xs-filter.js').length===2&&(!html.includes('<div class="xs-filter-pagination" data-xs-filter-page-size="')||files['design.css']?.includes(filterPaginationCss)===true);
+ const runtimeLinked=files['xs-filter.js']===expectedFilterScript(files)&&html.split(script).length===2&&html.split('xs-filter.js').length===2&&(!html.includes('<div class="xs-filter-pagination" data-xs-filter-page-size="')||filterPaginationStyleState(files).ok);
  if(html.split('xs-filter.js').length!==html.split(script).length||html.split(script).length>2||!blocks.length||blocks.length>4||!definitionOnly&&!runtimeLinked||[...blocks.map(b=>b[0]).join('').matchAll(reserved)].length!==markerCount)return {ok:false,blocks:[],present:true};
  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(html)?.[1];if(!lang)return {ok:false,blocks:[],present:true};
  const result=[],ids=new Set(),titles=new Set();
  for(const b of blocks){
   const [whole,id,title]=b,rows=[...whole.matchAll(/<article class="xs-filter-card" data-xs-filter-key="c[1-9][0-9]?"><h3>([^<>]+)<\/h3><span class="xs-filter-tag">([^<>]+)<\/span><p>([^<>]+)<\/p><\/article>/g)].map(m=>({title:decode(m[1]),category:decode(m[2]),body:decode(m[3])}));
-  const size=/data-xs-filter-page-size="([0-9]+)"/.exec(whole);const p={title:decode(title),path,rows,...(size?{pageSize:Number(size[1])}:{})};if(p.pageSize!==undefined&&!definitionOnly&&!files['design.css']?.includes(filterPaginationCss))return {ok:false,blocks:[],present:true};
+  const size=/data-xs-filter-page-size="([0-9]+)"/.exec(whole);const p={title:decode(title),path,rows,...(size?{pageSize:Number(size[1])}:{})};if(p.pageSize!==undefined&&!definitionOnly&&!filterPaginationStyleState(files).ok)return {ok:false,blocks:[],present:true};
   if(ids.has(id)||titles.has(fold(p.title))||!validPlan(p)||render(p,lang,id)!==whole)return {ok:false,blocks:[],present:true};
   if((html.match(new RegExp('\\bid="'+id+'"','g'))??[]).length!==1)return {ok:false,blocks:[],present:true};
   ids.add(id);titles.add(fold(p.title));result.push({id,title:p.title,html:whole,rows:p.rows.length,...(p.pageSize!==undefined?{pageSize:p.pageSize}:{}),entries:p.rows.map(r=>({...r,key:'c'+(categories(p.rows).indexOf(r.category)+1)}))});
@@ -153,20 +166,30 @@ export function synthesizeFilterSource(project,plans,language='en'){
  return {...project,files,manifest,validation,filterOperations:resolved.map(p=>({kind:'add-filter-list',path:p.path}))};
 }
 
-// Restore only the known reserved runtime or a missing canonical script link.
-// A changed list definition, unexpected script reference or modified JS is
-// never interpreted as an authorization to overwrite source.
-export function repairFilterRuntime(files){
+// Restore only exact reviewed bytes. Stage all changes before committing to
+// the supplied snapshot, so an ambiguous link or partially edited style cannot
+// cause a partial repair. Never alter article content or owner-authored code.
+export function repairFilterRuntime(files,{history}={}){
  const states=Object.keys(files).filter(p=>p.endsWith('.html')).map(path=>({path,...filterSourceState(files,path,{definitionOnly:true})})).filter(s=>s.present);
  if(!states.length||states.some(s=>!s.ok))return [];
- const runtime=expectedFilterScript(files);if(Object.hasOwn(files,'xs-filter.js')&&files['xs-filter.js']!==runtime)return [];
- const changes=[];
- if(!Object.hasOwn(files,'xs-filter.js')){files['xs-filter.js']=runtime;changes.push({path:'xs-filter.js',code:'repair-filter-runtime'})}
+ const runtime=expectedFilterScript(files),style=filterPaginationStyleState(files);
+ if(Object.hasOwn(files,'xs-filter.js')&&files['xs-filter.js']!==runtime||!style.ok&&!style.missing)return [];
+ const next={...files},changes=[];
+ if(!Object.hasOwn(next,'xs-filter.js')){next['xs-filter.js']=runtime;changes.push({path:'xs-filter.js',code:'repair-filter-runtime'})}
  for(const s of states){
-  const html=files[s.path],src=posix.relative(posix.dirname(s.path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
+  const html=next[s.path],src=posix.relative(posix.dirname(s.path),'xs-filter.js'),script='<script src="'+src+'" defer></script>';
   if(html.split(script).length===2)continue;
-  if(html.includes('xs-filter.js')||html.split('</body>').length!==2)continue;
-  files[s.path]=html.replace('</body>',()=>script+'</body>');changes.push({path:s.path,code:'repair-filter-runtime'});
+  if(html.includes('xs-filter.js')||html.split('</body>').length!==2)return [];
+  next[s.path]=html.replace('</body>',()=>script+'</body>');changes.push({path:s.path,code:'repair-filter-runtime'});
  }
+ if(style.missing){
+  const css=next['design.css'],previous=history?.files?.['design.css'];
+  // If history proves that only the exact engine layer was removed, restore
+  // its original position. Otherwise append the known block to current CSS.
+  next['design.css']=Number.isSafeInteger(history?.revision)&&history.revision>=1&&typeof previous==='string'&&filterPaginationStyleState(history.files).ok&&previous.replace(filterPaginationCss,'')===css?previous:css+filterPaginationCss;
+  changes.push({path:'design.css',code:'repair-filter-runtime'});
+ }
+ if(states.some(s=>!filterSourceState(next,s.path).ok)||Object.values(next).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files:next,expectedRevision:0}))>248000)return [];
+ Object.assign(files,next);
  return changes;
 }
