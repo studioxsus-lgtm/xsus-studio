@@ -11,3 +11,8 @@ export function filterPaginationSharedChange(before,after,path){
  if(path==='xs-filter.js')return typeof before[path]==='string'&&before[path]===expectedFilterScript(before)&&after[path]===expectedFilterScript(after)&&before[path]!==after[path]&&[filterScript,filterScriptV2].includes(before[path])&&[filterScript,filterScriptV2].includes(after[path]);
  return path==='design.css'&&typeof before[path]==='string'&&!before[path].includes(filterPaginationCss)&&after[path]===before[path]+filterPaginationCss&&expectedFilterScript(after)===filterScriptV2;
 }
+
+// Exact missing reserved style restoration, never an arbitrary stylesheet edit.
+export function filterPaginationStyleRestored(before,after){
+ const a=before['design.css'],b=after['design.css'];return typeof a==='string'&&typeof b==='string'&&!/xs-filter-pagination|XSUS paginated list/i.test(a)&&b.split(filterPaginationCss).length===2&&b.replace(filterPaginationCss,'')===a&&expectedFilterScript(after)===filterScriptV2&&after['xs-filter.js']===filterScriptV2;
+}

@@ -147,6 +147,8 @@ const labels = {
 
   'Restore known table sorting runtime':['Rikthe skriptin e njohur të renditjes','Restaurer le script de tri connu'],
   'Restore known filter runtime':['Rikthe skriptin e njohur të filtrave','Restaurer le script de filtrage connu'],
+  'Restore reviewed pagination styles':['Rikthe stilet e verifikuara të faqosjes','Restaurer les styles de pagination vérifiés'],
+  'Pagination styles recovered from saved version':['Stilet e faqosjes u rikthyen nga versioni i ruajtur','Styles de pagination récupérés depuis la version enregistrée'],
   'Restore known calculator runtime':['Rikthe skriptin e njohur të kalkulatorit','Restaurer le script de calculateur connu'],
   "Editable components":["Komponentët e modifikueshëm","Composants modifiables"],
   "Use the exact component name first, then refer to this table or this FAQ.":["Përdor fillimisht emrin e saktë, pastaj referoju kësaj tabele ose këtij FAQ.","Utilisez d’abord le nom exact, puis désignez ce tableau ou cette FAQ."],

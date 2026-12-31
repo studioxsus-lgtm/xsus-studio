@@ -1,3 +1,4 @@
+import {filterPaginationStyleRestored} from './filter-preview-runtime.mjs?v=159';
 // Treat the server report as structured data, not executable markup. Verify
 // bounded names, actual source references, change counts and runtime paths.
 const limit=80;
@@ -29,7 +30,7 @@ export function checkedFunctionalImpact(raw,before,after){
  for(const c of raw.changes){
   if(!refEither(c)||!['added','removed','updated'].includes(c.change)||!Array.isArray(c.aspects)||!c.aspects.length||c.aspects.length>aspects.size||!unique(c.aspects,x=>x)||c.aspects.some(a=>!aspects.has(a)))invalid();
   if(c.change==='added'&&(!refIn(c,after)||c.aspects.length!==1||c.aspects[0]!=='added')||c.change==='removed'&&(!refIn(c,before)||c.aspects.length!==1||c.aspects[0]!=='removed')||c.change==='updated'&&(!refIn(c,before)||!refIn(c,after)||c.aspects.some(a=>a==='added'||a==='removed')))invalid();
-  if(before[c.path]===after[c.path]&&!(c.aspects.includes('runtime-connection')&&runtime[c.kind]&&(before[runtime[c.kind]]!==after[runtime[c.kind]]||c.kind==='program'&&Object.keys(after).some(p=>before[p]!==after[p]))))invalid();
+  if(before[c.path]===after[c.path]&&!(c.aspects.includes('runtime-connection')&&runtime[c.kind]&&(before[runtime[c.kind]]!==after[runtime[c.kind]]||c.kind==='program'&&Object.keys(after).some(p=>before[p]!==after[p])||c.kind==='filter'&&filterPaginationStyleRestored(before,after)&&/data-xs-filter-page-size="(?:[1-9]|1[0-2])"/.test(after[c.path].slice(after[c.path].indexOf('id="'+c.id+'"'),after[c.path].indexOf('</section>',after[c.path].indexOf('id="'+c.id+'"')))))))invalid();
   const pc=c.paginationChange,validSize=n=>n===null||Number.isInteger(n)&&n>=1&&n<=12;
   const sourceSize=(files,r)=>{const html=files[r.path],i=html.indexOf('id="'+r.id+'"'),end=html.indexOf('</section>',i);if(i<0||end<0)return undefined;const v=/data-xs-filter-page-size="([0-9]+)"/.exec(html.slice(i,end));return v?Number(v[1]):null};
   if((pc!==undefined)!==(c.kind==='filter'&&c.aspects.includes('filter-pagination'))||pc!==undefined&&(!pc||Object.keys(pc).length!==2||!validSize(pc.before)||!validSize(pc.after)||pc.before===pc.after||sourceSize(before,c)!==pc.before||sourceSize(after,c)!==pc.after))invalid();
