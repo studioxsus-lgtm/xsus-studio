@@ -21,7 +21,7 @@ export function validConfigurator(c){
  return exact(c,['currency','base','min','max','options'])&&['EUR','USD','GBP'].includes(c.currency)&&amount(c.base)&&Array.isArray(c.options)&&c.options.length>=2&&c.options.length<=8&&c.options.every(o=>exact(o,['label','price'])&&label(o.label,100)&&amount(o.price))&&new Set(c.options.map(o=>fold(o.label))).size===c.options.length&&Number.isSafeInteger(c.min)&&Number.isSafeInteger(c.max)&&c.min>=0&&c.min<=c.max&&c.max>=1&&c.max<=c.options.length;
 }
 const money=/^(?:0|[1-9]\d{0,6})(?:[.,]\d{1,2})?$/u;
-function parseMinor(raw){if(!money.test(raw))throw Error('Missing explicit price');const [whole,fraction='']=raw.replace(',','.').split('.'),n=Number(whole)*100+Number((fraction+'00').slice(0,2));if(!amount(n))throw Error('Price out of range');return n}
+export function parseMinor(raw){if(!money.test(raw))throw Error('Missing explicit price');const [whole,fraction='']=raw.replace(',','.').split('.'),n=Number(whole)*100+Number((fraction+'00').slice(0,2));if(!amount(n))throw Error('Price out of range');return n}
 const quoted=/^(?:"([^"\n]+)"|“([^”\n]+)”|«([^»\n]+)»)/u;
 export function parseConfigurator(currency,base,min,max,raw){
  try{
