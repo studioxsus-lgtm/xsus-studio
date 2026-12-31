@@ -163,7 +163,7 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
     must(d.backendReportVersion===1&&data.reports?.length===c.schema.reports.length);
     for(const r of c.schema.reports){
      const result=await runtime.getCollectionReport('owner',job.id,c.id,r.id);
-     const groups=r.groupBy===null?[null]:c.schema.fields.find(f=>f.key===r.groupBy).options;
+     const groupField=c.schema.fields.find(f=>f.key===r.groupBy);const groups=r.groupBy===null?[null]:groupField.type==='choice'?groupField.options:d.collections.find(x=>x.id===groupField.target&&x.active).records.filter(x=>x.status==='approved').map(x=>x.id);
      const expected=groups.map(group=>{
       const rows=data.records.filter(row=>(r.status==='all'||row.status===r.status)&&(group===null||row.values[r.groupBy]===group));
       const n=rows.length,values=rows.map(row=>r.field===null?0:row.values[r.field]),sum=values.reduce((a,b)=>a+b,0);

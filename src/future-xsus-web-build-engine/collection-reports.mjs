@@ -13,12 +13,27 @@ export function validCollectionReports(schema){
  if(schema.access!=='private'||!Array.isArray(r)||r.length<1||r.length>3||new Set(r.map(x=>x?.id)).size!==r.length||new Set(r.map(x=>fold(x?.title))).size!==r.length)return false;
  return r.every(x=>exact(x,['id','title','operation','field','status','groupBy'])&&typeof x.id==='string'&&key.test(x.id)&&!['constructor','prototype'].includes(x.id)&&title(x.title)&&x.id===fold(x.title).replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'')&&operation.includes(x.operation)&&statuses.includes(x.status)&&
   (x.operation==='count'?x.field===null:schema.fields.some(f=>f.key===x.field&&f.required&&['integer','decimal','computed','lookup'].includes(f.type)))&&
-  (x.groupBy===null||schema.fields.some(f=>f.key===x.groupBy&&f.required&&f.type==='choice')));
+  (x.groupBy===null||schema.fields.some(f=>f.key===x.groupBy&&f.required&&['choice','reference'].includes(f.type))));
 }
-export function collectionReportRows(schema,report,records){
+// Reference grouping is an owner-only join on immutable record IDs. Include
+// every approved parent, even when it has zero matching child rows. Never
+// accept a caller-supplied target, display label, filter, or join expression.
+function reportGroups(schema,report,records,collections){
+ if(report.groupBy===null)return [null];
+ const field=schema.fields.find(f=>f.key===report.groupBy);
+ if(field.type==='choice')return field.options;
+ const target=collections?.find(c=>c.id===field.target&&c.active);
+ const display=target?.schema.fields.find(f=>f.key===field.display);
+ if(!target||!display?.required||!['text','email'].includes(display.type)||!target.schema.unique.includes(field.display)||!Array.isArray(target.records)||target.records.length>target.schema.limit)throw Error('Invalid collection report relation');
+ const groups=target.records.filter(r=>r.status==='approved').map(r=>r.id);
+ const ids=new Set(groups);
+ if(ids.size!==groups.length||records.some(r=>!ids.has(r.values[report.groupBy])))throw Error('Invalid collection report relation');
+ return groups;
+}
+export function collectionReportRows(schema,report,records,collections){
  if(!validCollectionReports(schema)||!schema.reports?.some(r=>JSON.stringify(r)===JSON.stringify(report))||!Array.isArray(records)||records.length>schema.limit)throw Error('Invalid collection report');
  const matching=records.filter(r=>report.status==='all'||r.status===report.status);
- const groups=report.groupBy===null?[null]:schema.fields.find(f=>f.key===report.groupBy).options;
+ const groups=reportGroups(schema,report,records,collections);
  const rounded=n=>{if(!Number.isFinite(n)||Math.abs(n)>250e12)throw Error('Invalid collection report');return Number(n.toPrecision(12))};
  return groups.map(group=>{
   const rows=group===null?matching:matching.filter(r=>r.values[report.groupBy]===group),count=rows.length;
@@ -32,10 +47,10 @@ export function collectionReportRows(schema,report,records){
 export function ownerCollectionReports(data){
  if(!Array.isArray(data.collections))return data;
  if(!data.collections.some(c=>c.active&&c.schema.reports?.length))return data;
- return {...data,backendReportVersion:1,collections:data.collections.map(c=>c.active&&c.schema.reports?.length?{...c,reports:c.schema.reports.map(r=>({id:r.id,rows:collectionReportRows(c.schema,r,c.records)}))}:c)};
+ return {...data,backendReportVersion:1,collections:data.collections.map(c=>c.active&&c.schema.reports?.length?{...c,reports:c.schema.reports.map(r=>({id:r.id,rows:collectionReportRows(c.schema,r,c.records,data.collections)}))}:c)};
 }
 export function singleCollectionReport(data,collectionId,reportId,sourceRevision){
  const c=data.collections.find(x=>x.id===collectionId&&x.active&&x.schema.access==='private');
  const report=c?.schema.reports?.find(r=>r.id===reportId);if(!report)throw Error('Not found');
- return {version:1,publicAccess:false,sourceRevision,revision:data.revision,collectionId,report,rows:collectionReportRows(c.schema,report,c.records)};
+ return {version:1,publicAccess:false,sourceRevision,revision:data.revision,collectionId,report,rows:collectionReportRows(c.schema,report,c.records,data.collections)};
 }

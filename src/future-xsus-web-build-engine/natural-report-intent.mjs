@@ -7,21 +7,21 @@ const grammar={
   count:/^(approved|pending|rejected|cancelled|all) records(?: grouped by (.+))?$/u,
   operations:{counting:'count',summing:'sum',averaging:'average','calculating the average of':'average',minimizing:'minimum','finding the minimum of':'minimum',maximizing:'maximum','finding the maximum of':'maximum'},
   statuses:{approved:'approved',pending:'pending',rejected:'rejected',cancelled:'cancelled',all:'all'},
-  help:'For a private report, specify its name, count/sum/average/minimum/maximum, exact numeric field, record status, and optionally a required choice field for grouping.'},
+  help:'For a private report, specify its name, count/sum/average/minimum/maximum, exact numeric field, record status, and optionally a required choice or reference field for grouping.'},
  sq:{cue:/^(?:krijo|shto|nderto) (?:nje )?(?:raport privat|raport publik|raport me emrin)\b/u,
   report:/^(?:krijo|shto|nderto) (?:nje )?raport privat (?:me emrin|te quajtur) (.+?) duke (numeruar|mbledhur|mesatarizuar|llogaritur mesataren e|minimizuar|gjetur minimumin e|maksimizuar|gjetur maksimumin e) (.+)$/u,
   numeric:/^(.+?) per regjistrat (e miratuar|ne pritje|e refuzuar|e anuluar|e te gjitha gjendjeve)(?: te grupuar sipas (.+))?$/u,
   count:/^regjistrat (e miratuar|ne pritje|e refuzuar|e anuluar|e te gjitha gjendjeve)(?: te grupuar sipas (.+))?$/u,
   operations:{numeruar:'count',mbledhur:'sum',mesatarizuar:'average','llogaritur mesataren e':'average',minimizuar:'minimum','gjetur minimumin e':'minimum',maksimizuar:'maximum','gjetur maksimumin e':'maximum'},
   statuses:{'e miratuar':'approved','ne pritje':'pending','e refuzuar':'rejected','e anuluar':'cancelled','e te gjitha gjendjeve':'all'},
-  help:'Për raport privat përcakto emrin, numërimin ose veprimin numerik, fushën, gjendjen e regjistrave dhe sipas dëshirës një fushë zgjedhjeje për grupimin.'},
+  help:'Për raport privat përcakto emrin, numërimin ose veprimin numerik, fushën, gjendjen e regjistrave dhe sipas dëshirës një fushë të detyrueshme zgjedhjeje ose lidhjeje për grupimin.'},
  fr:{cue:/^(?:creez|ajoutez|construisez) (?:un )?(?:rapport prive|rapport public|rapport nomme)\b/u,
   report:/^(?:creez|ajoutez|construisez) (?:un )?rapport prive (?:nomme|appele) (.+?) en (comptant|additionnant|moyennant|calculant la moyenne de|minimisant|trouvant le minimum de|maximisant|trouvant le maximum de) (.+)$/u,
   numeric:/^(.+?) pour les dossiers (approuves|en attente|refuses|annules|de tous les statuts)(?: regroupes par (.+))?$/u,
   count:/^les dossiers (approuves|en attente|refuses|annules|de tous les statuts)(?: regroupes par (.+))?$/u,
   operations:{comptant:'count',additionnant:'sum',moyennant:'average','calculant la moyenne de':'average',minimisant:'minimum','trouvant le minimum de':'minimum',maximisant:'maximum','trouvant le maximum de':'maximum'},
   statuses:{approuves:'approved','en attente':'pending',refuses:'rejected',annules:'cancelled','de tous les statuts':'all'},
-  help:'Pour un rapport privé, indiquez le nom, le comptage ou calcul numérique, le champ exact, le statut des dossiers et éventuellement un champ de choix obligatoire pour le regroupement.'}
+  help:'Pour un rapport privé, indiquez le nom, le comptage ou calcul numérique, le champ exact, le statut des dossiers et éventuellement un champ de choix ou de référence obligatoire pour le regroupement.'}
 };
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 export const reportCue=(s,l)=>grammar[l]?.cue.test(s)===true;
