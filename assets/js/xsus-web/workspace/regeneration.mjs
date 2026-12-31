@@ -1,4 +1,4 @@
-import {checkedApplicationEdit} from './application-edit-contract.mjs?v=163';
+import {checkedApplicationEdit} from './application-edit-contract.mjs?v=166';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=161';
 import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=142';

@@ -40,3 +40,13 @@ test('same-page formula and copy changes can be isolated without weakening the p
  const report={...metadata,pageEdit:{version:1,groups:[{step:1,operations:ops.slice(2)}],changedPages:['index.html'],preservedPages:['prices.html','requests.html'],sharedPaths:[]},changedPages:['index.html'],preservedPages:['prices.html','requests.html']};
  expect(checkedApplicationEdit(report,before,candidate,ops).coordinatedEdit.changedPages).toEqual(['index.html']);
 });
+
+test('V18.6 accepts typed component and directory edits in one program transaction only within verified paths',()=>{
+ const newOps=[...operations.slice(0,2),...['component-table-cell','component-faq-answer','filter-reorder-entry','filter-edit-description','component-configurator-base'].map(kind=>({kind,path:'prices.html'}))];
+ const report={...metadata,pageEdit:{...metadata.pageEdit,groups:newOps.slice(2).map((o,i)=>({step:i+1,operations:[o]}))}};
+ expect(checkedApplicationEdit(report,before,after,newOps).coordinatedEdit.groups.flatMap(x=>x.operations)).toEqual(newOps);
+ const bad=[...newOps.slice(0,-1),{kind:'add-table-component',path:'prices.html'}];
+ expect(()=>checkedApplicationEdit({...report,pageEdit:{...report.pageEdit,groups:bad.slice(2).map((o,i)=>({step:i+1,operations:[o]}))}},before,after,bad)).toThrow('Invalid application edit proposal');
+ expect(()=>checkedApplicationEdit(report,before,{...after,'requests.html':'Tampered private page'},newOps)).toThrow('Invalid application edit proposal');
+ expect(()=>checkedApplicationEdit(report,before,{...after,'xs-filter.js':'fetch("/data")'},newOps)).toThrow('Invalid application edit proposal');
+});

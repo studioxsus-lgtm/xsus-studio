@@ -3,7 +3,7 @@ import {mountProjectAccess} from './project-access-view.mjs?v=162';
 import {studioText} from './studio-language.mjs?v=164';
 import {projectPreferences} from './project-preferences.mjs?v=44';
 import {createSessionAdapter} from './auth-session.mjs';
-import {createUnifiedWorkspace} from './unified-workspace.mjs?v=165';
+import {createUnifiedWorkspace} from './unified-workspace.mjs?v=166';
 import {mountUnifiedView} from './unified-view.mjs?v=164';
 export function mountPublicWorkspace({document,container,auth,baseUrl='https://future-xsus-web-build-engine.onrender.com',fetchImpl}={}){
  if(!document||!container)throw TypeError('Invalid host');
