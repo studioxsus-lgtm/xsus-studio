@@ -2,7 +2,7 @@ import {recoverProgramControls} from './program-control-repair.mjs?v=142';
 import {recoverTransferAnchor} from './transfer-repair-contract.mjs?v=126';
 import {validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {hasTypedInputs,typedProgramCss} from './program-input-domain.mjs?v=120';
-import {compileProgramArtifact} from './program-preview-runtime.mjs?v=124';
+import {compileProgramArtifact} from './program-preview-runtime.mjs?v=151';
 import {programLayoutCss} from './program-edit-contract.mjs?v=124';
 export const generatedRepairCodes=['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity'];
 // Exact mirror of the known base program stylesheet; no raw source JS is run.

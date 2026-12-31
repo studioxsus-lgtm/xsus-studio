@@ -1,20 +1,20 @@
-import {configuratorScript} from './configurator-preview-runtime.mjs?v=150';
+import {configuratorScript} from './configurator-preview-runtime.mjs?v=151';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
-import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=124';
-import {programScript,programScriptV2,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=124';
+import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=151';
+import {programScript,programScriptV2,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=151';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=80';
-import {validCoverImage} from './embedded-image.mjs?v=11';
+import {isolatedPreviewDocument,previewPolicy} from './preview-isolation.mjs?v=151';
 export function createBrowserPreview({document,container,files,onSelect,onNavigate,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
  const widths={desktop:1280,tablet:768,mobile:390};
  const frame=document.createElement('iframe');
- frame.setAttribute('sandbox',typeof onSelect==='function'?'allow-scripts':'');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('title','Website preview');
+ frame.setAttribute('sandbox',typeof onSelect==='function'?'allow-scripts':'');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'");frame.setAttribute('title','Website preview');
  frame.style.maxWidth='100%';frame.style.height='720px';frame.style.border='0';
  if(!pages.includes(initialPage)||!Object.hasOwn(widths,initialDevice))throw TypeError('Invalid initial preview');
  let page=initialPage,device=initialDevice,disposed=false,channel=null,transferHash='',trustedRoute=false;
@@ -38,10 +38,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  function render(){
  if(disposed)throw Error('Preview disposed');
  const html=files[page];if(typeof html!=='string'||html.length>250000)throw TypeError('Invalid page source');
- const parser=new document.defaultView.DOMParser();
- const parsed=parser.parseFromString(html,'text/html');
- for(const node of parsed.querySelectorAll('script,iframe,frame,object,embed,base,meta,link,form'))node.remove();
- for(const node of parsed.querySelectorAll('*'))for(const attr of Array.from(node.attributes))if(attr.name.toLowerCase()==='src'&&node.tagName==='IMG'&&validCoverImage(attr.value))continue;else if(/^on/i.test(attr.name)||['src','srcset','href','action','formaction','ping','background','poster','srcdoc','nonce'].includes(attr.name.toLowerCase()))node.removeAttribute(attr.name);
+ const parsed=isolatedPreviewDocument(document,html);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
  const trustedCalculation=calculatorPreview===true&&typeof onSelect!=='function'&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(files['xs-calculation.js'])&&parsed.querySelector('[data-xs-calculator="1"]')!==null;
@@ -52,10 +49,10 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  const trustedConfigurator=typeof onSelect!=='function'&&files['xs-configurator.js']===configuratorScript&&parsed.querySelector('[data-xs-component="configurator"]')!==null;
  const trustedWizard=typeof onSelect!=='function'&&files['xs-wizard.js']===wizardScript&&parsed.querySelector('[data-xs-component="wizard"]')!==null;
  frame.setAttribute('sandbox',typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedConfigurator||trustedProgram?'allow-scripts':'');
- const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'";
- if(typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedConfigurator||trustedProgram){channel=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');policy.content+="; script-src 'nonce-"+channel+"'";}
+ const policy=parsed.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content=previewPolicy;
+ if(typeof onSelect==='function'||trustedCalculation||trustedFilter||trustedTable||trustedWizard||trustedConfigurator||trustedProgram){channel=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');policy.content=previewPolicy.replace("script-src 'none'","script-src 'nonce-"+channel+"'");}
  parsed.head.prepend(policy);
- const style=parsed.createElement('style');style.textContent=css.replace(/<\/style/gi,'');parsed.head.append(style);
+ const style=parsed.createElement('style');style.textContent=css.replace(/</g,'\\3c ');parsed.head.append(style);
  if(typeof onSelect==='function'){
   const selectionStyle=parsed.createElement('style');selectionStyle.textContent=visualPreviewCss;parsed.head.append(selectionStyle);
   const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=visualPreviewScript(channel,visualLanguage,initialVisualScroll);parsed.body.append(script);

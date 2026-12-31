@@ -1,4 +1,4 @@
-import {configuratorScript} from './configurator-preview-runtime.mjs?v=150';
+import {configuratorScript} from './configurator-preview-runtime.mjs?v=151';
 import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=148';
 import {checkedRepairCycle} from './self-repair-cycle-view.mjs?v=142';
 import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=148';
@@ -6,8 +6,8 @@ import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-co
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=144';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=150';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=150';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=151';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=151';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=80';

@@ -528,6 +528,7 @@ const labels = {
   'Remove configurator option':['Hiq opsion nga konfiguruesi', 'Supprimer une option du configurateur'],
   'Rename configurator option':['Riemërto opsionin e konfiguruesit', 'Renommer une option du configurateur'],
   'Change configurator selection limits':['Ndrysho kufijtë e zgjedhjeve', 'Modifier les limites de choix'],
+  'Unreviewed script blocked: remove it or use a generated function.':['Kodi i pakontrolluar u bllokua: hiqe ose përdor një funksion të gjeneruar.','Script non vérifié bloqué : retirez-le ou utilisez une fonction générée.'],
   'Package configurator':['Konfigurues paketash','Configurateur de forfait'],
   'Add package configurator':['Shto konfigurues paketash','Ajouter un configurateur de forfait'],
   'Selection limits':['Kufijtë e zgjedhjeve','Limites de sélection'],

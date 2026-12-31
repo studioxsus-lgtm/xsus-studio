@@ -1,3 +1,4 @@
+import {parseInertSource} from './preview-isolation.mjs?v=151';
 import {validProgramValue,validProgramInput} from './program-input-domain.mjs?v=120';
 import {domainsOverlap} from './typed-transfer-runtime.mjs?v=124';
 const words={
@@ -54,10 +55,10 @@ export function previewTransferRoute(document,files,current,hash){
  if(typeof hash!=='string'||hash.length>400||!hash.startsWith('#xsus-transfer='))return null;
  const params=new URLSearchParams(hash.slice(1)),binding=params.get('xsus-transfer');
  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(binding??''))return null;
- const parser=new document.defaultView.DOMParser(),records=[];
+ const records=[];
  try{
   for(const path of Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p))){
-   const parsed=parser.parseFromString(files[path],'text/html');
+   const parsed=parseInertSource(document,files[path]);
    for(const box of parsed.querySelectorAll('section[data-xs-program]')){
     const graph=JSON.parse(box.getAttribute('data-xs-program'));if(graph.link?.binding===binding)records.push({path,graph,id:box.getAttribute('aria-labelledby')});
    }
@@ -76,9 +77,9 @@ export function previewTransferRoute(document,files,current,hash){
 // The preview can validate the receiving domain before navigation too. Only
 // use canonical, reciprocal in-project graphs; never use a frame-supplied URL.
 export function previewTypedTargets(document,files,current){
- const parser=new document.defaultView.DOMParser(),records=[];
+ const records=[];
  try{
-  for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort())for(const box of parser.parseFromString(files[path],'text/html').querySelectorAll('section[data-xs-program]')){
+  for(const path of Object.keys(files).filter(p=>p.endsWith('.html')).sort())for(const box of parseInertSource(document,files[path]).querySelectorAll('section[data-xs-program]')){
    const graph=JSON.parse(box.getAttribute('data-xs-program'));if(graph.link){if(!Array.isArray(graph.inputs)||graph.inputs.some(f=>!validProgramInput(f)))return {};records.push({path,graph,id:box.getAttribute('aria-labelledby')})}
   }
   const targets=Object.create(null);
