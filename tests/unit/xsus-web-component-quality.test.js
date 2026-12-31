@@ -2,6 +2,7 @@
 import {describe,it,expect} from 'vitest';
 import {checkedBehaviorPlan,checkedBehaviorMeasurement,qualityOutcome,checkQualityBatch,measurePrivatePage} from '../../assets/js/xsus-web/workspace/quality-audit-view.mjs';
 import {createRegeneration} from '../../assets/js/xsus-web/workspace/regeneration.mjs';
+import {tableSortScript} from '../../assets/js/xsus-web/workspace/table-sort-preview-runtime.mjs';
 import {createSourceEditor} from '../../assets/js/xsus-web/workspace/source-editor.mjs';
 const plan={version:3,calculators:1,filters:1,components:3,caseCount:23,sourceProblems:0,inconclusive:0};
 const measure={type:'xsus-behavior-v3',behaviorVersion:3,caseCount:23,passed:23,failed:0,ready:true};
@@ -64,4 +65,15 @@ it('requires exact new business checks and rejects missing or forged receipts',(
  expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior).toEqual(business);
  expect(()=>checkQualityBatch({...r,pages:[{...r.pages[0],html:html}]},id,input,['index.html'])).toThrow('Missing business workflow quality contract');
  expect(()=>checkQualityBatch({...r,pages:[{...r.pages[0],behavior:{...business,businessCases:undefined,caseCount:4}}]},id,input,['index.html'])).toThrow('Missing business workflow quality contract');
+});
+
+it('accepts a pinned sorter only when adding a new sortable table on the declared page',async()=>{
+ const base={'index.html':html,'contact.html':html,'design.css':'body{color:black}'};
+ const table='<section data-xs-component="table"><table data-xs-sortable="1"><thead><tr><th><button data-xs-sort-column="0">Name</button></th><th><button data-xs-sort-column="1">Price</button></th></tr></thead><tbody><tr><td>A</td><td>12</td></tr></tbody></table></section>';
+ const changed=html.replace('</main>',table+'</main>').replace('</body>','<script src="xs-table-sort.js" defer></script></body>');
+ const candidate={...base,'index.html':changed,'xs-table-sort.js':tableSortScript};
+ const ops=[{kind:'add-table-component',path:'index.html'}],editor=createSourceEditor(base),build=(files,operations=ops)=>createRegeneration({editor,propose:async()=>({files,reviewRequired:true,executable:false,contextualEditing:true,operations})});
+ const r=build(candidate);expect((await r.prepare('Add a sortable comparison table')).operations).toEqual(ops);expect(editor.snapshot().files).toEqual(base);
+ for(const bad of [{...candidate,'xs-table-sort.js':tableSortScript+';fetch("/data")'},{...candidate,'index.html':html},{...candidate,'index.html':changed.replace('data-xs-sortable="1"','data-xs-sortable="0"')},{...candidate,'index.html':changed.replace('<script src="xs-table-sort.js" defer></script>','')},{...candidate,'contact.html':changed}])await expect(build(bad).prepare('Bad')).rejects.toThrow('Invalid component edit proposal');
+ await expect(build(candidate,[{kind:'add-faq-component',path:'index.html'}]).prepare('Bad')).rejects.toThrow('Invalid component edit proposal');
 });
