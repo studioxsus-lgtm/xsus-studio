@@ -1,6 +1,6 @@
 import {checkedCollectionRepairVerification,needsCollectionRepairVerification} from './collection-repair-qa.mjs?v=148';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {createWebClient} from './browser-client.mjs?v=148';
+import {createWebClient} from './browser-client.mjs?v=160';
 import {createWorkspaceController} from './workspace-controller.mjs?v=159';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
@@ -52,7 +52,7 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
  analytics:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getAnalytics(id)}}),
  businessAccess:Object.freeze({get:client.getBusinessAccess,mutate:client.mutateBusinessAccess,portal:client.getBusinessPortal,submit:client.mutateBusinessPortal}),
  access:Object.freeze({get:client.getAccess,mutate:client.mutateAccess,portal:client.getPortal,submit:client.mutatePortal}),
- collections:Object.freeze({report(id,collection,report){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getCollectionReport(id,collection,report)},test(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.testCollections(id,input)},get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getCollections(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateCollections(id,input)}}),
+ collections:Object.freeze({api(id,key,page){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getGeneratedApi(id,key,page)},report(id,collection,report){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getCollectionReport(id,collection,report)},test(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.testCollections(id,input)},get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getCollections(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateCollections(id,input)}}),
  operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
  manageProject(id,input){return run(async check=>{
