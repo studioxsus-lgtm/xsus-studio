@@ -1,6 +1,6 @@
 import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=142';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=157';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=158';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=142';
@@ -9,8 +9,8 @@ import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=148';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=157';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=157';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=158';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=158';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
  'Check and publish saved version':['Kontrollo dhe publiko versionin e ruajtur','Vérifier et publier la version enregistrée'],

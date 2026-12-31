@@ -5,7 +5,7 @@ import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './
 import {programScript,programScriptV2,programScriptV3,hasNumericFunctions,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=155';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {filterScript,filterScriptV2,expectedFilterScript} from './filter-preview-runtime.mjs?v=157';
+import {filterScript,filterScriptV2,expectedFilterScript} from './filter-preview-runtime.mjs?v=158';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript} from './calculation-preview-runtime.mjs?v=80';
 import {isolatedPreviewDocument,previewPolicy} from './preview-isolation.mjs?v=152';
 export function createBrowserPreview({document,container,files,onSelect,onNavigate,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){

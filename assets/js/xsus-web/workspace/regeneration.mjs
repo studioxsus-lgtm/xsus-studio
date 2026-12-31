@@ -5,11 +5,11 @@ import {checkedCollectionRepairVerification} from './collection-repair-qa.mjs?v=
 import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-contract.mjs?v=155';
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=155';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
-import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=157';
-import {checkedFunctionalImpact} from './functional-impact.mjs?v=152';
+import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=158';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=158';
+import {checkedFunctionalImpact} from './functional-impact.mjs?v=158';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {expectedFilterScript} from './filter-preview-runtime.mjs?v=157';
+import {expectedFilterScript,filterPaginationSharedChange} from './filter-preview-runtime.mjs?v=158';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=80';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
@@ -32,7 +32,7 @@ export function createRegeneration({editor,propose}={}){
  }
  if(editor.snapshot().revision!==base.revision)throw Error('Revision conflict');
  if(!changes.length)throw Error('No changes');
- const known=new Set([...programEditKinds,'add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','visual-repair','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-generated-code','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','component-wizard-option-add','component-wizard-option-remove','component-wizard-option-rename','component-wizard-step-add','component-wizard-step-remove','component-wizard-step-rename','component-wizard-step-move','component-configurator-base','component-configurator-price','component-configurator-add','component-configurator-remove','component-configurator-rename','component-configurator-limits','add-faq-component','add-table-component','add-contact-component','add-choice-component','add-wizard-component','add-configurator-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category']);
+ const known=new Set([...programEditKinds,'add-calculator','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','palette','accent','gallery','add-page','headline','text','title','legacy-title','card-text','card-title','card-style','add-card','section-text','section-style','add-section','rename-page','rename-section','move-section','section-layout','style','move-page','link-button','button-label','page-style','creative-redesign','visual-repair','replace-copy','move-card','remove-card','duplicate-card','add-paragraph','remove-section','repair-metadata','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-generated-code','repair-filter-runtime','repair-table-sort-runtime','add-filter-list','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove','component-wizard-option-add','component-wizard-option-remove','component-wizard-option-rename','component-wizard-step-add','component-wizard-step-remove','component-wizard-step-rename','component-wizard-step-move','component-configurator-base','component-configurator-price','component-configurator-add','component-configurator-remove','component-configurator-rename','component-configurator-limits','add-faq-component','add-table-component','add-contact-component','add-choice-component','add-wizard-component','add-configurator-component','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','filter-pagination','filter-reorder-entry']);
  const operations=result.operations===undefined?undefined:result.operations;
  if(operations!==undefined&&(!Array.isArray(operations)||operations.length>8||operations.some(o=>!o||!known.has(o.kind)||o.path!==undefined&&(typeof o.path!=='string'||!Object.hasOwn(candidate,o.path)))))throw Error('Invalid proposal operations');
  const checkedOperations=operations?.map(({kind,path})=>({kind,...(path?{path}:{})}));
@@ -72,12 +72,13 @@ export function createRegeneration({editor,propose}={}){
  const functional=checkedOperations?.some(o=>functionalKinds.has(o.kind))===true;
  const conditional=checkedOperations?.some(o=>o.kind==='calculation-rule')===true;
  if(!coordinatedEdit&&(listEdit||functional||conditional)){
+  const pagination=checkedOperations.some(o=>o.kind==='filter-pagination');
   const sorter=checkedOperations.some(o=>o.kind==='component-table-sort');
   const scopedStyle=checkedOperations.some(o=>o.kind==='page-style');
   const runtime=c=>sorter&&c.path==='xs-table-sort.js'&&(c.operation==='add'&&candidate[c.path]===tableSortScript||c.operation==='remove'&&base.files[c.path]===tableSortScript);
   const ruleRuntime=c=>conditional&&c.path==='xs-calculation.js'&&c.operation==='update'&&calculationRuntimeUpgrade(base.files[c.path],candidate[c.path]);
   const allowed=o=>(functionalKinds.has(o.kind)||o.kind.startsWith('filter-')||mixedKinds.has(o.kind))&&o.path?.endsWith('.html');
-  if(!checkedOperations.every(allowed)||changes.some(c=>!runtime(c)&&!ruleRuntime(c)&&!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||(sorter||scopedStyle)&&c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error(functional?'Invalid functional component proposal':conditional?'Invalid calculation rule proposal':'Invalid filter edit proposal');
+  if(!checkedOperations.every(allowed)||changes.some(c=>!runtime(c)&&!ruleRuntime(c)&&!(pagination&&filterPaginationSharedChange(base.files,candidate,c.path))&&!(c.operation==='update'&&(checkedOperations.some(o=>o.path===c.path)||(sorter||scopedStyle)&&c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])))))throw Error(functional?'Invalid functional component proposal':conditional?'Invalid calculation rule proposal':'Invalid filter edit proposal');
  }
  const report=result.repairReport;
  const repairCodes=new Set([...generatedRepairCodes,'MISSING_CHARSET','MISSING_VIEWPORT','invalid_viewport','MISSING_TITLE','MISSING_LANGUAGE','repair-link','repair-resource','repair-accessibility','repair-calculation-runtime','repair-calculation-program','repair-filter-runtime','repair-table-sort-runtime']);
