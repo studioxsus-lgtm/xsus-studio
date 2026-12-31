@@ -1,4 +1,4 @@
-import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion} from './scenario-intelligence.mjs';
+import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,applyVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {namedArchitectureRenderPlan,namedArchitectureClarification} from './named-architecture.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
@@ -49,7 +49,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
  const scenarios=parseScenarioStories(prompt,language);if(scenarios.questions)return {status:'clarification_required',questions:scenarios.questions,executable:false,publicationAuthorized:false};prompt=scenarios.prompt;
  const rhythmPreference=parseVisualRhythm(prompt,language);if(rhythmPreference.questions)return {status:'clarification_required',questions:rhythmPreference.questions,executable:false,publicationAuthorized:false};prompt=rhythmPreference.prompt;
- const outline=analyzeDeepPromptOutline(prompt,language);if(outline.questions)return {status:'clarification_required',questions:outline.questions,executable:false,publicationAuthorized:false};prompt=outline.prompt;
+ const bindings=scenarioFeatureBindings(scenarios.stories),scoped=Object.keys(bindings).length>0;const outline=analyzeDeepPromptOutline(prompt,language,bindings,scenarios.stories);if(outline.questions)return {status:'clarification_required',questions:outline.questions,executable:false,publicationAuthorized:false};prompt=outline.prompt;
  const canvasPreference=parseCreativeCanvasPreference(prompt,language);
  if(canvasPreference.questions)return {status:'clarification_required',questions:canvasPreference.questions,executable:false,publicationAuthorized:false};
  prompt=canvasPreference.prompt;
@@ -96,7 +96,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   if(!synthesis.basePrompt)return {status:'clarification_required',questions:[{en:'Describe the website and its pages as well as the calculator.',sq:'Përshkruaj edhe website-in dhe faqet e tij, krahas kalkulatorit.',fr:'Décrivez aussi le site et ses pages, en plus du calculateur.'}[language]],executable:false,publicationAuthorized:false};
   prompt=synthesis.basePrompt;
  }
- const requirements=applyBusinessGoals(analyzeWebsiteIntent(prompt,language),businessGoals.goals,language,{orderedActions:businessIntent.steps.map(s=>s.action)});
+ const requirements=applyScopedScenarioRequirements(applyBusinessGoals(analyzeWebsiteIntent(prompt,language),businessGoals.goals,language,{orderedActions:businessIntent.steps.map(s=>s.action)}),scenarios.stories,language);
  const inlineTheme=requirements.pageList?parseInlineTheme(prompt):null;
  if(inlineTheme&&!validInlineTheme(inlineTheme)){
   const question={en:'Please choose three colors in background, text and accent order with sufficient contrast.',sq:'Zgjidh tri ngjyra sipas radhës: sfondi, teksti dhe theksi, me kontrast të mjaftueshëm.',fr:'Choisissez trois couleurs dans l’ordre fond, texte et accent, avec un contraste suffisant.'}[language];
@@ -107,7 +107,10 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const flowConflict=validateBusinessIntentRequirements(businessIntent,requirements,language);if(flowConflict)return {status:'clarification_required',questions:flowConflict.questions,executable:false,publicationAuthorized:false};
  const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
+ if(scoped&&(!flex||flex.mode!=='pages'))return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false};
+ if(scoped){flex.featureBindings=bindings;flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true;}
  if(outline.active){if(!flex)return outlineClarification(language);flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true}
+ if(scoped){try{compileFlexibleBrief(flex,'XSUS architecture preflight',legacy)}catch{return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false}}}
  let brief=useFlex?null:legacy;
  const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
  const coreRequest={...request,prompt:businessReviewPrompt(request.prompt,businessGoals.goals,language)};
@@ -135,7 +138,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
- const dynamicFlex=useFlex?composeDynamicFlexible(compileFlexibleBrief(flex,grounded.name,legacy),dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
+ let compiledFlex;try{compiledFlex=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null}catch(e){if(scoped)return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false};throw e}
+ const dynamicFlex=useFlex?composeDynamicFlexible(compiledFlex,dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
  const flexible=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
@@ -156,6 +160,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
   return {status:'clarification_required',questions:[message[language]],executable:false,publicationAuthorized:false};
  }
  const pages=flexible?flexiblePlanPages(flexible):brief?.singlePage?spec.pages.filter(p=>p.path==='index.html'):spec.pages;
+ const bound=bindScenarioArchitecture(scenarios.stories,pages,language);if(bound.questions)return {status:'clarification_required',questions:bound.questions,executable:false,publicationAuthorized:false};
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible||creativeDirection.concept)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true||!!creativeDirection?.concept},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
  if(outline.namedArchitecture&&(architecture.routes.length||businessIntent.steps.length))return namedArchitectureClarification(language,'graph');
@@ -208,7 +213,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(canvas.groups.length&&!verifyCreativeCanvas(result.project.files,canvas.groups))return planningClarification(language);
  if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
  if(!verifyDeepPromptOutline(result.project.files,outline,language,grounded.name))return outlineClarification(language);
- const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,scenarios.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
+ const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,bound.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
  return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(scenarioCoverage?{scenarioCoverage}:{}),...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
 }

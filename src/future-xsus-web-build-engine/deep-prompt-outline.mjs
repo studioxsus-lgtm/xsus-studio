@@ -1,3 +1,4 @@
+import {scenarioArchitectureQuestion,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseComponents,componentState} from './component-synthesis.mjs';
 import {compileNamedArchitecture,namedArchitectureHasEdge,namedArchitectureClarification,verifyNamedArchitecture} from './named-architecture.mjs';
 import {parseDynamicArchitecture} from './dynamic-architecture.mjs';
@@ -42,7 +43,7 @@ function findExactTarget(model,page,target){
  return destinations.size===1?[...destinations][0]:null;
 }
 const failResult=(lang,n)=>({questions:[locales[lang].question(n)]});
-export function analyzeDeepPromptOutline(prompt,language='en'){
+export function analyzeDeepPromptOutline(prompt,language='en',featureBindings={},stories=[]){
  const c=locales[language];if(!c||typeof prompt!=='string')throw TypeError('Invalid structured brief');
  const lines=prompt.split(/\r?\n/u);
  // Leave every existing plain-text V6–V14 prompt byte-for-byte unchanged.
@@ -123,12 +124,12 @@ export function analyzeDeepPromptOutline(prompt,language='en'){
  }
  const structure=[...base,c.header,...pageRows,c.end,...roleRows,c.noPayment].join('\n');
  const rolePlan=parseBusinessGoals(structure,language);if(rolePlan.questions)return rolePlan;
- const requirements=applyBusinessGoals(analyzeWebsiteIntent(rolePlan.basePrompt,language),rolePlan.goals,language);
+ const requirements=applyScopedScenarioRequirements(applyBusinessGoals(analyzeWebsiteIntent(rolePlan.basePrompt,language),rolePlan.goals,language),stories,language);
  if(requirements.questions.length)return {questions:requirements.questions};
  const parsed=parseFlexibleBrief(rolePlan.basePrompt,language);
  if(!parsed||parsed.mode!=='pages'||parsed.entries.length!==pages.length)return fail();
- parsed.required=requirements.required;parsed.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];
- let model;try{model=compileFlexibleBrief(parsed,'XSUS outline')}catch{return fail()}
+ parsed.required=requirements.required;parsed.featureBindings=featureBindings;parsed.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];
+ let model;try{model=compileFlexibleBrief(parsed,'XSUS outline')}catch{return Object.keys(featureBindings).length?scenarioArchitectureQuestion(language):fail()}
  if(model.pages.length!==pages.length)return fail();
  // The existing flexible compiler deliberately omits footer placeholders and
  // may truncate malformed fields. A strict outline never treats that as success.

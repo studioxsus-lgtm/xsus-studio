@@ -122,12 +122,23 @@ export function compileFlexibleBrief(brief,name,legacy=null){
  const requiredRoles={contact:'contact',booking:'booking',catalog:'catalog',orders:'catalog'};
  const requiredTitles={en:{contact:'Contact',booking:'Reservations',catalog:'Catalog'},sq:{contact:'Kontakt',booking:'Rezervime',catalog:'Katalogu'},fr:{contact:'Contact',booking:'Réservations',catalog:'Catalogue'}};
  const home=pages.find(p=>p.path==='index.html');
+ // V16.2: bind the actual typed feature to an exact declared page before
+ // adding required sections. A conflicting existing functional section is
+ // not removed or relocated silently.
+ const bindings=brief.featureBindings??{},destinations=Object.create(null);
+ for(const [role,target] of Object.entries(bindings)){
+  if(!['contact','booking','catalog'].includes(role)||(brief.excluded??[]).includes(role))throw TypeError('Invalid scenario architecture');
+  const matches=pages.filter(p=>fold(p.title)===fold(target)||p.path===target);
+  if(matches.length!==1||pages.some(p=>p!==matches[0]&&p.sections.some(s=>s.feature===role)))throw TypeError('Invalid scenario architecture');
+  destinations[role]=matches[0];
+ }
  for(const key of brief.required??[]){
   const role=requiredRoles[key];if(!role||(brief.excluded??[]).includes(role)||pages.some(p=>p.sections.some(s=>s.feature===role)))continue;
-  const title=requiredTitles[brief.language][role],used=new Set(home.sections.map(s=>s.id));
-  if(home.sections.length>=30)throw TypeError('Too many required sections');
-  home.sections.push({title,heading:title,role,id:uniqueSlug(title,used,'required-'+role),body:[],items:[],layout:null,actions:[],goal:null,received:null,feature:role});
+  const destination=destinations[role]??home,title=requiredTitles[brief.language][role],used=new Set(destination.sections.map(s=>s.id));
+  if(destination.sections.length>=30)throw TypeError('Too many required sections');
+  destination.sections.push({title,heading:title,role,id:uniqueSlug(title,used,'required-'+role),body:[],items:[],layout:null,actions:[],goal:null,received:null,feature:role});
  }
+ for(const [role,destination] of Object.entries(destinations))if(!destination.sections.some(s=>s.feature===role))throw TypeError('Invalid scenario architecture');
  if(pages.some(p=>!p.sections.length))throw TypeError('Empty flexible page');
  for(const p of pages)for(const s of p.sections){
   if(!bounded(s.title,120)||!bounded(s.heading,200)||!Array.isArray(s.body)||s.body.some(x=>!bounded(x,1000))||!Array.isArray(s.items)||s.items.some(x=>!bounded(x.title,160)||!bounded(x.body,600))||!Array.isArray(s.actions)||s.actions.some(x=>!bounded(x.label,70)||!bounded(x.target,120)))throw TypeError('Invalid flexible section');

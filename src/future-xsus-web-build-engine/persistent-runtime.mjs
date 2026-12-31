@@ -1,5 +1,5 @@
 import {parseComponents} from './component-synthesis.mjs';
-import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion} from './scenario-intelligence.mjs';
+import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
 import {parseCreativeCanvasPreference,verifyCreativeCanvas} from './creative-canvas.mjs';
@@ -63,7 +63,7 @@ import {domainPublication,checkDomainReleaseRequest,verifyDomainRelease} from '.
 import {auditWebsiteSecurity,checkSecurityAuditRequest,pageSecurityChecks} from './security-audit.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
 import {createManagedSubdomains,managedHost} from './managed-subdomains.mjs';
-import {parseFlexibleBrief} from './flexible-brief.mjs';
+import {parseFlexibleBrief,compileFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
@@ -275,7 +275,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async generate(token,input,{signal}={}){
  const owner=await identity(token);
  if(!input||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000||typeof input.name!=='string'||!input.name.trim()||input.name.length>120||!['en','sq','fr'].includes(input.language??'en'))throw TypeError('Invalid input');
- const language=input.language??'en',scenarios=parseScenarioStories(input.prompt,language);if(scenarios.questions)throw clarificationError(scenarios.questions);const rhythmPreference=parseVisualRhythm(scenarios.prompt,language);if(rhythmPreference.questions)throw clarificationError(rhythmPreference.questions);const outline=analyzeDeepPromptOutline(rhythmPreference.prompt,language);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
+ const language=input.language??'en',scenarios=parseScenarioStories(input.prompt,language);if(scenarios.questions)throw clarificationError(scenarios.questions);const rhythmPreference=parseVisualRhythm(scenarios.prompt,language);if(rhythmPreference.questions)throw clarificationError(rhythmPreference.questions);const bindings=scenarioFeatureBindings(scenarios.stories),scoped=Object.keys(bindings).length>0;const outline=analyzeDeepPromptOutline(rhythmPreference.prompt,language,bindings,scenarios.stories);if(outline.questions)throw clarificationError(outline.questions);const canvasPreference=parseCreativeCanvasPreference(outline.prompt,language);if(canvasPreference.questions)throw clarificationError(canvasPreference.questions);
  const architecture=parseDynamicArchitecture(canvasPreference.prompt,language);if(architecture.questions)throw clarificationError(architecture.questions);
  const businessGoals=parseBusinessGoals(architecture.prompt,language);if(businessGoals.questions)throw clarificationError(businessGoals.questions);
  const declarations=parseGenerationDeclarations(businessGoals.basePrompt,language);if(declarations.questions)throw clarificationError(declarations.questions);
@@ -283,8 +283,17 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const requirementPrompt=declarations.hasNatural?declarations.basePrompt:businessGoals.basePrompt;
  const flow=businessGoals.goals.length?parseBusinessIntent(requirementPrompt,language):null;
  if(flow?.questions)throw clarificationError(flow.questions);
- const requirements=applyBusinessGoals(analyzeWebsiteIntent(requirementPrompt,language),businessGoals.goals,language,{orderedActions:flow?.steps?.map(s=>s.action)??[]});if(requirements.questions.length)throw clarificationError(requirements.questions);
+ const requirements=applyScopedScenarioRequirements(applyBusinessGoals(analyzeWebsiteIntent(requirementPrompt,language),businessGoals.goals,language,{orderedActions:flow?.steps?.map(s=>s.action)??[]}),scenarios.stories,language);if(requirements.questions.length)throw clarificationError(requirements.questions);
  const architectureConflict=preflightDynamicArchitecture(architecture,requirements.pageList,language);if(architectureConflict)throw clarificationError(architectureConflict.questions);
+ let scopedStories=scenarios.stories;
+ if(scoped){
+  try{
+   const flex=parseFlexibleBrief(requirementPrompt,language);
+   if(!flex||flex.mode!=='pages')throw Error('Missing declared pages');
+   const model=outline.active?outline.model:compileFlexibleBrief({...flex,required:requirements.required,excluded:[...new Set([...requirements.disabled,...requirements.excluded])],featureBindings:bindings},'XSUS architecture preflight');
+   const bound=bindScenarioArchitecture(scenarios.stories,model.pages,language);if(bound.questions)throw Error('Invalid destination');scopedStories=bound.stories;
+  }catch{throw clarificationError(scenarioArchitectureQuestion(language).questions)}
+ }
  const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
  const releaseGeneration=await scheduler.acquire(owner,{signal});active++;
  let job,artifact,underlying;
@@ -323,9 +332,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(architecture.routes.length&&(!result.result.plan?.design?.siteArchitecture||!verifyDynamicArchitecture(result.result.project.files,result.result.plan.design.siteArchitecture)))throw clarificationError([{en:'The requested visitor journey could not be verified.',sq:'Rrugëtimi i kërkuar nuk mund të verifikohej.',fr:'Le parcours demandé n’a pas pu être vérifié.'}[language]]);
  const businessConflict=validateBusinessGoals(result.result.project.files,businessGoals.goals,language,requirements);if(businessConflict)throw clarificationError(businessConflict.questions);
  if(!verifyDeepPromptOutline(result.result.project.files,outline,language,projectName))throw clarificationError(outlineClarification(language).questions);
- if(scenarios.stories.length&&!scenarioAnalysis(result.result.project.files,scenarios.stories).complete)throw clarificationError(scenarioQuestion(language,'source').questions);
+ if(scenarios.stories.length&&!scenarioAnalysis(result.result.project.files,scopedStories).complete)throw clarificationError(scenarioQuestion(language,'source').questions);
  artifact=await storage.save(token,result.result.project,{recoveryId:job.id});
- await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(outline.active?{...requirements,pageList:{names:outline.declaredPages,count:outline.declaredPages.length}}:requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{}),...(outline.namedArchitecture?{namedArchitecture:outline.namedArchitecture}:{}),...(scenarios.stories.length?{scenarioStories:scenarios.stories}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
+ await versions.initialize(token,job.id,result.result.project.files,{...requirementSummary(outline.active?{...requirements,pageList:{names:outline.declaredPages,count:outline.declaredPages.length}}:requirements,input.language??'en'),...(result.engineeringPlan?{engineeringPlan:result.engineeringPlan,engineeringDigest:sourceDigest(result.result.project.files)}:{}),...(outline.namedArchitecture?{namedArchitecture:outline.namedArchitecture}:{}),...(scenarios.stories.length?{scenarioStories:scopedStories}:{})});job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(result.result.project.files),visualProfile(result.result.project.files));
  return {job,artifact,publicationAuthorized:false};
  }catch(e){
   if(job){

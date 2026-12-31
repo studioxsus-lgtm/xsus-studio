@@ -4,7 +4,7 @@
 import {componentState} from './component-synthesis.mjs';
 import {programState} from './program-source.mjs';
 import {collectionSourceState} from './collection-source.mjs';
-import {websiteFeatures,pageWebsiteFeature} from './website-operations.mjs';
+import {websiteFeatures,pageWebsiteFeature,hasWebsiteFeature} from './website-operations.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').replace(/[’']/gu,"'").toLowerCase().trim().replace(/\s+/gu,' ');
@@ -22,6 +22,8 @@ const capabilities={
 };
 const ownerKeys=new Set(['inbox','reviewBooking','stock','reviewOrders']);
 const features={quote:'contact',booking:'booking',catalog:'catalog',order:'orders',inbox:'contact',reviewBooking:'booking',stock:'catalog',reviewOrders:'orders'};
+const storageFeature=action=>features[action]==='orders'?'catalog':features[action];
+const scopeSuffix={en:/ on (?:the )?page @1$/u,sq:/ ne faqen @1$/u,fr:/ sur la page @1$/u};
 const peer={inbox:'quote',reviewBooking:'booking',stock:'catalog',reviewOrders:'order'};
 const canonical={
  en:{quote:'request a quote',booking:'request a reservation with owner confirmation',catalog:'browse the products and prices',order:'submit an order request without online payments',inbox:'manage contact messages',reviewBooking:'confirm reservation requests',stock:'manage stock',reviewOrders:'manage order requests'},
@@ -86,9 +88,10 @@ export function parseScenarioStories(prompt,language='en'){
   const purpose=purposeSeparator[language].exec(action);
   if(purpose){rationale=action.slice(purpose.index+purpose[0].length);action=action.slice(0,purpose.index);if(!validPurpose(rationale,language))return scenarioQuestion(language,'syntax',line)}
   let story=null;
-  if(!refs.length){const capability=Object.keys(capabilities[language]).find(k=>capabilities[language][k].test(action));
+  const scoped=refs.length===1&&role==='visitor'&&!deny?scopeSuffix[language].exec(action):null;
+  if(!refs.length||scoped){const verb=scoped?action.slice(0,scoped.index):action;const capability=Object.keys(capabilities[language]).find(k=>capabilities[language][k].test(verb));
    if(capability&&ownerKeys.has(capability)===(role==='owner')){
-    story={line,role,kind:'capability',action:capability,deny};
+    story={line,role,kind:'capability',action:capability,deny,...(scoped?{target:refs[0]}:{})};
     sentences.push(prefixes[language][deny?'deny':role]+canonical[language][capability]+'.');
    }
   }else if(!deny&&refs.length===2){
@@ -108,6 +111,8 @@ export function parseScenarioStories(prompt,language='en'){
   if(caps.some(x=>features[x.action]===features[s.action]&&x.deny!==s.deny))return scenarioQuestion(language,'conflict',s.line);
   if(s.role==='owner'&&!caps.some(x=>!x.deny&&x.role==='visitor'&&(x.action===peer[s.action]||s.action==='stock'&&x.action==='order')))return scenarioQuestion(language,'owner',s.line);
  }
+ const bindings=scenarioFeatureBindings(stories);if(bindings===null)return scenarioQuestion(language,'conflict');
+ if(Object.keys(bindings).length&&/\b(?:no (?:additional|extra) sections|without (?:additional|extra) sections|only (?:the )?specified sections|do not add (?:any )?sections|pa seksione shtese|mos shto seksione|vetem seksionet e kerkuara|sans sections supplementaires|uniquement les sections demandees)\b/u.test(fold(keep.join('\n'))))return scenarioArchitectureQuestion(language);
  const base=keep.join('\n').trim();if(!base)return scenarioQuestion(language,'syntax');
  // Insert canonical role commands before an outline, so they are not parsed as
  // page/section copy. The original prompt remains intact for generation input.
@@ -119,10 +124,49 @@ export function normalizeScenarioStories(stories){
  return stories.map(s=>{
   if(!s||!Number.isSafeInteger(s.line)||s.line<1||s.line>12000||!['visitor','owner'].includes(s.role))throw Error('Invalid scenario story');
   const rationale=s.rationale===undefined?{}:{rationale:s.rationale};if(s.rationale!==undefined&&!Object.keys(purposePattern).some(l=>validPurpose(s.rationale,l)))throw Error('Invalid scenario rationale');
-  if(s.kind==='capability'){if(!Object.hasOwn(features,s.action)||ownerKeys.has(s.action)!==(s.role==='owner')||typeof s.deny!=='boolean'||s.deny&&s.role!=='visitor')throw Error('Invalid scenario capability');return {line:s.line,role:s.role,kind:s.kind,action:s.action,deny:s.deny,...rationale}}
+  if(s.kind==='capability'){if(!Object.hasOwn(features,s.action)||ownerKeys.has(s.action)!==(s.role==='owner')||typeof s.deny!=='boolean'||s.deny&&s.role!=='visitor')throw Error('Invalid scenario capability');if(s.target!==undefined&&(!safe(s.target)||s.role!=='visitor'||s.deny)||s.expectedPath!==undefined&&(s.target===undefined||typeof s.expectedPath!=='string'||!/^[a-z0-9-]+\.html$/u.test(s.expectedPath)))throw Error('Invalid scoped scenario');return {line:s.line,role:s.role,kind:s.kind,action:s.action,deny:s.deny,...(s.target!==undefined?{target:s.target}:{}),...(s.expectedPath!==undefined?{expectedPath:s.expectedPath}:{}),...rationale}}
   if(!['program','component','collection','report'].includes(s.kind)||!safe(s.title)||!safe(s.target)||(s.kind==='collection'||s.kind==='report')!==(s.role==='owner')||s.kind==='component'&&!['configurator','wizard','faq','choice','table'].includes(s.component))throw Error('Invalid named scenario');
   return {line:s.line,role:s.role,kind:s.kind,title:s.title,target:s.target,...(s.kind==='component'?{component:s.component}:{}),...rationale}
  });
+}
+// A shared physical feature has one explicitly chosen page. Catalog and
+// ordering share the same real operational surface; no invented per-page roles.
+export function scenarioFeatureBindings(stories){
+ const bindings=Object.create(null);
+ for(const s of stories)if(s.kind==='capability'&&s.target!==undefined){
+  const feature=storageFeature(s.action);if(bindings[feature]!==undefined&&!match(bindings[feature],s.target))return null;
+  bindings[feature]=s.target;
+ }
+ return bindings;
+}
+export function scenarioArchitectureQuestion(language){
+ return {questions:[{en:'Declare the exact pages for the website and one unique destination for each scoped visitor function. The same catalogue and order functions must share a page; existing functional sections must not conflict with the destination.',sq:'Deklaro faqet e sakta dhe një destinacion unik për çdo funksion të vizitorit. Katalogu dhe porositë duhet të ndajnë të njëjtën faqe; seksionet funksionale ekzistuese nuk duhet të bien në konflikt.',fr:'Déclarez les pages exactes et une destination unique pour chaque fonction visiteur. Le catalogue et les commandes partagent la même page ; les rubriques fonctionnelles existantes ne doivent pas contredire cette destination.'}[language]]};
+}
+export function applyScopedScenarioRequirements(requirements,stories,language){
+ if(!stories.some(s=>s.kind==='capability'&&s.target!==undefined))return requirements;
+ const required=new Set(requirements.required),disabled=new Set(requirements.disabled);
+ for(const s of stories.filter(s=>s.kind==='capability')){
+  const feature=features[s.action],physical=storageFeature(s.action);
+  if(s.deny){
+   if(required.has(feature))return {...requirements,...scenarioQuestion(language,'conflict',s.line)};
+   disabled.add(feature);continue;
+  }
+  if([feature,physical].some(k=>disabled.has(k)||requirements.excluded.includes(k)||requirements.informationalOnly.includes(k)))return {...requirements,...scenarioQuestion(language,'conflict',s.line)};
+  required.add(feature);required.add(physical);
+ }
+ if(required.has('catalog')&&!required.has('orders'))disabled.add('orders');
+ return {...requirements,required:[...required],disabled:[...disabled]};
+}
+export function bindScenarioArchitecture(stories,pages,language){
+ if(!stories.some(s=>s.target!==undefined&&s.kind==='capability'))return {stories};
+ if(!Array.isArray(pages))return scenarioArchitectureQuestion(language);
+ const bound=stories.map(s=>{
+  if(s.kind!=='capability'||s.target===undefined)return s;
+  const matches=pages.filter(p=>match(p.title,s.target)||p.path===s.target);
+  return matches.length===1?{...s,expectedPath:matches[0].path}:null;
+ });
+ if(bound.some(s=>!s))return scenarioArchitectureQuestion(language);
+ return {stories:normalizeScenarioStories(bound)};
 }
 export function preflightScenarioStories(stories,{programs=[],components=[],collections=[]},language){
  for(const s of stories){
@@ -140,7 +184,7 @@ export function scenarioAnalysis(files,stories){
  const rows=verified.map(s=>{
   let covered=false,route=null;
   if(s.kind==='capability'){
-   const f=features[s.action],enabled=f==='orders'?featuresPresent.catalog&&ordersAllowed(files):featuresPresent[f];covered=s.deny?!enabled:enabled;if(!s.deny&&covered)route=paths.find(p=>pageWebsiteFeature(p,files[p],f==='orders'?'catalog':f))??null;
+   const f=features[s.action],enabled=f==='orders'?featuresPresent.catalog&&ordersAllowed(files):featuresPresent[f];covered=s.deny?!enabled:enabled;if(!s.deny&&covered){const routes=paths.filter(p=>pageWebsiteFeature(p,files[p],storageFeature(s.action)));if(s.target!==undefined){route=s.expectedPath??null;covered=route!==null&&routes.length===1&&routes[0]===route&&hasWebsiteFeature(files[route].replace(/<!--[\s\S]*?-->|<(?:script|style|template)\b[^>]*>[\s\S]*?<\/(?:script|style|template)>/giu,''),storageFeature(s.action));if(!covered)route=null}else route=routes[0]??null;}
   }else if(s.kind==='report'){
    const hits=collection.records.filter(r=>r.schema.access==='private'&&match(r.schema.title,s.target)&&r.schema.reports?.some(x=>match(x.title,s.title)));
    covered=collection.ok&&hits.length===1;if(covered)route=hits[0].path;
