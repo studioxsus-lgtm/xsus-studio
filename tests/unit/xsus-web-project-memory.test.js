@@ -160,3 +160,8 @@ it('shows compact accepted decision history even after an old full source snapsh
  const view=mountUnifiedView({document,container:document.getElementById('workspace'),app:{workspace,list:async()=>[]}});await workspace.open(id);
  const panel=document.querySelector('.studio-decision-memory');expect(panel.textContent).toContain('Project decision memory · 3');expect(panel.textContent).toContain('Decision memory only');expect(panel.textContent).toContain('Rename page');view.dispose();
 });
+it('restores configurator operation history and typed focus',()=>{
+ const memory=makeMemory(2,{kind:'configurator',path:'visits.html',name:'Estimate'});
+ memory.lastChange.operations=['price','base','add','rename','limits','remove'].map(k=>({kind:'component-configurator-'+k,path:'visits.html'}));
+ expect(checkedProjectMemory(memory,{id,revision:2,files}).lastChange.operations).toEqual(memory.lastChange.operations);
+});

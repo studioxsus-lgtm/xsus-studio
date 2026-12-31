@@ -1,4 +1,4 @@
-import {configuratorScript} from './configurator-preview-runtime.mjs?v=149';
+import {configuratorScript} from './configurator-preview-runtime.mjs?v=150';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
 import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=124';

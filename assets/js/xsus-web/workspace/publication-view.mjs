@@ -9,8 +9,8 @@ import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
 import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=148';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=149';
-import {mountPublicationPreview} from './publication-preview-view.mjs?v=149';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=150';
+import {mountPublicationPreview} from './publication-preview-view.mjs?v=150';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
  'Check and publish saved version':['Kontrollo dhe publiko versionin e ruajtur','Vérifier et publier la version enregistrée'],

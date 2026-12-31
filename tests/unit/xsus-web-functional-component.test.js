@@ -68,3 +68,13 @@ it('accepts one bounded mixed proposal and rejects unrelated paths and altered r
  await expect(make(candidate,[...operations,{kind:'palette',path:'design.css'}]).prepare('Mixed request')).rejects.toThrow('Invalid functional component proposal');
  expect(editor.snapshot().files).toEqual(original);
 });
+it('accepts configurator edit operations with saved focus while rejecting unrelated paths and runtime changes',async()=>{
+ const original={...base,'xs-configurator.js':'immutable runtime'};
+ const candidate={...original,'index.html':html};
+ const kinds=['price','base','add','rename','limits','remove'];
+ const operations=kinds.map(k=>({kind:'component-configurator-'+k,path:'index.html'})),focus={kind:'configurator',path:'index.html',name:'Estimate'};
+ const make=files=>createRegeneration({editor:createSourceEditor(original),propose:async()=>({files,operations,focus,reviewRequired:true,executable:false,contextualEditing:true})});
+ const good=make(candidate);const p=await good.prepare('Update configurator');expect(p.operations).toEqual(operations);expect(p.focus).toEqual(focus);expect(good.accept(0).snapshot().files).toEqual(candidate);
+ await expect(make({...candidate,'xs-configurator.js':'untrusted()'}).prepare('Update configurator')).rejects.toThrow('Invalid functional component proposal');
+ await expect(make({...candidate,'contact.html':html}).prepare('Update configurator')).rejects.toThrow('Invalid functional component proposal');
+});
