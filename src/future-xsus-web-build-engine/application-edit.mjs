@@ -2,6 +2,8 @@
 // Each existing compiler retains its own authorization and source checks.
 import {prepareProgramEdit,isProgramEditRequest} from './program-edits.mjs';
 import {prepareCoordinatedEdit,isCoordinatedEditRequest} from './coordinated-edit.mjs';
+import {functionalComponentKinds} from './functional-component-edits.mjs';
+import {filterEditKinds} from './filter-edits.mjs';
 import {splitEditInstructions} from './compound-edit-intent.mjs';
 import {extractPreservationRequest} from './natural-edit-request.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
@@ -14,7 +16,7 @@ const help={
  sq:'Bashko një ndryshim të mjetit interaktiv me emër dhe një ndryshim të faqes me emër, p.sh. Në mjetin "Oferta", ndrysho formulën e "Totali" në "Baza + 10"; Në faqen "Çmimet", shto seksionin "Njoftim": "Oferta e përditësuar". Nuk u ruajt asnjë ndryshim.',
  fr:'Combinez la modification d’un outil nommé et d’une page nommée, par exemple : Dans le programme "Estimation", modifiez la formule de "Total" en "Base + 10"; Sur la page "Tarifs", ajoutez une section "Avis": "Devis actualisé". Aucune modification enregistrée.'
 };
-const allowedPage=new Set(['page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','component-configurator-base','component-configurator-price','component-configurator-add','component-configurator-remove','component-configurator-rename','component-configurator-limits']);
+const allowedPage=new Set([...functionalComponentKinds,...filterEditKinds,'page-style','add-section','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','component-configurator-base','component-configurator-price','component-configurator-add','component-configurator-remove','component-configurator-rename','component-configurator-limits']);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function parts(prompt,language){return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands}
 export function isApplicationEditRequest(prompt,language){

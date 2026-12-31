@@ -39,12 +39,19 @@ const patterns=[
 export const functionalComponentKinds=Object.freeze([...new Set([...patterns.map(x=>x[1]),...wizardEditKinds,...configuratorEditKinds])]);
 const words={en:'Specify the exact component title, its page if repeated, and an unambiguous functional change. No part of the request was saved.',sq:'Përcakto emrin e saktë të komponentit, faqen nëse përsëritet dhe ndryshimin funksional. Asnjë pjesë nuk u ruajt.',fr:'Précisez le titre exact du composant, sa page si répété et la modification fonctionnelle. Aucune partie n’a été enregistrée.'};
 const reject=(lang,choices=[])=>{throw clarificationError([words[lang]+(choices.length?' '+choices.slice(0,6).map(b=>b.title+' ('+b.page+')').join(' · '):'')])};
-export function parseFunctionalComponentEdit(raw){
- const cmd=normalizeNaturalCommand(raw.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+function directComponentEdit(cmd){
  const configurator=parseConfiguratorEdit(cmd);if(configurator)return configurator;
  const wizard=parseWizardEdit(cmd);if(wizard)return wizard;
  for(const [pattern,kind,type,extract] of patterns){const m=pattern.exec(cmd);if(m){const op=extract(m);return {kind,type,...op,...(!op.name?{relative:true}:{})}}}
  return null;
+}
+export function parseFunctionalComponentEdit(raw){
+ const cmd=normalizeNaturalCommand(raw.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+ // A grouped page scope is appended after the complete typed instruction.
+ // Resolve it without changing the operation or inferring any target.
+ const suffix=new RegExp(String.raw`^(.+?)\s+(?:on(?: the)? page|n[eë] faqen|sur la page)\s+(${q})[.!?]?$`,'iu').exec(cmd);
+ if(suffix){const op=directComponentEdit(suffix[1]);if(op)return op.page?null:{...op,page:val(suffix[2])}}
+ return directComponentEdit(cmd);
 }
 export function prepareFunctionalComponentEdits(original,prompt,lang,{focus:initialFocus}={}){
  const request=extractPreservationRequest(prompt);

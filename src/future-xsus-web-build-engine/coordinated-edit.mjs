@@ -49,6 +49,7 @@ const styleFor=s=>compositionForName(s)||compositionForName(s.replace(/s$/iu,'')
 const styleNames={balanced:'balanced',minimal:'minimalist',editorial:'editorial',showcase:'modern',elegant:'elegant'};
 function scopeCommand(action,path,forcedStyle){
  const filter=parseFilterEdit(action);if(filter&&!filter.followup&&!filter.page&&filter.kind==='filter-pagination'){const target=filter.name?'list '+quote(filter.name):'list';return filter.size===null?'Disable pagination in '+target+' on page '+quote(path):'Change page size in '+target+' on page '+quote(path)+' to '+filter.size;}
+ if(filter&&!filter.followup&&!filter.page&&filter.name)return action.replace(/[.!?]$/u,'')+' on page '+quote(path);
  const component=parseFunctionalComponentEdit(action);
  if(component&&!component.relative&&!component.page)return action.replace(/[.!?]$/u,'')+' on page '+quote(path);
  const name=quote(path),style=forcedStyle??styleFor(styleAction.exec(action)?.[1]?.trim()??'');

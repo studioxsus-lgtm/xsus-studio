@@ -69,10 +69,15 @@ const words={
  fr:{target:'Précisez le nom exact de la liste et la page s’il existe en double. Utilisez « cette liste » après l’avoir sélectionnée.',data:'Indiquez un titre unique, une catégorie et une description, entre guillemets si nécessaire. Gardez 2–40 entrées et 2–12 catégories distinctes.',pagination:'Indiquez un entier de 1 à 12 entrées par page ou désactivez explicitement la pagination.',invalid:'La liste existante n’est pas valide. Réparez le code avant modification.'}
 };
 const reject=(lang,key)=>{throw clarificationError([words[lang][key]])};
-export function parseFilterEdit(command){
- const c=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+function directFilterEdit(c){
  for(const [re,kind,fields] of [...paginationPatterns,...patterns,...naturalPatterns]){const m=re.exec(c);if(m)return {kind,...fields(m)}}
  return null;
+}
+export function parseFilterEdit(command){
+ const c=normalizeNaturalCommand(command.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
+ const scoped=/^(.+?)\s+(?:on(?: the)? page|n[eë] faqen|sur la page)\s+("[^"\n]+"|“[^”\n]+”|«[^»\n]+»)[.!?]?$/iu.exec(c);
+ if(scoped){const op=directFilterEdit(scoped[1]);if(op)return op.page?null:{...op,page:unwrap(scoped[2])}}
+ return directFilterEdit(c);
 }
 export function isAdvancedFilterEditRequest(prompt,language){
  try{return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.some(c=>['filter-pagination','filter-reorder-entry'].includes(parseFilterEdit(c)?.kind))}
