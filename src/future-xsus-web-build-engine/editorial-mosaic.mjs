@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {validateProject} from './quality.mjs';
 import {auditGeneratedWebsite} from './quality-audit.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
-import {clearDynamicLayout} from './dynamic-layout.mjs';
+import {clearDynamicLayout,dynamicLayoutCss} from './dynamic-layout.mjs';
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const directive=/^\s*(?:Editorial mosaic|Mozaiku editorial|Mosa[iï]que [eé]ditoriale)\s*:\s*(.*?)\s*$/iu;
@@ -101,6 +101,9 @@ export function applyEditorialMosaic(project,pref,lang,pages){
  const result=plans(project.files,pref,pages);if(!result)return editorialMosaicQuestion(lang);
  const files={...project.files},groups=result.flatMap(p=>p.groups.map(g=>({path:p.path,...g})));
  for(const p of result)files[p.path]=compilePage(p);
+ // The old V7 grid has no remaining targets on these pages; remove only
+ // its exact compiled layer when no page still uses it. Retain all other CSS.
+ if(!Object.entries(files).some(([path,html])=>path.endsWith('.html')&&/\bxs-flow-(?:balanced|lead|reverse|trio)-/.test(html))&&files['design.css'].split(dynamicLayoutCss).length===2)files['design.css']=files['design.css'].replace(dynamicLayoutCss,'');
  files['design.css']+=editorialMosaicCss;
  const validation=validateProject(files),technical=auditGeneratedWebsite(files);
  if(!validation.valid||!technical.valid||Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>248000)return editorialMosaicQuestion(lang);

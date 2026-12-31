@@ -1,4 +1,4 @@
-import {parseEditorialMosaic,applyEditorialMosaic,verifyEditorialMosaic} from './editorial-mosaic.mjs';
+import {parseEditorialMosaic,applyEditorialMosaic,verifyEditorialMosaic,editorialMosaicCss} from './editorial-mosaic.mjs';
 import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,applyVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {namedArchitectureRenderPlan,namedArchitectureClarification} from './named-architecture.mjs';
@@ -203,7 +203,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const canvas=applyCreativeCanvas(result.project,canvasPreference,language);
  if(canvas.questions)return {status:'clarification_required',questions:canvas.questions,executable:false,publicationAuthorized:false};
  result.project=canvas.project;
- const originalVisual=applyOriginalVisualComposition(result.project,creativeDirection,{language,prompt:request.prompt});result.project=originalVisual.project;
+ const originalVisual=applyOriginalVisualComposition(result.project,creativeDirection,{language,prompt:request.prompt,reserveBytes:mosaicPreference.mode==='adaptive'?Buffer.byteLength(editorialMosaicCss)+1000:0});result.project=originalVisual.project;
  const interaction=applyPremiumExperience(result.project,experience,language);result.project=interaction.project;
  if(interaction.questions)return {status:'clarification_required',questions:interaction.questions,executable:false,publicationAuthorized:false};
  const rhythm=applyVisualRhythm(result.project,rhythmPreference,language,pages);if(rhythm.questions)return {status:'clarification_required',questions:rhythm.questions,executable:false,publicationAuthorized:false};result.project=rhythm.project;

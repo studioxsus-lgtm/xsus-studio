@@ -185,7 +185,7 @@ function groundedHero(html,p,language,prompt){
   const i=originalHeroes.indexOf(p.hero);return start+text[i%text.length]+end;
  });
 }
-export function applyOriginalVisualComposition(project,p,{language='en',prompt=''}={}){
+export function applyOriginalVisualComposition(project,p,{language='en',prompt='',reserveBytes=0}={}){
  if(!originalCompositionEnabled(p)||project?.status!=='draft')return {project,applied:false};
  const files={...project.files},css=originalCompositionCss(p);
  if(!css||typeof files['design.css']!=='string')throw Error('Missing composition stylesheet');
@@ -195,7 +195,7 @@ export function applyOriginalVisualComposition(project,p,{language='en',prompt='
   if(path==='index.html')files[path]=groundedHero(files[path],p,language,prompt);
  }
  files['design.css']+='\n'+css;
- if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>248000){
+ if(Object.values(files).some(s=>s.length>250000)||files['design.css'].length+reserveBytes>250000||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))+reserveBytes>248000){
   // Functional source always has priority over decorative layout. Reject
   // the unrealized axes explicitly and keep the compact professional base.
   const fallback={...project.files};
