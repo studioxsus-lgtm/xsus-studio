@@ -4,7 +4,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {buildArchive} from './build.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 // Decimal bytes; the physical accounting and tenant/global gates below are unchanged.
-export const ARTIFACT_LIMITS=Object.freeze({maxBytes:20000000,maxTotalBytes:100000000,maxOwnerBytes:40000000});
+export const ARTIFACT_LIMITS=Object.freeze({maxBytes:20000000,maxTotalBytes:100000000,maxOwnerBytes:50000000});
 export function createArtifactStorage({directory,verifyIdentity,maxBytes=ARTIFACT_LIMITS.maxBytes,maxTotalBytes=ARTIFACT_LIMITS.maxTotalBytes,maxOwnerBytes=ARTIFACT_LIMITS.maxOwnerBytes}={}){
  if(typeof directory!=='string'||!directory||typeof verifyIdentity!=='function'||!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>25000000)throw TypeError('Invalid storage configuration');
  if(!Number.isSafeInteger(maxTotalBytes)||!Number.isSafeInteger(maxOwnerBytes)||maxOwnerBytes<1||maxTotalBytes<maxOwnerBytes)throw TypeError('Invalid quota');

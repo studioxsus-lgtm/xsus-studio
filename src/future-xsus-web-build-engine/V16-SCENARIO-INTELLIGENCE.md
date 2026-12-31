@@ -61,3 +61,6 @@ local execution. The focused set includes 46 tests; it exercises missing,
 unauthorized and ambiguous requirements, inline story clauses,
 descriptive motivation, preserved versions and publication rejection.
 No production user data, paid service or online payment is used.
+
+### Approved storage adjustment
+The operator approved increasing the default per-owner physical artifact quota from 40,000,000 to 50,000,000 decimal bytes. The 20,000,000-byte per-artifact cap, 100,000,000-byte global cap, owner isolation, physical quota checks and Render plan remain unchanged. No project removal is required or authorized.
