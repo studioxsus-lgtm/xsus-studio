@@ -28,8 +28,9 @@ function inventory(files){
   else for(const b of components.blocks){
    const data=b.kind==='faq'?{questions:b.items,mode:b.exclusive}:b.kind==='table'?{columns:b.columns,rows:b.rows,sorting:b.sortable}:b.kind==='choice'?{items:b.items}:b.kind==='wizard'?{steps:b.steps}:b.kind==='configurator'?{configuration:b.configuration}:{form:b.html};
    const runtime=b.kind==='configurator'?'xs-configurator.js':b.kind==='wizard'?'xs-wizard.js':b.kind==='table'&&b.sortable?'xs-table-sort.js':null;
-   if(runtime&&b.kind==='table'&&!components.runtimeLinked)issue('table-runtime');
-   add({kind:b.kind,id:b.id,title:b.title,data,runtime,linked:['wizard','configurator'].includes(b.kind)?true:runtime?!!components.runtimeLinked:true});
+   const linked=runtime?(b.kind==='wizard'?components.wizardRuntimeLinked:b.kind==='configurator'?components.configuratorRuntimeLinked:components.runtimeLinked)===true:true;
+   if(runtime&&!linked)issue(b.kind+'-runtime');
+   add({kind:b.kind,id:b.id,title:b.title,data,runtime,linked});
   }
   const filters=filterSourceState(files,path,{definitionOnly:true});
   if(!filters.ok)issue('filter-definition');

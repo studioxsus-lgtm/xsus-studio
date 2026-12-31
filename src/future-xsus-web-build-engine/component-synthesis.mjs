@@ -86,8 +86,8 @@ export function componentState(files,path,{definitionOnly=false}={}){
  const out=[],ids=new Set(),titles=new Set();
  for(const [whole,kind,id,title] of blocks){
   const p={kind,title:decode(title),page:path};
-  if(kind==='configurator'){p.configuration=readConfigurator(whole);if(!files['design.css']?.includes(configuratorCss))return {ok:false,blocks:[],present:true};}
-  if(kind==='wizard'){p.steps=readWizardSteps(whole);if(!files['design.css']?.includes(wizardCss))return {ok:false,blocks:[],present:true};}
+  if(kind==='configurator'){p.configuration=readConfigurator(whole);if(!definitionOnly&&!files['design.css']?.includes(configuratorCss))return {ok:false,blocks:[],present:true};}
+  if(kind==='wizard'){p.steps=readWizardSteps(whole);if(!definitionOnly&&!files['design.css']?.includes(wizardCss))return {ok:false,blocks:[],present:true};}
   if(kind==='choice'){p.items=readChoices(whole);if(!files['design.css']?.includes(choiceCss))return {ok:false,blocks:[],present:true};}
   if(kind==='faq'){p.exclusive=whole.includes('<details name="'+id+'">');p.items=[...whole.matchAll(/<details(?: name="xs-component-[1-9][0-9]?")?><summary>([^<>]+)<\/summary><p>([^<>]+)<\/p><\/details>/g)].map(m=>[decode(m[1]),decode(m[2])]);}
   if(kind==='table'){p.sortable=whole.includes('<table data-xs-sortable="1">');p.columns=[...whole.matchAll(p.sortable?/<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="\d">([^<>]+)<\/button><\/th>/g:/<th scope="col">([^<>]+)<\/th>/g)].map(m=>decode(m[1]));const body=/<tbody>([\s\S]*?)<\/tbody>/.exec(whole)?.[1]??'';p.rows=[...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td>([^<>]+)<\/td>/g)].map(v=>decode(v[1])))}
@@ -100,12 +100,12 @@ export function componentState(files,path,{definitionOnly=false}={}){
  if(sorted&&(referenceCount!==linkCount||linkCount>1||!definitionOnly&&(files['xs-table-sort.js']!==tableSortScript||linkCount!==1))||!sorted&&referenceCount)return {ok:false,blocks:[],present:true};
  const wizard=out.some(b=>b.kind==='wizard'),wizardSrc=posix.relative(posix.dirname(path),'xs-wizard.js'),wizardLink='<script src="'+wizardSrc+'" defer></script>';
  const wizardRefs=html.split('xs-wizard.js').length-1,wizardLinks=html.split(wizardLink).length-1;
- if(wizard&&(wizardRefs!==1||wizardLinks!==1||files['xs-wizard.js']!==wizardScript)||!wizard&&wizardRefs)return {ok:false,blocks:[],present:true};
+ if(wizard&&(wizardRefs!==wizardLinks||wizardLinks>1||!definitionOnly&&(wizardLinks!==1||files['xs-wizard.js']!==wizardScript))||!wizard&&wizardRefs)return {ok:false,blocks:[],present:true};
  const config=out.some(b=>b.kind==='configurator'),configSrc=posix.relative(posix.dirname(path),'xs-configurator.js'),configLink='<script src="'+configSrc+'" defer></script>';
  const configRefs=html.split('xs-configurator.js').length-1,configLinks=html.split(configLink).length-1;
- if(config&&(configRefs!==1||configLinks!==1||files['xs-configurator.js']!==configuratorScript)||!config&&configRefs)return {ok:false,blocks:[],present:true};
+ if(config&&(configRefs!==configLinks||configLinks>1||!definitionOnly&&(configLinks!==1||files['xs-configurator.js']!==configuratorScript))||!config&&configRefs)return {ok:false,blocks:[],present:true};
  if(out.some(b=>b.kind==='contact')&&disabledWebsiteFeature(html,'contact'))return {ok:false,blocks:[],present:true};
- return {ok:true,blocks:out,present:true,...(definitionOnly&&sorted?{runtimeLinked:files['xs-table-sort.js']===tableSortScript&&linkCount===1}:{} )};
+ return {ok:true,blocks:out,present:true,...(definitionOnly&&sorted?{runtimeLinked:files['xs-table-sort.js']===tableSortScript&&linkCount===1}:{} ),...(definitionOnly&&wizard?{wizardRuntimeLinked:files['xs-wizard.js']===wizardScript&&wizardLinks===1&&files['design.css']?.includes(wizardCss)===true}:{}),...(definitionOnly&&config?{configuratorRuntimeLinked:files['xs-configurator.js']===configuratorScript&&configLinks===1&&files['design.css']?.includes(configuratorCss)===true}:{})};
 }
 export function assertComponentsPreserved(before,after,language,{allowAdd=false,repairRuntime=false}={}){
  const previous=Object.keys(before).filter(p=>p.endsWith('.html')).map(p=>({p,...componentState(before,p,{definitionOnly:repairRuntime})})).filter(s=>s.present);

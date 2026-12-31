@@ -735,7 +735,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }else if(isRepairRequest(input.prompt)){
    const expected=prepareRepairProposal(authoritative,input.language??'en',focus,repairHistory);
    if(result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||JSON.stringify(expected.repairReport)!==JSON.stringify(result.repairReport)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid repair proposal');
-   assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
+   assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.repairReport.generatedRecovery===true||expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
    assertFiltersPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-filter-runtime')});
    assertRepairCalculationsPreserved(authoritative,candidate,input.language??'en',repairHistory,expected.repairReport);
   }else if(isCalculatorCreationRequest(input.prompt)||result.operations?.some(o=>o.kind==='add-calculator')){

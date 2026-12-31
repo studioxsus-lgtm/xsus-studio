@@ -1,3 +1,4 @@
+import {diagnoseComponentRuntimes,repairComponentRuntimes,componentRepairCodes} from './component-runtime-repair.mjs';
 // Evidence-bound repairs for generated program graphs and backend schemas.
 // Definitions are recovered only from a prior canonical block whose OTHER
 // bytes match exactly. A valid newer declaration is never silently reverted.
@@ -12,7 +13,7 @@ const visible=html=>html.replace(/<!--[\s\S]*?-->|<(script|style|template|textar
 const definitionSnapshot=files=>{
  const states=paths(files).map(path=>({path,...readProgramPage(files,path,{definitionOnly:true})})),records=states.flatMap(s=>s.records.map(r=>({...r,path:s.path})));return {states,records,ok:states.every(s=>s.ok)&&records.length<=4&&new Set(records.map(r=>r.id)).size===records.length};
 };
-export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity']);
+export const generatedRepairCodes=Object.freeze(['repair-program-definition','repair-program-transfer-link','repair-program-controls','repair-program-runtime','repair-program-reference','repair-program-style-reference','repair-program-style','repair-collection-definition','repair-collection-identity',...componentRepairCodes]);
 function slot(block,attribute){
  const open=block.match(/^<section\b[^>]*>/i)?.[0];if(!open)return null;
  const matches=[...open.matchAll(new RegExp(' '+attribute+'="([^"]*)"','g'))];
@@ -93,7 +94,7 @@ function restoreProgramControls(original){
  return {files,changes};
 }
 export function diagnoseGeneratedContracts(files){
- const result=[],defs=definitionSnapshot(files),collections=collectionSourceState(files);
+ const result=[...diagnoseComponentRuntimes(files)],defs=definitionSnapshot(files),collections=collectionSourceState(files);
  for(const c of restoreProgramControls(files).changes)result.push({path:c.path,code:'program_controls_markup_invalid'});
  for(const c of restoreTransferAnchors(files).changes)result.push({path:c.path,code:'program_transfer_markup_invalid'});
  for(const s of defs.states){
@@ -157,6 +158,7 @@ export function repairGeneratedContracts(original,{history}={}){
    if(defs.records.some(r=>hasTypedInputs(r.graph))&&!css.includes(typedProgramCss)){if(css.includes('/* XSUS typed program inputs */'))return fail();css+=typedProgramCss}
    if(css!==files['design.css']){files['design.css']=css;changes.push({path:'design.css',code:'repair-program-style'})}
   }
+  const componentRecovery=repairComponentRuntimes(files);Object.assign(files,componentRecovery.files);changes.push(...componentRecovery.changes);
   if(diagnoseGeneratedContracts(files).length)return fail();
   if(paths(files).some(path=>!programState(files,path).ok)||!collectionSourceState(files).ok)return fail();
   return {files,changes,historyUsed};
