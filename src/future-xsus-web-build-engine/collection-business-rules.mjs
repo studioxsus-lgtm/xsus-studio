@@ -2,6 +2,7 @@
 // Closed numeric AST and typed comparisons: no eval, SQL, external I/O or side effects.
 import {compileProgramExpression} from './program-source.mjs';
 import {validCalculationProgram,programFields,predicates} from './source-synthesis.mjs';
+import {numericArity,numericInterval} from './numeric-functions.mjs';
 import {parseBusinessNumber,businessNumberPattern} from './business-number.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
 const fieldName=s=>fold(s).replace(/^"([^"]+)"$/u,"$1");
@@ -108,14 +109,33 @@ export function compileBusinessRules(raw,base){
 }
 export function businessOrder(schema){
  const inputs=schema.fields.filter(f=>numeric(f)&&f.type!=='computed'),pending=schema.fields.filter(f=>f.type==='computed'),seen=new Set(inputs.map(f=>f.key)),out=[];
- for(const f of pending)if(!exact(f,['key','label','type','required','program'])||!f.required||!validCalculationProgram(f.program)||f.program?.show||!programFields(f.program).length)throw Error('Invalid business formula');
- while(pending.length){const i=pending.findIndex(f=>programFields(f.program).every(k=>seen.has(k)));if(i<0)throw Error('Invalid business dependency');const f=pending.splice(i,1)[0];out.push(f);seen.add(f.key)}
+ for(const f of pending)if(!exact(f,['key','label','type','required','program'])||!f.required||!validCalculationProgram(f.program,{allowFunctions:true})||f.program?.show||!programFields(f.program,{allowFunctions:true}).length)throw Error('Invalid business formula');
+ while(pending.length){const i=pending.findIndex(f=>programFields(f.program,{allowFunctions:true}).every(k=>seen.has(k)));if(i<0)throw Error('Invalid business dependency');const f=pending.splice(i,1)[0];out.push(f);seen.add(f.key)}
  return out;
+}
+// New extended operations require a bounded proof for their complete numeric
+// dependency chain, on every source/schema validation. Existing schemas stay
+// byte-compatible. Unknown lookup bounds are deliberately not inferred.
+export const extendedBusinessProgram=p=>Array.isArray(p)&&p.some(t=>numericArity(t)>0);
+function proveExtendedBusinessRules(schema,order){
+ const needed=new Set(order.filter(f=>extendedBusinessProgram(f.program)).map(f=>f.key));
+ if(!needed.size)return;
+ for(const f of [...order].reverse())if(needed.has(f.key))for(const k of programFields(f.program,{allowFunctions:true}))needed.add(k);
+ const ranges=new Map(schema.fields.filter(f=>f.required&&['integer','decimal'].includes(f.type)&&needed.has(f.key)).map(f=>[f.key,[f.min,f.max]]));
+ const integers=new Set(schema.fields.filter(f=>f.required&&f.type==='integer').map(f=>f.key));
+ const round=n=>Number(n.toPrecision(12));
+ for(const f of order)if(needed.has(f.key)){
+  const branches=Array.isArray(f.program)?[f.program]:[f.program.yes,f.program.no];
+  if(programFields(f.program,{allowFunctions:true}).some(k=>!ranges.has(k)))throw Error('Unbounded business dependency');
+  const proofs=branches.map(t=>numericInterval(t,ranges,integers));
+  ranges.set(f.key,[round(Math.min(...proofs.map(p=>p.range[0]))),round(Math.max(...proofs.map(p=>p.range[1])))]);
+  if(proofs.every(p=>p.integral))integers.add(f.key);
+ }
 }
 export function validBusinessRules(schema){
  try{
   if(!Array.isArray(schema.constraints)||schema.constraints.length>4||schema.fields.filter(f=>f.type==='computed').length>4||!schema.constraints.length&&!schema.fields.some(f=>f.type==='computed')&&![4,5,6].includes(schema.version))return false;
-  businessOrder(schema);return schema.constraints.every(c=>validCollectionGuard(schema,c));
+  const order=businessOrder(schema);proveExtendedBusinessRules(schema,order);return schema.constraints.every(c=>validCollectionGuard(schema,c));
  }catch{return false}
 }
 export function validCollectionGuard(schema,guard){
@@ -137,7 +157,7 @@ function compare(a,op,b){if(!number(a)||!number(b))return rejected();switch(op){
 function evaluate(program,values){
  let tokens=program;
  if(!Array.isArray(program)){const results=predicates(program).map(p=>compare(values[p.field],p.compare,p.threshold));tokens=(program.mode==='any'?results.some(Boolean):results.every(Boolean))?program.yes:program.no}
- const stack=[];for(const t of tokens){let n;if(typeof t==='number')n=t;else if(t.startsWith('$'))n=values[t.slice(1)];else{const b=stack.pop(),a=stack.pop();n=t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:a/b}if(!number(n))return rejected();stack.push(n)}
+ const stack=[];for(const t of tokens){let n;if(typeof t==='number')n=t;else if(t.startsWith('$'))n=values[t.slice(1)];else if(numericArity(t)===1){const a=stack.pop();if(!number(a))return rejected();n=t==='abs'?Math.abs(a):t==='round'?Math.round(a):t==='ceil'?Math.ceil(a):Math.floor(a)}else{const b=stack.pop(),a=stack.pop();if(!number(a)||!number(b))return rejected();n=t==='min'?Math.min(a,b):t==='max'?Math.max(a,b):t==='+'?a+b:t==='-'?a-b:t==='*'?a*b:t==='/'?a/b:NaN}if(!number(n))return rejected();stack.push(n)}
  if(stack.length!==1)return rejected();return Number(stack[0].toPrecision(12));
 }
 export function applyBusinessRules(schema,inputs){

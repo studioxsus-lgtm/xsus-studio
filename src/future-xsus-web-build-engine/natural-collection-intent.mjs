@@ -3,6 +3,7 @@
 // existing collection compiler. No schema guesses, SQL or new storage.
 import {readNaturalReport,compileNaturalReports,reportCue,reportHelp} from './natural-report-intent.mjs';
 import {readNaturalCodeClause,compileNaturalCodeExpression} from './natural-code-intent.mjs';
+import {numericArity} from './numeric-functions.mjs';
 import {parseBusinessNumber} from './business-number.mjs';
 import {readNaturalDecision,compileNaturalDecision} from './natural-decision-intent.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').replace(/’/gu,"'").toLowerCase().trim();
@@ -113,7 +114,7 @@ function numericText(n){if(!Number.isFinite(n)||Math.abs(n)>1e9)throw Error('Inv
 // Emit only canonical arithmetic from the finite program graph. The existing
 // collection compiler independently validates all references, guards and DAG.
 function expression(tokens){
- const s=[];for(const t of tokens){if(typeof t==='number')s.push(numericText(t));else if(t.startsWith('$'))s.push(t.slice(1));else{const b=s.pop(),a=s.pop();s.push('('+a+' '+t+' '+b+')')}}
+ const s=[];for(const t of tokens){if(typeof t==='number')s.push(numericText(t));else if(t.startsWith('$'))s.push(t.slice(1));else if(numericArity(t)===1){const a=s.pop();if(a===undefined)throw Error('Invalid unary expression');s.push(t+'('+a+')')}else{const b=s.pop(),a=s.pop();if(a===undefined||b===undefined)throw Error('Invalid binary expression');s.push(numericArity(t)===2?t+'('+a+', '+b+')':'('+a+' '+t+' '+b+')')}}
  if(s.length!==1)throw Error('Invalid expression');return s[0];
 }
 function conditionalText(p){const conditions=p.version===2?p.conditions:[p],c=conditions.map(x=>x.field+' '+x.compare+' '+numericText(x.threshold)).join(p.mode==='any'?' or ':' and ');return 'if('+c+', '+expression(p.yes)+', '+expression(p.no)+')'}

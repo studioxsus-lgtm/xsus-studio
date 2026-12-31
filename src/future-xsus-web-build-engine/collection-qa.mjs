@@ -6,6 +6,8 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {collectionSourceState,validateCollectionValues} from './collection-source.mjs';
+import {extendedBusinessProgram} from './collection-business-rules.mjs';
+import {evaluateCalculationOracle} from './calculation-behavior.mjs';
 import {workflowSource,workflowPayload} from './collection-workflow.mjs';
 import {eligibleCollections} from './project-access.mjs';
 import {validateProject} from './quality.mjs';
@@ -14,6 +16,13 @@ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const unknownKey=s=>Array.from({length:9},(_,i)=>'qa_forbidden_'+i).find(k=>!s.fields.some(f=>f.key===k));
 const must=x=>{if(!x)throw Error('assertion_failed')};
 const inputField=f=>!['computed','lookup'].includes(f.type);
+// Check the persisted values with the independent expression-tree oracle,
+// rather than relying solely on the same validator used by the writer.
+function verifyExtendedResults(schema,values){
+ const formulas=schema.fields.filter(f=>f.type==='computed');
+ if(!formulas.some(f=>extendedBusinessProgram(f.program)))return;
+ for(const f of formulas){const predicted=evaluateCalculationOracle(f.program,values,{raw:true});must(predicted!==null&&Number(predicted.toPrecision(12))===values[f.key])}
+}
 const normal=x=>typeof x==='string'?x.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase():x;
 const safeReasons=new Set(['assertion_failed','sample_unavailable','dependency_unavailable','workflow_unreached','outside_capacity','not_applicable','schema_invalid','source_invalid','source_too_large','publication_unavailable','Business rule rejected','Duplicate collection value','Related record unavailable','Insufficient collection capacity','Collection quota exceeded','Invalid collection transition','Invalid collection data','Workflow source unavailable','Not found','Unauthorized','Revision conflict']);
 const reason=e=>e instanceof TypeError?'Invalid collection data':safeReasons.has(e?.message)?e.message:'execution_failed';
@@ -111,12 +120,12 @@ export async function runCollectionQA({files,sourceRevision,projectId,createRunt
     row=prior.records.find(r=>r.status==='pending');
     if(!row){add('workflow-stage','inconclusive',c,'workflow_unreached');continue}
     const sourceRow=data.collections.find(x=>x.id===workflowSource(c.schema))?.records.find(r=>r.id===row.values[c.schema.workflow.via]);
-    await run('workflow-stage',c,async()=>{must(row.origin==='workflow'&&sourceRow?.status==='approved');for(const m of c.schema.workflow.mappings)must(row.values[m.to]===sourceRow.values[m.from])});
+    await run('workflow-stage',c,async()=>{must(row.origin==='workflow'&&sourceRow?.status==='approved');for(const m of c.schema.workflow.mappings)must(row.values[m.to]===sourceRow.values[m.from]);verifyExtendedResults(c.schema,row.values)});
     await run('workflow-edit-denied',c,()=>denied(()=>mutate(c,'update',{id:row.id,values:{}}),['Invalid collection transition']));
    }else{
     const fixture=fixtureCandidates(c,data,schemas,++serial)[0];
     if(!fixture){add('valid-create','inconclusive',c,'sample_unavailable');continue}
-    const created=await run('valid-create',c,async()=>{const out=await mutate(c,'create',{values:fixture.values}),post=out.collections.find(x=>x.id===c.id);must(out.revision===data.revision+1&&post.records.length===prior.records.length+1);row=post.records.find(r=>!prior.records.some(old=>old.id===r.id));must(row?.status==='pending'&&eq(row.values,fixture.normalized))});
+    const created=await run('valid-create',c,async()=>{const out=await mutate(c,'create',{values:fixture.values}),post=out.collections.find(x=>x.id===c.id);must(out.revision===data.revision+1&&post.records.length===prior.records.length+1);row=post.records.find(r=>!prior.records.some(old=>old.id===r.id));must(row?.status==='pending'&&eq(row.values,fixture.normalized));verifyExtendedResults(c.schema,row.values)});
     if(!created||!row)continue;
     await run('unknown-field-denied',c,()=>denied(()=>mutate(c,'create',{values:{...fixture.values,[unknownKey(c.schema)]:'invalid'}}),'type'));
     const reference=c.schema.fields.find(f=>f.type==='reference');

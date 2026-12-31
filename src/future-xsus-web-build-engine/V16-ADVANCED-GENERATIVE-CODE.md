@@ -27,8 +27,9 @@ Values are illustrative requester-defined numeric rules, not real pricing.
 - Exact operator arities, bounded input domains and conservative interval
   proof for every intermediate value. Unknown calls, raw code, wrong arity,
   missing references, unsafe ranges and potential division by zero fail closed.
-- The extension belongs only to typed multi-output programs, not legacy
-  single-result calculators or server-side collection expressions. Function
+- At V16.3 the extension belonged only to typed multi-output programs, not legacy
+  single-result calculators or server-side collection expressions. V16.4 extends
+  server collections separately (see V16-ADVANCED-BACKEND-GENERATION.md). Function
   calls in branches can be expressed through preceding derived outputs;
   existing conditional grammar is not widened.
 - The source emitter creates canonical, checked JavaScript from approved
