@@ -6,10 +6,10 @@ import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-co
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=155';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=83';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=155';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=157';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=152';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {filterScript} from './filter-preview-runtime.mjs?v=53';
+import {expectedFilterScript} from './filter-preview-runtime.mjs?v=157';
 import {calculationScript,calculationRuleScript,calculationMultiRuleScript,calculationRuntimeUpgrade} from './calculation-preview-runtime.mjs?v=80';
 import {checkedDependencyImpact} from './source-dependencies.mjs?v=50';
 import {createSourceEditor} from './source-editor.mjs';
@@ -85,7 +85,7 @@ export function createRegeneration({editor,propose}={}){
  const repairing=checkedOperations?.some(o=>repairKinds.has(o.kind))===true;
  const generatedRecovery=checkedGeneratedRepair(report,base.files,candidate);
  if(generatedRecovery!==(checkedOperations?.some(o=>o.kind==='repair-generated-code')===true))throw Error('Invalid generated repair evidence');
- const validRuntimeFix=f=>generatedRecovery&&['repair-program-runtime','repair-program-style','repair-wizard-runtime','repair-wizard-style','repair-configurator-runtime','repair-configurator-style'].includes(f.code)||f.code==='repair-calculation-runtime'&&f.path==='xs-calculation.js'&&(!Object.hasOwn(base.files,f.path)&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(candidate[f.path])||report.runtimeUpgraded===true&&calculationRuntimeUpgrade(base.files[f.path],candidate[f.path]))||f.code==='repair-filter-runtime'&&f.path==='xs-filter.js'&&candidate[f.path]===filterScript||f.code==='repair-table-sort-runtime'&&f.path==='xs-table-sort.js'&&!Object.hasOwn(base.files,f.path)&&candidate[f.path]===tableSortScript;
+ const validRuntimeFix=f=>generatedRecovery&&['repair-program-runtime','repair-program-style','repair-wizard-runtime','repair-wizard-style','repair-configurator-runtime','repair-configurator-style'].includes(f.code)||f.code==='repair-calculation-runtime'&&f.path==='xs-calculation.js'&&(!Object.hasOwn(base.files,f.path)&&[calculationScript,calculationRuleScript,calculationMultiRuleScript].includes(candidate[f.path])||report.runtimeUpgraded===true&&calculationRuntimeUpgrade(base.files[f.path],candidate[f.path]))||f.code==='repair-filter-runtime'&&f.path==='xs-filter.js'&&candidate[f.path]===expectedFilterScript(candidate)||f.code==='repair-table-sort-runtime'&&f.path==='xs-table-sort.js'&&!Object.hasOwn(base.files,f.path)&&candidate[f.path]===tableSortScript;
  const runtimeAddition=c=>c.operation==='add'&&report.fixes.some(f=>f.path===c.path&&validRuntimeFix(f));
 
  if(repairing!==!!report||report&&(!report||report.method!=='static'||!Number.isSafeInteger(report.beforeCount)||report.beforeCount<1||report.beforeCount>10000||report.afterCount!==0||typeof report.truncated!=='boolean'||!Array.isArray(report.fixes)||!report.fixes.length||report.fixes.length>100||report.fixes.some(f=>!f||!repairCodes.has(f.code)||typeof f.path!=='string'||(!f.path.endsWith('.html')&&!validRuntimeFix(f))||!changes.some(c=>c.path===f.path&&(c.operation==='update'||runtimeAddition(c))))||changes.some(c=>c.operation!=='update'&&!runtimeAddition(c)||!report.truncated&&!report.fixes.some(f=>f.path===c.path))||checkedOperations.some(o=>!repairKinds.has(o.kind))))throw Error('Invalid repair report');

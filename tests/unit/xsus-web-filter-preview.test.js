@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import {describe,it,expect} from 'vitest';
 import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
-import {filterScript} from '../../assets/js/xsus-web/workspace/filter-preview-runtime.mjs';
+import {filterScript,filterScriptV2} from '../../assets/js/xsus-web/workspace/filter-preview-runtime.mjs';
 import {createRegeneration} from '../../assets/js/xsus-web/workspace/regeneration.mjs';
 import {createSourceEditor} from '../../assets/js/xsus-web/workspace/source-editor.mjs';
 const html='<!doctype html><html lang="en"><head><title>Home</title></head><body><main><h1>Home</h1></main></body></html>';
@@ -51,4 +51,9 @@ describe('mixed filter and calculation proposals',()=>{
   const {r}=setup({...edited,'design.css':base['design.css']+'\n.scoped{color:red}'},operations);await expect(r.prepare('Mixed request')).resolves.toBeTruthy();
   await expect(setup({...edited,'design.css':'body{color:red}'},operations).r.prepare('Mixed request')).rejects.toThrow('Invalid filter edit proposal');
  });
+});
+
+it('injects only matching paginated runtime and strips all unreviewed execution',()=>{
+ const page=changed.replace('</section>','<div class="xs-filter-pagination" data-xs-filter-page-size="2"><button type="button" data-xs-filter-page-action="next">Next</button></div></section>');
+ for(const [runtime,valid] of [[filterScriptV2,true],[filterScript,false],[filterScriptV2+'evil()',false]]){const container=document.createElement('div'),p=createBrowserPreview({document,container,files:{...files,'index.html':page,'xs-filter.js':runtime},filterPreview:true});const frame=container.querySelector('iframe');expect(p.initial.interactive).toBe(valid);expect(frame.srcdoc.includes(filterScriptV2)).toBe(valid);expect(frame.srcdoc).not.toContain('evil()');p.dispose()}
 });

@@ -38,3 +38,11 @@ it('recognizes actual components rather than selector literals in the injected p
  const page={path:'index.html',html:plain,behavior:{version:1,calculators:0,caseCount:0,sourceProblems:0,inconclusive:0}},r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[page]};
  expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior.caseCount).toBe(0);
 });
+
+it('requires all seven extra pagination cases and rejects missing pagination evidence',()=>{
+ const extended={...plan,paginationCases:7,caseCount:14};expect(checkedBehaviorPlan(extended)).toEqual(extended);
+ for(const invalid of [{...extended,caseCount:7},{...extended,paginationCases:6},{...extended,paginationCases:14}])expect(checkedBehaviorPlan(invalid)).toBeNull();
+ const paginated=html.replace('</main>','<div class="xs-filter-pagination" data-xs-filter-page-size="2"></div></main>');
+ const page={path:'index.html',html:paginated,behavior:extended},r={projectId:id,publicAccess:false,submissionsEnabled:false,sourceRevision:1,operationsRevision:0,expectedRelease:null,options:input,pages:[page]};
+ expect(checkQualityBatch(r,id,input,['index.html'])[0].behavior).toEqual(extended);page.behavior=plan;expect(()=>checkQualityBatch(r,id,input,['index.html'])).toThrow('Missing pagination quality contract');
+});
