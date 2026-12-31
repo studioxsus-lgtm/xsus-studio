@@ -1,7 +1,7 @@
 import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=125';
 import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
 import {checkedDesignMeasurement,checkedHitMeasurement,hitFields} from './design-quality-score.mjs?v=139';
-import {fullPreviewGeometry} from './full-preview-view.mjs?v=153';
+import {fullPreviewGeometry} from './full-preview-view.mjs?v=154';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
 const visualCounts=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];

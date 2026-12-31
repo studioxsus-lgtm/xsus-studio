@@ -17,3 +17,15 @@ describe('V16.1 saved scenario coverage',()=>{
  }
  it('shows missing coverage after a saved source change rather than calling it ready',()=>{const r=structuredClone(report);r.covered=2;r.complete=false;r.stories[1].covered=false;const checked=checkedScenarioCoverage(r,origin,{...analysis,components:{components:[]}},sources);document.documentElement.lang='en';expect(scenarioCoveragePanel(document,checked,k=>k).textContent).toContain('Some declared stories need review')});
 });
+it('verifies scoped placement instead of trusting a global capability flag',()=>{
+ const declared={line:1,role:'visitor',kind:'capability',action:'quote',deny:false,target:'Estimates',expectedPath:'prices.html'};
+ const o={scenarioStories:[declared]},a={features:{contact:true,booking:false,catalog:false},ordersAllowed:false};
+ const result={version:1,total:1,covered:1,complete:true,configurationVerified:false,publicationAuthorized:false,paymentsEnabled:false,stories:[{...declared,route:'prices.html',covered:true}]};
+ const valid={'index.html':'<body data-xs-flex><main>Home</main></body>','prices.html':'<body data-xs-flex><section data-xs-feature="contact">Estimate</section></body>'};
+ expect(checkedScenarioCoverage(result,o,a,valid)).toEqual(result);
+ const bad={'index.html':valid['prices.html'],'prices.html':valid['index.html']};
+ expect(()=>checkedScenarioCoverage(result,o,a,bad)).toThrow();
+ const failed={...result,covered:0,complete:false,stories:[{...declared,route:null,covered:false}]};
+ expect(checkedScenarioCoverage(failed,o,a,bad)).toEqual(failed);
+ expect(scenarioCoveragePanel(document,checkedScenarioCoverage(failed,o,a,bad),k=>k).textContent).toContain('Estimates');
+});

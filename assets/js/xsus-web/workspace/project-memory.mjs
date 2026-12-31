@@ -1,4 +1,4 @@
-import {checkedScenarioCoverage} from './scenario-coverage-view.mjs?v=153';
+import {checkedScenarioCoverage} from './scenario-coverage-view.mjs?v=154';
 import {checkedNamedArchitecture} from './named-architecture-view.mjs?v=147';
 import {checkedSavedDevelopment} from './development-cycle-view.mjs?v=148';
 import {checkedIntegrationMemory} from './integration-memory-view.mjs?v=123';
