@@ -10,7 +10,7 @@ const grammar={
   constant:/^use (?:the )?constant ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^use (?:a )?(stacked|two-column|compact) layout for the calculator$/u,
   layouts:{stacked:'stack','two-column':'columns',compact:'compact'},
-  question:'For custom code, state each choice and its numeric value (Basic=10 | Premium=20), optional named constants (Use constant Factor = 1.1), each formula with named fields, + - * / and parentheses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c) (use explicit numeric parameters for bounds, digits and steps), and the calculator layout (stacked, two-column or compact).'
+  question:'For custom code, state each choice and its numeric value (Basic=10 | Premium=20), optional named constants (Use constant Factor = 1.1), each formula with named fields, + - * / and parentheses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c), band(a, low, high), progressive(a, limit1, rate1, limit2, rate2, rate3), rescale(a, low, high, start, end) (use explicit numeric parameters for bounds, digits and steps), and the calculator layout (stacked, two-column or compact).'
  },
  sq:{
   expression:/^(?:llogarit|perllogarit) (.+?) me formulen (.+)$/u,
@@ -18,7 +18,7 @@ const grammar={
   constant:/^perdor konstanten ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^perdor (?:nje )?kompozim (me nje kolone|me dy kolona|kompakt) per kalkulatorin$/u,
   layouts:{'me nje kolone':'stack','me dy kolona':'columns',kompakt:'compact'},
-  question:'Për kod të personalizuar, jep zgjedhjet me vlerat numerike (Bazë=10 | Premium=20), konstantet opsionale (Përdor konstanten Norma = 0,9), formulat me emrat e fushave, + - * / dhe kllapa, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c) (jep numra të përcaktuar për kufijtë, shifrat dhe hapat), si dhe kompozimin e kalkulatorit (me një kolonë, me dy kolona ose kompakt).'
+  question:'Për kod të personalizuar, jep zgjedhjet me vlerat numerike (Bazë=10 | Premium=20), konstantet opsionale (Përdor konstanten Norma = 0,9), formulat me emrat e fushave, + - * / dhe kllapa, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c), band(a, low, high), progressive(a, limit1, rate1, limit2, rate2, rate3), rescale(a, low, high, start, end) (jep numra të përcaktuar për kufijtë, shifrat dhe hapat), si dhe kompozimin e kalkulatorit (me një kolonë, me dy kolona ose kompakt).'
  },
  fr:{
   expression:/^(?:calculez|determinez) (.+?) avec (?:la )?formule (.+)$/u,
@@ -26,7 +26,7 @@ const grammar={
   constant:/^utilisez (?:la )?constante ([a-z][a-z0-9_]{0,23})\s*=\s*(.+)$/u,
   layout:/^utilisez une mise en page (a une colonne|a deux colonnes|compacte) pour le calculateur$/u,
   layouts:{'a une colonne':'stack','a deux colonnes':'columns',compacte:'compact'},
-  question:'Pour le code personnalisé, indiquez chaque choix et sa valeur numérique (Base=10 | Premium=20), les constantes facultatives (Utilisez la constante Coefficient = 1,05), les formules avec les noms des champs, + - * / et parenthèses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c) (paramètres numériques explicites pour les limites, décimales et pas), et la mise en page du calculateur.'
+  question:'Pour le code personnalisé, indiquez chaque choix et sa valeur numérique (Base=10 | Premium=20), les constantes facultatives (Utilisez la constante Coefficient = 1,05), les formules avec les noms des champs, + - * / et parenthèses, min(a, b), max(a, b), abs(a), round(a), ceil(a), floor(a), clamp(a, low, high), roundto(a, digits), stepceil(a, step), stepfloor(a, step), remainder(a, step), spread(a, b, c), band(a, low, high), progressive(a, limit1, rate1, limit2, rate2, rate3), rescale(a, low, high, start, end) (paramètres numériques explicites pour les limites, décimales et pas), et la mise en page du calculateur.'
  }
 };
 export const naturalCodeQuestion=l=>grammar[l]?.question;
