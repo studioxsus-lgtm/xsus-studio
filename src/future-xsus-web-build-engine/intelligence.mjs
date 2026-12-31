@@ -1,3 +1,5 @@
+import {parseOutcomeJourneys,compileOutcomeArchitecture,outcomeClarification} from './outcome-architecture.mjs';
+import {verifyNamedArchitecture} from './named-architecture.mjs';
 import {parseEditorialMosaic,applyEditorialMosaic,verifyEditorialMosaic,editorialMosaicCss} from './editorial-mosaic.mjs';
 import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,applyVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
@@ -48,6 +50,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const outcomes=parseOutcomeJourneys(prompt,language);if(outcomes.questions)return outcomes;prompt=outcomes.prompt;
  const scenarios=parseScenarioStories(prompt,language);if(scenarios.questions)return {status:'clarification_required',questions:scenarios.questions,executable:false,publicationAuthorized:false};prompt=scenarios.prompt;
  const mosaicPreference=parseEditorialMosaic(prompt,language);if(mosaicPreference.questions)return {status:'clarification_required',questions:mosaicPreference.questions,executable:false,publicationAuthorized:false};prompt=mosaicPreference.prompt;
  const rhythmPreference=parseVisualRhythm(prompt,language);if(rhythmPreference.questions)return {status:'clarification_required',questions:rhythmPreference.questions,executable:false,publicationAuthorized:false};prompt=rhythmPreference.prompt;
@@ -113,6 +116,13 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(scoped){flex.featureBindings=bindings;flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true;}
  if(outline.active){if(!flex)return outlineClarification(language);flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true}
  if(scoped){try{compileFlexibleBrief(flex,'XSUS architecture preflight',legacy)}catch{return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false}}}
+ let outcomePlan=null;
+ if(outcomes.flows.length){
+  if(outline.namedArchitecture||architecture.routes.length||businessIntent.steps.length||!useFlex||flex.mode!=='pages')return outcomeClarification(language);
+  try{const model=outline.active?outline.model:compileFlexibleBrief(flex,'XSUS outcome preflight',legacy);outcomePlan=compileOutcomeArchitecture(outcomes.flows,scenarios.stories,model.pages,language)}catch{return outcomeClarification(language)}
+  if(outcomePlan?.questions)return outcomePlan;
+ }
+
  let brief=useFlex?null:legacy;
  const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
  const coreRequest={...request,prompt:businessReviewPrompt(request.prompt,businessGoals.goals,language)};
@@ -135,7 +145,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const groundedBase=groundPageContent(editorial,{...request,name:grounded.name,intent:requirements});
  const dynamicFallback=composeDynamicContent(groundedBase,dynamicContent,{...request,name:grounded.name,fallbackOnly:true});
  const groundedSpec=dynamicFallback.spec;
- const reviewedMatch=!outline.active&&requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
+ const reviewedMatch=!outcomePlan&&!outline.active&&requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
  const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
@@ -166,7 +176,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const originalComposition=brief?null:planOriginalComposition(request.prompt,pages,{...design,visualHeroLocked:!!creativeDirection&&(restaurantVisualDirections.includes(creativeDirection.id)||creativeDirection.diversityEligible||creativeDirection.concept)&&creativeDirection.hero!=='inherit',visualCardsLocked:creativeDirection?.diversityEligible===true||!!creativeDirection?.concept},flexible);
  // Use the reviewed route set and compiled content; no model-provided plan is trusted.
  if(outline.namedArchitecture&&(architecture.routes.length||businessIntent.steps.length))return namedArchitectureClarification(language,'graph');
- const siteArchitecture=outline.namedArchitecture?namedArchitectureRenderPlan(outline.namedArchitecture):architecture.routes.length?compileDynamicArchitecture(architecture,pages,language):brief?null:planSiteArchitecture(request.prompt,pages,language);
+ const namedPlan=outcomePlan??outline.namedArchitecture;
+ const siteArchitecture=namedPlan?namedArchitectureRenderPlan(namedPlan):architecture.routes.length?compileDynamicArchitecture(architecture,pages,language):brief?null:planSiteArchitecture(request.prompt,pages,language);
  if(siteArchitecture?.questions)return {status:'clarification_required',questions:siteArchitecture.questions,executable:false,publicationAuthorized:false};
 
  let engineering;try{engineering=createEngineeringPlan({language,pages,calculators:synthesis.plans,filters:filters.plans,components:components.plans,journey:businessIntent.steps,programs:programs.plans,collections:collections.plans,operations:businessGoals.goals,resources:spec.resources??[],capabilities:spec.capabilities??[]})}catch{return planningClarification(language)}
@@ -216,6 +227,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(rhythm.groups.length&&!verifyVisualRhythm(result.project.files,rhythm.groups,rhythmPreference,pages))return planningClarification(language);
  if(canvas.groups.length&&!verifyCreativeCanvas(result.project.files,canvas.groups))return planningClarification(language);
  if(architecture.routes.length&&!verifyDynamicArchitecture(result.project.files,siteArchitecture))return planningClarification(language);
+ if(outcomePlan&&!verifyNamedArchitecture(result.project.files,outcomePlan))return outcomeClarification(language);
  if(!verifyDeepPromptOutline(result.project.files,outline,language,grounded.name))return outlineClarification(language);
  const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,bound.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}

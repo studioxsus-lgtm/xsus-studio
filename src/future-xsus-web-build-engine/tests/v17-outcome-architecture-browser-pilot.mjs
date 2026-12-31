@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {randomUUID} from 'node:crypto';
+import {chromium} from 'playwright-core';import pack from '@sparticuz/chromium';
+import {createPersistentRuntime} from '../persistent-runtime.mjs';import {createPersistentGateway} from '../persistent-gateway.mjs';import {generateFromPrompt} from '../intelligence.mjs';import {importArchive} from '../archive-import.mjs';import {cases,outcomeBrief,transport} from './fixtures/v17-outcome-architecture-fixtures.mjs';
+const directory=await mkdtemp(join(tmpdir(),'xs-v172-browser-')),runtime=await createPersistentRuntime({directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:input=>generateFromPrompt(input,transport)});
+const {server}=createPersistentGateway({runtime});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:await pack.executablePath(),args:['--no-sandbox','--disable-dev-shm-usage'],headless:true});let projects=0,views=0,checks=0,backend=0,withdrawn=0,navigations=0;
+try{
+ for(const l of Object.keys(cases))for(const variant of [0,1]){
+  const {text,routes,chain}=outcomeBrief(l,variant),id=(await runtime.generate('owner',{name:'QA outcome '+l,language:l,prompt:text})).job.id,files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0); const memory=(await runtime.getVersion('owner',id,1)).memory;assert.equal(memory.analysis.scenarioCoverage.covered,7);assert(memory.analysis.namedArchitecture.sourceMatches);assert.deepEqual(memory.origin.namedArchitecture.flows[0].chains,[chain]);
+  let revision=0;const mutate=async(action,payload)=>{const s=await runtime.mutateOperations('owner',id,{action,payload,sourceRevision:1,expectedRevision:revision,requestId:randomUUID()});revision=s.revision;return s};
+  await mutate('booking.configure',{capacity:4,timeZone:'UTC',schedule:{days:[0,1,2,3,4,5,6],startHour:10,endHour:22}});await mutate('catalog.create',{name:'QA Specimen',description:'Synthetic QA',priceMinor:1200,currency:'EUR',stock:4});
+  const opts={sourceRevision:1,operationsRevision:revision,expectedRelease:null,includeCatalog:true,includeOrders:false,indexable:false},report=await runtime.checkPublication('owner',id,opts);assert(report.ready,JSON.stringify(report.issues));const release=await runtime.mutatePublication('owner',id,{...opts,action:'publish',approved:true}),root=origin+'/sites/'+id+'/';
+  const context=await browser.newContext({reducedMotion:'reduce'}),page=await context.newPage();await context.route(/^https?:\/\//,r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const paths=Object.keys(files).filter(p=>p.endsWith('.html'));
+  for(const width of [390,768,1280]){await page.setViewportSize({width,height:900});for(const path of paths){
+   assert.equal((await page.goto(root+path)).status(),200);assert.equal(await page.locator('html').getAttribute('lang'),l);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));views++;
+   assert.equal(await page.locator('form[data-xs-workflow-form=contact]').count(),Number(path===routes[0]));assert.equal(await page.locator('form[data-xs-workflow-form=booking]').count(),Number(path===routes[1]));assert.equal((await page.locator('body').innerText()).includes('QA Specimen'),path===routes[2]);assert.equal(await page.locator('form[data-order]').count(),0);checks+=4;
+  }
+  await page.goto(root+chain[0]);for(const next of chain.slice(1)){
+   const link=page.locator('.xs-named-journey .xs-journey-link');assert.equal(await link.count(),1);
+   await Promise.all([page.waitForURL(root+next),link.click()]);assert.equal(page.url(),root+next);navigations++;
+  }assert.equal(await page.locator('.xs-named-journey').count(),0);
+  }
+  const person={name:'QA Visitor',email:'qa@example.invalid'},submit=(kind,data)=>fetch(root+kind,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({release:release.release,requestId:randomUUID(),...data})});
+  assert.equal((await submit('contact',{...person,message:'Synthetic estimate'})).status,200);const date=new Date(Date.now()+3*86400000).toISOString().slice(0,10),slot=date+'T19:00';assert.equal((await submit('booking',{...person,slot,quantity:'4'})).status,200);let state=await runtime.getOperations('owner',id);assert.equal(state.contacts[0].message,'Synthetic estimate');assert.equal(state.reservations[0].status,'pending');revision=state.revision;state=await mutate('booking.status',{id:state.reservations[0].id,status:'confirmed'});assert.equal(state.reservations[0].status,'confirmed');assert.equal((await submit('booking',{...person,slot,quantity:'1'})).status,409);assert.equal(state.orders.length,0);await assert.rejects(runtime.getOperations('other',id),/Not found/);backend+=8;
+  assert.deepEqual(errors,[]);await context.close();await runtime.mutatePublication('owner',id,{action:'unpublish',expectedRelease:release.release});for(const path of paths){assert.equal((await fetch(root+path)).status,404);withdrawn++}projects++;console.log('PASS',l,variant,{projects,views,checks,backend,withdrawn,navigations});
+ }console.log('V172_OUTCOME_ARCHITECTURE_BROWSER',JSON.stringify({projects,views,checks,backend,withdrawn,navigations}));
+}finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})}

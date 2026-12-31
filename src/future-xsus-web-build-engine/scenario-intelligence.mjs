@@ -64,6 +64,12 @@ const openNarrative={
 // SQ third-person verbs are normalized with a bounded dictionary (not a
 // generic stemmer). Unsupported verbs remain unsupported and ask a question.
 const sqNarrativeVerbs={kerkojne:'kërkoj',kerkoje:'kërkoj',dergojne:'dërgoj',dergoje:'dërgoj',marrin:'marr',marre:'marr',shohin:'shoh',shohe:'shoh',shikojne:'shikoj',shikoje:'shikoj',shfletojne:'shfletoj',shfletoje:'shfletoj',eksplorojne:'eksploroj',eksploroje:'eksploroj',krahasojne:'krahasoj',krahasoje:'krahasoj',bejne:'bëj',beje:'bëj',lexojne:'lexoj',lexoje:'lexoj',shqyrtojne:'shqyrtoj',shqyrtoje:'shqyrtoj',menaxhojne:'menaxhoj',menaxhoje:'menaxhoj',miratojne:'miratoj',miratoje:'miratoj',konfirmojne:'konfirmoj',konfirmoje:'konfirmoj',perditesojne:'përditësoj',perditesoje:'përditësoj',kontrollojne:'kontrolloj',kontrolloje:'kontrolloj',ndryshojne:'ndryshoj',ndryshoje:'ndryshoj',gjurmojne:'gjurmoj',gjurmoje:'gjurmoj',perdorin:'përdor',perdore:'përdor',plotesojne:'plotësoj',plotesoje:'plotësoj',hapin:'hap',hape:'hap',ekzekutojne:'ekzekutoj',ekzekutoje:'ekzekutoj'};
+// Use the same typed visitor vocabulary when planning outcome journeys.
+export function scenarioActionReference(value,language){
+ let action=fold(value);
+ if(language==='sq')action=action.replace(/^([\p{L}]+)\s+/u,(full,verb)=>fold(sqNarrativeVerbs[verb]??verb)+' ');
+ return Object.keys(capabilities[language]).find(k=>!ownerKeys.has(k)&&capabilities[language][k].test(action))??null;
+}
 const narrativeContent=raw=>raw.trim().replace(/^[-*]\s+/u,'').replace(/[.!?;]$/u,'');
 function narrativeParts(raw,language){
  const cfg=openNarrative[language],m=cfg.actor.exec(narrativeContent(raw));if(!m)return [raw];
