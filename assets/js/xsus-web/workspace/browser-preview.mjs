@@ -2,7 +2,7 @@ import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
 import {previewTransferScript,previewTransferRoute,previewTypedTargets} from './program-transfer-preview.mjs?v=152';
-import {programScript,programScriptV2,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=152';
+import {programScript,programScriptV2,programScriptV3,hasNumericFunctions,hasTypedInputs,validProgramArtifact} from './program-preview-runtime.mjs?v=155';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {filterScript} from './filter-preview-runtime.mjs?v=53';
@@ -59,7 +59,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  }
  if(trustedCalculation){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=files['xs-calculation.js'];parsed.body.append(script)}
  if(trustedFilter){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=filterScript;parsed.body.append(script)}
- if(trustedProgram){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=[...parsed.querySelectorAll('section[data-xs-program]')].some(b=>hasTypedInputs(JSON.parse(b.getAttribute('data-xs-program'))))?programScriptV2:programScript;parsed.body.append(script);if(trustedRoute){const transfer=parsed.createElement('script');transfer.setAttribute('nonce',channel);const targets=previewTypedTargets(document,files,page),localTyped=[...parsed.querySelectorAll('section[data-xs-program]')].some(b=>{const g=JSON.parse(b.getAttribute('data-xs-program'));return g.link&&hasTypedInputs(g)});transfer.textContent=localTyped||Object.keys(targets).length?previewTypedTransferScript(channel,transferHash,targets):previewTransferScript(channel,transferHash);parsed.body.append(transfer)}}
+ if(trustedProgram){const script=parsed.createElement('script');script.setAttribute('nonce',channel);const graphs=[...parsed.querySelectorAll('section[data-xs-program]')].map(b=>JSON.parse(b.getAttribute('data-xs-program')));script.textContent=graphs.some(hasNumericFunctions)?programScriptV3:graphs.some(hasTypedInputs)?programScriptV2:programScript;parsed.body.append(script);if(trustedRoute){const transfer=parsed.createElement('script');transfer.setAttribute('nonce',channel);const targets=previewTypedTargets(document,files,page),localTyped=[...parsed.querySelectorAll('section[data-xs-program]')].some(b=>{const g=JSON.parse(b.getAttribute('data-xs-program'));return g.link&&hasTypedInputs(g)});transfer.textContent=localTyped||Object.keys(targets).length?previewTypedTransferScript(channel,transferHash,targets):previewTransferScript(channel,transferHash);parsed.body.append(transfer)}}
  if(trustedConfigurator){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=configuratorScript;parsed.body.append(script)}
  if(trustedWizard){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=wizardScript;parsed.body.append(script)}
  if(trustedTable){const script=parsed.createElement('script');script.setAttribute('nonce',channel);script.textContent=tableSortScript;parsed.body.append(script)}

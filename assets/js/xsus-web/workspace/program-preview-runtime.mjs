@@ -1,6 +1,9 @@
+import {numericArity,hasNumericFunctions,extendedRuntime} from './numeric-functions.mjs?v=155';
 import {parseInertSource} from './preview-isolation.mjs?v=152';
 import {hasTypedTransfer,transferScriptV2,validTransferDefinitions} from './typed-transfer-runtime.mjs?v=124';
 import {runTypedPrograms,compiledInputDomains,programScriptV2,hasTypedInputs,validProgramInput} from './program-input-domain.mjs?v=120';
+export {hasNumericFunctions};
+export const programScriptV3=extendedRuntime(programScriptV2);
 export {programScriptV2,hasTypedInputs} from './program-input-domain.mjs?v=120';
 import {transferScript} from './program-transfer-preview.mjs?v=152';
 // Exact mirror of the trusted XSUS program runtime and numeric source emitter.
@@ -41,12 +44,14 @@ function runPrograms(compiled){
 }
 export const programScript='('+runPrograms.toString()+')();';
 function emitExpression(tokens){
+ if(!Array.isArray(tokens)||!tokens.length||tokens.length>160)throw Error('Invalid numeric source');
  const stack=[];for(const t of tokens){
-  if(typeof t==='number')stack.push(String(t));
-  else if(t.startsWith('$'))stack.push('check(values.get('+JSON.stringify(t.slice(1))+'))');
-  else {const b=stack.pop(),a=stack.pop();stack.push('check(('+a+')'+t+'('+b+'))')}
+  if(typeof t==='number'){if(!Number.isFinite(t)||Math.abs(t)>1e12)throw Error('Invalid literal');stack.push(String(t))}
+  else if(typeof t==='string'&&/^\$[a-z][a-z0-9_]{0,23}$/u.test(t))stack.push('check(values.get('+JSON.stringify(t.slice(1))+'))');
+  else if(numericArity(t)){if(stack.length<numericArity(t))throw Error('Invalid function arity');const args=stack.splice(stack.length-numericArity(t));stack.push('check(Math.'+t+'('+args.join(',')+'))')}
+  else {if(!['+','-','*','/'].includes(t)||stack.length<2)throw Error('Unsupported operator');const b=stack.pop(),a=stack.pop();stack.push('check(('+a+')'+t+'('+b+'))')}
  }
- return stack[0];
+ if(stack.length!==1)throw Error('Invalid numeric source');return stack[0];
 }
 function emitPredicate(c){return '(check(values.get('+JSON.stringify(c.field)+'))'+({'==':'===','!=':'!=='}[c.compare]??c.compare)+String(c.threshold)+')'}
 function emitNode(p){if(Array.isArray(p))return emitExpression(p);

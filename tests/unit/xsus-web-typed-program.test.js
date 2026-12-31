@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';import {JSDOM} from 'jsdom';import {execFileSync} from 'node:child_process';
-import {compileProgramArtifact,programScript,programScriptV2,validProgramArtifact} from '../../assets/js/xsus-web/workspace/program-preview-runtime.mjs';
+import {compileProgramArtifact,programScript,programScriptV2,programScriptV3,validProgramArtifact} from '../../assets/js/xsus-web/workspace/program-preview-runtime.mjs';
 import {typedInputMarkup,validProgramInput} from '../../assets/js/xsus-web/workspace/program-input-domain.mjs';
 import {createBrowserPreview} from '../../assets/js/xsus-web/workspace/browser-preview.mjs';
 const graph={title:'Quote',inputs:[{key:'days',label:'Days',domain:{kind:'integer',min:1,max:30}},{key:'package',label:'Package',domain:{kind:'choice',options:[{label:'Basic',value:10},{label:'Premium',value:20}]}}],outputs:[{key:'base',label:'Base',program:['$days','$package','*']},{key:'total',label:'Total',program:['$base',1.2,'*']}]};
@@ -51,4 +51,18 @@ it('accepts a memory recall only when exact fields change and the current formul
  expect(()=>checkedProgramEdit(meta,before,after,ops,focus)).toThrow('Invalid program edit proposal');
  expect(()=>checkedProgramEdit(meta,before,after,ops,focus,{...recall,fieldKeys:['days']})).toThrow('Invalid program edit proposal');
  expect(()=>checkedProgramEdit(meta,before,{...files(graph),'design.css':typedProgramCss},ops,focus,recall)).toThrow('Invalid program edit proposal');
+});
+describe('V16.3 fixed numeric functions',()=>{
+ const extended=structuredClone(graph);extended.outputs[0].program=['$days','$package','min'];extended.outputs[1].program=['$base',3,'/','ceil'];
+ it('matches exact independent engine script and offline compiler',()=>{
+  const source=`import {programScriptV3,compileProgramArtifact} from './assets/js/xsus-web/workspace/program-preview-runtime.mjs';import {createHash} from 'node:crypto';const graph=${JSON.stringify(extended)};console.log(JSON.stringify([programScriptV3,compileProgramArtifact([{id:'xs-program-1',graph}])].map(x=>createHash('sha256').update(x).digest('hex'))))`;
+  expect(JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',source],{encoding:'utf8'}))).toEqual(['43699e67548422b870371159da0efd9d375199f53d12ccd972f11b236b143d01','f2ed5afa5e96720b2763490c785687c81c4e913930a68ad292bf3cc77cc07ed5']);
+ });
+ it('selects only the V3 trusted preview, validates bounds and computes results',()=>{
+  const f=files(extended),shell=new JSDOM('<div id="preview"></div>'),document=shell.window.document;
+  const preview=createBrowserPreview({document,container:document.getElementById('preview'),files:f});expect(preview.initial.interactive).toBe(true);expect(document.querySelector('iframe').srcdoc).toContain(programScriptV3);expect(document.querySelector('iframe').srcdoc).not.toContain(f['xs-program.js']);preview.dispose();shell.window.close();
+  const dom=new JSDOM(f['index.html'].replace('<script src="xs-program.js" defer></script>',()=>'<script>'+programScriptV3+'</script>'),{runScripts:'dangerously'});const d=dom.window.document,a=d.querySelector('input'),b=d.querySelector('select'),out=[...d.querySelectorAll('output')];
+  const set=(el,v)=>{el.value=String(v);el.dispatchEvent(new dom.window.Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}))};
+  set(a,25);set(b,10);expect(out.map(o=>o.textContent)).toEqual(['10','4']);set(a,31);expect(out.map(o=>o.textContent)).toEqual(['empty','empty']);expect(validProgramArtifact(d,{...f,'xs-program.js':f['xs-program.js']+'\nfetch("https://example.invalid")'})).toBe(false);dom.window.close();
+ });
 });
