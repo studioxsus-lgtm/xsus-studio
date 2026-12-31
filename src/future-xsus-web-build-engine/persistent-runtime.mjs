@@ -38,7 +38,7 @@ import {isCoordinatedEditRequest,prepareCoordinatedEdit} from './coordinated-edi
 import {isCalculatorCreationRequest,prepareCalculatorAddition} from './calculation-creation.mjs';
 import {creationKind} from './natural-creation.mjs';
 import {parseGenerationDeclarations} from './natural-program-intent.mjs';
-import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved} from './automatic-repair.mjs';
+import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved,assertRepairComponentsPreserved} from './automatic-repair.mjs';
 import {functionalComponentKinds} from './functional-component-edits.mjs';
 import {isCombinedComponentEdit,prepareComponentEdit,isFunctionalComponentEditRequest} from './combined-component-edits.mjs';
 import {componentKinds,assertComponentsPreserved} from './component-synthesis.mjs';
@@ -778,7 +778,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }else if(isRepairRequest(input.prompt)){
    const expected=prepareRepairProposal(authoritative,input.language??'en',focus,repairHistory);
    if(result.mode!=='targeted-edit'||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||JSON.stringify(expected.repairReport)!==JSON.stringify(result.repairReport)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid repair proposal');
-   assertComponentsPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.repairReport.generatedRecovery===true||expected.operations.some(o=>o.kind==='repair-table-sort-runtime')});
+   assertRepairComponentsPreserved(authoritative,candidate,input.language??'en',expected.repairReport,expected.operations);
    assertFiltersPreserved(authoritative,candidate,input.language??'en',{repairRuntime:expected.operations.some(o=>o.kind==='repair-filter-runtime')});
    assertRepairCalculationsPreserved(authoritative,candidate,input.language??'en',repairHistory,expected.repairReport);
   }else if(isCalculatorCreationRequest(input.prompt)||result.operations?.some(o=>o.kind==='add-calculator')){
@@ -817,7 +817,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
-  if((advancedFilter||filterRepair||input.verifyProposal===true||result.applicationEdit!==undefined)&&quality){
+  if((advancedFilter||filterRepair||input.verifyProposal===true||result.applicationEdit!==undefined||result.repairReport?.fixes?.some(f=>['repair-configurator-controls','repair-wizard-controls'].includes(f.code)))&&quality){
    developmentCycle=await orchestrateDevelopment({projectId:id,revision:input.expectedRevision,before:authoritative,candidate,quality,repairCycle,collectionRepairVerification,backendCheck:publicationBackendQA});
    if(quality.staticPassed&&!developmentCycle.readyForBrowser){
     // No browser receipt can be issued for inconclusive or failed backend tests.

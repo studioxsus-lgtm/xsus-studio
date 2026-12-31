@@ -8,7 +8,7 @@ import {prepareComponentEdit} from './combined-component-edits.mjs';
 import {assertComponentsPreserved} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource,assertFiltersPreserved} from './filter-synthesis.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
-import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved} from './automatic-repair.mjs';
+import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved,assertRepairComponentsPreserved} from './automatic-repair.mjs';
 import {clarificationError,clarificationQuestions} from './requirements-intent.mjs';
 import {createSourceEditor} from './source-editor.mjs';
 import {generateFromPrompt} from './intelligence.mjs';
@@ -50,7 +50,7 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  const history=input.repairHistory?.revision===input.revision-1?input.repairHistory:undefined;
  const result=prepareRepairProposal(original,language,input.focus,history);
  assertRepairCalculationsPreserved(original,result.files,language,history,result.repairReport);
- assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});assertComponentsPreserved(original,result.files,language,{repairRuntime:result.repairReport.generatedRecovery===true||result.operations.some(o=>o.kind==='repair-table-sort-runtime')});
+ assertFiltersPreserved(original,result.files,language,{repairRuntime:result.operations.some(o=>o.kind==='repair-filter-runtime')});assertRepairComponentsPreserved(original,result.files,language,result.repairReport,result.operations);
  return {...result,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  }
  if(!isExplicitReplacement(input.prompt)){
