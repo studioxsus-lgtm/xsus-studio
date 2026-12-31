@@ -34,3 +34,15 @@ it('authorized employee sees generated row and may review but cannot manually cr
  expect(stage().querySelector('form')).toBeNull();expect(stage().textContent).toContain('Generated after source approval');expect(button(stage(),'Edit record')).toBeUndefined();
  button(stage(),'Approve').click();await delay();expect(writes[0]).toMatchObject({collectionId:order,action:'review',payload:{id:targetId,status:'approved'},expectedRevision:2,accessRevision:1});expect(stage().textContent).toContain('Approved');view.dispose()
 });
+it('conditional workflow displays both branch condition and skipped outcome, rejects forged provenance',async()=>{
+ document.body.replaceChildren();document.documentElement.lang='en';
+ const state=response(2,true);state.collections[0].schema={...sourceSchema,fields:[...sourceSchema.fields,{key:'mode',label:'Mode',type:'choice',required:true,options:['Delivery','Pickup']},{key:'amount',label:'Amount',type:'integer',required:true,min:1,max:10}]};state.collections[0].records[0].values={...state.collections[0].records[0].values,mode:'Pickup',amount:5};
+ state.collections[1].schema={...targetSchema,workflow:{...targetSchema.workflow,condition:{mode:'all',predicates:[{field:'mode',op:'==',value:'Delivery'},{field:'amount',op:'>=',value:3}]}}};
+ expect(()=>checkedCollections(state,1)).toThrow('Invalid collection response');
+ state.collections[1].records=[];expect(checkedCollections(state,1)).toEqual(state);
+ const bad=structuredClone(state);bad.collections[1].schema.workflow.condition.predicates[0].value='Unknown';expect(()=>checkedCollections(bad,1)).toThrow();
+ expect(checkedPortal({...state,role:'employee',accessRevision:1})).toBeTruthy();
+ const s={id:project,revision:1,source:{files:{'index.html':'<section data-xs-collection="{}"></section>'}},dirty:false,busy:false},app={workspace:{snapshot:()=>s,subscribe:()=>()=>{}},collections:{get:async()=>structuredClone(state)}};
+ const view=mountCollections({document,container:document.body,app});await delay();const root=document.querySelector('.studio-collections');root.open=true;
+ expect(root.textContent).toContain('Mode == "Delivery" AND Amount >= 3');expect(root.textContent).toContain('Skipped: condition did not match');expect(root.querySelector('[data-collection-id="'+order+'"] form')).toBeNull();view.dispose();
+});

@@ -1,8 +1,10 @@
-import {checkedCollections,describeCondition} from './collections-view.mjs?v=156';
+import {checkedCollections,describeCondition,routeLabel} from './collections-view.mjs?v=161';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cid=v=>typeof v==='string'&&/^[a-f0-9]{24}$/.test(v);
 const rev=v=>Number.isSafeInteger(v)&&v>=0;
 const copy={
+ condition:['Route condition','Kushti i rrugëtimit','Condition du parcours'],
+ conditional:['Generated after matching source approval','Gjeneruar pas miratimit që plotësoi kushtin','Généré après approbation satisfaisant la condition'],
  title:['Users and roles','Përdoruesit dhe rolet','Utilisateurs et rôles'],
  note:['Private data portal. Only verified XSUS accounts with an explicit project grant can enter.','Portal privat i të dhënave. Hyrja lejohet vetëm për llogaritë XSUS të autorizuara për projektin.','Portail privé. Seuls les comptes XSUS explicitement autorisés peuvent accéder au projet.'],
  account:['My account ID (share only with the project owner)','ID e llogarisë sime (ndaje vetëm me pronarin)','Mon identifiant (à partager uniquement avec le propriétaire)'],
@@ -96,8 +98,8 @@ export function mountProjectAccess({document,container,app,accountId}){
    if(c.admissionConditions?.length){const labels={sq:{When:'Kur','required:':'kërkohet:',AND:'DHE',OR:'OSE','must be provided':'duhet plotësuar'},fr:{When:'Lorsque','required:':'obligatoire :',AND:'ET',OR:'OU','must be provided':'doit être renseigné'}}[document.documentElement.lang]??{};for(const condition of c.admissionConditions)section.append(make('p',describeCondition(c.schema,condition,k=>labels[k]??k)))}
 
    const via=c.schema.workflow?c.schema.fields.find(f=>f.key===c.schema.workflow.via):null;
-   if(via)section.append(make('p',t('workflow')+' · '+(related(via)?.schema.title??'')+' · '+c.path));
-   for(const next of data.collections.filter(x=>x.schema.workflow&&x.schema.fields.find(f=>f.key===x.schema.workflow.via)?.target===c.id))section.append(make('p',t('next')+': '+next.schema.title+' · '+next.path));
+   if(via){section.append(make('p',t(c.schema.workflow.condition?'conditional':'workflow')+' · '+(related(via)?.schema.title??'')+' · '+c.path));if(c.schema.workflow.condition)section.append(make('p',t('condition')+': '+routeLabel(c.schema.workflow.condition,related(via)?.schema,document.documentElement.lang)))}
+   for(const next of data.collections.filter(x=>x.schema.workflow&&x.schema.fields.find(f=>f.key===x.schema.workflow.via)?.target===c.id))section.append(make('p',t('next')+': '+next.schema.title+' · '+next.path+(next.schema.workflow.condition?' · '+routeLabel(next.schema.workflow.condition,c.schema,document.documentElement.lang):'')));
    if(!c.schema.workflow){
    const target=editing?.collectionId===c.id?c.records.find(r=>r.id===editing.recordId&&r.status==='pending'):null;
    const form=make('form');form.className='studio-ops-form';const fields=[];let blocked=false;

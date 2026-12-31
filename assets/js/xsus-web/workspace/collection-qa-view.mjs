@@ -1,4 +1,6 @@
 const codes={
+ 'conditional-workflow-branch':['Conditional workflow branch and atomic routing','Dega e kushtëzuar dhe kalimi atomik','Branche conditionnelle et routage atomique'],
+ 'conditional-workflow-coverage':['Both condition outcomes verified','Të dy rezultatet e kushtit u verifikuan','Les deux résultats de la condition ont été vérifiés'],
  'owner-report-results':['Generated server report results','Rezultatet e raporteve të serverit','Résultats des rapports du serveur'],
  'owner-report-access':['Owner report access protected','Aksesi i raportit i mbrojtur','Accès aux rapports protégé'],
  'source-contract':['Saved source contract','Kontrata e kodit të ruajtur','Contrat du code enregistré'],

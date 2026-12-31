@@ -1,9 +1,12 @@
 import {checkedGeneratedApis,checkedApiResponse,renderGeneratedApis} from './generated-api-view.mjs?v=160';
 import {checkedBackendReports,checkedReportResponse,renderBackendReports} from './backend-report-view.mjs?v=156';
-import {mountCollectionQA} from './collection-qa-view.mjs?v=148';
+import {mountCollectionQA} from './collection-qa-view.mjs?v=161';
 // Owner-only generated data collections. No records are put in source, preview,
 // public site markup or local storage.
 const labels={
+ 'Route condition':['Kushti i rrugëtimit','Condition du parcours'],
+ 'Skipped: condition did not match':['Nuk u krijua: kushti nuk u plotësua','Ignoré : condition non satisfaite'],
+ 'Created automatically when source approval matches the condition. Review the pending record.':['Krijohet automatikisht kur miratimi plotëson kushtin. Shqyrto regjistrin në pritje.','Créé automatiquement lorsque l’approbation satisfait la condition. Examinez le dossier en attente.'],
  'Generated APIs':['API-të e gjeneruara','API générées'],
  'Owner only · Read-only · Verified response':['Vetëm pronari · Vetëm lexim · Përgjigje e verifikuar','Propriétaire uniquement · Lecture seule · Réponse vérifiée'],
  'Run API':['Ekzekuto API-n','Exécuter l’API'],
@@ -98,7 +101,19 @@ function validSchema(s){
  return [1,2,3,4,5,6].includes(s?.version)&&text(s.title)&&['private','requests'].includes(s.access)&&Number.isSafeInteger(s.limit)&&s.limit>=1&&s.limit<=250&&Array.isArray(s.unique)&&s.unique.length<=3&&Array.isArray(s.fields)&&s.fields.length>=1&&s.fields.length<=8&&new Set(s.fields.map(f=>f.key)).size===s.fields.length&&s.fields.every(f=>key(f.key)&&text(f.label)&&typeof f.required==='boolean'&&['text','email','date','integer','decimal','choice','reference','computed','lookup'].includes(f.type)&&(!['integer','decimal'].includes(f.type)||Number.isFinite(f.min)&&Number.isFinite(f.max)&&f.min<=f.max)&& (f.type!=='choice'||Array.isArray(f.options)&&f.options.length>=2&&f.options.length<=12&&f.options.every(text)))&&s.fields.every(f=>f.type!=='reference'||[2,3,4,5,6].includes(s.version)&&s.access==='private'&&/^[a-f0-9]{24}$/.test(f.target)&&key(f.display))&&([3,4,5,6].includes(s.version)?validBusinessSchema(s):(s.version===2)===s.fields.some(f=>f.type==='reference')&&!s.fields.some(f=>['computed','lookup'].includes(f.type)))&&s.fields.every(f=>f.type!=='lookup'||[4,5,6].includes(s.version)&&s.access==='private'&&f.required&&key(f.via)&&key(f.source)&&s.fields.some(r=>r.key===f.via&&r.type==='reference'&&r.required))&&s.unique.every(k=>s.fields.some(f=>f.key===k&&!['computed','lookup'].includes(f.type)))&&(![4,5,6].includes(s.version)||Array.isArray(s.uniqueGroups)&&s.uniqueGroups.length<=3&&([5,6].includes(s.version)||s.uniqueGroups.length||s.fields.some(f=>f.type==='lookup'))&&s.uniqueGroups.every(g=>Array.isArray(g)&&g.length>=2&&g.length<=4&&new Set(g).size===g.length&&g.every(k=>s.fields.some(f=>f.key===k&&f.required&&!['computed','lookup'].includes(f.type))))&&new Set(s.uniqueGroups.map(g=>JSON.stringify([...g].sort()))).size===s.uniqueGroups.length)&&(s.version!==5||validAllocations(s))&&(s.version!==6||validWorkflow(s)&&Array.isArray(s.allocations)&&(s.allocations.length===0||validAllocations(s)));
 }
 function workflowVia(s){return s.workflow?s.fields.find(f=>f.key===s.workflow.via&&f.type==='reference'):null}
-function validWorkflow(s){const w=s.workflow;return !!w&&Object.keys(w).length===2&&s.access==='private'&&workflowVia(s)?.required&&s.unique.includes(w.via)&&Array.isArray(w.mappings)&&w.mappings.length<=7&&new Set(w.mappings.map(m=>m?.to)).size===w.mappings.length&&w.mappings.every(m=>m&&Object.keys(m).length===2&&key(m.from)&&m.to!==w.via&&s.fields.some(f=>f.key===m.to&&!['computed','lookup'].includes(f.type)))&&s.fields.filter(f=>f.required&&!['computed','lookup'].includes(f.type)&&f.key!==w.via).every(f=>w.mappings.some(m=>m.to===f.key))}
+function validRoute(c,source){
+ return exact(c,['mode','predicates'])&&['all','any'].includes(c.mode)&&Array.isArray(c.predicates)&&c.predicates.length>=1&&c.predicates.length<=2&&(c.predicates.length!==1||c.mode==='all')&&new Set(c.predicates.map(x=>JSON.stringify(x))).size===c.predicates.length&&c.predicates.every(p=>{
+  if(!exact(p,['field','op','value'])||!key(p.field)||!['==','!=','>=','<=','>','<'].includes(p.op))return false;
+  const n=typeof p.value==='number'&&Number.isFinite(p.value)&&Math.abs(p.value)<=1e12,q=typeof p.value==='string'&&p.value===p.value.trim()&&p.value.length>0&&p.value.length<=80&&!/[<>\u0000-\u001f]/u.test(p.value)&&['==','!='].includes(p.op);
+  if(!n&&!q)return false;if(!source)return true;const f=source.fields.find(x=>x.key===p.field);
+  return !!f?.required&&(n?['integer','decimal','computed','lookup'].includes(f.type):f.type==='choice'&&f.options.includes(p.value));
+ });
+}
+export function routeMatches(c,values){
+ if(!c)return true;const matches=c.predicates.map(({field,op,value})=>{const v=values[field];return typeof v===typeof value&&(op==='=='?v===value:op==='!='?v!==value:op==='>='?v>=value:op==='<='?v<=value:op==='>'?v>value:v<value)});return c.mode==='any'?matches.some(Boolean):matches.every(Boolean);
+}
+export function routeLabel(c,source,language){const join=c.mode==='any'?({en:' OR ',sq:' OSE ',fr:' OU '}[language]??' OR '):({en:' AND ',sq:' DHE ',fr:' ET '}[language]??' AND ');return c.predicates.map(p=>(source?.fields.find(f=>f.key===p.field)?.label??p.field)+' '+p.op+' '+JSON.stringify(p.value)).join(join)}
+function validWorkflow(s){const w=s.workflow;return !!w&&exact(w,['via','mappings',...(Object.hasOwn(w,'condition')?['condition']:[])])&&(w.condition===undefined||validRoute(w.condition))&&s.access==='private'&&workflowVia(s)?.required&&s.unique.includes(w.via)&&Array.isArray(w.mappings)&&w.mappings.length<=7&&new Set(w.mappings.map(m=>m?.to)).size===w.mappings.length&&w.mappings.every(m=>m&&Object.keys(m).length===2&&key(m.from)&&m.to!==w.via&&s.fields.some(f=>f.key===m.to&&!['computed','lookup'].includes(f.type)))&&s.fields.filter(f=>f.required&&!['computed','lookup'].includes(f.type)&&f.key!==w.via).every(f=>w.mappings.some(m=>m.to===f.key))}
 function validAllocations(s){return s.access==='private'&&Array.isArray(s.allocations)&&s.allocations.length>=1&&s.allocations.length<=2&&new Set(s.allocations.map(a=>a?.via+':'+a?.capacity)).size===s.allocations.length&&s.allocations.every(a=>a&&Object.keys(a).length===3&&key(a.capacity)&&s.fields.some(f=>f.key===a.via&&f.type==='reference'&&f.required)&&s.fields.some(f=>f.key===a.quantity&&f.type==='integer'&&f.required&&f.min>=1))}
 function validAvailability(r,schema){if(r.availability===undefined)return true;const a=r.availability;return r.status==='approved'&&a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).length>0&&Object.entries(a).every(([k,v])=>schema.fields.some(f=>f.key===k&&f.type==='integer'&&f.required&&f.min>=0)&&v&&Object.keys(v).length===3&&[v.total,v.used,v.available].every(n=>Number.isSafeInteger(n)&&n>=0)&&v.total===r.values[k]&&v.total===v.used+v.available)}
 function validBusinessGuard(s,guard){
@@ -204,8 +219,9 @@ export function checkedCollections(raw,revision){
  for(const c of raw.collections)for(const a of c.schema.allocations??[]){const via=c.schema.fields.find(f=>f.key===a.via),target=raw.collections.find(x=>x.id===via?.target);if(c.active&&(!target?.active||!target.schema.fields.some(f=>f.key===a.capacity&&f.type==='integer'&&f.required&&f.min>=0)))throw Error('Invalid collection response')}
  for(const c of raw.collections.filter(x=>x.schema.workflow)){
   const via=workflowVia(c.schema),source=raw.collections.find(x=>x.id===via?.target);
+  if(c.schema.workflow.condition!==undefined&&(!source||!validRoute(c.schema.workflow.condition,source.schema)))throw Error('Invalid collection response');
   if(c.active&&(!source?.active||c.schema.workflow.mappings.some(m=>!source.schema.fields.some(f=>f.key===m.from))))throw Error('Invalid collection response');
-  for(const r of c.records){const origin=source?.records.find(x=>x.id===r.values[via.key]&&x.status==='approved');if(!origin||c.schema.workflow.mappings.some(m=>r.values[m.to]!==origin.values[m.from]))throw Error('Invalid collection response')}
+  for(const r of c.records){const origin=source?.records.find(x=>x.id===r.values[via.key]&&x.status==='approved');if(!origin||!routeMatches(c.schema.workflow.condition,origin.values)||c.schema.workflow.mappings.some(m=>r.values[m.to]!==origin.values[m.from]))throw Error('Invalid collection response')}
  }
  checkedGeneratedApis(raw);return raw;
 }
@@ -264,8 +280,8 @@ export function mountCollections({document,container,app,onOpenPage}){
     section.append(panel);
    }
    const source=c.schema.workflow?related(workflowVia(c.schema)):null,successors=data.collections.filter(x=>x.active&&workflowVia(x.schema)?.target===c.id);
-   if(c.schema.workflow){section.append(make('p',t('Workflow source')+': '+(source?.schema.title??'')+(source?.path?' · '+source.path:'')),make('p','Created automatically after source approval. Review the pending record.'))}
-   for(const stage of successors)section.append(make('p',t('Next stage on approval')+': '+stage.schema.title+' · '+stage.path));
+   if(c.schema.workflow){section.append(make('p',t('Workflow source')+': '+(source?.schema.title??'')+(source?.path?' · '+source.path:'')),make('p',c.schema.workflow.condition?'Created automatically when source approval matches the condition. Review the pending record.':'Created automatically after source approval. Review the pending record.'));if(c.schema.workflow.condition)section.append(make('p',t('Route condition')+': '+routeLabel(c.schema.workflow.condition,source?.schema,document.documentElement.lang)))}
+   for(const stage of successors)section.append(make('p',t('Next stage on approval')+': '+stage.schema.title+' · '+stage.path+(stage.schema.workflow.condition?' · '+routeLabel(stage.schema.workflow.condition,c.schema,document.documentElement.lang):'')));
    if(c.active&&(c.schema.workflow||successors.length)&&typeof onOpenPage==='function')section.append(btn('Open stage page',()=>onOpenPage(c.path)));
    const target=editing?.collectionId===c.id?c.records.find(r=>r.id===editing.recordId):null;
    if(c.active&&!c.schema.workflow){
@@ -291,7 +307,7 @@ export function mountCollections({document,container,app,onOpenPage}){
     for(const f of c.schema.fields){const p=make('p');p.textContent=f.label+': '+(f.type==='reference'?labelFor(f,r.values[f.key]):r.values[f.key]??'');item.append(p)}
     for(const [k,v] of Object.entries(r.availability??{})){const p=make('p');p.textContent=(c.schema.fields.find(f=>f.key===k)?.label??k)+' · '+t('Reserved capacity')+': '+v.used+' / '+v.total+' · '+t('Available capacity')+': '+v.available;item.append(p)}
     if(r.status==='pending'){if(c.active&&!c.schema.workflow)item.append(btn('Edit record',()=>{editing={collectionId:c.id,recordId:r.id};rejectedDraft=null;render()}));item.append(btn('Approve request',()=>void mutate(c.id,'review',{id:r.id,status:'approved'})),btn('Reject request',()=>void mutate(c.id,'review',{id:r.id,status:'rejected'})))}
-    for(const stage of successors){const child=stage.records.find(x=>x.values[stage.schema.workflow.via]===r.id);if(child){item.append(make('p',stage.schema.title+' · '+t(child.status[0].toUpperCase()+child.status.slice(1))));if(typeof onOpenPage==='function')item.append(btn('Open stage page',()=>onOpenPage(stage.path)))}}
+    for(const stage of successors){const child=stage.records.find(x=>x.values[stage.schema.workflow.via]===r.id);if(child){item.append(make('p',stage.schema.title+' · '+t(child.status[0].toUpperCase()+child.status.slice(1))));if(typeof onOpenPage==='function')item.append(btn('Open stage page',()=>onOpenPage(stage.path)))}else if(r.status==='approved'&&stage.schema.workflow.condition&&!routeMatches(stage.schema.workflow.condition,r.values))item.append(make('p',stage.schema.title+' · '+t('Skipped: condition did not match')))}
     const count=linkedCount(c,r);if(count){const p=make('p');p.textContent=t('Linked records')+': '+count;item.append(p)}
     if(c.schema.allocations?.length&&r.status==='approved')item.append(btn('Cancel allocation',()=>{if(document.defaultView.confirm(t('Cancel and release reserved capacity?')))void mutate(c.id,'cancel',{id:r.id,approved:true})},count>0));
     const remove=btn('Delete record',()=>{if(document.defaultView.confirm(t('Delete this record permanently?')))void mutate(c.id,'delete',{id:r.id,approved:true})},count>0||!!c.schema.workflow||c.schema.allocations?.length&&['approved','cancelled'].includes(r.status));if(count)remove.title=t('Related record in use');item.append(remove);rows.append(item);
