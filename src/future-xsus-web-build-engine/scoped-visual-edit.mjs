@@ -1,5 +1,7 @@
-// V19.8: conversational changes to trusted saved illustration, layout and motion
-// on exactly one page. No arbitrary images, owner media or business state changes.
+import {isVisualBatchRequest,visualBatchScopes} from './visual-batch-request.mjs';
+// V19.8/V20.3: conversational changes to trusted saved illustration, layout
+// and motion on one page, or an explicitly scoped atomic multi-page batch.
+// No arbitrary images, owner media or business state changes.
 // Uses the existing creative-redesign proposal and receipt.
 import {posix} from 'node:path';
 import {parseScopedAnimation,adaptivePageMotion,scopedAnimationCss} from './scoped-animation.mjs';
@@ -37,10 +39,11 @@ const question={
 const fail=language=>{throw clarificationError([question[language]??question.en])};
 const linesOf=prompt=>extractPreservationRequest(prompt).command.split(/\r?\n/).map(x=>normalizeNaturalCommand(x.trim())).filter(Boolean);
 export function isScopedVisualEditRequest(prompt){
- return typeof prompt==='string'&&linesOf(prompt).some(line=>prefix.test(line));
+ return typeof prompt==='string'&&(isVisualBatchRequest(prompt)||linesOf(prompt).some(line=>prefix.test(line)));
 }
 export function parseScopedVisualEdit(prompt,language='en'){
  if(!isScopedVisualEditRequest(prompt))return null;
+ if(isVisualBatchRequest(prompt))return {batch:true};
  const lines=linesOf(prompt);if(!lines.length||lines.length>3)fail(language);
  const operations=[];
  for(const raw of lines){
@@ -95,8 +98,31 @@ function trustedEditorialFigure(html,language){
  }
  return null;
 }
+const batchHelp={
+ en:'Use Visual changes on multiple pages: followed by explicit visual lines for 2–4 saved pages (at most eight lines). Each axis may appear once per page; use exact page names and compatible illustrations. No changes were saved.',
+ sq:'Përdor Ndryshime vizuale në disa faqe: dhe rreshta të qartë për 2–4 faqe të ruajtura (maksimumi tetë rreshta). Çdo lloj ndryshimi vetëm një herë për faqe; përdor emrat e saktë dhe ilustrime të përshtatshme. Nuk u ruajt asnjë ndryshim.',
+ fr:'Utilisez Modifications visuelles sur plusieurs pages : puis des lignes explicites pour 2–4 pages enregistrées (huit lignes maximum). Chaque axe une fois par page; utilisez les noms exacts et des illustrations compatibles. Aucune modification enregistrée.'
+};
+function prepareVisualBatch(original,prompt,language){
+ try{
+  const scopes=visualBatchScopes(original,prompt);
+  let files=original;const operations=[];
+  for(const scope of scopes){
+   const canonical=['image','media','motion'].filter(axis=>scope.axes.includes(axis)).map(axis=>scope.lines[scope.axes.indexOf(axis)]);
+   const next=prepareScopedVisualEdit(files,canonical.join('\n'),language);
+   if(!next||next.operations.length!==1||next.operations[0].path!==scope.path||next.files[scope.path]===files[scope.path])throw Error('Unchanged or unbound page');
+   files=next.files;operations.push(next.operations[0]);
+  }
+  const touched=new Set(scopes.map(s=>s.path));
+  if(!Object.keys(original).every(p=>p==='design.css'?files[p].startsWith(original[p]):touched.has(p)?files[p]!==original[p]:files[p]===original[p]))throw Error('Unexpected edits');
+  assertComponentsPreserved(original,files,language);assertCalculatorsPreserved(original,files,language);assertFiltersPreserved(original,files,language);
+  // A multi-page edit has no single focus. Do not retain an accidental target.
+  return {files,operations};
+ }catch{throw clarificationError([batchHelp[language]??batchHelp.en])}
+}
 export function prepareScopedVisualEdit(original,prompt,language='en',{focus}={}){
  const request=parseScopedVisualEdit(prompt,language);if(!request)return null;
+ if(request.batch)return prepareVisualBatch(original,prompt,language);
  if(!validateProject(original).valid||typeof original['design.css']!=='string')fail(language);
  let paths;
  try{paths=request.operations.map(op=>{
