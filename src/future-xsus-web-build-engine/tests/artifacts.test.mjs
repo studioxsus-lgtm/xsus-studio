@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,writeFile,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -21,8 +21,8 @@ test('non-draft rejected',async t=>{const {store}=await fixture(t);await assert.
 test('invalid config',()=>assert.throws(()=>createArtifactStorage({directory:''})));
 
 test('physical quota rejects oversized record',async t=>{const {store}=await fixture(t,{maxOwnerBytes:1,maxTotalBytes:1});await assert.rejects(store.save('a',draft()),/Quota exceeded/)});
-test('quota survives restart',async t=>{const {store,config}=await fixture(t);const a=await store.save('a',draft());const limit=Math.ceil(a.bytes*4/3)+512;const restarted=createArtifactStorage({...config,maxOwnerBytes:limit,maxTotalBytes:limit});await assert.rejects(restarted.save('a',draft()),/Quota exceeded/);await restarted.remove('a',a.id);assert.ok((await restarted.save('a',draft())).id)});
-test('concurrent saves respect quota',async t=>{const {store,config}=await fixture(t);const a=await store.save('a',draft());await store.remove('a',a.id);const limit=Math.ceil(a.bytes*4/3)+512;const bounded=createArtifactStorage({...config,maxOwnerBytes:limit,maxTotalBytes:limit});const results=await Promise.allSettled([bounded.save('a',draft()),bounded.save('b',draft())]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1)});
+test('quota survives restart',async t=>{const {store,config,directory}=await fixture(t);const a=await store.save('a',draft());const limit=(await stat(join(directory,createHash('sha256').update('a').digest('hex'),a.id+'.json'))).size;const restarted=createArtifactStorage({...config,maxOwnerBytes:limit,maxTotalBytes:limit});await assert.rejects(restarted.save('a',draft()),/Quota exceeded/);await restarted.remove('a',a.id);assert.ok((await restarted.save('a',draft())).id)});
+test('concurrent saves respect quota',async t=>{const {store,config,directory}=await fixture(t);const a=await store.save('a',draft());const limit=(await stat(join(directory,createHash('sha256').update('a').digest('hex'),a.id+'.json'))).size;await store.remove('a',a.id);const bounded=createArtifactStorage({...config,maxOwnerBytes:limit,maxTotalBytes:limit});const results=await Promise.allSettled([bounded.save('a',draft()),bounded.save('b',draft())]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1)});
 
 test('cleanup empty storage',async t=>{const {store}=await fixture(t);assert.deepEqual(await store.cleanupTemporary(),{removed:0,bytes:0})});
 test('cleanup preserves completed artifacts and removes only stale temporary files',async t=>{const {store,directory}=await fixture(t);const a=await store.save('a',draft());const p=join(directory,createHash('sha256').update('a').digest('hex'),a.id+'.json.tmp');await writeFile(p,'stale');assert.deepEqual(await store.cleanupTemporary({now:Date.now()+90000000}),{removed:1,bytes:5});assert.equal((await store.read('a',a.id)).sha256,a.sha256)});
@@ -34,7 +34,7 @@ test('tenant seal rejects valid archive copied across tenants, legacy archive re
  const a=await store.save('a',draft()),src=join(directory,hash('a'),a.id+'.json'),raw=await readFile(src,'utf8');
  await mkdir(join(directory,hash('b')),{recursive:true});await writeFile(join(directory,hash('b'),a.id+'.json'),raw);
  await assert.rejects(store.read('b',a.id),/integrity/);
- const legacy=JSON.parse(raw);delete legacy.tenantSeal;await writeFile(src,JSON.stringify(legacy));
+ const legacy=JSON.parse(raw);legacy.data=(await store.read('a',a.id)).archive.toString('base64');delete legacy.encoding;delete legacy.tenantSeal;await writeFile(src,JSON.stringify(legacy));
  assert.equal((await store.read('a',a.id)).sha256,a.sha256);
 });
 
@@ -45,7 +45,7 @@ test('quota scans count all physical files over multiple batches, including temp
  const owner=createHash('sha256').update('b').digest('hex'),dir=join(directory,owner);
  await mkdir(dir);
  for(let i=0;i<35;i++)await writeFile(join(dir,'leftover-'+i+'.tmp'),Buffer.alloc(1000));
- const limit=Math.ceil(saved.bytes*4/3)+35000;
+ const limit=(await stat(join(directory,createHash('sha256').update('a').digest('hex'),saved.id+'.json'))).size+35000;
  const quota=createArtifactStorage({...config,maxTotalBytes:limit,maxOwnerBytes:limit});
  await assert.rejects(quota.save('a',draft()),/Quota exceeded/);
  await rm(dir,{recursive:true});
@@ -69,4 +69,29 @@ test('V18.3 owner quota increases without changing per-artifact or global caps',
  const other=await store.save('b',draft());assert.equal((await store.read('b',other.id)).sha256,other.sha256);
  await truncate(aMarker,58000000);await truncate(bMarker,42500000);await assert.rejects(store.save('b',draft()),/Quota exceeded/);
  await assert.rejects(store.read('b',a.id),/Not found/);
+});
+
+test('lossless V20.4 optimization preserves exact ZIP, identity and legacy records across restart',async t=>{
+ const {store,config,directory}=await fixture(t),idHash=s=>createHash('sha256').update(s).digest('hex');
+ const a=await store.save('a',draft()),b=await store.save('b',draft());
+ const target=join(directory,idHash('a'),a.id+'.json'),other=join(directory,idHash('b'),b.id+'.json');
+ const original=await store.read('a',a.id),encoded=JSON.parse(await readFile(target,'utf8'));
+ assert.equal(encoded.encoding,'gzip-v1');
+ const otherBefore=await readFile(other);
+ // Recreate exact pre-V20.4 on-disk representation, including its original seal.
+ encoded.data=original.archive.toString('base64');delete encoded.encoding;
+ await writeFile(target,JSON.stringify(encoded));
+ const before=await store.storageUsage('a');
+ const noSpace=await store.optimize('a',[a.id],{diskFreeBytes:async()=>0n});
+ assert.equal(noSpace.optimized,0);assert.equal(noSpace.usedBytes,before.usedBytes);
+ const result=await store.optimize('a',[a.id,b.id],{diskFreeBytes:async()=>100000000n});
+ assert.equal(result.optimized,1);assert.equal(result.failed,1);
+ assert.ok(result.savedBytes>before.usedBytes*.5);assert.equal(result.usedBytes,before.usedBytes-result.savedBytes);
+ assert.deepEqual(await readFile(other),otherBefore);
+ const restarted=createArtifactStorage(config);assert.deepEqual(await restarted.read('a',a.id),original);
+ assert.equal((await restarted.optimize('a',[a.id],{diskFreeBytes:async()=>100000000n})).savedBytes,0);
+ assert.equal((await restarted.storageUsage('b')).usedBytes,otherBefore.length);
+ await assert.rejects(restarted.storageUsage(null),/Unauthorized/);
+ const corrupted=JSON.parse(await readFile(target,'utf8'));corrupted.bytes=1;await writeFile(target,JSON.stringify(corrupted));
+ await assert.rejects(restarted.read('a',a.id),/integrity/);
 });

@@ -376,6 +376,15 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  },
  async get(token,id){return registry.get(await identity(token),id)},
  async list(token){return registry.list(await identity(token))},
+ async storageUsage(token){return storage.storageUsage(token)},
+ async optimizeStorage(token,input){
+  if(!input||input.approved!==true||Object.keys(input).some(k=>!['approved','after'].includes(k))||input.after!==undefined&&(typeof input.after!=='string'||!/^[a-f0-9-]{36}$/.test(input.after)))throw TypeError('Invalid optimization request');
+  const owner=await identity(token);
+  const items=(await registry.list(owner)).filter(r=>['completed','trashed'].includes(r.status)&&r.artifactId).sort((a,b)=>a.id.localeCompare(b.id));
+  const pending=items.filter(r=>input.after===undefined||r.id.localeCompare(input.after)>0),batch=pending.slice(0,16);
+  const result=await storage.optimize(token,batch.map(r=>r.artifactId),{diskFreeBytes:()=>diskFreeBytes(directory)});
+  return {...result,remaining:pending.length-batch.length,next:pending.length>batch.length?batch.at(-1).id:null};
+ },
  manageProject(token,id,input){return serialProject(id,async()=>{
   const owner=await identity(token),job=await registry.get(owner,id);
   if(!input||typeof input!=='object'||Array.isArray(input)||!['save','trash','restore'].includes(input.action)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid project management request');

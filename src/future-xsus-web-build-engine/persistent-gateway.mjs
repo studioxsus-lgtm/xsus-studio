@@ -139,6 +139,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   }throw e}
  }
  if(custom)return send(404,{error:'Not found'});
+ const storageMatch=req.url==='/project-storage';
  const mediaMatch=/^\/projects\/([a-f0-9-]{36})\/media$/.exec(req.url);
  const projectManagementMatch=/^\/projects\/([a-f0-9-]{36})\/manage$/.exec(req.url);
  const domainMatch=/^\/projects\/([a-f0-9-]{36})\/domain$/.exec(req.url);
@@ -158,7 +159,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  const seoIntelligenceMatch=/^\/projects\/([a-f0-9-]{36})\/seo-intelligence$/.exec(req.url);
  const monitoringMatch=/^\/projects\/([a-f0-9-]{36})\/monitoring$/.exec(req.url);
  const analyticsMatch=/^\/projects\/([a-f0-9-]{36})\/analytics$/.exec(req.url);
- if(!match&&!versionMatch&&!memoryMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!backupMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch&&!monitoringMatch&&!seoIntelligenceMatch&&!collectionsMatch&&!reportMatch&&!generatedApiMatch&&!dashboardMatch&&!accessMatch&&!collectionTestsMatch)return send(404,{error:'Not found'});
+ if(!storageMatch&&!match&&!versionMatch&&!memoryMatch&&!proposalMatch&&!operationsMatch&&!publicationMatch&&!domainMatch&&!backupMatch&&!projectManagementMatch&&!mediaMatch&&!analyticsMatch&&!monitoringMatch&&!seoIntelligenceMatch&&!collectionsMatch&&!reportMatch&&!generatedApiMatch&&!dashboardMatch&&!accessMatch&&!collectionTestsMatch)return send(404,{error:'Not found'});
  if(origin&&!origins.has(origin))return send(403,{error:'Origin forbidden'});
  if(req.method==='OPTIONS'){
  if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))return send(403,{error:'Preflight forbidden'});
@@ -179,6 +180,15 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
    if(['Unauthorized','Not found'].includes(e?.message))try{onIsolationDenial({scope,status:e.message==='Unauthorized'?401:404})}catch{}
    throw e
   }finally{releaseAuth?.();releaseAuth=null}
+ }
+ if(storageMatch){
+  if(typeof runtime.storageUsage!=='function'||typeof runtime.optimizeStorage!=='function')return send(503,{error:'Storage unavailable'});
+  if(req.method==='GET')return send(200,await runtime.storageUsage(token));
+  if(req.method!=='POST')return send(405,{error:'Method not allowed'});
+  if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
+  const chunks=await readBody(1024);
+  let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
+  work();return send(200,await runtime.optimizeStorage(token,input));
  }
  if(accessMatch){
   const [,id,kind]=accessMatch,get={access:'getAccess',portal:'getPortal','business-access':'getBusinessAccess','business-portal':'getBusinessPortal'}[kind],mutate={access:'mutateAccess',portal:'mutatePortal','business-access':'mutateBusinessAccess','business-portal':'mutateBusinessPortal'}[kind];

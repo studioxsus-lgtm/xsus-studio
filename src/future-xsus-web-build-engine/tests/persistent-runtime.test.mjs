@@ -112,3 +112,34 @@ test('public publication is fail-closed when valid disk envelope belongs to a di
  await assert.rejects(r.publicSubmit(id,{kind:'contact',release:release.release,requestId:randomUUID(),payload:{name:'Foreign',email:'qa@example.invalid',message:'Foreign submission'}}),/Not found/);
  assert.equal((await r.getOperations('owner',id)).contacts.length,0);assert.equal((await r.getOperations('other',b.job.id)).contacts.length,0);
 });
+
+test('V20.4 HTTP storage optimization preserves saved versions, trash, original hashes, and tenant boundaries',async t=>{
+ const {readFile,writeFile}=await import('node:fs/promises'),{createHash}=await import('node:crypto'),{createPersistentGateway}=await import('../persistent-gateway.mjs'),{importArchive}=await import('../archive-import.mjs');
+ const {r,config}=await fixture(t),owner='a',foreign='b';
+ const a=await r.generate(owner,input),b=await r.generate(owner,input),c=await r.generate(foreign,input);
+ const saved=await r.download(owner,a.job.id),savedTrash=await r.download(owner,b.job.id),savedOther=await r.download(foreign,c.job.id);
+ const files=importArchive(saved.archive).files;
+ await r.saveVersion(owner,a.job.id,files,0);
+ await r.manageProject(owner,b.job.id,{action:'trash',expectedRevision:b.job.revision,approved:true});
+ const records=await r.list(owner),history=await r.listVersions(owner,a.job.id);
+ const makeLegacy=async(who,job,source)=>{
+  const path=join(config.directory,'artifacts',createHash('sha256').update(who).digest('hex'),job.artifactId+'.json');
+  const current=JSON.parse(await readFile(path));current.data=source.archive.toString('base64');delete current.encoding;await writeFile(path,JSON.stringify(current));return path
+ };
+ await makeLegacy(owner,a.job,saved);await makeLegacy(owner,b.job,savedTrash);
+ const foreignPath=await makeLegacy(foreign,c.job,savedOther),foreignBefore=await readFile(foreignPath);
+ const g=createPersistentGateway({runtime:r});await new Promise(resolve=>g.server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{g.server.close(resolve);g.server.closeAllConnections()}));
+ const url='http://127.0.0.1:'+g.server.address().port+'/project-storage';
+ const call=(token,body)=>fetch(url,{method:body===undefined?'GET':'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ assert.equal((await call(null)).status,401);assert.equal((await call(owner,{approved:false})).status,400);
+ assert.equal((await call(owner,{approved:true,owner:foreign})).status,400);
+ const pre=await (await call(owner)).json();assert.equal(pre.limitBytes,60000000);assert.equal(pre.fileCount,2);
+ const response=await call(owner,{approved:true});assert.equal(response.status,200);const after=await response.json();
+ assert.equal(after.optimized,2);assert.equal(after.failed,0);assert.equal(after.remaining,0);assert.equal(after.usedBytes,pre.usedBytes-after.savedBytes);assert.ok(after.savedBytes>0);
+ assert.deepEqual(await r.list(owner),records);assert.deepEqual(await r.listVersions(owner,a.job.id),history);
+ assert.deepEqual(await readFile(foreignPath),foreignBefore);
+ const restarted=await createPersistentRuntime(config);assert.deepEqual(await restarted.download(owner,a.job.id),saved);
+ const trashed=records.find(x=>x.id===b.job.id);await restarted.manageProject(owner,b.job.id,{action:'restore',expectedRevision:trashed.revision,approved:true});
+ assert.deepEqual(await restarted.download(owner,b.job.id),savedTrash);
+ assert.deepEqual(await restarted.download(foreign,c.job.id),savedOther);
+});
