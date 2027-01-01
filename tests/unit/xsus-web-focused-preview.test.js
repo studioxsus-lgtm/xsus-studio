@@ -82,3 +82,27 @@ describe('Quick start website examples',()=>{
 it('uses the exact explicitly declared project name rather than a generic category',()=>{
  expect(suggestWebsiteName('Create a complete modern website.\n\nPROJECT NAME:\nAlbanian Cultural Center Belgium\n\nWEBSITE STRUCTURE:\n1. HERO SECTION','en')).toBe('Albanian Cultural Center Belgium')
 });
+
+it('respects the customer’s natural brand and a website-language declaration after the opening paragraph',async()=>{
+ const prompt='Create a premium, modern website for NOVA BLOOM, a fictional floral design and event decoration studio.\n\nWebsite language: Albanian (sq).\n\nDesign: Elegant editorial style, ivory backgrounds, deep forest green, champagne gold accents.\nPages: Kreu, Rreth nesh, Shërbimet, Galeria, Rezervime, Kontakt.';
+ expect(inferWebsiteLanguage(prompt,'en')).toBe('sq');expect(suggestWebsiteName(prompt,'sq')).toBe('NOVA BLOOM');
+ const {container,view,calls}=fixture();
+ try{
+  const panel=container.querySelector('.studio-intelligence');panel.querySelector('textarea').value=prompt;panel.querySelector('[data-copy=Generate]').click();await tick();
+  expect(calls[0]).toEqual({name:'NOVA BLOOM',language:'sq',prompt});
+ }finally{view.dispose()}
+});
+it('recognizes new proper brand names and does not override explicit project language',async()=>{
+ expect(suggestWebsiteName('Create a website for Willow Atelier, a floral design studio.','en')).toBe('Willow Atelier');
+ expect(suggestWebsiteName('Krijo një website për Arta Lule, një studio dekorimi.','sq')).toBe('Arta Lule');
+ expect(suggestWebsiteName('Créez un site pour Atelier Rosier, une boutique.','fr')).toBe('Atelier Rosier');
+ expect(suggestWebsiteName('Create a website for a restaurant, a modern business.','en')).toBe('Restaurant');
+ expect(inferWebsiteLanguage('Create a studio.\nWebsite language: French (fr).','sq')).toBe('fr');
+ expect(inferWebsiteLanguage('Create a site.\nWebsite language: French (fr).\nWebsite language: Albanian (sq).','en')).toBe('en');
+ const {container,view,calls}=fixture();
+ try{
+  const panel=container.querySelector('.studio-intelligence');panel.querySelector('textarea').value='Create a website for Willow Atelier, a floral design studio.\nWebsite language: Albanian (sq).';
+  const selector=panel.querySelector('select');selector.value='fr';selector.dispatchEvent(new Event('change'));
+  panel.querySelector('[data-copy=Generate]').click();await tick();expect(calls[0].language).toBe('fr');
+ }finally{view.dispose()}
+});

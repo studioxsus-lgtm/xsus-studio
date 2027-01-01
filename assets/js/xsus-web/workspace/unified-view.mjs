@@ -35,7 +35,7 @@ import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
 import {mountWorkspaceView} from './workspace-view.mjs?v=158';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
-import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=177';
+import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts}={}){
  let initialProject=null;
  try{const id=new URL(document.defaultView.location.href).searchParams.get('project');if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id??''))initialProject=id}catch{}
