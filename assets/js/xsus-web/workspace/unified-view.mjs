@@ -2,7 +2,7 @@ import {mountStudioJourney} from './studio-journey.mjs?v=170';
 import {scenarioCoveragePanel} from './scenario-coverage-view.mjs?v=155';
 import {namedArchitecturePanel} from './named-architecture-view.mjs?v=147';
 import {mountMonitoringView} from './monitoring-view.mjs?v=138';
-import {mountBackupView} from './backup-view.mjs?v=138';
+import {mountBackupView} from './backup-view.mjs?v=174';
 import {galleryPresets} from './gallery-presets.mjs';
 import {renderDevelopmentCycle,savedDevelopmentPanel} from './development-cycle-view.mjs?v=161';
 import {renderRepairCycle} from './self-repair-cycle-view.mjs?v=142';

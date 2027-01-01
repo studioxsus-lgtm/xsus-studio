@@ -2,15 +2,16 @@
 import {it,expect,vi} from 'vitest';
 import {webcrypto,createHash} from 'node:crypto';
 import {Blob} from 'node:buffer';
-import {mountBackupView,checkedBackupIndex,verifyBackupBlob,checkedRecovery} from '../../assets/js/xsus-web/workspace/backup-view.mjs';
+import {mountBackupView,checkedBackupIndex,verifyBackupBlob,checkedRecovery,checkedRecoveryTest} from '../../assets/js/xsus-web/workspace/backup-view.mjs';
 import {createWebClient} from '../../assets/js/xsus-web/workspace/browser-client.mjs';
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',bid='33333333-3333-4333-8333-333333333333',tick=()=>new Promise(r=>setTimeout(r,0)),now=Date.now(),file=new Blob(['backup-fixture'],{type:'application/gzip'}),sha=createHash('sha256').update('backup-fixture').digest('hex');
 const entry={id:bid,kind:'manual',createdAt:now,verifiedAt:now,bytes:file.size,rawBytes:24,sha256:sha,sections:9,summary:{sourceRevision:1,projectRevision:3,operationsRevision:1,collectionRevision:0,mediaRevision:0,versions:1,files:3,records:1,mediaItems:0,published:false}};
 const recoveryResult={version:1,sourceProjectId:a,backupId:bid,publicationAuthorized:false,replayed:false,project:{id:b,status:'completed',name:'Backup QA (Recovered)',language:'en',recoveredFrom:{projectId:a,backupId:bid}},summary:entry.summary};
-function fixture(){
+const drillResult={version:1,projectId:a,backupId:bid,sha256:sha,mode:'isolated-recovery',status:'passed',sourceRevision:1,restored:{versions:1,files:3,records:1,mediaItems:0},publication:{status:'passed',pages:2,rendered:2},productionDataChanged:false,externalRequests:false,publicationAuthorized:false};
+function fixture(drill=drillResult){
  document.documentElement.lang='en';document.body.innerHTML='<div id="container"></div>';Object.defineProperty(window,'crypto',{value:webcrypto,configurable:true});
  let s={id:a,revision:1,dirty:false,busy:false},index={version:1,projectId:a,revision:0,automatic:{enabled:false,nextDueAt:null,lastAttempt:null,lastError:null},limits:{manual:3,automatic:2,maxArchiveBytes:16777216},backups:[]};const calls=[],downloads=[],listeners=new Set();
- const app={workspace:{snapshot:()=>s,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)}},backups:{list:async id=>({...index,projectId:id,backups:id===a?index.backups:[]}),mutate:async(id,input)=>{calls.push({id,input});if(input.action==='recover')return recoveryResult;index.revision++;if(input.action==='create')index.backups=[entry];if(input.action==='automatic')index.automatic={...index.automatic,enabled:input.enabled,nextDueAt:input.enabled?now:null};if(input.action==='delete')index.backups=[];return structuredClone(index)},download:async()=>file}};
+ const app={workspace:{snapshot:()=>s,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)}},backups:{list:async id=>({...index,projectId:id,backups:id===a?index.backups:[]}),mutate:async(id,input)=>{calls.push({id,input});if(input.action==='recover')return recoveryResult;if(input.action==='verify-recovery')return drill;index.revision++;if(input.action==='create')index.backups=[entry];if(input.action==='automatic')index.automatic={...index.automatic,enabled:input.enabled,nextDueAt:input.enabled?now:null};if(input.action==='delete')index.backups=[];return structuredClone(index)},download:async()=>file}};
  const container=document.querySelector('#container'),view=mountBackupView({document,container,app,downloadFile:async(blob,name)=>downloads.push({blob,name})}),root=container.querySelector('details'),button=k=>[...root.querySelectorAll('button')].find(x=>x.textContent===k);root.open=true;root.dispatchEvent(new Event('toggle'));
  return {view,root,button,calls,downloads,change(p){s={...s,...p};for(const fn of listeners)fn()},open(){root.open=true;root.dispatchEvent(new Event('toggle'))}}
 }
@@ -53,4 +54,18 @@ it('rejects a recovery response that points at the original or another backup',(
  expect(()=>checkedRecovery({...recoveryResult,backupId:b},a,entry)).toThrow();
  expect(()=>checkedRecovery({...recoveryResult,publicationAuthorized:true},a,entry)).toThrow();
  expect(checkedRecovery(recoveryResult,a,entry).project.id).toBe(b)
+});
+
+it('tests recovery privately, validates real result and clears it on workspace switch',async()=>{
+ const f=fixture();try{await tick();await tick();f.button('Create manual backup').click();await tick();f.button('Test recovery').click();await tick();
+ expect(f.calls.at(-1)).toEqual({id:a,input:{action:'verify-recovery',expectedRevision:1,backupId:bid,sha256:sha}});
+ expect(f.root.textContent).toContain('Recovery test passed. No project or public website was created.');expect(f.root.textContent).toContain('Temporary publication pages checked: 2/2');
+ expect(f.root.querySelector('a')).toBeNull();f.change({id:b});expect(f.root.textContent).not.toContain('Temporary publication pages checked');
+ }finally{f.view.dispose()}
+});
+it('does not claim publication success for blocked or forged recovery checks',async()=>{
+ const blocked={...drillResult,publication:{status:'blocked',pages:0,rendered:0}};
+ expect(checkedRecoveryTest(blocked,a,entry).publication.status).toBe('blocked');
+ for(const bad of [{...drillResult,projectId:b},{...drillResult,productionDataChanged:true},{...drillResult,publicationAuthorized:true},{...drillResult,publication:{status:'passed',pages:2,rendered:1}}])expect(()=>checkedRecoveryTest(bad,a,entry)).toThrow('Backup integrity failure');
+ const f=fixture(blocked);try{await tick();await tick();f.button('Create manual backup').click();await tick();f.button('Test recovery').click();await tick();expect(f.root.textContent).toContain('Private recovery passed; publication needs review.');expect(f.root.textContent).not.toContain('Recovery test passed. No project or public website was created.');}finally{f.view.dispose()}
 });
