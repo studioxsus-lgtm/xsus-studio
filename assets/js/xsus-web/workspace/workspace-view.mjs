@@ -1,7 +1,7 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=158';
 import {mountFullPreview} from './full-preview-view.mjs?v=158';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
-export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{}}={}){
+export function mountWorkspaceView({document,container,workspace,onDraftChange=()=>{},onPreviewPageChange=()=>{}}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
@@ -33,7 +33,7 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  win.addEventListener('beforeunload',guardUnload);
  win.addEventListener('online',online);
  win.addEventListener('offline',offline);
- function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files,initialPage:previewPage||'index.html',initialDevice:devices.value,onNavigate(path){previewPage=path;pageSelect.value=path;lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])}});lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);}
+ function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files,initialPage:previewPage||'index.html',initialDevice:devices.value,onNavigate(path){previewPage=path;pageSelect.value=path;onPreviewPageChange(s.id,path);lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])}});lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);}
  function render(s){if(disposed)return;const paths=Object.keys(s.source?.files??{});if(s.id!==lastId){failure='';lastPreviewKey=null;localDirty=false;selected=null;previewPage=null;lastFocusKey=null;codePanel.open=false;lastId=s.id;view?.dispose();view=null}
  if(!paths.includes(selected))selected=paths.includes('index.html')?'index.html':paths[0]??null;
  const pages=paths.filter(path=>path.endsWith('.html'));const focusKey=s.focus&&pages.includes(s.focus.path)?JSON.stringify([s.id,s.revision,s.focus.path,s.focus.kind,s.focus.name]):null;if(focusKey&&focusKey!==lastFocusKey&&!localDirty){previewPage=s.focus.path;selected=s.focus.path}lastFocusKey=focusKey;if(!pages.includes(previewPage))previewPage=pages.includes('index.html')?'index.html':pages[0]??null;
@@ -52,8 +52,8 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
  }
  function action(fn){try{fn()}catch{status.textContent='Operation failed'}}
  source.addEventListener('input',()=>{localDirty=true;failure='';onDraftChange(true);render(workspace.snapshot());schedule()});
- files.addEventListener('change',()=>{if(localDirty){files.value=selected;status.textContent=t('Save changes before switching files');return}selected=files.value;if(selected.endsWith('.html'))previewPage=selected;render(workspace.snapshot())});
- pageSelect.addEventListener('change',()=>{previewPage=pageSelect.value;action(()=>showPreview(workspace.snapshot()))});
+ files.addEventListener('change',()=>{if(localDirty){files.value=selected;status.textContent=t('Save changes before switching files');return}selected=files.value;const s=workspace.snapshot();if(selected.endsWith('.html')){previewPage=selected;onPreviewPageChange(s.id,previewPage)}render(s)});
+ pageSelect.addEventListener('change',()=>{previewPage=pageSelect.value;const s=workspace.snapshot();action(()=>{showPreview(s);onPreviewPageChange(s.id,previewPage)})});
  async function persist(){
    cancelTimer();
    if(disposed||locked||saving||workspace.snapshot().busy||!win.navigator.onLine)return;
@@ -84,5 +84,5 @@ export function mountWorkspaceView({document,container,workspace,onDraftChange=(
    render(s);
    if(becameDirty&&!s.busy)schedule();
  });render(workspace.snapshot());
- return Object.freeze({previewPath(path){const s=workspace.snapshot();if(disposed||locked||saving||s.busy||s.dirty||localDirty||!path?.endsWith('.html')||!Object.hasOwn(s.source?.files??{},path))return false;previewPage=path;pageSelect.value=path;action(()=>showPreview(s));preview.scrollIntoView?.({block:'start'});return true},translate(){localizeStudio(document,root);full.translate();render(workspace.snapshot())},setLocked(value){locked=value;if(value)cancelTimer();else if(localDirty||workspace.snapshot().dirty)schedule();render(workspace.snapshot())},dispose(){disposed=true;cancelTimer();win.removeEventListener('beforeunload',guardUnload);win.removeEventListener('online',online);win.removeEventListener('offline',offline);off();full.dispose();view?.dispose();root.remove()}});
+ return Object.freeze({currentPreviewPath(){return previewPage},previewPath(path){const s=workspace.snapshot();if(disposed||locked||saving||s.busy||s.dirty||localDirty||!path?.endsWith('.html')||!Object.hasOwn(s.source?.files??{},path))return false;previewPage=path;pageSelect.value=path;action(()=>{showPreview(s);onPreviewPageChange(s.id,previewPage)});preview.scrollIntoView?.({block:'start'});return true},translate(){localizeStudio(document,root);full.translate();render(workspace.snapshot())},setLocked(value){locked=value;if(value)cancelTimer();else if(localDirty||workspace.snapshot().dirty)schedule();render(workspace.snapshot())},dispose(){disposed=true;cancelTimer();win.removeEventListener('beforeunload',guardUnload);win.removeEventListener('online',online);win.removeEventListener('offline',offline);off();full.dispose();view?.dispose();root.remove()}});
 }
