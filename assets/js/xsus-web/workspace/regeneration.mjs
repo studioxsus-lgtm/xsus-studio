@@ -1,3 +1,4 @@
+import {isVisualBatchRequest,visualBatchScopes} from './visual-batch-request.mjs?v=171';
 import {verifiedScopedIllustrationChange} from './scoped-illustration-contract.mjs?v=168';
 import {checkedApplicationEdit} from './application-edit-contract.mjs?v=166';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
@@ -50,7 +51,24 @@ export function createRegeneration({editor,propose}={}){
   }
  }
  const redesign=checkedOperations?.some(o=>o.kind==='creative-redesign')===true;
- if(redesign){
+ if(isVisualBatchRequest(prompt)&&!redesign)throw Error('Invalid creative redesign proposal');
+ if(redesign&&isVisualBatchRequest(prompt)){
+  const strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
+  let scopes;try{scopes=visualBatchScopes(base.files,prompt)}catch{throw Error('Invalid creative redesign proposal')}
+  const paths=scopes?.map(s=>s.path);
+  if(!paths||result.contextualEditing!==true||result.focus!==undefined||checkedOperations.length!==paths.length||
+     checkedOperations.some((o,i)=>o.kind!=='creative-redesign'||o.path!==paths[i])||
+     changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||paths.includes(c.path)))||
+     paths.some(path=>!changes.some(c=>c.path===path)))throw Error('Invalid creative redesign proposal');
+  for(const scope of scopes){
+   const before=base.files[scope.path],after=candidate[scope.path];
+   const classes=html=>{const tags=[...html.matchAll(/<body\b[^>]*>/gi)];return tags.length===1?(/\bclass="([^"]*)"/i.exec(tags[0][0])?.[1]??'').split(/\s+/).filter(Boolean):null};
+   const a=classes(before),b=classes(after);
+   const permitted=t=>scope.axes.includes('motion')&&/^(?:xs-v196-motion|xs-motion-(?:minimal|subtle|cinematic|lively|none)|xs-redesign-motion-(?:on|off))$/u.test(t)||scope.axes.includes('media')&&/^xs-v195-media-(?:framed|editorial|cinematic)$/u.test(t);
+   if(!a||!b||JSON.stringify(a.filter(t=>!permitted(t)))!==JSON.stringify(b.filter(t=>!permitted(t)))||
+      !(strip(before)===strip(after)||scope.axes.includes('image')&&await verifiedScopedIllustrationChange(before,after,scope.lines.join('\n'))))throw Error('Invalid creative redesign proposal');
+  }
+ }else if(redesign){
   const op=checkedOperations[0],strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
   const illustrationAllowed=op.path?.endsWith('.html')&&Object.hasOwn(base.files,op.path)&&Object.hasOwn(candidate,op.path)&&await verifiedScopedIllustrationChange(base.files[op.path],candidate[op.path],prompt);
   if(checkedOperations.length!==1||result.contextualEditing!==true||!op.path||op.path!=='design.css'&&!op.path.endsWith('.html')||

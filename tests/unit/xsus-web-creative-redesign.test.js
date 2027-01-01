@@ -39,3 +39,35 @@ it('accepts a pinned, compatible inline illustration edit without relaxing conte
  await expect(build(draft).prepare('Redesign Home with serif typography')).rejects.toThrow('Invalid creative redesign proposal');
  await expect(build({...draft,qualityVerification:undefined}).prepare(prompt)).rejects.toThrow('Creative redesign verification required');
 });
+
+it('accepts a multi-page visual batch only for exact declared paths and allows a pinned illustration on its own page',async()=>{
+ const images=(await import('./xsus-web-illustration-fixtures.json')).default;
+ const first=html.replace('</h1>','</h1>'+images['family-dining']);
+ const second=html.replaceAll('Home','Services').replace('</h1>','</h1>'+images['family-dining']);
+ const old={...base,'index.html':first,'services.html':second,'other.html':html.replaceAll('Home','Other')};
+ const next={...old,'index.html':first.replace(images['family-dining'],()=>images['fine-dining']).replace('class="original"','class="original xs-v195-media-framed"'),
+  'services.html':second.replace('class="original"','class="original xs-v196-motion xs-motion-none"')};
+ const prompt='Visual changes on multiple pages:\nImage on page "Home": plated dish\nMedia layout on page "Home": framed\nMotion on page "Services": none';
+ const editor=createSourceEditor(old),build=d=>createRegeneration({editor,propose:async()=>d});
+ const ops=[{kind:'creative-redesign',path:'index.html'},{kind:'creative-redesign',path:'services.html'}];
+ const proposal={...result,files:next,operations:ops,focus:undefined,qualityVerification:{...verification,pages:['index.html','other.html','services.html']}};
+ expect((await build(proposal).prepare(prompt)).operations).toEqual(ops);
+ expect(editor.snapshot().files).toEqual(old);
+ for(const files of [
+  {...next,'index.html':next['index.html'].replace('Keep this content.','Changed content')},
+  {...next,'services.html':next['services.html'].replace(images['family-dining'],()=>images['fine-dining'])},
+  {...next,'index.html':next['index.html'].replace('class="original','class="unauthorized')},
+  {...next,'other.html':old['other.html'].replace('class="original"','class="original xs-motion-none"')},
+  {...next,'xs-brief.js':'evil()'},
+  {...next,'design.css':'body{color:red}'}
+ ])await expect(build({...proposal,files}).prepare(prompt)).rejects.toThrow('Invalid creative redesign proposal');
+ for(const operations of [[ops[0],{kind:'creative-redesign',path:'other.html'}],[ops[0]],ops.slice().reverse(),[{kind:'headline',path:'index.html'},{kind:'headline',path:'services.html'}]])await expect(build({...proposal,operations}).prepare(prompt)).rejects.toThrow('Invalid creative redesign proposal');
+ await expect(build({...proposal,focus:result.focus}).prepare(prompt)).rejects.toThrow('Invalid creative redesign proposal');
+ await expect(build({...proposal,qualityVerification:undefined}).prepare(prompt)).rejects.toThrow('Creative redesign verification required');
+ await expect(build(proposal).prepare(prompt+'\nMotion on page "services.html": lively')).rejects.toThrow('Invalid creative redesign proposal');
+ await expect(build(proposal).prepare(prompt.replace('"Services"','"Missing"'))).rejects.toThrow('Invalid creative redesign proposal');
+ for(const localized of [
+  'Ndryshime vizuale në disa faqe:\nImazh në faqen "index.html": pjatë me perime\nKompozimi i imazhit në faqen "index.html": kornizë\nAnimacionet në faqen "services.html": asnjë',
+  'Modifications visuelles sur plusieurs pages :\nImage sur la page "index.html": plat de légumes\nComposition de l’image sur la page "index.html": encadré\nAnimations sur la page "services.html": aucune'
+ ])expect((await build(proposal).prepare(localized)).operations).toEqual(ops);
+});

@@ -492,6 +492,7 @@ const labels = {
   'Set section "Items" on page Home to two columns':['Vendos seksionin "Artikujt" në faqen Ballina në dy kolona','Mettez la section "Articles" sur la page Accueil en deux colonnes'],
   'Change section layout':['Ndrysho kompozimin e seksionit','Modifier la disposition de la section'],
   'Examples of changes':['Shembuj komandash','Exemples de modifications'],
+  'Visual changes on multiple pages:\nMotion on page "Home": none\nMotion on page "Contact": lively':['Ndryshime vizuale në disa faqe:\nAnimacionet në faqen "Kreu": asnjë\nAnimacionet në faqen "Kontakt": dinamik','Modifications visuelles sur plusieurs pages :\nAnimations sur la page "Accueil": aucune\nAnimations sur la page "Contact": dynamique'],
   'Use the exact page, section or card name and write the text you want. Review before accepting.':['Përdor emrin e saktë të seksionit ose kartës; shto emrin e faqes kur ka disa rezultate. Shqyrto propozimin para miratimit.','Utilisez le nom exact de la section ou carte ; précisez la page si plusieurs résultats existent. Vérifiez la proposition avant de l’accepter.'],
   'Change the heading on page Home to "Welcome"':['Ndrysho titullin kryesor të faqes Ballina në "Mirë se vini"','Modifiez le titre principal de la page Accueil à "Bienvenue"'],
   'Add a section "Information" on page Home: "Your text"':['Shto seksionin "Informacion" në faqen Ballina: "Teksti yt"','Ajoutez une section "Informations" sur la page Accueil : "Votre texte"'],
