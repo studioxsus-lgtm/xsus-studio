@@ -6,7 +6,7 @@ import {checkedDecisionMemory,tierMatchesSummary} from './decision-memory-view.m
 import {validProgramInput} from './program-input-domain.mjs?v=120';
 import {checkedEngineeringPlan} from './engineering-plan-view.mjs?v=119';
 import {checkedBusinessIntelligence} from './business-intelligence-view.mjs?v=110';
-import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=109';
+import {checkedVisualSimilarity} from './visual-similarity-view.mjs?v=169';
 import {checkedDesignMemory} from './design-memory-view.mjs?v=109';
 import {programEditKinds} from './program-edit-contract.mjs?v=155';
 import {checkedDependencies} from './source-dependencies.mjs?v=50';

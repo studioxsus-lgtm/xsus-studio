@@ -1,15 +1,15 @@
 import {checkedManagedSubdomain} from '../../xsus-domain/managed-subdomain-contract.mjs?v=18';
 import {sourceDigest} from './self-repair-cycle-view.mjs?v=142';
-import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=158';
+import {checkedSmartTicket,checkedSmartBrowser,matchesSmartRelease} from './smart-publication-view.mjs?v=169';
 import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=142';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
-import {suggestDesignRepairs} from './design-repair-verification.mjs?v=139';
-import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=139';
+import {suggestDesignRepairs} from './design-repair-verification.mjs?v=169';
+import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=169';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=161';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=158';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=169';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=158';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -61,6 +61,8 @@ const labels={
  'Blocked controls':['Kontrolle të bllokuara','Contrôles bloqués'],
  'Unmeasured controls':['Kontrolle të pamatura','Contrôles non mesurés'],
  'Low contrast on known solid backgrounds.':['Kontrast i ulët në sfonde me ngjyra të matshme.','Contraste faible sur les fonds unis mesurables.'],
+ 'Generated illustration integrity failed.':['Integriteti i ilustrimit të gjeneruar dështoi.','L’intégrité de l’illustration générée a échoué.'],
+ 'Illustration measurement reached its limit.':['Matja e ilustrimeve arriti kufirin.','La mesure des illustrations a atteint sa limite.'],
  'Visual scan reached its limit.':['Kontrolli vizual arriti kufirin e matjeve.','La vérification visuelle a atteint sa limite.'],
  'Contrast checks':['Kontrolle kontrasti','Contrôles du contraste'],
  'Uncertain contrast':['Kontrast i pamatur','Contraste indéterminé'],
@@ -320,7 +322,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   subdomainLink.hidden=!(state?.published&&m?.activeUrl);if(!subdomainLink.hidden)subdomainLink.href=m.activeUrl;else subdomainLink.removeAttribute('href');
 
  }
- const qualityIssues={cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',blocked_target:'Interactive control cannot receive pointer input.',hit_scan_limited:'Pointer check reached its limit.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
+ const qualityIssues={scoped_media_integrity:'Generated illustration integrity failed.',scoped_media_limited:'Illustration measurement reached its limit.',cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',blocked_target:'Interactive control cannot receive pointer input.',hit_scan_limited:'Pointer check reached its limit.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){
   if(!qualityRequired)return;
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0),transferTotal=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.caseCount,0),0),transferPassed=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.passed,0),0);

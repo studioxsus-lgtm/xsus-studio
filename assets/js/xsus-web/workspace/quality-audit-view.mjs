@@ -1,6 +1,6 @@
 import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=125';
 import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
-import {checkedDesignMeasurement,checkedHitMeasurement,hitFields} from './design-quality-score.mjs?v=139';
+import {checkedDesignMeasurement,checkedHitMeasurement,hitFields} from './design-quality-score.mjs?v=169';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=158';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
@@ -43,6 +43,8 @@ export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasuremen
  if(evidence.brokenImages)issues.push('broken_images');
  if(evidence.unlabelledFields)issues.push('unlabelled_fields');
  if(evidence.mainCount!==1||evidence.headingCount!==1)issues.push('semantic_structure');
+ if(evidence.design&&['scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap'].some(k=>evidence.design[k]>0))issues.push('scoped_media_integrity');
+ if(evidence.design?.scopedMediaLimited)issues.push('scoped_media_limited');
  if(evidence.visual){
   if(evidence.visual.clippedText)issues.push('clipped_text');
   if(evidence.visual.navigationFailures)issues.push('navigation_failure');
@@ -68,6 +70,8 @@ export function checkQualityBatch(result,id,input,paths){
 // a verified opaque-frame message is evidence; never infer pass from load.
 export function measurePrivatePage({document,stage,surface,html,device,signal,behavior=null,timeoutMs=5000,settleMs=300}){
  const win=document.defaultView,knownIds=new Set([...html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').matchAll(/\bid="(xs-(?:program|calculation|collection)-[a-zA-Z0-9_-]{1,60})"/g)].map(m=>m[1]));
+ const markup=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').replace(/<!--[^]*?-->/g,'');
+ const expectedMedia=[...markup.matchAll(/<figure\b[^>]*\bclass="([^"]*)"[^>]*>/gi)].filter(m=>{const tokens=m[1].split(/\s+/);return tokens.includes('xs-ai-stock')&&tokens.includes('xs-v193-scoped')}).length;
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(abortError());return}
   const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Private quality preview';
@@ -81,7 +85,7 @@ export function measurePrivatePage({document,stage,surface,html,device,signal,be
   function cancel(){finish(null,abortError())}
   function message(e){
    if(e.source!==frame.contentWindow||e.origin!=='null')return;
-   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior,knownIds);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked)return;evidence=checked}
+   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior,knownIds);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked||expectedMedia&&checked.design?.scopedMediaChecked!==Math.min(expectedMedia,12))return;evidence=checked}
    win.clearTimeout(settle);if(evidence?.ready&&!evidence.pendingImages&&(!behavior||functional))settle=win.setTimeout(()=>finish(qualityOutcome(evidence,behavior,functional)),settleMs);
   }
   win.addEventListener('message',message);win.addEventListener('resize',fit);signal.addEventListener('abort',cancel,{once:true});

@@ -25,3 +25,14 @@ it('inconclusive contrast and failed critical layout cap the rating below target
  const partial=scoreDesignView(checkedQualityMeasurement(evidence(390,{visual:{...v,contrastChecked:1,contrastUncertain:10}}),390));expect(partial.complete).toBe(false);expect(partial.score).toBeLessThan(85);
  const failed=scoreDesignView(checkedQualityMeasurement(evidence(390,{scrollWidth:600}),390));expect(failed.score).toBe(69);
 });
+it('V19.9 checks validated illustration evidence, localized defects, and the page quality gate',()=>{
+ const m={scopedMediaChecked:1,scopedMediaHidden:0,scopedMediaCaption:0,scopedMediaCrop:0,scopedMediaOverlap:0,scopedMediaLimited:false};
+ const good=checkedQualityMeasurement(evidence(390,{design:{...d,...m}}),390);
+ expect(qualityOutcome(good).status).toBe('passed');expect(scoreDesignView(good).score).toBe(100);
+ for(const key of ['scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap']){
+  const bad=checkedQualityMeasurement(evidence(390,{design:{...d,...m,[key]:1}}),390);
+  expect(qualityOutcome(bad).issues).toContain('scoped_media_integrity');expect(scoreDesignView(bad).score).toBe(69);
+  expect(checkedQualityMeasurement(evidence(390,{design:{...d,...m,[key]:2}}),390)).toBeNull();
+ }
+ document.documentElement.lang='sq';expect(designQualityRow(document,good).textContent).toContain('Ilustrime të kontrolluara sipas faqes: 1');
+});

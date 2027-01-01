@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=139';
+import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=169';
 const copy={
  repairBefore:['Before design','Dizajni para','Design avant'],repairAfter:['After design','Dizajni pas','Design après'],repairImproved:['Improved views','Pamje të përmirësuara','Vues améliorées'],repairRegressed:['Regressed views','Pamje të përkeqësuara','Vues dégradées'],repairAccepted:['Measured improvement verified','Përmirësimi i matur u verifikua','Amélioration mesurée vérifiée'],repairBlocked:['No verified improvement without regression; saving is blocked.','Nuk u verifikua përmirësim pa regresion; ruajtja është bllokuar.','Aucune amélioration vérifiée sans régression ; enregistrement bloqué.'],repairMissing:['Before/after measurement incomplete; saving is blocked.','Matja para/pas është e paplotë; ruajtja është bllokuar.','Comparaison avant/après incomplète ; enregistrement bloqué.'],
  title:['Design quality','Cilësia e dizajnit','Qualité du design'],
@@ -37,6 +37,12 @@ const copy={
  target_size:['Increase small interactive target areas.','Zmadho zonat e vogla interaktive.','Agrandissez les petites cibles interactives.'],
  unlabelled_fields:['Add labels to unlabelled fields.','Shto etiketa në fushat pa emërtim.','Ajoutez des libellés aux champs non étiquetés.'],
  navigation:['Repair the mobile navigation toggle.','Riparo menunë në telefon.','Réparez le menu mobile.'],
+ scoped_media_hidden:['Restore the generated illustration and its visible image.','Rikthe ilustrimin e gjeneruar dhe imazhin e dukshëm.','Rétablissez l’illustration générée et son image visible.'],
+ scoped_media_caption:['Restore the visible illustration disclosure.','Rikthe shënimin e dukshëm të ilustrimit.','Rétablissez la légende visible de l’illustration.'],
+ scoped_media_crop:['Preserve the complete subject without cropping.','Ruaj subjektin e plotë pa prerje.','Préservez le sujet entier sans recadrage.'],
+ scoped_media_overlap:['Separate the illustration and disclosure.','Ndaji ilustrimin dhe shënimin shpjegues.','Séparez l’illustration de sa légende.'],
+ scoped_media_limited:['Illustration measurement reached its limit.','Matja e ilustrimeve arriti kufirin.','La mesure des illustrations a atteint sa limite.'],
+ scoped_media_checked:['Scoped illustrations checked','Ilustrime të kontrolluara sipas faqes','Illustrations contrôlées par page'],
  broken_images:['Resolve broken images.','Rregullo imazhet që nuk hapen.','Corrigez les images cassées.'],
  browser_errors:['Investigate browser errors.','Kontrollo gabimet e shfletuesit.','Examinez les erreurs du navigateur.'],
  semantic_structure:['Ensure one main region and one main heading.','Siguro një hapësirë main dhe një titull kryesor.','Assurez une région principale et un titre principal.'],
@@ -66,6 +72,7 @@ export function renderDesignQuality(document,root,result){
 export function designQualityRow(document,evidence){
  const score=scoreDesignView(evidence);if(!score)return null;
  const t=k=>L(document,k),p=element(document,'p',t('title')+': '+score.score+'/100 · '+t(!score.complete?'incomplete':score.targetMet?'met':'below')+' · '+score.categories.map(c=>t(c.key)+': '+(c.points===null?t('na'):c.points+'/'+c.weight)).join(' · ')+' · '+t('contrastCoverage')+': '+score.contrastCoverage+'% · '+t('lineCoverage')+': '+score.lineCoverage+'%'+(score.cap<score.rawScore?' · '+t('capped')+': '+score.cap+'/100':''));
+ if(score.scopedMedia)p.textContent+=' · '+t('scoped_media_checked')+': '+score.scopedMedia.scopedMediaChecked;
  p.className=score.targetMet?'studio-pub-ready':'studio-pub-warning';return p
 }
 
