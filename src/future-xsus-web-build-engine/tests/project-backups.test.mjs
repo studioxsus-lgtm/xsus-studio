@@ -105,8 +105,10 @@ test('V10.6 rejects corrupt archives before reserving a recovery project',async 
  const result=await f.call('POST','',{action:'recover',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256,approved:true});assert.equal(result.status,409);assert.equal((await f.runtime.list(owner)).length,1)
 });
 test('V10.6 deliberately does not reactivate public releases or staff membership in recovered copy',async t=>{
- const directory=await mkdtemp(join(tmpdir(),'xsus-recovery-security-'));t.after(()=>rm(directory,{force:true,recursive:true}));
- const a=randomUUID(),staff=randomUUID(),r=await createPersistentRuntime({directory,verifyIdentity:async token=>[a,staff].includes(token)?{id:token}:null,generate:generation,publicOrigin:'https://future-xsus-web-build-engine.onrender.com'});
+ const directory=await mkdtemp(join(tmpdir(),'xsus-recovery-security-'));let server,r;
+ // Stop requests and drain asynchronous traffic writes before deleting the test directory.
+ t.after(async()=>{try{if(server?.listening)await closeLoopback(server);if(r)await r.flushTraffic()}finally{await rm(directory,{force:true,recursive:true})}});
+ const a=randomUUID(),staff=randomUUID();r=await createPersistentRuntime({directory,verifyIdentity:async token=>[a,staff].includes(token)?{id:token}:null,generate:generation,publicOrigin:'https://future-xsus-web-build-engine.onrender.com'});
  const original=(await r.generate(a,{name:'Recovery Security QA',language:'en',prompt:'restaurant'})).job.id,files=importArchive((await r.download(a,original)).archive).files;await r.saveVersion(a,original,files,0);
  const expiresOn=new Date(Date.now()+86400000*5).toISOString().slice(0,10);
  const access=await r.mutateBusinessAccess(a,original,{action:'grant',accountId:staff,scopes:['messages'],expiresOn,sourceRevision:1,expectedRevision:0,approved:true});assert.equal(access.members.length,1);
@@ -114,7 +116,7 @@ test('V10.6 deliberately does not reactivate public releases or staff membership
  const index=await r.mutateBackups(a,original,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=index.backups[0];assert.equal(entry.summary.published,true);
  const result=await r.mutateBackups(a,original,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true}),id=result.project.id;
  assert.equal((await r.getPublication(a,id)).published,false);assert.equal((await r.getPublication(a,original)).published,true);assert.equal((await r.getBusinessAccess(a,original)).members.length,1);assert.equal((await r.getBusinessAccess(a,id)).members.length,0);await assert.rejects(r.getBusinessPortal(staff,id),/Not found/);
- const {server}=createPersistentGateway({runtime:r,allowedOrigins:['https://xsusstudio.com']});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(async()=>{await closeLoopback(server);await r.flushTraffic()});
+ ({server}=createPersistentGateway({runtime:r,allowedOrigins:['https://xsusstudio.com']}));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const port=server.address().port;assert.equal((await loopbackCall(port,'/sites/'+original+'/index.html')).status,200);assert.equal((await loopbackCall(port,'/sites/'+id+'/index.html')).status,404);
 });
 test('V10.6 restart after a partial recovery removes only abandoned files and permits a fresh verified copy',async t=>{
