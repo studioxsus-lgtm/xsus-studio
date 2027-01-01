@@ -271,7 +271,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   const chunks=await readBody(4096);
   let input;try{input=JSON.parse(chunks.toString('utf8'))}catch{return send(400,{error:'Invalid JSON'})}
-  if(['create','recover','verify'].includes(input?.action))work();return send(200,await runtime.mutateBackups(token,id,input))
+  if(['create','recover','verify','verify-recovery'].includes(input?.action))work();return send(200,await runtime.mutateBackups(token,id,input))
  }
  if(domainMatch){
  if(typeof runtime.getDomain!=='function'||typeof runtime.mutateDomain!=='function')return send(503,{error:'Domain service unavailable'});

@@ -135,3 +135,82 @@ test('V10.6 restart after a partial recovery removes only abandoned files and pe
  assert.equal((await operations.snapshotForOwner(owner,id)).revision,0);assert.deepEqual((await runtime.getVersion(owner,f.id,1)).files,f.files);
  const copy=await runtime.mutateBackups(owner,f.id,{action:'recover',expectedRevision:index.revision,backupId:entry.id,sha256:entry.sha256,approved:true});assert.notEqual(copy.project.id,id);assert.deepEqual((await runtime.getVersion(owner,copy.project.id,1)).files,f.files)
 });
+
+test('V20.8 HTTP recovery drill restores actual backup bytes and checks a private disposable release without changing the owner project, domains or archive',async t=>{
+ const f=await fixture(t);await f.runtime.mutateOperations(owner,f.id,{action:'contact.create',payload:{name:'First QA',email:'qa@example.invalid',message:'Backup record'},expectedRevision:0,sourceRevision:1,requestId:randomUUID()});
+ await f.runtime.mutateMedia(owner,f.id,{action:'upload',expectedRevision:0,data:first,alt:'Recovery drill image'});
+ const pub=await f.runtime.mutatePublication(owner,f.id,{action:'publish',approved:true,sourceRevision:1,operationsRevision:1,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});
+ const backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0];assert.equal(entry.summary.published,true);
+ const edited={...f.files,'index.html':f.files['index.html'].replace('Confirmed index','Later saved draft')};await f.runtime.saveVersion(owner,f.id,edited,1);
+ const before=await f.runtime.list(owner),domain=await f.runtime.getDomain(owner,f.id),originalArchive=await f.runtime.downloadBackup(owner,f.id,entry.id);
+ const req={action:'verify-recovery',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256};
+ assert.equal((await f.call('POST','',req,'other')).status,404);assert.equal((await f.call('POST','',req,null)).status,401);
+ assert.equal((await f.call('POST','',{...req,expectedRevision:0})).status,409);assert.equal((await f.call('POST','',{...req,sha256:'0'.repeat(64)})).status,409);
+ const checked=await f.call('POST','',req);assert.equal(checked.status,200,JSON.stringify(checked.body));
+ assert.deepEqual(checked.body,{version:1,projectId:f.id,backupId:entry.id,sha256:entry.sha256,mode:'isolated-recovery',status:'passed',sourceRevision:1,restored:{versions:1,files:entry.summary.files,records:1,mediaItems:1},publication:{status:'passed',pages:3,rendered:3},productionDataChanged:false,externalRequests:false,publicationAuthorized:false});
+ assert.deepEqual(await f.runtime.list(owner),before);assert.deepEqual(await f.runtime.getDomain(owner,f.id),domain);assert.equal((await f.runtime.getPublication(owner,f.id)).release,pub.release);assert.deepEqual((await f.runtime.getVersion(owner,f.id,2)).files,edited);
+ assert.deepEqual(await f.runtime.downloadBackup(owner,f.id,entry.id),originalArchive);assert.deepEqual((await f.call('GET')).body,backup.body);
+ const real=await f.call('POST','',{action:'recover',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256,approved:true});assert.equal(real.status,200);assert.notEqual(real.body.project.id,f.id);
+ assert.equal((await f.runtime.getPublication(owner,real.body.project.id)).published,false);assert.equal((await f.runtime.getDomain(owner,real.body.project.id)).stage,'unbound');assert.deepEqual((await f.runtime.getVersion(owner,real.body.project.id,1)).files,f.files);
+});
+test('V20.8 drill fails on damaged archive and leaves current release and backup index unchanged',async t=>{
+ const f=await fixture(t),backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0];
+ const file=join(f.directory,'backups',hash(owner),f.id,entry.id+'.json.gz'),raw=await readFile(file);raw[30]^=1;await writeFile(file,raw);
+ const result=await f.call('POST','',{action:'verify-recovery',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256});assert.equal(result.status,409);
+ assert.deepEqual((await f.call('GET')).body,backup.body);assert.equal((await f.runtime.list(owner)).length,1);assert.deepEqual((await f.runtime.getVersion(owner,f.id,1)).files,f.files);
+});
+test('V20.8 checksum-valid but unrecoverable history is detected by actual rehearsal; no recovery allocation',async t=>{
+ const f=await fixture(t),backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0],file=await f.runtime.downloadBackup(owner,f.id,entry.id);
+ const pkg=await verifyProjectBackup(file.archive,{owner,id:f.id,entry});
+ // This is a disposable fixture, not a way of editing a live backup: make a
+ // correctly packaged archive with an invalid internal history journal seal.
+ pkg.sections.history.journalSha256='0'.repeat(64);
+ const {createProjectBackups}=await import('../project-backups.mjs');
+ const store=createProjectBackups({directory:join(f.directory,'backups'),diskFreeBytes:async()=>1000000000n});
+ const next=await store.create(owner,f.id,{expectedRevision:backup.body.revision,kind:'manual',sections:pkg.sections,summary:entry.summary});
+ const bad=next.backups.find(x=>x.id!==entry.id);
+ assert.equal((await f.call('POST','',{action:'verify',backupId:bad.id,sha256:bad.sha256})).status,200); // byte integrity only
+ const index=(await f.call('GET')).body;
+ const result=await f.call('POST','',{action:'verify-recovery',expectedRevision:index.revision,backupId:bad.id,sha256:bad.sha256});assert.equal(result.status,409);assert.equal(result.body.error,'Backup integrity failure');
+ assert.deepEqual((await f.call('GET')).body,index);assert.equal((await f.runtime.list(owner)).length,1);assert.deepEqual((await f.runtime.getVersion(owner,f.id,1)).files,f.files);
+});
+test('V20.8 multilingual isolated rehearsals preserve active managed hosting, distinct owners, and published release',async t=>{
+ const directory=await mkdtemp(join(tmpdir(),'xsus-v208-multilingual-'));let server,r;
+ t.after(async()=>{try{if(server?.listening)await closeLoopback(server);if(r)await r.flushTraffic()}finally{await rm(directory,{force:true,recursive:true})}});
+ let probes=0;const {generateFromPrompt}=await import('../intelligence.mjs'),{transport}=await import('./fixtures/v9-typed-program-fixtures.mjs');
+ const config={directory,verifyIdentity:async token=>['owner','other'].includes(token)?{id:token}:null,generate:input=>generateFromPrompt(input,transport),subdomainAdapters:{probe:async()=>{probes++;return {status:'verified'}}}};
+ r=await createPersistentRuntime(config);
+ ({server}=createPersistentGateway({runtime:r,primaryHost:mainHost,allowedOrigins:['https://xsusstudio.com']}));await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const port=server.address().port;
+ const prompts={en:'Create a restaurant website with contact and reservations. No online payments.',sq:'Krijo një website për restorant me kontakt dhe rezervime. Pa pagesa online.',fr:'Crée un site web pour un restaurant avec contact et réservations. Sans paiement en ligne.'};
+ for(const [language,prompt] of Object.entries(prompts)){
+  const who=language==='fr'?'other':'owner',job=(await r.generate(who,{name:'V20.8 QA '+language,prompt,language})).job,files=importArchive((await r.download(who,job.id)).archive).files;await r.saveVersion(who,job.id,files,0);
+  const domain='qa-v208-'+language+'.sites.xsusstudio.com',p='/projects/'+job.id+'/backups';
+  const reserved=(await r.mutateDomain(who,job.id,{action:'reserve-subdomain',label:'qa-v208-'+language,expectedRevision:0})).managedSubdomain;
+  const bound=(await r.mutateDomain(who,job.id,{action:'activate-subdomain',approved:true,expectedRevision:reserved.revision})).managedSubdomain;assert.equal(bound.stage,'active');
+  await r.mutatePublication(who,job.id,{action:'publish',approved:true,sourceRevision:1,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false});
+  const before=await r.getDomain(who,job.id),list=await r.list(who),count=probes;
+  const backup=await r.mutateBackups(who,job.id,{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.backups[0];
+  const result=await loopbackCall(port,p,{method:'POST',headers:{Authorization:'Bearer '+who,Host:mainHost},body:{action:'verify-recovery',expectedRevision:backup.revision,backupId:entry.id,sha256:entry.sha256}});assert.equal(result.status,200);
+  const receipt=JSON.parse(result.body);assert.equal(receipt.publication.status,'passed');assert.equal(receipt.publication.pages,Object.keys(files).filter(p=>p.endsWith('.html')).length);assert.equal(receipt.publication.rendered,receipt.publication.pages);
+  assert.equal(probes,count);assert.deepEqual(await r.list(who),list);assert.deepEqual(await r.getDomain(who,job.id),before);
+  const actual=await loopbackCall(port,'/',{headers:{Host:domain}});assert.equal(actual.status,200);assert.equal(actual.headers.get('x-xsus-release'),before.publication.release);
+  assert.equal((await loopbackCall(port,p,{method:'POST',headers:{Authorization:'Bearer '+(who==='owner'?'other':'owner'),Host:mainHost},body:{action:'verify-recovery',expectedRevision:backup.revision,backupId:entry.id,sha256:entry.sha256}})).status,404);
+ }
+});
+test('V20.8 recoverable draft with unsupported publication is reported separately, not advertised as publish-ready',async t=>{
+ const f=await fixture(t);const files={...f.files,'index.html':f.files['index.html'].replace('</body>','<script src="https://untrusted.example.invalid/unsupported.js"></script></body>')};
+ await f.runtime.saveVersion(owner,f.id,files,1);
+ const backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:2}),entry=backup.body.backups[0];
+ const result=await f.call('POST','',{action:'verify-recovery',expectedRevision:backup.body.revision,backupId:entry.id,sha256:entry.sha256});assert.equal(result.status,200,JSON.stringify(result.body));
+ assert.equal(result.body.status,'passed');assert.deepEqual(result.body.publication,{status:'blocked',pages:0,rendered:0});assert.equal(result.body.externalRequests,false);
+ assert.equal((await f.runtime.getPublication(owner,f.id)).published,false);assert.equal((await f.runtime.list(owner)).length,1);assert.deepEqual((await f.runtime.getVersion(owner,f.id,2)).files,files);
+});
+test('V20.8 disposable rehearsal cleans staging after success, failed semantic validation and refuses insufficient temporary disk',async t=>{
+ const f=await fixture(t),backup=await f.call('POST','',{action:'create',expectedRevision:0,expectedSourceRevision:1}),entry=backup.body.backups[0],file=await f.runtime.downloadBackup(owner,f.id,entry.id);
+ const pkg=await verifyProjectBackup(file.archive,{owner,id:f.id,entry}),tmpRoot=await mkdtemp(join(tmpdir(),'xsus-v208-stage-'));t.after(()=>rm(tmpRoot,{recursive:true,force:true}));
+ const {readdir}=await import('node:fs/promises'),{drillBackupRecovery}=await import('../backup-recovery.mjs');
+ const args={owner,sourceId:f.id,entry,sections:pkg.sections,tmpRoot,diskFreeBytes:async()=>1000000000n};
+ assert.equal((await drillBackupRecovery(args)).status,'passed');assert.deepEqual(await readdir(tmpRoot),[]);
+ await assert.rejects(drillBackupRecovery({...args,sections:{...pkg.sections,history:{...pkg.sections.history,journalSha256:'0'.repeat(64)}}}),/Backup integrity failure/);assert.deepEqual(await readdir(tmpRoot),[]);
+ await assert.rejects(drillBackupRecovery({...args,diskFreeBytes:async()=>1n}),/Insufficient disk space/);assert.deepEqual(await readdir(tmpRoot),[]);
+});

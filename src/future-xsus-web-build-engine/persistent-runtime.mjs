@@ -61,6 +61,7 @@ import {openJobRegistry} from './job-registry.mjs';
 import {createArtifactStorage} from './artifacts.mjs';
 import {createVersionStore} from './version-store.mjs';
 import {createProjectBackups,BACKUP_LIMITS} from './project-backups.mjs';
+import {recoverySource,restoreBackupContent,assertPrivateRecovery,drillBackupRecovery} from './backup-recovery.mjs';
 import {createWebsiteMonitoring,monitorView,monitoredPaths,platformHead,domainHead} from './website-monitoring.mjs';
 import {auditIntelligentSeo,applyIntelligentSeo} from './intelligent-seo.mjs';
 import {createHash} from 'node:crypto';
@@ -184,10 +185,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(recoveryBusy)throw Error('Backup busy');recoveryBusy=true;let job,artifact;
   try{
    const {entry,sections:s}=await backups.recoverySnapshot(owner,id,input.expectedRevision,input.backupId,input.sha256);
-   const archive=Buffer.from(s.original.data,'base64'),original=importArchive(archive).files;
-   const source=s.history.revision?s.history.versions.at(-1).files:original;
-   createSourceEditor(source);
-   if(s.media?.projectId!==id||s.media.publicAccess!==false||!collectionSourceState(source).ok)throw Error('Backup integrity failure');
+   const source=recoverySource(s,id);
    const available=await diskFreeBytes(directory);
    if(typeof available!=='bigint'||available<0n)throw Error('Disk availability unknown');
    if(available<BigInt(BACKUP_LIMITS.minFreeBytes+entry.rawBytes*2+120000))throw Error('Insufficient disk space');
@@ -196,17 +194,10 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    const reservation=await registry.reserveRecovery(owner,details,id,entry.id);
    if(reservation.replayed)return {version:1,project:reservation.job,backupId:entry.id,sourceProjectId:id,summary:entry.summary,replayed:true,publicationAuthorized:false};
    job=reservation.job;
-   const manifest=Object.keys(original).sort().map(path=>({path,bytes:Buffer.byteLength(original[path]),sha256:createHash('sha256').update(original[path]).digest('hex')}));
-   artifact=await storage.save(token,{status:'draft',publicationAuthorized:false,files:original,manifest},{recoveryId:job.id});
-   if(artifact.sha256!==s.original.sha256||(await storage.readForOwner(owner,artifact.id)).sha256!==s.original.sha256)throw Error('Backup integrity failure');
-   await versions.recoverNewProject(owner,job.id,s.history);
-   await operations.recoverNewProject(owner,job.id,s.operations);
-   await collections.recoverNewProject(owner,job.id,s.collections);
-   await media.recoverNewProject(owner,job.id,s.media);
+   artifact=await restoreBackupContent({stores:{storage,versions,operations,collections,media},token,owner,id:job.id,sections:s,source});
    // Deliberately absent: old membership, publication payload, domain proofs, traffic and schedules.
-   const [publication,custom,managed,projectRoles,businessRoles]=await Promise.all([publications.status(owner,job.id),domains.get(owner,job.id),subdomains.get(owner,job.id),access.read(job.id,owner),businessAccess.read(job.id,owner)]);
-   if(publication.published||custom.stage!=='unbound'||managed.stage!=='unbound'||projectRoles.members.length||businessRoles.members.length)throw Error('Backup integrity failure');
-   job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(source),visualProfile(source));
+   await assertPrivateRecovery({stores:{publications,domains,subdomains,access,businessAccess},owner,id:job.id});
+   job=await registry.transition(owner,job.id,job.revision,'completed',artifact.id,actualVisualIdentity(source.source),visualProfile(source.source));
    return {version:1,project:job,backupId:entry.id,sourceProjectId:id,summary:entry.summary,replayed:false,publicationAuthorized:false}
   }catch(error){
    if(job?.status==='running'){
@@ -626,6 +617,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }
   if(input?.action==='verify'){
    if(!exact(['action','backupId','sha256']))throw TypeError('Invalid backup request');return backups.verify(owner,id,input.backupId,input.sha256)
+  }
+  if(input?.action==='verify-recovery'){
+   if(!exact(['action','expectedRevision','backupId','sha256'])||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Invalid backup request');
+   if(recoveryBusy||backupBusy)throw Error('Backup busy');recoveryBusy=true;backupBusy=true;
+   try{const {entry,sections}=await backups.recoverySnapshot(owner,id,input.expectedRevision,input.backupId,input.sha256);return await drillBackupRecovery({owner,sourceId:id,entry,sections})}
+   finally{recoveryBusy=false;backupBusy=false}
   }
   if(input?.action==='delete'){
    if(!exact(['action','expectedRevision','backupId','sha256','approved'])||input.approved!==true||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0)throw TypeError('Backup deletion approval required');return backups.remove(owner,id,input.expectedRevision,input.backupId,input.sha256)
