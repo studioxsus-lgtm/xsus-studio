@@ -6,7 +6,7 @@ const tags=new Set('main header footer nav details summary strong section h1 h2 
 const attrs=new Set('id class lang dir role title for tabindex name type value min max step maxlength minlength checked disabled required selected multiple open hidden placeholder alt width height loading decoding fetchpriority scope colspan rowspan pattern inputmode'.split(' '));
 const rootAttrs=new Set(['class','id','lang','dir']);
 const inputTypes=new Set(['text','number','search','radio','checkbox','email','datetime-local','date','time','range','tel','url','hidden']);
-const dataAttr=k=>/^data-xs-[a-z0-9-]{1,60}$/.test(k)||k==='data-section-kind';
+const dataAttr=k=>k!=='data-xs-preview-nav'&&(/^data-xs-[a-z0-9-]{1,60}$/.test(k)||k==='data-section-kind');
 const ariaAttr=k=>/^aria-[a-z-]{1,40}$/.test(k);
 export function parseInertSource(document,source){
  if(typeof source!=='string'||source.length>250000)throw TypeError('Invalid page source');
@@ -35,7 +35,7 @@ function rootAttributes(document,source,tag,output){
  safeAttrs(root,{root:true});
  for(const a of [...root.attributes])output.setAttribute(a.name,a.value);
 }
-export function isolatedPreviewDocument(document,source){
+export function isolatedPreviewDocument(document,source,{registerLink}={}){
  const fragment=parseInertSource(document,source),output=document.implementation.createHTMLDocument('');
  const title=fragment.querySelector('title')?.textContent??'';
  output.title=title.slice(0,200);
@@ -45,7 +45,9 @@ export function isolatedPreviewDocument(document,source){
  // custom elements, styles, forms, frames, scripts, links and metadata.
  for(const node of [...fragment.querySelectorAll('*')]){
   if(node.namespaceURI!==HTML||!tags.has(node.localName)){node.remove();continue}
+  const href=typeof registerLink==='function'&&node.localName==='a'&&!node.classList.contains('xs-program-transfer-go')?node.getAttribute('href'):null;
   safeAttrs(node);
+  if(href!==null&&fragment.contains(node)){const id=registerLink(href);if(Number.isSafeInteger(id)&&id>=0){node.setAttribute('data-xs-preview-nav',String(id));node.setAttribute('role','link');node.setAttribute('tabindex','0')}}
  }
  const comments=document.createTreeWalker(fragment,128);const remove=[];while(comments.nextNode())remove.push(comments.currentNode);for(const n of remove)n.remove();
  output.body.append(fragment);

@@ -545,6 +545,7 @@ const labels = {
   'Full screen preview':['Parapamje në ekran të plotë','Aperçu plein écran'],
   'Close preview':['Mbyll parapamjen','Fermer l’aperçu'],
   'Preview only. Use the page selector to navigate.':['Vetëm parapamje. Përdor zgjedhësin e faqeve për të naviguar.','Aperçu uniquement. Utilisez le sélecteur de pages pour naviguer.'],
+  'Preview only. Click the website menu or use the page selector.':['Vetëm parapamje. Kliko menunë e website-it ose zgjidh faqen nga lista.','Aperçu uniquement. Cliquez sur le menu du site ou utilisez le sélecteur de pages.'],
 
   'Projects':['Projektet','Projets'], 'Intelligence':['Inteligjenca','Intelligence'],
   'Workspace':['Hapësira e punës','Espace de travail'], 'Save':['Ruaj','Enregistrer'],

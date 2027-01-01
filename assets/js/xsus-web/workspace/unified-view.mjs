@@ -33,7 +33,7 @@ import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
 import {mountMediaLibrary} from './media-library-view.mjs?v=102';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=183';
+import {mountWorkspaceView} from './workspace-view.mjs?v=184';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){

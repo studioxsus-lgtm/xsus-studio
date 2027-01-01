@@ -1,5 +1,5 @@
-import {studioText,localizeStudio} from './studio-language.mjs?v=158';
-import {createBrowserPreview} from './browser-preview.mjs?v=158';
+import {studioText,localizeStudio} from './studio-language.mjs?v=184';
+import {createBrowserPreview} from './browser-preview.mjs?v=184';
 
 const widths=Object.freeze({desktop:1280,tablet:768,mobile:390});
 // Preserve the simulated CSS viewport on narrow screens by scaling its outer frame, not its logical width.
@@ -13,7 +13,7 @@ export function mountFullPreview({document,onClose=()=>{}}){
  const win=document.defaultView,t=k=>studioText(document,k);
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.copy=copy;e.textContent=t(copy)}return e};
  const dialog=make('dialog');dialog.className='xsus-full-preview';
- const header=make('header'),title=make('h2','Full screen preview'),tools=make('div'),page=make('select'),device=make('select'),closeButton=make('button','Close preview'),note=make('p','Preview only. Use the page selector to navigate.'),status=make('p'),surface=make('div'),stage=make('div');
+ const header=make('header'),title=make('h2','Full screen preview'),tools=make('div'),page=make('select'),device=make('select'),closeButton=make('button','Close preview'),note=make('p','Preview only. Click the website menu or use the page selector.'),status=make('p'),surface=make('div'),stage=make('div');
  header.className='xsus-full-preview-header';tools.className='xsus-full-preview-tools';note.className='xsus-full-preview-note';status.className='xsus-full-preview-status';status.setAttribute('role','status');
  surface.className='xsus-full-preview-surface';stage.className='xsus-full-preview-stage';surface.append(stage);
  closeButton.type='button';closeButton.className='xsus-full-preview-close';page.dataset.labelKey='Preview page';device.dataset.labelKey='Preview device';
@@ -49,7 +49,7 @@ export function mountFullPreview({document,onClose=()=>{}}){
   open({files,initialPage='index.html',initialDevice='desktop'}){
    if(disposed||dialog.open||typeof dialog.showModal!=='function')throw Error('Full screen preview unavailable');
    try{
-    view=createBrowserPreview({document,container:stage,files,onNavigate(path){page.value=path;fit()}});active=true;
+    view=createBrowserPreview({document,container:stage,files,linkNavigation:true,onNavigate(path){page.value=path;fit()}});active=true;
     for(const path of view.initial.pages){const option=make('option');option.value=path;option.textContent=path;page.append(option)}
     page.value=view.initial.pages.includes(initialPage)?initialPage:'index.html';device.value=Object.hasOwn(widths,initialDevice)?initialDevice:'desktop';
     view.select(page.value);view.resize(device.value);size.textContent=widths[device.value]+' px';translate();dialog.showModal();closeButton.focus();fit();
