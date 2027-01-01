@@ -1,4 +1,5 @@
 import {measureVisualQuality,measureNavigation} from './visual-quality.mjs';
+import {measureDeepReachability} from './deep-reachability.mjs';
 import {measureDesignQuality} from './design-quality-measurement.mjs';
 import {measureAccessibility,measurePreviewPerformance} from './performance-accessibility-measurement.mjs';
 // Applied to the newly prepared public HTML and its private preview. Keep
@@ -14,8 +15,8 @@ body>header nav a,body>footer nav a,.xs-flex-section-nav a{min-width:24px;min-he
 `;
 // Trusted private-only instrumentation. It never submits forms, follows
 // links, executes user code or sends text, content, form values or identifiers.
-function qualityProbe(visualMeasure,navMeasure,designMeasure,accessMeasure,performanceMeasure){
- let errors=0,last='',scheduled=false,nav=null,accessibility=null,performanceEvidence=null,fontReadyAt=null;
+function qualityProbe(visualMeasure,navMeasure,designMeasure,accessMeasure,performanceMeasure,reachabilityMeasure){
+ let errors=0,last='',scheduled=false,nav=null,accessibility=null,performanceEvidence=null,fontReadyAt=null,reachability=null;
  const visible=element=>{const style=getComputedStyle(element),box=element.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&box.width>0&&box.height>0};
  function report(){
   scheduled=false;if(!document.body)return;
@@ -32,18 +33,19 @@ function qualityProbe(visualMeasure,navMeasure,designMeasure,accessMeasure,perfo
   if(ready&&document.fonts&&fontReadyAt===null)fontReadyAt=performance.now();
   if(ready&&(!performanceEvidence||performanceEvidence.loadMs===null||performanceEvidence.firstContentfulPaintMs===null||fontReadyAt!==null&&performanceEvidence.fontReadyMs!==Math.round(fontReadyAt))){try{performanceEvidence=performanceMeasure(fontReadyAt)}catch{}}
   if(ready&&!accessibility){try{accessibility=accessMeasure()}catch{}}
+  if(ready&&!images.some(i=>!i.complete)&&!reachability){try{reachability=reachabilityMeasure()}catch{}}
   const data={type:'xsus-layout-v1',qualityVersion:1,ready,width,scrollWidth,errors,
    images:images.length,brokenImages:images.filter(i=>i.complete&&i.naturalWidth===0).length,pendingImages:images.filter(i=>!i.complete).length,
    fields:fields.length,unlabelledFields:fields.filter(e=>!labels(e)).length,controls:controls.length,smallControls:small,
-   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length,...(nav?{visual:{...visual,...nav}}:{}),...(design?{design}:{}),...(accessibility?{accessibility}:{}),...(performanceEvidence?{performance:performanceEvidence}:{})};
+   mainCount:document.querySelectorAll('main').length,headingCount:document.querySelectorAll('h1').length,...(nav?{visual:{...visual,...nav}}:{}),...(design?{design}:{}),...(accessibility?{accessibility}:{}),...(performanceEvidence?{performance:performanceEvidence}:{}),...(reachability?{reachability}:{})};
   const key=JSON.stringify(data);if(key!==last){last=key;parent.postMessage(data,'*')}
  }
  function queue(){if(!scheduled){scheduled=true;requestAnimationFrame(report)}}
  addEventListener('error',event=>{if(event instanceof ErrorEvent)errors=Math.min(1000,errors+1);queue()},true);
  addEventListener('unhandledrejection',()=>{errors=Math.min(1000,errors+1);queue()});
  addEventListener('load',()=>{queue();if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(queue);observer.observe(document.documentElement);observer.observe(document.body)}}, {once:true});
- addEventListener('resize',()=>{nav=null;queue()});addEventListener('animationend',queue,true);
+ addEventListener('resize',()=>{nav=null;reachability=null;queue()});addEventListener('animationend',()=>{reachability=null;queue()},true);
  if(document.fonts){document.fonts.addEventListener?.('loadingdone',()=>{if(document.readyState!=='loading')fontReadyAt=performance.now();queue()});document.fonts.addEventListener?.('loadingerror',()=>{errors=Math.min(1000,errors+1);queue()});Promise.resolve(document.fonts.ready).then(queue,queue)}
  if(document.readyState==='complete')queue();
 }
-export const privateLayoutScript='('+qualityProbe.toString()+')('+measureVisualQuality.toString()+','+measureNavigation.toString()+','+measureDesignQuality.toString()+','+measureAccessibility.toString()+','+measurePreviewPerformance.toString()+');';
+export const privateLayoutScript='('+qualityProbe.toString()+')('+measureVisualQuality.toString()+','+measureNavigation.toString()+','+measureDesignQuality.toString()+','+measureAccessibility.toString()+','+measurePreviewPerformance.toString()+','+measureDeepReachability.toString()+');';

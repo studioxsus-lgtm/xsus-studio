@@ -27,3 +27,10 @@ test('pointer repair is an exact scoped CSS addition for a known immersive image
  assert.equal(repair.files['design.css'],files['design.css']+pointerRepairCss);assert(repair.files['index.html'].includes('xs-vrepair-pointer'));assert.equal(repair.files['menu.html'],files['menu.html']);assert.deepEqual(repair.visualRepair.targets,targets);
  assert.throws(()=>prepareVisualRepair(files,'Improve design quality on page "Menu": pointer.','en'),/Clarification required/);
 });
+test('V20.5 paired design repair cannot hide a below-fold regression or lose new coverage',()=>{
+ const reach={version:1,eligible:2,scanned:2,checked:2,blocked:0,uncertain:0,scopeLimited:false,limited:false};
+ const valid=result();for(const row of valid.rows){row.evidence.reachability={...reach};row.baseline.evidence.reachability={...reach}}
+ assert(compareDesignRepair(valid,targets).verified);
+ const absent=structuredClone(valid);delete absent.rows[0].evidence.reachability;assert(!compareDesignRepair(absent,targets).verified);
+ const blocked=structuredClone(valid);blocked.rows[0].evidence.reachability.blocked=1;assert(!compareDesignRepair(blocked,targets).verified);
+});

@@ -31,3 +31,12 @@ test('website grade is lowest complete view, never average-only or an incomplete
  const dup=summarizeDesignQuality({status:'complete',rows:[rows[0],rows[0],rows[2]],total:3});assert.equal(dup.score,null);
  const absent=summarizeDesignQuality({status:'complete',rows:rows.map(x=>({...x,evidence:undefined})),total:3});assert.equal(absent,null);
 });
+test('V20.5 below-fold obstruction is a critical defect; bounded uncertain coverage cannot masquerade as success',()=>{
+ const r={version:1,eligible:4,scanned:4,checked:4,blocked:0,uncertain:0,scopeLimited:false,limited:false};
+ assert.equal(scoreDesignView(ev(390,{reachability:r})).score,100);
+ const bad=scoreDesignView(ev(390,{reachability:{...r,blocked:1}}));assert.equal(bad.score,69);assert(!bad.targetMet);assert(bad.findings.some(f=>f.code==='deep_blocked_target'));
+ const incomplete=scoreDesignView(ev(390,{reachability:{...r,checked:2,uncertain:2}}));assert(!incomplete.complete&&incomplete.score<=84);
+ const limited=scoreDesignView(ev(390,{reachability:{...r,eligible:49,scanned:48,checked:48,limited:true}}));assert(!limited.complete&&limited.score<=84);
+ for(const invalid of [{...r,blocked:5},{...r,checked:3},{...r,eligible:5},{...r,limited:true}])assert.equal(scoreDesignView(ev(390,{reachability:invalid})),null);
+ assert.equal(scoreDesignView(ev()).score,100);assert.match(privateLayoutScript,/reachabilityMeasure/);
+});

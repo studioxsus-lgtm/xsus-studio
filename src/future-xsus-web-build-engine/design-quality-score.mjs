@@ -12,6 +12,10 @@ export function checkedHitMeasurement(v){
  if(!['hitChecked','hitBlocked','hitUncertain','repairableHits'].every(k=>count(v[k],400))||typeof v.hitScanLimited!=='boolean'||v.hitChecked+v.hitUncertain>400||v.hitBlocked>v.hitChecked||v.repairableHits>v.hitBlocked)return null;
  return Object.fromEntries(hitFields.map(k=>[k,v[k]]));
 }
+export function checkedReachability(raw){
+ if(!raw||raw.version!==1||typeof raw.limited!=='boolean'||typeof raw.scopeLimited!=='boolean'||!count(raw.eligible,400)||!['scanned','checked','blocked','uncertain'].every(k=>count(raw[k],48))||raw.scanned!==Math.min(raw.eligible,48)||raw.limited!==(raw.scopeLimited||raw.eligible>48)||raw.checked+raw.uncertain!==raw.scanned||raw.blocked>raw.checked)return null;
+ return {version:1,eligible:raw.eligible,scanned:raw.scanned,checked:raw.checked,blocked:raw.blocked,uncertain:raw.uncertain,scopeLimited:raw.scopeLimited,limited:raw.limited};
+}
 export const scopedMediaFields=['scopedMediaChecked','scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap','scopedMediaLimited'];
 export function checkedScopedMedia(raw){
  if(!raw||!scopedMediaFields.some(k=>Object.hasOwn(raw,k)))return null;
@@ -42,6 +46,7 @@ export function scoreDesignView(evidence){
  if(fields.some(k=>!count(evidence[k],100000))||visualFields.some(k=>!count(v[k],100000))||typeof v.truncated!=='boolean'||evidence.width<1||evidence.scrollWidth<evidence.width||evidence.errors>1000||evidence.brokenImages>evidence.images||evidence.unlabelledFields>evidence.fields||evidence.smallControls>evidence.controls||v.contrastChecked+v.contrastUncertain>2000||v.contrastIssues>v.contrastChecked||v.smallTargets>v.targetsChecked||v.navigationFailures>v.navigationChecks)return null;
  const media=checkedScopedMedia(d),mediaDefects=media?media.scopedMediaHidden+media.scopedMediaCaption+media.scopedMediaCrop+media.scopedMediaOverlap:0;
  const hit=checkedHitMeasurement(v);if(hitFields.some(k=>Object.hasOwn(v,k))&&!hit)return null;
+ const reach=checkedReachability(evidence.reachability);if(evidence.reachability!==undefined&&!reach)return null;
  const contrastTotal=v.contrastChecked+v.contrastUncertain,contrastCoverage=contrastTotal?Math.round(100*v.contrastChecked/contrastTotal):0;
  const lineCoverage=d.readingChecked?Math.round(100*d.lineHeightChecked/d.readingChecked):100;
  const categories=[
@@ -58,14 +63,15 @@ export function scoreDesignView(evidence){
  add('overflow',evidence.scrollWidth>evidence.width+1?1:0);add('clipping',v.clippedText);add('overlap',d.overlapPairs);add('small_text',d.smallText);add('line_height',d.tightLineHeight);add('long_lines',d.wideLines);add('weak_heading',d.weakHeading);add('missing_heading',d.headingChecked?0:1);add('contrast',v.contrastIssues);add('uncertain_contrast',v.contrastUncertain);add('target_size',v.smallTargets);add('unlabelled_fields',evidence.unlabelledFields);add('navigation',v.navigationFailures);add('broken_images',evidence.brokenImages);add('browser_errors',evidence.errors);add('semantic_structure',evidence.mainCount!==1||evidence.headingCount!==1?1:0);
  add('scoped_media_hidden',media?.scopedMediaHidden??0);add('scoped_media_caption',media?.scopedMediaCaption??0);add('scoped_media_crop',media?.scopedMediaCrop??0);add('scoped_media_overlap',media?.scopedMediaOverlap??0);add('scoped_media_limited',media?.scopedMediaLimited?1:0);
  add('blocked_target',hit?.hitBlocked??0);add('hit_scan_limited',hit?.hitScanLimited?1:0);
+ add('deep_blocked_target',reach?.blocked??0);add('deep_scan_limited',reach?.limited?1:0);add('deep_unmeasured',reach?.uncertain??0);
  add('scan_limited',d.truncated||v.truncated?1:0);add('insufficient_contrast',contrastCoverage<50?1:0);add('insufficient_line_height',lineCoverage<50?1:0);
  const total=categories.reduce((n,c)=>n+(c.points===null?0:c.weight),0),earned=categories.reduce((n,c)=>n+(c.points??0),0);
  if(!total)return null;
- const provisional=Math.round(earned*100/total),complete=!media?.scopedMediaLimited&&!d.truncated&&!v.truncated&&!hit?.hitScanLimited&&contrastCoverage>=50&&lineCoverage>=50&&d.headingChecked===1;
- const critical=Boolean(mediaDefects||hit?.hitBlocked||evidence.scrollWidth>evidence.width+1||v.clippedText||d.overlapPairs||v.navigationFailures||evidence.unlabelledFields||evidence.brokenImages||evidence.errors||evidence.mainCount!==1||evidence.headingCount!==1);
+ const provisional=Math.round(earned*100/total),complete=(!reach||!reach.limited&&(!reach.scanned||reach.checked/reach.scanned>=.8))&&!media?.scopedMediaLimited&&!d.truncated&&!v.truncated&&!hit?.hitScanLimited&&contrastCoverage>=50&&lineCoverage>=50&&d.headingChecked===1;
+ const critical=Boolean(reach?.blocked||mediaDefects||hit?.hitBlocked||evidence.scrollWidth>evidence.width+1||v.clippedText||d.overlapPairs||v.navigationFailures||evidence.unlabelledFields||evidence.brokenImages||evidence.errors||evidence.mainCount!==1||evidence.headingCount!==1);
  const cap=critical?69:!complete||v.contrastIssues||evidence.smallControls?84:100;
  const score=Math.min(provisional,cap);
- return {version:1,target:designTarget,score,rawScore:provisional,cap,complete,targetMet:complete&&score>=designTarget,categories,contrastCoverage,lineCoverage,findings,...(media?{scopedMedia:media}:{}),...(hit?{hit}: {})};
+ return {version:1,target:designTarget,score,rawScore:provisional,cap,complete,targetMet:complete&&score>=designTarget,categories,contrastCoverage,lineCoverage,findings,...(media?{scopedMedia:media}:{}),...(hit?{hit}: {}),...(reach?{reachability:reach}:{})};
 }
 // Never report a complete website rating from a partial viewport run.
 // Worst view is the conservative site score; average is additional context.
@@ -76,7 +82,9 @@ export function summarizeDesignQuality(result){
  if(!valid.length)return null;
  const widths={mobile:390,tablet:768,desktop:1280},paths=new Set(rows.map(r=>r.path));
  const completeRun=result.status==='complete'&&rows.length===total&&valid.length===total&&paths.size*3===total&&new Set(rows.map(r=>r.path+'\0'+r.device)).size===total&&rows.every(r=>typeof r.path==='string'&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(r.path)&&Object.hasOwn(widths,r.device)&&widths[r.device]===r.width&&r.evidence.width>=r.width-40&&r.evidence.width<=r.width);
+ const measuredReach=valid.filter(s=>s.reachability).map(s=>s.reachability);
+ const reachability=measuredReach.length?{measuredViews:measuredReach.length,eligible:measuredReach.reduce((n,r)=>n+r.eligible,0),checked:measuredReach.reduce((n,r)=>n+r.checked,0),blocked:measuredReach.reduce((n,r)=>n+r.blocked,0),uncertain:measuredReach.reduce((n,r)=>n+r.uncertain,0),limitedViews:measuredReach.filter(r=>r.limited).length}:null;
  const min=Math.min(...valid.map(s=>s.score)),average=Math.round(valid.reduce((n,s)=>n+s.score,0)/valid.length);
  const complete=completeRun&&valid.every(s=>s.complete);
- return {version:1,target:designTarget,measured:valid.length,total,completeRun,complete,score:completeRun?min:null,average:completeRun?average:null,targetMet:complete&&valid.every(s=>s.targetMet),belowTarget:valid.filter(s=>!s.targetMet).length,findings:([...new Set(valid.flatMap(s=>s.findings.map(f=>f.code)))])};
+ return {version:1,target:designTarget,measured:valid.length,total,completeRun,complete,score:completeRun?min:null,average:completeRun?average:null,targetMet:complete&&valid.every(s=>s.targetMet),belowTarget:valid.filter(s=>!s.targetMet).length,...(reachability?{reachability}:{}),findings:([...new Set(valid.flatMap(s=>s.findings.map(f=>f.code)))])};
 }
