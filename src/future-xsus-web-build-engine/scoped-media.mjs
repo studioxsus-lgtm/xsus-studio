@@ -64,7 +64,8 @@ export function verifyScopedMedia(files,pref,pages,language,report){
   const plan=stockImagePlan(r.id,language),figure=stockImageFigure(plan,{scoped:true});
   if(!plan||!figure||m.sha256!==plan.sha256||!['hero','editorial'].includes(m.placement)||!seen.delete(r.path)||!files[r.path].includes(figure)||!files['design.css']?.includes(premiumMediaCss(plan.presentation,{scoped:true})))return false;
   const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i.exec(files[r.path]);
-  if(!hero||(m.placement==='hero'?!hero[0].includes(figure):files[r.path].slice(hero.index+hero[0].length,hero.index+hero[0].length+figure.length)!==figure))return false;
+  const intro=hero??/<main\b[^>]*>\s*<h1\b[^>]*>[^<>]+<\/h1>/i.exec(files[r.path]);
+  if(m.placement==='hero'?(!hero||!hero[0].includes(figure)):(!intro||files[r.path].slice(intro.index+intro[0].length,intro.index+intro[0].length+figure.length)!==figure))return false;
  }
  return seen.size===0;
 }

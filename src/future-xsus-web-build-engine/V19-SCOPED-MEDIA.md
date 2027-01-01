@@ -19,7 +19,7 @@ an image or replacing an owner photo. No invented URLs or paid runtime APIs.
 
 Image content is pinned, and each actual page is verified before storing:
 local JPEG hash, intrinsic dimensions, localized alt and disclosure,
-correct hero or separate editorial placement, independent per-image fit
+correct hero or separate editorial placement (after the page H1 when the page has no hero wrapper), independent per-image fit
 rules, unchanged source functions and publication authorization. Detail
 images preserve the complete composition; ambient images allow a wide cover
 crop on desktop. Caption remains outside the image. Responsive layout and
@@ -37,7 +37,7 @@ This depicts a generic illustrative room, not actual premises or cultural
 artifacts. Now 13 locally pinned illustrations.
 
 Verification: node --test tests/v19-scoped-media.test.mjs;
-node tests/v19-scoped-media-browser-pilot.mjs. Seven isolated sites,
-54 browser views, 33 verified image placements across viewports, 21
+node tests/v19-scoped-media-browser-pilot.mjs. Eight isolated sites,
+63 browser views, 36 verified image placements across viewports, 27
 intentional exclusions, 52 backend checks, exact image bytes and caption
-layout, three distinct assets; all 18 local public routes withdrawn.
+layout, four distinct assets; all 21 local public routes withdrawn.

@@ -54,6 +54,6 @@ try{
   assert.deepEqual((await runtime.getVersion('owner',id,1)).files,files);
   console.log('PASS',c.name,views,images,backend);
  }
- assert.equal(views,54);assert.equal(images,33);assert.equal(exclusions,21);assert.equal(withdrawn,18);assert.equal(actual.size,3);assert.deepEqual(errors,[]);
+ assert.equal(views,63);assert.equal(images,36);assert.equal(exclusions,27);assert.equal(withdrawn,21);assert.equal(actual.size,4);assert.deepEqual(errors,[]);
  console.log(JSON.stringify({views,images,exclusions,backend,withdrawn,distinctAssetHashes:actual.size}));
 }finally{await ctx.close();await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

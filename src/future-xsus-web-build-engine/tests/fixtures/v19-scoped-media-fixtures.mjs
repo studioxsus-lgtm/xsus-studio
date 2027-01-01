@@ -14,3 +14,8 @@ export const fixtures=visualCases.slice(0,3).flatMap((c,i)=>[
  {...c,name:'V193 Restaurant '+c.language,prompt:c.prompt+'\nDESIGN STYLE: editorial, minimal and technical\n'+suffix[i],basePrompt:c.prompt+'\nDESIGN STYLE: editorial, minimal and technical',transport:visualTransport,expected:{'index.html':'neighborhood-bistro','menu.html':'family-dining','reservations.html':null}},
  {language:c.language,name:'V193 Culture '+c.language,prompt:cultural[i],transport:structuredTransport,expected:{'index.html':'culture-workshop',[c.language==='sq'?'kontakti.html':'contact.html']:null}}
 ]);
+
+// A structured exhibition page has no hero wrapper. Its approved H1 is the
+// safe editorial anchor; the media must still be placed rather than dropped.
+export const exhibition={language:'fr',name:'V193 Museum fr',prompt:'Créez un site professionnel pour un musée. Sans paiements en ligne.\nSTYLE: minimaliste\nPAGES DU SITE :\n1. Accueil\n- Titre: Découvrir la collection\n- Texte: Découvrez les informations et les œuvres présentées.\n2. Expositions\n- Titre: Explorer les expositions\n- Texte: Explorez les informations disponibles sur les expositions.\n3. Contact\nImage sur la page "Accueil": aucune\nImage sur la page "Expositions": galerie d’art\nImage sur la page "Contact": aucune',transport:structuredTransport,expected:{'index.html':null,'expositions.html':'museum-gallery','contact.html':null}};
+fixtures.push(exhibition);

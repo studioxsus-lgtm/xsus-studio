@@ -121,17 +121,17 @@ export function applyImageIntelligence(project,plan,{path='index.html',scoped=fa
  const original=project.files[path];if(project?.status!=='draft'||plan?.status!=='selected'||typeof original!=='string'||typeof project.files['design.css']!=='string')return {project,placement:null};
  if(/<img\b|xs-owner-cover|xs-ai-stock/i.test(original))return {project,placement:null};
  const figure=stockImageFigure(plan,{scoped});if(!figure)return {project,placement:null};
- const match=hero.exec(original);if(!match)return {project,placement:null};
+ const match=hero.exec(original),intro=match??(scoped?/<main\b[^>]*>\s*<h1\b[^>]*>[^<>]+<\/h1>/i.exec(original):null);if(!intro)return {project,placement:null};
  const body=/<body\b[^>]*class="([^"]*)"/i.exec(original)?.[1]??'';
  // Integrate into a non-overlay hero when possible; poster, compact,
  // centered or hidden-art layouts retain their composition and get an
  // adjacent editorial image instead of obscuring headlines/disclosure.
  const split= !body.includes('xs-creative-motif-none')&&((/\bxs-creative-hero-(?:split-left|split-right|gallery-wall|panorama|rail)\b/.test(body)||originalHeroes.some(h=>body.split(/\s+/).includes('xs-creative-hero-'+h)))||! /\bxs-creative-hero-(?!inherit\b)/.test(body)&&/\b(?:xs-hero-split|xs-hero-compact|xs-professional-home)\b/.test(body));
  let placement='editorial',html;
- if(split&&art.test(match[0])){
+ if(split&&match&&art.test(match[0])){
   const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));
   html=original.replace(match[0],()=>updated);placement='hero';
- }else html=original.replace(match[0],()=>match[0]+figure);
+ }else html=original.replace(intro[0],()=>intro[0]+figure);
  const baseStyle=project.files['design.css'],presentation= premiumMediaCss(plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null,{scoped});
  const scopedFrame=scoped?'\n/* XSUS V19.3 scoped media frames */\nmain>.xs-ai-stock.xs-v193-scoped{width:min(100%,56rem);margin-inline:auto;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--surface));border-radius:.5rem}main>.xs-ai-stock.xs-v193-scoped img{width:100%;height:auto;max-height:30rem}main>.xs-ai-stock.xs-v193-scoped figcaption{position:static!important;padding:.65rem .85rem}\n':'';
  const files={...project.files,[path]:html,'design.css':baseStyle+(baseStyle.includes(css)?'':'\n'+css)+(presentation&&!baseStyle.includes(presentation)?presentation:'')+(scopedFrame&&!baseStyle.includes(scopedFrame)?scopedFrame:'')};
