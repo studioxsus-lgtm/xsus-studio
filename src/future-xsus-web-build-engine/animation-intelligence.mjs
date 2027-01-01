@@ -61,7 +61,7 @@ const links=r+' main :is(.xs-hero-link,.xs-brief-actions>a)'+guard;
 const off='body.xs-motion-none';
 const reset='animation:none!important;transition:none!important;scroll-behavior:auto!important';
 const stopLegacy=':is(.item,.xs-hero-link,.xs-library-photo,.xs-flex-cards>article,.xs-flex-cards>details,.xs-brief-cards details,.xs-brief-gallery img,main button):is(:hover,:focus-visible)';
-const css=String.raw`
+export const animationIntelligenceCss=String.raw`
 ${marker}
 ${r}{--xs-motion-time:300ms;--xs-motion-rise:4px;--xs-motion-hover:-2px}
 body.xs-motion-minimal{--xs-motion-time:160ms;--xs-motion-rise:1px;--xs-motion-hover:-1px}
@@ -95,7 +95,7 @@ export function applyAnimationIntelligence(project,plan){
  if(project?.status!=='draft'||plan?.status!=='selected'||!['none',...motionStyles].includes(plan.style)||typeof project.files?.['design.css']!=='string')return {project,applied:false};
  const files={...project.files};
  for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=markMotionStyle(files[p],plan.style);
- if(!files['design.css'].includes(marker))files['design.css']+='\n'+css;
+ if(!files['design.css'].includes(marker))files['design.css']+='\n'+animationIntelligenceCss;
  if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>248000)return {project,applied:false};
  const base=validateProject(files),audit=auditGeneratedWebsite(files);if(!base.valid||!audit.valid)return {project,applied:false};
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));

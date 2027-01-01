@@ -1,3 +1,4 @@
+import {isScopedVisualEditRequest,parseScopedVisualEdit,prepareScopedVisualEdit} from './scoped-visual-edit.mjs';
 import {posix} from 'node:path';
 import {redesignCss} from './creative-redesign-css.mjs';
 import {resolveCreativeConcept} from './creative-concept.mjs';
@@ -91,8 +92,9 @@ function naturalPremiumCommand(prompt){
  if(!m||!resolveCreativeConcept(m[4]))return null;
  return m[1]?'Redesign '+m[1]+' with '+m[4]:m[2]?'Redizajno '+m[2]+' me '+m[4]:'Redessinez '+m[3]+' avec '+m[4];
 }
-export function isCreativeRedesignRequest(prompt){return typeof prompt==='string'&&(trigger.test(normalizeNaturalCommand(prompt))||!!naturalPremiumCommand(prompt))}
+export function isCreativeRedesignRequest(prompt){return typeof prompt==='string'&&(isScopedVisualEditRequest(prompt)||trigger.test(normalizeNaturalCommand(prompt))||!!naturalPremiumCommand(prompt))}
 export function parseCreativeRedesign(prompt,language='en'){
+ if(isScopedVisualEditRequest(prompt))return parseScopedVisualEdit(prompt,language);
  if(!isCreativeRedesignRequest(prompt))return null;
  const request=extractPreservationRequest(prompt);
  const command=(naturalPremiumCommand(request.command)??normalizeNaturalCommand(request.command)).replace(/(?:[,;.]\s*|\s+)(?:while preserving (?:the )?content and (?:functions|functionality)|duke ruajtur (?:p[eë]rmbajtjen dhe funksionet|funksionet dhe t[eë] dh[eë]nat)|pa ndryshuar p[eë]rmbajtjen dhe funksionet|sans modifier le contenu et les fonctions)[.!]?$/iu,'').trim();
@@ -122,6 +124,7 @@ const linkedDesign=(html,path)=>[...html.matchAll(/<link\b[^>]*>/gi)].some(([tag
  const href=/\bhref="([^"]+)"/i.exec(tag)?.[1];return href&&/\brel="stylesheet"/i.test(tag)&&posix.normalize(posix.join(posix.dirname(path),href))==='design.css'
 });
 export function prepareCreativeRedesign(original,prompt,language='en',{focus}={}){
+ if(isScopedVisualEditRequest(prompt))return prepareScopedVisualEdit(original,prompt,language,{focus});
  const request=parseCreativeRedesign(prompt,language);if(!request)return null;
  if(!validateProject(original).valid||typeof original['design.css']!=='string')fail(language);
  let paths;try{paths=request.scope==='global'?Object.keys(original).filter(p=>p.endsWith('.html')).sort():[request.scope==='relative'?validateAssistantFocus(original,focus).path:resolveAssistantPage(original,request.page)]}catch{fail(language)}
