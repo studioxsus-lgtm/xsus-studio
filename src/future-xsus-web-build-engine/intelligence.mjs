@@ -1,3 +1,4 @@
+import {lowerComplexManagement} from './complex-management-intent.mjs';
 import {parseScopedAnimation,applyScopedAnimation,verifyScopedAnimation,scopedAnimationQuestion} from './scoped-animation.mjs';
 import {parseScopedMedia,scopedMediaCandidates,verifyScopedMedia,scopedMediaQuestion} from './scoped-media.mjs';
 import {parseWorkbench,applyWorkbench,verifyWorkbench,workbenchCss} from './adaptive-workbench.mjs';
@@ -55,6 +56,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const management=lowerComplexManagement(prompt,language);if(management.questions)return management;prompt=management.prompt;
  const scopedAnimation=parseScopedAnimation(prompt,language);if(scopedAnimation.questions)return scopedAnimation;prompt=scopedAnimation.prompt;
  const scopedMedia=parseScopedMedia(prompt,language);if(scopedMedia.questions)return scopedMedia;prompt=scopedMedia.prompt;
  const dashboardSpec=parseGeneratedDashboards(prompt,language);if(dashboardSpec.questions)return dashboardSpec;prompt=dashboardSpec.prompt;
