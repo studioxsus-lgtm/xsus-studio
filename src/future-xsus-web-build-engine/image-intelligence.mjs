@@ -137,7 +137,7 @@ export function stockImageFigure(plan,{scoped=false}={}){
  const mediaClass=mode?(mode==='preserve-detail'?' xs-v193-detail':' xs-v193-ambient'):'';
  return '<figure class="xs-owner-cover xs-ai-stock'+mediaClass+(scoped?' xs-v193-scoped':'')+'"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';
 }
-export function applyImageIntelligence(project,plan,{path='index.html',scoped=false}={}){
+export function applyImageIntelligence(project,plan,{path='index.html',scoped=false,forceEditorial=false}={}){
  if(typeof path!=='string'||!path.endsWith('.html')||!Object.hasOwn(project?.files??{},path))return {project,placement:null};
  const original=project.files[path];if(project?.status!=='draft'||plan?.status!=='selected'||typeof original!=='string'||typeof project.files['design.css']!=='string')return {project,placement:null};
  if(/<img\b|xs-owner-cover|xs-ai-stock/i.test(original))return {project,placement:null};
@@ -149,7 +149,7 @@ export function applyImageIntelligence(project,plan,{path='index.html',scoped=fa
  // adjacent editorial image instead of obscuring headlines/disclosure.
  const split= !body.includes('xs-creative-motif-none')&&((/\bxs-creative-hero-(?:split-left|split-right|gallery-wall|panorama|rail)\b/.test(body)||originalHeroes.some(h=>body.split(/\s+/).includes('xs-creative-hero-'+h)))||! /\bxs-creative-hero-(?!inherit\b)/.test(body)&&/\b(?:xs-hero-split|xs-hero-compact|xs-professional-home)\b/.test(body));
  let placement='editorial',html;
- if(split&&match&&art.test(match[0])){
+ if(!forceEditorial&&split&&match&&art.test(match[0])){
   const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));
   html=original.replace(match[0],()=>updated);placement='hero';
  }else html=original.replace(intro[0],()=>intro[0]+figure);
