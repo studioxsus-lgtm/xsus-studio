@@ -1,3 +1,4 @@
+import {verifiedScopedIllustrationChange} from './scoped-illustration-contract.mjs?v=168';
 import {checkedApplicationEdit} from './application-edit-contract.mjs?v=166';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {checkedDevelopmentCycle} from './development-cycle-view.mjs?v=161';
@@ -51,8 +52,9 @@ export function createRegeneration({editor,propose}={}){
  const redesign=checkedOperations?.some(o=>o.kind==='creative-redesign')===true;
  if(redesign){
   const op=checkedOperations[0],strip=s=>s.replace(/<body\b[^>]*>/i,t=>t.replace(/\sclass="[^"]*"/i,''));
+  const illustrationAllowed=op.path?.endsWith('.html')&&Object.hasOwn(base.files,op.path)&&Object.hasOwn(candidate,op.path)&&await verifiedScopedIllustrationChange(base.files[op.path],candidate[op.path],prompt);
   if(checkedOperations.length!==1||result.contextualEditing!==true||!op.path||op.path!=='design.css'&&!op.path.endsWith('.html')||
-    changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||c.path.endsWith('.html')&&(op.path==='design.css'||op.path===c.path)&&strip(candidate[c.path])===strip(base.files[c.path])))||
+    changes.some(c=>c.operation!=='update'||!(c.path==='design.css'&&candidate[c.path].startsWith(base.files[c.path])||c.path.endsWith('.html')&&(op.path==='design.css'||op.path===c.path)&&(strip(candidate[c.path])===strip(base.files[c.path])||illustrationAllowed&&op.path===c.path)))||
     !changes.some(c=>c.path.endsWith('.html'))||op.path==='design.css'&&result.focus!==undefined||op.path!=='design.css'&&(result.focus?.kind!=='page'||result.focus?.path!==op.path))throw Error('Invalid creative redesign proposal');
  }
  const applicationEdit=checkedApplicationEdit(result.applicationEdit,base.files,candidate,checkedOperations);
