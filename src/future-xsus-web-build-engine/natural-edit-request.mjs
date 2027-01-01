@@ -19,6 +19,9 @@ const missingCopy={
  fr:'Quel texte doit figurer sur cette nouvelle page ? Indiquez son contenu ; XSUS Web ne l’inventera pas.'
 };
 const guardSuffix=[
+ /(?:[.;,!?]\s*|\s+)(?:please\s+)?(?:preserve|keep|retain)\s+(?:all\s+)?(?:the\s+)?other pages\s+and\s+(?:the\s+)?(?:existing\s+)?functionality[.!]?\s*$/iu,
+ /(?:[.;,!?]\s*|\s+)(?:ruaj|mbaj)\s+(?:t[eë] gjitha\s+)?faqet e tjera\s+dhe\s+funksionalitetin(?: ekzistues)?[.!]?\s*$/iu,
+ /(?:[.;,!?]\s*|\s+)(?:gardez|conservez|pr[eé]servez)\s+(?:toutes\s+)?les autres pages\s+et\s+les fonctionnalit[eé]s(?: existantes)?[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)ne\s+(?:modifiez|changez|touchez)\s+rien d['’]autre[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)(?:please\s+)?(?:do not|don't)\s+(?:change|modify|touch)\s+(?:anything else|(?:the )?other pages|(?:the )?rest(?: of the website)?)[.!]?\s*$/iu,
  /(?:[.;,!?]\s*|\s+)without\s+(?:changing|modifying|touching)\s+(?:anything else|(?:the )?other pages|(?:the )?rest(?: of the website)?)[.!]?\s*$/iu,
@@ -91,7 +94,7 @@ export function assertPreservationRequest(original,files,operations,language){
   valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]||p==='xs-calculation.js'&&calculationRuntimeUpgrade(original[p],files[p])));
  }else if(op.kind==='filter-pagination'){
   valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]||filterPaginationSharedChange(original,files,p)));
- }else if(['filter-reorder-entry','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','title','legacy-title','headline','text','card-text','section-text','calculation-formula','calculation-result-label','calculation-input-label','calculation-add-input','calculation-remove-input'].includes(op.kind)){
+ }else if(['filter-reorder-entry','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','title','legacy-title','headline','text','card-text','section-text','add-section','add-paragraph','calculation-formula','calculation-result-label','calculation-input-label','calculation-add-input','calculation-remove-input'].includes(op.kind)){
   valid=added.length===0&&typeof op.path==='string'&&op.path.endsWith('.html')&&Object.hasOwn(original,op.path)&&Object.keys(original).every(p=>Object.hasOwn(files,p)&&(p===op.path||original[p]===files[p]));
  }
  if(!valid)throw clarificationError([question[language]]);

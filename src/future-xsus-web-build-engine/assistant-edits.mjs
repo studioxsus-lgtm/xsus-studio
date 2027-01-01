@@ -60,9 +60,20 @@ export function resolveAssistantPage(files,raw){
  const target=unquote(raw);if(Object.hasOwn(files,target)&&target.endsWith('.html'))return target;
  const key=fold(target);
  const pages=Object.keys(files).filter(p=>p.endsWith('.html'));
+ const navNames=new Map();
+ // Resolve labels actually visible in the site's navigation. Only exact
+ // relative references to existing saved HTML files count as aliases.
+ for(const shell of (files['index.html']??'').matchAll(/<(header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi)){
+  for(const nav of shell[0].matchAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi)){
+   for(const a of nav[0].matchAll(/<a\b[^>]*\bhref="((?:\.\/)?[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html)"[^>]*>([^<>]+)<\/a>/gi)){
+    const path=posix.normalize(a[1]);if(!pages.includes(path))continue;
+    const labels=navNames.get(path)??[];labels.push(decode(a[2]));navNames.set(path,labels);
+   }
+  }
+ }
  const matches=pages.filter(path=>{
   const meta=readSeo(files[path]),base=posix.basename(path,'.html').replace(/[-_]/g,' ');
-  const names=[meta.heading,meta.title,base];
+  const names=[meta.heading,meta.title,base,...(navNames.get(path)??[])];
   if(path==='index.html')names.push('home','homepage','home page','index','kreu','kryefaqja','kryefaqes','ballina','ballines','accueil','page d’accueil');
   return names.some(x=>x&&fold(x)===key);
  });
