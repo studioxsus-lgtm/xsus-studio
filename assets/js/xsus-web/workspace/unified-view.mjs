@@ -1,3 +1,4 @@
+import {mountGenerationProgress} from './generation-progress.mjs?v=178';
 import {mountStudioJourney} from './studio-journey.mjs?v=170';
 import {scenarioCoveragePanel} from './scenario-coverage-view.mjs?v=155';
 import {namedArchitecturePanel} from './named-architecture-view.mjs?v=147';
@@ -40,6 +41,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
 
  if(!document||!container||!app?.workspace)throw TypeError('Invalid view');
  const t=key=>studioText(document,key);
+ const generationProgress=mountGenerationProgress({document});
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
  const root=make('section'),name=make('input'),prompt=make('textarea'),language=make('select'),projects=make('select'),status=make('p'),changes=make('pre'),editor=make('div');
  let statusKey=null;const setActionStatus=key=>{statusKey=key;status.textContent=t(key)};status.className='studio-action-status';status.tabIndex=-1;name.dataset.hint='Project name (required)';name.maxLength=120;prompt.dataset.hint='Describe your website';prompt.maxLength=12000;root.className='xsus-web-unified';status.setAttribute('role','status');
@@ -150,7 +152,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  }
  function translatePresets(){const lang=uiLocale();presetTitle.textContent=presetCopy[lang].heading;presetGroup.setAttribute('aria-label',presetCopy[lang].heading);for(const {preset,label} of presetButtons)label.textContent=preset.label[lang]}
  prompt.addEventListener('input',()=>{rememberDraft(app.workspace.snapshot().id,prompt.value);renderDraftNotice(app.workspace.snapshot().id);for(const {preset,button} of presetButtons)button.setAttribute('aria-pressed',String(lastPreset===preset.id&&prompt.value===lastPresetText))});
- intelligence.append(prompt,draftNotice,promptSettings,buttons.Generate,buttons['Propose changes'],presetGroup,clarification,contextRow,assistantHelp,review,advanced);
+ intelligence.append(prompt,draftNotice,promptSettings,buttons.Generate,generationProgress.root,buttons['Propose changes'],presetGroup,clarification,contextRow,assistantHelp,review,advanced);
  const editorOptions=make('details');editorOptions.className='studio-editor-options';const exportTitle=make('summary','Export website');exportTitle.dataset.copy='Export website';editorOptions.append(exportTitle,buttons['Download current ZIP']);editor.append(editorOptions);
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,status,intelligence,projectPanel,editor);container.append(root);selectPanel('Intelligence');
  let catalog=new Map(),trashedCatalog=new Map(),publication=null,backupView=null,monitoringView=null;
@@ -349,7 +351,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
    }
  }
  const on=(k,fn)=>buttons[k].addEventListener('click',()=>run(fn));
- on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!nameExplicit||!name.value.trim())name.value=suggestWebsiteName(prompt.value,details().language);const info=details(),submitted=prompt.value,previous=app.workspace.snapshot().id;language.value=info.language;const result=await app.generate({...info,prompt:submitted});if(disposed)return;submittedRequests.set(result.id,submitted);if(prompt.value===submitted){projectDrafts.delete(previous);prompt.value=''}else{rememberDraft(previous,prompt.value);prompt.value=projectDrafts.get(result.id)??'';}preferences?.remember(result.id,info);nameExplicit=false;projectSearch.value='';selectPanel('Workspace');await refresh();if(history.open)await refreshHistory();focusControl(journey.root)});
+ on('Generate',async()=>{if(!prompt.value.trim()){prompt.focus();return Promise.reject({status:400})}if(!nameExplicit||!name.value.trim())name.value=suggestWebsiteName(prompt.value,details().language);const info=details(),submitted=prompt.value,previous=app.workspace.snapshot().id;language.value=info.language;generationProgress.begin();try{const result=await app.generate({...info,prompt:submitted},{onProgress:stage=>generationProgress.advance(stage)});if(disposed)return;generationProgress.advance('studio');submittedRequests.set(result.id,submitted);if(prompt.value===submitted){projectDrafts.delete(previous);prompt.value=''}else{rememberDraft(previous,prompt.value);prompt.value=projectDrafts.get(result.id)??'';}preferences?.remember(result.id,info);nameExplicit=false;projectSearch.value='';selectPanel('Workspace');await refresh();if(history.open)await refreshHistory();focusControl(journey.root)}finally{generationProgress.finish()}});
  on('Refresh projects',refresh);
  projects.addEventListener('change',render);trashProjects.addEventListener('change',render);
  on('Save current project',async()=>{
@@ -382,11 +384,11 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
  let previousUiLocale=uiLocale();
- function translate(){const locale=uiLocale();if(locale!==previousUiLocale){previousUiLocale=locale;if(!languageExplicit)refreshQuickPresetLanguage(locale)}localizeStudio(document,root);renderArchive();if(statusKey)setActionStatus(statusKey);filterProjects();translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();monitoringView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
+ function translate(){const locale=uiLocale();if(locale!==previousUiLocale){previousUiLocale=locale;if(!languageExplicit)refreshQuickPresetLanguage(locale)}localizeStudio(document,root);generationProgress.translate();renderArchive();if(statusKey)setActionStatus(statusKey);filterProjects();translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();monitoringView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
  translate();languagePicker?.addEventListener('change',translate);
  // The portal may set its language after the workspace's change handler.
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
  localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();monitoringView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();generationProgress.dispose();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();monitoringView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }

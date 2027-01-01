@@ -1,6 +1,8 @@
 // Browser integration against the actual Studio UI modules and actual
 // persistent engine/gateway, with disposable synthetic account/core transport.
 // Run: XSUS_ENGINE_CHECKOUT=/path/to/engine node tests/unit/xsus-web-v209-customer-journey-pilot.mjs
+// XSUS_GENERATION_PROGRESS=1 holds only isolated test requests at real boundaries
+// to verify each visible progress state without introducing any production delay.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
@@ -15,6 +17,8 @@ const {createPersistentRuntime}=await get('persistent-runtime.mjs'),{createPersi
 // The final release variant changes the domain, price options, instruction and
 // expected result. The ordinary V20.9 regression retains its original fixtures.
 const finalRelease=process.env.XSUS_V20_FINAL==='1';
+const checkProgress=process.env.XSUS_GENERATION_PROGRESS==='1';
+const gate=()=>{let release;const promise=new Promise(resolve=>release=resolve);return{promise,release}};
 const cases=finalRelease?Object.fromEntries(Object.entries(baseCases).map(([lang,c])=>[lang,{...c,prompt:c.prompt.replace('a bicycle rental','an event lighting rental').replace('një servis biçikletash','një servis pajisjesh elektronike').replace('un atelier','un atelier de couture').replace(/=10\|Premium=20/g,'=13|Premium=27')}])):baseCases;
 const projectLabel=finalRelease?'V20.10 fresh journey':'V20.9 journey';
 const dir=await mkdtemp(join(tmpdir(),'xsus-v209-customer-')),owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
@@ -25,7 +29,7 @@ server.on('request',async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
  if(url.pathname==='/studio'){
   const lang=['en','sq','fr'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'en';
-  res.writeHead(200,{'Content-Type':'text/html'});res.end(`<!doctype html><html lang="${lang}"><head><meta name="viewport" content="width=device-width, initial-scale=1">${styles}</head><body><main><section id="xsus-ai-workspace"></section></main><script type="module">import {mountPublicWorkspace} from '/assets/js/xsus-web/workspace/public-bootstrap.mjs';let user='${owner}',observe;const session=()=>user?{user:{id:user},access_token:user}:null;const auth={getSession:async()=>({data:{session:session()}}),onAuthStateChange:fn=>{observe=fn;return {data:{subscription:{unsubscribe(){}}}}}};window.switchQAAccount=id=>{user=id;observe('SIGNED_IN',session())};mountPublicWorkspace({document,container:document.querySelector('#xsus-ai-workspace'),auth,baseUrl:'https://engine.test',fetchImpl:(url,opts)=>fetch(url.pathname,opts)});</script></body></html>`);return;
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${styles}</head><body><main><section id="xsus-ai-workspace"></section></main><script type="module">import {mountPublicWorkspace} from '/assets/js/xsus-web/workspace/public-bootstrap.mjs';let user='${owner}',observe;const session=()=>user?{user:{id:user},access_token:user}:null;const auth={getSession:async()=>({data:{session:session()}}),onAuthStateChange:fn=>{observe=fn;return {data:{subscription:{unsubscribe(){}}}}}};window.switchQAAccount=id=>{user=id;observe('SIGNED_IN',session())};mountPublicWorkspace({document,container:document.querySelector('#xsus-ai-workspace'),auth,baseUrl:'https://engine.test',fetchImpl:(url,opts)=>fetch(url.pathname,opts)});</script></body></html>`);return;
  }
  if(url.pathname.startsWith('/assets/')){
   const path=resolve(root,'.'+url.pathname);if(!path.startsWith(root+'/assets/')||!['.mjs','.js','.css','.png','.svg','.webp','.woff2'].includes(extname(path))){res.writeHead(404);res.end();return}
@@ -43,7 +47,13 @@ const pageDeclarations={en:'\nPages: Home, Services, Contact',sq:'\nFaqet: Kreu,
 try{
  for(const [lang,c] of Object.entries(cases)){
   const width={sq:390,fr:768,en:1280}[lang],brief=c.prompt+pageDeclarations[lang];
-  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',acceptDownloads:true});const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await ctx.route(/^https?:\/\//,route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',acceptDownloads:true});const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const serverGate=gate(),loadGate=gate(),studioGate=gate();let generationStarted=false,loadingStarted=false,studioStarted=false;
+  await ctx.route(/^https?:\/\//,async route=>{const req=route.request(),url=req.url();if(!url.startsWith(base+'/'))return route.abort();const path=new URL(url).pathname;
+   if(checkProgress&&path==='/projects'&&req.method()==='POST'&&!generationStarted){generationStarted=true;await serverGate.promise}
+   else if(checkProgress&&generationStarted&&path.endsWith('/versions')&&req.method()==='GET'&&!loadingStarted){loadingStarted=true;await loadGate.promise}
+   else if(checkProgress&&loadingStarted&&path==='/projects'&&req.method()==='GET'&&!studioStarted){studioStarted=true;await studioGate.promise}
+   return route.continue()});
   const byCopy=k=>page.locator('button[data-copy="'+k+'"]');
   const prompt=page.locator('textarea[data-label-key="Website instructions"]');
   const ready=async()=>await page.waitForFunction(()=>!document.querySelector('.studio-intelligence>textarea')?.disabled&&document.querySelector('.studio-action-status')?.dataset.tone!=='working',null,{timeout:45000});
@@ -54,7 +64,10 @@ try{
    console.log('START',lang);await page.goto(base+'/studio?lang='+lang);await prompt.waitFor();await ready();await setDraft(brief);
    await page.reload();await prompt.waitFor();await ready();assert.equal(await prompt.inputValue(),brief,'starting draft survives reload');counts.drafts++;console.log('draft restore',lang);
    await open('Project settings');await page.locator('input[data-label-key="Project name"]').fill(projectLabel+' '+lang);await page.locator('select[data-label-key="Language"]').selectOption(lang);
-   await byCopy('Generate').click();await waitRevision(1);const record=(await runtime.list(owner)).find(x=>x.name===projectLabel+' '+lang);assert(record);const id=record.id,original=(await runtime.getVersion(owner,id,1)).files,paths=Object.keys(original).filter(p=>p.endsWith('.html'));assert.equal(paths.length,3);counts.versions++;console.log('generated',lang);
+   await byCopy('Generate').click();if(checkProgress){
+    const card=page.locator('.studio-generation-progress');const stage=async(key,states)=>{await card.locator('[aria-current=step]').waitFor();await page.waitForFunction(k=>document.querySelector('.studio-generation-progress')?.dataset.stage===k,key);assert.deepEqual(await card.locator('li').evaluateAll(elements=>elements.map(e=>e.dataset.state)),states);assert.equal(await card.locator('.studio-generation-orb').evaluate(e=>getComputedStyle(e).animationName),'none');assert(!((await card.textContent()).includes('%')));console.log('GENERATION_PROGRESS',lang,key)};
+    await stage('server',['active','waiting','waiting']);if(process.env.XSUS_GENERATION_CAPTURE&&lang==='sq')await page.screenshot({path:process.env.XSUS_GENERATION_CAPTURE});serverGate.release();await stage('load',['complete','active','waiting']);loadGate.release();await stage('studio',['complete','complete','active']);studioGate.release();await card.waitFor({state:'hidden',timeout:45000});
+   }await waitRevision(1);const record=(await runtime.list(owner)).find(x=>x.name===projectLabel+' '+lang);assert(record);const id=record.id,original=(await runtime.getVersion(owner,id,1)).files,paths=Object.keys(original).filter(p=>p.endsWith('.html'));assert.equal(paths.length,3);counts.versions++;console.log('generated',lang);
    const calc=async(scope)=>{const inputs=c.keys.map(key=>scope.locator('[data-xs-program-input="'+key+'"]'));await inputs[0].fill('3');await inputs[1].selectOption(finalRelease?'27':'20');await inputs[2].fill(finalRelease?'7':'5');const result=await scope.locator('[data-xs-program-output]').allTextContents();assert.deepEqual(result.map(Number),finalRelease?[81,88]:[60,65]);counts.previewCalculations+=2};
    await calc(page.frameLocator('.studio-primary-preview iframe'));assert.equal((await runtime.getPublication(owner,id)).published,false);
    await setDraft(commands[lang]);await page.reload();await prompt.waitFor();await ready();
@@ -82,7 +95,7 @@ try{
    await page.evaluate(id=>window.switchQAAccount(id),other);await prompt.waitFor();await ready();assert.equal(await prompt.inputValue(),'');assert.equal((await runtime.list(other)).length,0);counts.accountIsolation++;
    await page.evaluate(id=>window.switchQAAccount(id),owner);await prompt.waitFor();await ready();assert.equal(await prompt.inputValue(),'');assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('xsus.web.prompt-drafts.v1.')).length),0);counts.accountIsolation++;
    assert.deepEqual(errors,[]);counts.journeys++;console.log('PASS',lang,JSON.stringify(counts))
-  }catch(e){console.error('FAIL',lang,e.message);console.error((await page.locator('body').innerText()).slice(0,6000));console.error('errors',errors);throw e}finally{await ctx.close()}
+  }catch(e){console.error('FAIL',lang,e.message);console.error((await page.locator('body').innerText()).slice(0,6000));console.error('errors',errors);throw e}finally{serverGate.release();loadGate.release();studioGate.release();await ctx.close()}
  }
  console.log(finalRelease?'XSUS_V2010_FRESH_CUSTOMER':'XSUS_V209_CUSTOMER',JSON.stringify(counts));
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

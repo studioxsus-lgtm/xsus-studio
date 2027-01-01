@@ -68,7 +68,13 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
   if(input.action==='trash'&&before.id===id){metadata=null;workspace.reset()}
   return result
  })},
- generate(input){return run(async check=>{const result=await client.generate(input);check();if(result?.job?.status!=='completed')throw Error('Draft unavailable');return load(result.job.id,input,check)})},
+ generate(input,{onProgress}={}){return run(async check=>{
+  // The response is synchronous at the server boundary. Report only completed
+  // boundaries, not invented analysis/design percentages or time estimates.
+  const report=key=>{try{onProgress?.(key)}catch{}};
+  report('server');const result=await client.generate(input);check();if(result?.job?.status!=='completed'||! /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(result.job.id??''))throw Error('Draft unavailable');
+  report('load');const draft=await load(result.job.id,input,check);check();report('studio');return draft
+ })},
  open(id,details){return run(check=>load(id,details,check))},
  downloadOriginal(){const id=workspace.snapshot().id;if(!id)throw Error('Workspace unavailable');return client.download(id)},
  reset(){epoch++;busy=false;metadata=null;workspace.reset()},
