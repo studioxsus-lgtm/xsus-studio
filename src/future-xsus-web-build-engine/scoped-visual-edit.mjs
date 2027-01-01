@@ -1,10 +1,11 @@
-// V19.7: conversational changes to trusted saved media composition and motion
-// on exactly one page. No content generation, image replacement or business
-// state changes. Uses the existing creative-redesign proposal and receipt.
+// V19.8: conversational changes to trusted saved illustration, layout and motion
+// on exactly one page. No arbitrary images, owner media or business state changes.
+// Uses the existing creative-redesign proposal and receipt.
 import {posix} from 'node:path';
 import {parseScopedAnimation,adaptivePageMotion,scopedAnimationCss} from './scoped-animation.mjs';
 import {animationIntelligenceCss} from './animation-intelligence.mjs';
 import {parseMediaCompositionLine,mediaCompositionCss} from './media-composition.mjs';
+import {explicitMediaSubject,compatibleMediaSubject,premiumMediaCss} from './premium-media.mjs';
 import {stockImageIds,stockImagePlan,stockImageFigure} from './image-intelligence.mjs';
 import {resolveAssistantPage,validateAssistantFocus} from './assistant-edits.mjs';
 import {normalizeNaturalCommand,extractPreservationRequest} from './natural-edit-request.mjs';
@@ -20,17 +21,18 @@ import {assertFiltersPreserved} from './filter-synthesis.mjs';
 
 const motion='(?:motion|animations?|animacionet?|l[eë]vizj(?:a|en)|les animations?)';
 const media="(?:media layout|image layout|kompozimi?n? (?:i|e) imazhit|paraqitj(?:a|en) e imazhit|(?:la )?composition de l.image|mise en page de l.image)";
-const axis='(?<axis>'+motion+'|'+media+')';
+const image="(?:image|illustration|imazh(?:i|in)?|ilustrim(?:i|in)?|l.image|l.illustration)";
+const axis='(?<axis>'+motion+'|'+media+'|'+image+')';
 const verb='(?:(?:change|set|modify|ndrysho|vendos|modifiko|modifie[rz]?|changez|reglez|réglez)\\s+(?:(?:the|les?|la)\\s+)?)?';
 const page='(?:on (?:the )?page|in (?:the )?page|n[eë] faqen|sur la page|dans la page)';
 const relative='(?:on this page|in this page|n[eë] k[eë]t[eë] faqe|sur cette page|dans cette page)';
 const ref='(?:"(?<plain>[^"<>\\u0000-\\u001f]{1,120})"|“(?<curly>[^”<>\\u0000-\\u001f]{1,120})”|«(?<french>[^»<>\\u0000-\\u001f]{1,120})»)';
-const prefix=new RegExp('^'+verb+'(?:'+motion+'|'+media+')\\s+(?:'+page+'|'+relative+')\\b','iu');
+const prefix=new RegExp('^'+verb+'(?:'+motion+'|'+media+'|'+image+')\\s+(?:'+page+'|'+relative+')\\b','iu');
 const command=new RegExp('^'+verb+axis+'\\s+(?:'+page+'\\s+'+ref+'|(?<relative>'+relative+'))\\s*(?::|\\s+(?:to|n[eë]|en|à))\\s*(?<value>[^<>\\u0000-\\u001f]{1,80})[.!?]?\\s*$','iu');
 const question={
- en:'Specify one saved page and the visual change, e.g. Change motion on page "Home" to cinematic, or Media layout on page "Menu": framed. Two visual lines may target the same page. Media layout requires a verified inline illustration; no owner photo is changed.',
- sq:'Përcakto një faqe të ruajtur dhe ndryshimin, p.sh. Ndrysho animacionet në faqen "Kreu" në kinematografik ose Kompozimi i imazhit në faqen "Menuja": kornizë. Dy udhëzime vizuale mund të synojnë të njëjtën faqe. Kompozimi kërkon ilustrim të verifikuar; fotot e pronarit nuk ndryshohen.',
- fr:'Précisez une page enregistrée et le changement, p. ex. Modifiez les animations sur la page "Accueil" en cinématique ou Composition de l’image sur la page "Menu" : encadré. Deux lignes peuvent viser la même page. La composition exige une illustration intégrée vérifiée ; aucune photo du propriétaire n’est modifiée.'
+ en:'Specify one saved page and the visual change, e.g. Change motion on page "Home" to cinematic, or Media layout on page "Menu": framed. Up to three different visual lines may target the same page. To replace a verified built-in illustration: Change image on page "Menu" to plated dish. Only compatible catalog subjects are supported; detail images require a non-cinematic layout. No owner photo is changed.',
+ sq:'Përcakto një faqe të ruajtur dhe ndryshimin, p.sh. Ndrysho animacionet në faqen "Kreu" në kinematografik ose Kompozimi i imazhit në faqen "Menuja": kornizë. Deri në tre udhëzime të ndryshme mund të synojnë të njëjtën faqe. Për ilustrimin ekzistues: Ndrysho imazhin në faqen "Menuja" në pjatë me perime. Vetëm ilustrime të përshtatshme nga katalogu; detajet kërkojnë kompozim jo kinematografik. Fotot e pronarit nuk ndryshohen.',
+ fr:'Précisez une page enregistrée et le changement, p. ex. Modifiez les animations sur la page "Accueil" en cinématique ou Composition de l’image sur la page "Menu" : encadré. Trois lignes différentes au maximum peuvent viser la même page. Pour remplacer une illustration intégrée vérifiée : Changez l’image sur la page "Menu" en plat de légumes. Seuls les sujets compatibles du catalogue sont acceptés ; les détails exigent une composition non cinématique. Aucune photo du propriétaire n’est modifiée.'
 };
 const fail=language=>{throw clarificationError([question[language]??question.en])};
 const linesOf=prompt=>extractPreservationRequest(prompt).command.split(/\r?\n/).map(x=>normalizeNaturalCommand(x.trim())).filter(Boolean);
@@ -39,23 +41,28 @@ export function isScopedVisualEditRequest(prompt){
 }
 export function parseScopedVisualEdit(prompt,language='en'){
  if(!isScopedVisualEditRequest(prompt))return null;
- const lines=linesOf(prompt);if(!lines.length||lines.length>2)fail(language);
+ const lines=linesOf(prompt);if(!lines.length||lines.length>3)fail(language);
  const operations=[];
  for(const raw of lines){
   const m=command.exec(raw.replace(/[.!?]$/u,''));if(!m)fail(language);
   const target=m.groups.plain??m.groups.curly??m.groups.french??null;
   const isMotion=new RegExp('^'+motion+'$','iu').test(m.groups.axis);
+  const isImage=new RegExp('^'+image+'$','iu').test(m.groups.axis);
+  const kind=isMotion?'motion':isImage?'image':'media';
   const value=m.groups.value.trim();
   let selected;
   if(isMotion){
    const pref=parseScopedAnimation('Website.\nMotion on page "Temporary": '+value,language);
    selected=pref.requests?.[0]?.style;
+  }else if(isImage){
+   const pref=explicitMediaSubject('Images: '+value);
+   selected=pref.status==='selected'?pref.id:null;
   }else{
    const pref=parseMediaCompositionLine('Media layout on page "Temporary": '+value);
    selected=pref?.mode;
   }
-  if(!selected||operations.some(x=>x.axis===(isMotion?'motion':'media')))fail(language);
-  operations.push({axis:isMotion?'motion':'media',target,relative:!!m.groups.relative,value:selected});
+  if(!selected||operations.some(x=>x.axis===kind))fail(language);
+  operations.push({axis:kind,target,relative:!!m.groups.relative,value:selected});
  }
  return {operations};
 }
@@ -84,7 +91,7 @@ function trustedEditorialFigure(html,language){
  // The request may be written in a different language from the source.
  for(const id of stockImageIds)for(const variant of ['original','compact'])for(const lang of ['en','sq','fr']){
   const plan=stockImagePlan(id,lang,variant);
-  if(stockImageFigure(plan,{scoped:true})===scoped[0][0])return plan;
+  if(stockImageFigure(plan,{scoped:true})===scoped[0][0])return {plan,lang,figure:scoped[0][0]};
  }
  return null;
 }
@@ -101,9 +108,25 @@ export function prepareScopedVisualEdit(original,prompt,language='en',{focus}={}
  if(open.length!==1)fail(language);
  const before=open[0][0],raw=classesTag.exec(before);if(!raw||/\bxs-ve-/.test(raw[1]))fail(language);
  let tokens=raw[1].split(/\s+/).filter(Boolean),style=original['design.css'];
+ const imageOp=request.operations.find(op=>op.axis==='image'),mediaOp=request.operations.find(op=>op.axis==='media');
+ const trusted=imageOp||mediaOp?trustedEditorialFigure(html,language):null;
+ if((imageOp||mediaOp)&&!trusted)fail(language);
+ const oldMode=tokens.find(x=>scopedMedia.test(x))?.slice('xs-v195-media-'.length);
+ if(trusted&&(tokens.filter(x=>x.startsWith('xs-v195-media-')).some(x=>!scopedMedia.test(x))||tokens.filter(x=>scopedMedia.test(x)).length>1))fail(language);
+ let replacement=null;
+ if(imageOp){
+  const old=trusted.plan;
+  if(!compatibleMediaSubject(old.id,imageOp.value)||!style.includes(premiumMediaCss(old.presentation,{scoped:true})))fail(language);
+  replacement=stockImagePlan(imageOp.value,trusted.lang,old.variant??'original');
+  if(!replacement||(mediaOp?.value??oldMode)==='cinematic'&&replacement.presentation!=='immersive')fail(language);
+  // Preserve the saved resolution tier; no unrelated asset may be resized.
+  const next=premiumMediaCss(replacement.presentation,{scoped:true});
+  style=appendExact(style,next,'/* XSUS V12.3 media presentation: '+replacement.presentation+' scoped */',language);
+ }
  for(const op of request.operations){
+  if(op.axis==='image')continue;
   if(op.axis==='media'){
-   const plan=trustedEditorialFigure(html,language);if(!plan||op.value==='cinematic'&&plan.presentation!=='immersive')fail(language);
+   const plan=replacement??trusted.plan;if(!plan||op.value==='cinematic'&&plan.presentation!=='immersive')fail(language);
    if(tokens.filter(x=>x.startsWith('xs-v195-media-')).some(x=>!scopedMedia.test(x))||tokens.filter(x=>scopedMedia.test(x)).length>1)fail(language);
    if(!tokens.includes('xs-v195-media-'+op.value)){
     tokens=tokens.filter(x=>!scopedMedia.test(x));tokens.push('xs-v195-media-'+op.value);
@@ -122,9 +145,17 @@ export function prepareScopedVisualEdit(original,prompt,language='en',{focus}={}
   }
  }
  const updated=before.replace(raw[0],'class="'+tokens.join(' ')+'"');
- const files={...original,[path]:html.slice(0,open[0].index)+updated+html.slice(open[0].index+before.length),'design.css':style};
+ const changedBody=html.slice(0,open[0].index)+updated+html.slice(open[0].index+before.length);
+ let changedHtml=changedBody;
+ let newFigure=null;
+ if(replacement){
+  newFigure=stockImageFigure(replacement,{scoped:true});
+  if(!newFigure||changedBody.split(trusted.figure).length!==2)fail(language);
+  changedHtml=changedBody.replace(trusted.figure,()=>newFigure);
+ }
+ const files={...original,[path]:changedHtml,'design.css':style};
  if(files[path]===html&&style===original['design.css'])throw TypeError('No changes');
- if(!Object.keys(original).every(p=>p==='design.css'?files[p].startsWith(original[p]):p===path?stripBody(files[p])===stripBody(original[p]):files[p]===original[p]))throw TypeError('Scoped visual edit changed content');
+ if(!Object.keys(original).every(p=>p==='design.css'?files[p].startsWith(original[p]):p===path?stripBody(newFigure?files[p].replace(newFigure,()=>trusted.figure):files[p])===stripBody(original[p]):files[p]===original[p]))throw TypeError('Scoped visual edit changed content');
  if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>258000)fail(language);
  const checked=createSourceEditor(files).snapshot().files;
  if(!validateProject(checked).valid||!auditGeneratedWebsite(checked).valid||!inspectPublicationSource(checked,path).ok)fail(language);
