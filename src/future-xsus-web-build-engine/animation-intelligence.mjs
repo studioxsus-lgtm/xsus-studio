@@ -46,7 +46,7 @@ export function resolveAnimationPlan(preference,{seed,positioning,sector}={}){
 }
 const marker='/* XSUS V7 animation intelligence */';
 const classes=/^xs-motion-(?:minimal|subtle|cinematic|lively|none)$/;
-function mark(html,style){
+export function markMotionStyle(html,style){
  return html.replace(/<body\b[^>]*>/i,tag=>{
   const c=/\bclass="([^"]*)"/i.exec(tag),tokens=(c?.[1]??'').split(/\s+/).filter(x=>x&&!classes.test(x));
   tokens.push('xs-motion-'+style);
@@ -88,13 +88,13 @@ ${off} ${stopLegacy}{transform:none!important;translate:none!important}
 // changing only the motion marker; the existing editing pipeline revalidates.
 export function setIntelligentMotion(files,enabled){
  if(!files['design.css']?.includes(marker))return false;
- for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=mark(files[p],enabled?'subtle':'none');
+ for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=markMotionStyle(files[p],enabled?'subtle':'none');
  return true;
 }
 export function applyAnimationIntelligence(project,plan){
  if(project?.status!=='draft'||plan?.status!=='selected'||!['none',...motionStyles].includes(plan.style)||typeof project.files?.['design.css']!=='string')return {project,applied:false};
  const files={...project.files};
- for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=mark(files[p],plan.style);
+ for(const p of Object.keys(files).filter(p=>p.endsWith('.html')))files[p]=markMotionStyle(files[p],plan.style);
  if(!files['design.css'].includes(marker))files['design.css']+='\n'+css;
  if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>248000)return {project,applied:false};
  const base=validateProject(files),audit=auditGeneratedWebsite(files);if(!base.valid||!audit.valid)return {project,applied:false};
