@@ -817,7 +817,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    if(result.visualRepair?.version===2){if(input.expectedRevision<1)throw TypeError('Save the current version before improving design quality');quality.comparison='saved-source';if(quality.staticPassed&&!proposalQualityPlan(job.owner,id,authoritative,input.expectedRevision).staticPassed)throw Error('Baseline quality unavailable')}
    if(!quality.staticPassed){try{const repair=prepareRepairProposal(candidate,input.language??'en',result.focus);quality.suggestedRepairs=repair.repairReport.fixes.slice(0,20)}catch{}}
   }
-  if((advancedFilter||filterRepair||input.verifyProposal===true||result.applicationEdit!==undefined||result.repairReport?.fixes?.some(f=>['repair-configurator-controls','repair-wizard-controls'].includes(f.code)))&&quality){
+  if((advancedFilter||filterRepair||input.verifyProposal===true||result.applicationEdit!==undefined||result.repairReport?.fixes?.some(f=>['repair-configurator-controls','repair-wizard-controls','repair-table-controls','repair-faq-controls'].includes(f.code)))&&quality){
    developmentCycle=await orchestrateDevelopment({projectId:id,revision:input.expectedRevision,before:authoritative,candidate,quality,repairCycle,collectionRepairVerification,backendCheck:publicationBackendQA});
    if(quality.staticPassed&&!developmentCycle.readyForBrowser){
     // No browser receipt can be issued for inconclusive or failed backend tests.

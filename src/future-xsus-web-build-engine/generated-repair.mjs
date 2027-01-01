@@ -96,7 +96,7 @@ function restoreProgramControls(original){
 }
 export function diagnoseGeneratedContracts(files){
  const result=[...diagnoseComponentRuntimes(files)],defs=definitionSnapshot(files),collections=collectionSourceState(files);
- for(const c of restoreComponentControls(files).changes)result.push({path:c.path,code:c.code==='repair-configurator-controls'?'configurator_controls_markup_invalid':'wizard_controls_markup_invalid'});
+ for(const c of restoreComponentControls(files).changes)result.push({path:c.path,code:c.code.replace(/^repair-/,'').replace(/-/g,'_')+'_markup_invalid'});
  for(const c of restoreProgramControls(files).changes)result.push({path:c.path,code:'program_controls_markup_invalid'});
  for(const c of restoreTransferAnchors(files).changes)result.push({path:c.path,code:'program_transfer_markup_invalid'});
  for(const s of defs.states){
