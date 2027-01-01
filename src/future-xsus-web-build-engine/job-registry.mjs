@@ -116,7 +116,7 @@ export async function openJobRegistry({directory,maxJobs=1000,clock=Date.now,rec
  })},
  transition(owner,id,revision,status,artifactId=null,visualIdentity=null,visualProfile=null){return mutate(next=>{const r=next.find(x=>x.id===id&&x.owner===owner);if(!r)throw Error('Not found');if(r.revision!==revision)throw Error('Revision conflict');if(!allowed[r.status].includes(status))throw Error('Invalid transition');if(status==='completed'?!validId(artifactId):artifactId!==null)throw Error('Invalid artifact');if(status==='completed'&&validVisual(visualIdentity))r.visualIdentity=visualIdentity;else delete r.visualIdentity;if(status==='completed'&&validVisualProfile(visualProfile)){r.visualProfile=visualProfile;r.visualRevision=0}else{delete r.visualProfile;delete r.visualRevision}Object.assign(r,{status,artifactId,revision:r.revision+1,updatedAt:clock()});return publicRecord(r)})},
  // The source profiles are private, bounded and contain no project text or names.
- async legacyVisualProjects(owner,id,limit=4){await chain;return ownerRows(owner).filter(r=>r.status==='completed'&&r.id!==id&&!validVisualProfile(r.visualProfile)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,Math.min(4,limit)).map(r=>r.id)},
+ async legacyVisualProjects(owner,id,limit=4){await chain;return ownerRows(owner).filter(r=>r.status==='completed'&&r.id!==id&&(!validVisualProfile(r.visualProfile)||r.visualProfile.version!==2)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,Math.min(4,limit)).map(r=>r.id)},
  rememberVisualProfiles(owner,entries){return mutate(next=>{
   for(const entry of entries.slice(0,5)){
    const r=next.find(x=>x.owner===owner&&x.id===entry.id&&x.status==='completed');

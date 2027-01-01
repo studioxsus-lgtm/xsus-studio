@@ -43,5 +43,25 @@ export function measureDesignQuality(){
   }
   if(layoutPairs>=limit)break;
  }
- return {version:1,readingChecked,smallText,lineHeightChecked,tightLineHeight,measureChecked,wideLines,headingChecked,weakHeading,layoutPairs,overlapPairs,truncated};
+ // V19.9: scoped generated illustrations must preserve their visible
+ // subject and disclosure. Check actual rendered geometry, even if hidden.
+ // No owner photos, source text, image URLs or selectors leave the iframe.
+ const scoped=main?[...main.querySelectorAll('figure.xs-ai-stock.xs-v193-scoped')]:[];
+ let media;
+ if(scoped.length){
+  const shown=e=>{if(!e)return false;const r=rect(e),s=style(e);return r.width>1&&r.height>1&&s.visibility==='visible'&&s.display!=='none'&&(!e.checkVisibility||e.checkVisibility({checkVisibilityCSS:true}))};
+  media={scopedMediaChecked:Math.min(scoped.length,12),scopedMediaHidden:0,scopedMediaCaption:0,scopedMediaCrop:0,scopedMediaOverlap:0,scopedMediaLimited:scoped.length>12};
+  for(const f of scoped.slice(0,12)){
+   const images=f.querySelectorAll(':scope > img'),captions=f.querySelectorAll(':scope > figcaption'),im=images[0],cap=captions[0],imageShown=images.length===1&&shown(f)&&shown(im)&&im.complete&&im.naturalWidth>0;
+   if(!imageShown)media.scopedMediaHidden++;
+   const captionShown=captions.length===1&&shown(cap)&&cap.textContent.trim().length>0;
+   if(!captionShown)media.scopedMediaCaption++;
+   if(imageShown&&f.classList.contains('xs-v193-detail')&&style(im).objectFit!=='contain')media.scopedMediaCrop++;
+   if(imageShown&&captionShown){
+    const a=rect(im),b=rect(cap),outer=rect(f),x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+    if(x>2&&y>2||b.left<outer.left-2||b.right>outer.right+2||b.top<outer.top-2||b.bottom>outer.bottom+2)media.scopedMediaOverlap++;
+   }
+  }
+ }
+ return {version:1,readingChecked,smallText,lineHeightChecked,tightLineHeight,measureChecked,wideLines,headingChecked,weakHeading,layoutPairs,overlapPairs,truncated,...(media??{})};
 }

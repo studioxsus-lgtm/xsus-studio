@@ -12,10 +12,18 @@ export function checkedHitMeasurement(v){
  if(!['hitChecked','hitBlocked','hitUncertain','repairableHits'].every(k=>count(v[k],400))||typeof v.hitScanLimited!=='boolean'||v.hitChecked+v.hitUncertain>400||v.hitBlocked>v.hitChecked||v.repairableHits>v.hitBlocked)return null;
  return Object.fromEntries(hitFields.map(k=>[k,v[k]]));
 }
+export const scopedMediaFields=['scopedMediaChecked','scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap','scopedMediaLimited'];
+export function checkedScopedMedia(raw){
+ if(!raw||!scopedMediaFields.some(k=>Object.hasOwn(raw,k)))return null;
+ const n=raw.scopedMediaChecked;
+ if(!count(n,12)||!n||typeof raw.scopedMediaLimited!=='boolean'||raw.scopedMediaLimited&&n!==12||scopedMediaFields.slice(1,5).some(k=>!count(raw[k],n)))return null;
+ return Object.fromEntries(scopedMediaFields.map(k=>[k,raw[k]]));
+}
 export function checkedDesignMeasurement(raw){
  const keys=['readingChecked','smallText','lineHeightChecked','tightLineHeight','measureChecked','wideLines','headingChecked','weakHeading','layoutPairs','overlapPairs'];
  if(!raw||raw.version!==1||typeof raw.truncated!=='boolean'||keys.some(k=>!count(raw[k]))||raw.smallText>raw.readingChecked||raw.lineHeightChecked>raw.readingChecked||raw.tightLineHeight>raw.lineHeightChecked||raw.measureChecked>raw.readingChecked||raw.wideLines>raw.measureChecked||raw.headingChecked>1||raw.weakHeading>raw.headingChecked||raw.overlapPairs>raw.layoutPairs)return null;
- return {version:1,...Object.fromEntries(keys.map(k=>[k,raw[k]])),truncated:raw.truncated}
+ const media=checkedScopedMedia(raw);if(scopedMediaFields.some(k=>Object.hasOwn(raw,k))&&!media)return null;
+ return {version:1,...Object.fromEntries(keys.map(k=>[k,raw[k]])),truncated:raw.truncated,...(media??{})}
 }
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ratio=(checked,fail)=>checked?clamp((checked-fail)/checked):null;
@@ -32,6 +40,7 @@ export function scoreDesignView(evidence){
  const fields=['width','scrollWidth','errors','images','brokenImages','pendingImages','fields','unlabelledFields','controls','smallControls','mainCount','headingCount'];
  const visualFields=['contrastChecked','contrastIssues','contrastUncertain','clippedText','targetsChecked','smallTargets','navigationChecks','navigationFailures'];
  if(fields.some(k=>!count(evidence[k],100000))||visualFields.some(k=>!count(v[k],100000))||typeof v.truncated!=='boolean'||evidence.width<1||evidence.scrollWidth<evidence.width||evidence.errors>1000||evidence.brokenImages>evidence.images||evidence.unlabelledFields>evidence.fields||evidence.smallControls>evidence.controls||v.contrastChecked+v.contrastUncertain>2000||v.contrastIssues>v.contrastChecked||v.smallTargets>v.targetsChecked||v.navigationFailures>v.navigationChecks)return null;
+ const media=checkedScopedMedia(d),mediaDefects=media?media.scopedMediaHidden+media.scopedMediaCaption+media.scopedMediaCrop+media.scopedMediaOverlap:0;
  const hit=checkedHitMeasurement(v);if(hitFields.some(k=>Object.hasOwn(v,k))&&!hit)return null;
  const contrastTotal=v.contrastChecked+v.contrastUncertain,contrastCoverage=contrastTotal?Math.round(100*v.contrastChecked/contrastTotal):0;
  const lineCoverage=d.readingChecked?Math.round(100*d.lineHeightChecked/d.readingChecked):100;
@@ -47,15 +56,16 @@ export function scoreDesignView(evidence){
  const findings=[];
  const add=(code,n)=>{if(n)findings.push({code,count:n})};
  add('overflow',evidence.scrollWidth>evidence.width+1?1:0);add('clipping',v.clippedText);add('overlap',d.overlapPairs);add('small_text',d.smallText);add('line_height',d.tightLineHeight);add('long_lines',d.wideLines);add('weak_heading',d.weakHeading);add('missing_heading',d.headingChecked?0:1);add('contrast',v.contrastIssues);add('uncertain_contrast',v.contrastUncertain);add('target_size',v.smallTargets);add('unlabelled_fields',evidence.unlabelledFields);add('navigation',v.navigationFailures);add('broken_images',evidence.brokenImages);add('browser_errors',evidence.errors);add('semantic_structure',evidence.mainCount!==1||evidence.headingCount!==1?1:0);
+ add('scoped_media_hidden',media?.scopedMediaHidden??0);add('scoped_media_caption',media?.scopedMediaCaption??0);add('scoped_media_crop',media?.scopedMediaCrop??0);add('scoped_media_overlap',media?.scopedMediaOverlap??0);add('scoped_media_limited',media?.scopedMediaLimited?1:0);
  add('blocked_target',hit?.hitBlocked??0);add('hit_scan_limited',hit?.hitScanLimited?1:0);
  add('scan_limited',d.truncated||v.truncated?1:0);add('insufficient_contrast',contrastCoverage<50?1:0);add('insufficient_line_height',lineCoverage<50?1:0);
  const total=categories.reduce((n,c)=>n+(c.points===null?0:c.weight),0),earned=categories.reduce((n,c)=>n+(c.points??0),0);
  if(!total)return null;
- const provisional=Math.round(earned*100/total),complete=!d.truncated&&!v.truncated&&!hit?.hitScanLimited&&contrastCoverage>=50&&lineCoverage>=50&&d.headingChecked===1;
- const critical=Boolean(hit?.hitBlocked||evidence.scrollWidth>evidence.width+1||v.clippedText||d.overlapPairs||v.navigationFailures||evidence.unlabelledFields||evidence.brokenImages||evidence.errors||evidence.mainCount!==1||evidence.headingCount!==1);
+ const provisional=Math.round(earned*100/total),complete=!media?.scopedMediaLimited&&!d.truncated&&!v.truncated&&!hit?.hitScanLimited&&contrastCoverage>=50&&lineCoverage>=50&&d.headingChecked===1;
+ const critical=Boolean(mediaDefects||hit?.hitBlocked||evidence.scrollWidth>evidence.width+1||v.clippedText||d.overlapPairs||v.navigationFailures||evidence.unlabelledFields||evidence.brokenImages||evidence.errors||evidence.mainCount!==1||evidence.headingCount!==1);
  const cap=critical?69:!complete||v.contrastIssues||evidence.smallControls?84:100;
  const score=Math.min(provisional,cap);
- return {version:1,target:designTarget,score,rawScore:provisional,cap,complete,targetMet:complete&&score>=designTarget,categories,contrastCoverage,lineCoverage,findings,...(hit?{hit}: {})};
+ return {version:1,target:designTarget,score,rawScore:provisional,cap,complete,targetMet:complete&&score>=designTarget,categories,contrastCoverage,lineCoverage,findings,...(media?{scopedMedia:media}:{}),...(hit?{hit}: {})};
 }
 // Never report a complete website rating from a partial viewport run.
 // Worst view is the conservative site score; average is additional context.

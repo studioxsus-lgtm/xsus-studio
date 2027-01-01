@@ -1,3 +1,6 @@
+import {signatureLayoutCss} from './signature-layout.mjs';
+import {premiumMediaCss} from './premium-media.mjs';
+import {mediaCompositionCss} from './media-composition-css.mjs';
 import {premiumHeroAffinities,premiumCardAffinities,premiumNavAffinities} from './premium-layouts.mjs';
 import {extendedHeroModes} from './extended-sector-recipes.mjs';
 import {sectorNavAffinities,sectorNavModes} from './sector-visual-recipes.mjs';
@@ -41,6 +44,39 @@ const values={hero:['poster','split-left','split-right','feature-strip','compact
 const names=['hero','type','cards','nav','density','motif'];
 const bins=n=>Math.min(5,n);
 const count=(html,re)=>bins((html.match(re)??[]).length);
+// V19.9: measure only bounded source geometry actually attached to a page.
+// Motion, asset identity, copy, colors and file paths are not new geometry.
+// Exact trusted CSS is required; class names alone cannot buy diversity credit.
+const signatureModes=['none','intro',...['compact','reading'].flatMap(mode=>['left','right','wide'].flatMap(side=>[5,6,7,8,9].map(span=>mode+'-'+side+'-'+span)))];
+const mediaModes=['none','hero','standalone','framed','editorial','cinematic'];
+function composition(main,body,css){
+ const signature=[];
+ if(body.includes('xs-original-composition')&&body.some(c=>c.startsWith('xs-creative-hero-premium-'))&&!body.some(c=>c.startsWith('xs-assistant-page-')||c.startsWith('xs-redesign-layout-'))&&css.includes(signatureLayoutCss)){
+  for(const [tag] of main.matchAll(/<section\b[^>]*>/gi)){
+   if(!/data-section-kind="hero"|\bxs-brief-hero\b/.test(tag))continue;
+   const classes=/\bclass="([^"]*)"/i.exec(tag)?.[1]?.split(/\s+/)??[];
+   if(classes.some(c=>/^(?:xs-flex-(?:stack|split|grid)|xs-ve-|xs-assistant-scoped)/.test(c)))continue;
+   const tokens=classes.filter(c=>c.startsWith('xs-v192-'));
+   if(tokens.length===1&&tokens[0]==='xs-v192-intro')signature.push('intro');
+   else if(tokens.length===3){
+    const mode=tokens.find(c=>/^xs-v192-(?:compact|reading)$/.test(c))?.slice('xs-v192-'.length);
+    const side=tokens.find(c=>/^xs-v192-art-(?:left|right|wide)$/.test(c))?.slice('xs-v192-art-'.length);
+    const span=tokens.find(c=>/^xs-v192-span-[5-9]$/.test(c))?.slice('xs-v192-span-'.length);
+    const value=[mode,side,span].join('-');if(signatureModes.includes(value))signature.push(value)
+   }
+  }
+ }
+ const figures=[...main.matchAll(/<figure\b[^>]*\bclass="[^"]*\bxs-ai-stock\b[^"]*\bxs-v193-scoped\b[^"]*"[^>]*>/gi)];
+ let media='none';
+ if(figures.length===1&&((figures[0][0].includes('xs-v193-detail')&&css.includes(premiumMediaCss('preserve-detail',{scoped:true})))||(figures[0][0].includes('xs-v193-ambient')&&css.includes(premiumMediaCss('immersive',{scoped:true}))))){
+  const modes=body.filter(c=>/^xs-v195-media-(?:framed|editorial|cinematic)$/.test(c));
+  const mode=modes[0]?.slice('xs-v195-media-'.length);
+  if(modes.length===1&&css.includes(mediaCompositionCss(mode)))media=mode;
+  else if(/<div\b[^>]*class="[^"]*\b(?:xs-hero-art|xs-brief-art)\b[^"]*"[^>]*>[^<]*<figure\b[^>]*xs-v193-scoped/i.test(main))media='hero';
+  else media='standalone';
+ }
+ return {signature:signature.slice(0,20),media};
+}
 function pageShape(html,css){
  const h=visible(html),body=/<body\b[^>]*\bclass="([^"]*)"[^>]*>/i.exec(h)?.[1]?.split(/\s+/)??[];
  const main=/<main\b[^>]*>[\s\S]*?<\/main>/i.exec(h)?.[0];if(!main)return null;
@@ -54,7 +90,7 @@ function pageShape(html,css){
   return 'section';
  });
  const fonts=body.includes('xs-typography-intelligent')?['display','reading'].map(k=>{const m=new RegExp('--xs-'+k+'-font:([^;{}]+);').exec(css);const f=m?.[1].split(',')[0].replace(/["']/g,'').trim();return ['XSUS Editorial','XSUS Display','XSUS Interface','XSUS Rounded','XSUS Grotesk','XSUS Humanist','XSUS Mono','Georgia','Arial','system-ui','ui-monospace','ui-rounded','Times New Roman','sans-serif','serif','monospace'].indexOf(f)+1}):[0,0];
- return {axes:[hero?choose('hero'):'none',choose('type'),cards?choose('cards'):'none',choose('nav'),choose('density'),hero?choose('motif'):'none'],fonts,sections,counts:[count(main,/<section\b/gi),count(main,/<article\b/gi),count(main,/<figure\b/gi),count(main,/<form\b/gi),count(main,/<table\b/gi),count(main,/<details\b/gi)]};
+ return {axes:[hero?choose('hero'):'none',choose('type'),cards?choose('cards'):'none',choose('nav'),choose('density'),hero?choose('motif'):'none'],fonts,sections,composition:composition(main,body,css),counts:[count(main,/<section\b/gi),count(main,/<article\b/gi),count(main,/<figure\b/gi),count(main,/<form\b/gi),count(main,/<table\b/gi),count(main,/<details\b/gi)]};
 }
 export function visualProfile(files){
  const css=files?.['design.css'];if(typeof css!=='string'||typeof files?.['index.html']!=='string')return null;
@@ -68,17 +104,27 @@ export function visualProfile(files){
  // Keep anonymous inner-page silhouettes too; a menu or catalog may be
  // substantially different even when the home page has no cards.
  const innerShapes=inner.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))).slice(0,30);
- return {version:1,home,inner:innerShapes,palette};
+ return {version:2,home,inner:innerShapes,palette};
 }
 const ints=(arr,len,max,min=0)=>Array.isArray(arr)&&arr.length===len&&arr.every(x=>Number.isSafeInteger(x)&&x>=min&&x<=max);
-const validShape=h=>h&&Object.keys(h).length===4&&Array.isArray(h.axes)&&h.axes.length===6&&h.axes.every((v,i)=>values[names[i]].includes(v))&&ints(h.fonts,2,16)&&Array.isArray(h.sections)&&h.sections.length<=20&&h.sections.every(x=>['hero','section','split','grid','stack'].includes(x))&&ints(h.counts,6,5);
+const validComposition=c=>c&&Object.keys(c).length===2&&Array.isArray(c.signature)&&c.signature.length<=20&&c.signature.every(x=>signatureModes.includes(x)&&x!=='none')&&mediaModes.includes(c.media);
+const validShape=(h,version)=>h&&Object.keys(h).length===(version===2?5:4)&&(version!==2||validComposition(h.composition))&&Array.isArray(h.axes)&&h.axes.length===6&&h.axes.every((v,i)=>values[names[i]].includes(v))&&ints(h.fonts,2,16)&&Array.isArray(h.sections)&&h.sections.length<=20&&h.sections.every(x=>['hero','section','split','grid','stack'].includes(x))&&ints(h.counts,6,5);
 export function validVisualProfile(p){
- return p?.version===1&&Object.keys(p).length===4&&validShape(p.home)&&Array.isArray(p.inner)&&p.inner.length<=30&&p.inner.every(validShape)&&ints(p.palette,12,7,-1);
+ return [1,2].includes(p?.version)&&Object.keys(p).length===4&&validShape(p.home,p.version)&&Array.isArray(p.inner)&&p.inner.length<=30&&p.inner.every(h=>validShape(h,p.version))&&ints(p.palette,12,7,-1);
 }
 const mean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:1;
 const countScore=(a,b)=>mean(a.map((x,i)=>1-Math.abs(x-b[i])/5));
 const seqScore=(a,b)=>{const n=Math.max(a.length,b.length);return n?Array.from({length:n},(_,i)=>a[i]===b[i]?1:0).reduce((s,x)=>s+x,0)/n:1};
-const layoutScore=(x,y)=>.38*heroAffinity(x.axes[0],y.axes[0])+.20*cardAffinity(x.axes[2],y.axes[2])+.14*navAffinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
+const baseLayoutScore=(x,y)=>.38*heroAffinity(x.axes[0],y.axes[0])+.20*cardAffinity(x.axes[2],y.axes[2])+.14*navAffinity(x.axes[3],y.axes[3])+.08*affinity(x.axes[4],y.axes[4])+.20*seqScore(x.sections,y.sections);
+const hasComposition=s=>s?.composition&&(s.composition.signature.length>0||s.composition.media!=='none');
+const compositionScore=(x,y)=>{
+ if(!x?.composition||!y?.composition||!(hasComposition(x)||hasComposition(y)))return null;
+ const a=x.composition,b=y.composition,parts=[];
+ if(a.signature.length||b.signature.length)parts.push(seqScore(a.signature,b.signature));
+ if(a.media!=='none'||b.media!=='none')parts.push(Number(a.media===b.media));
+ return mean(parts);
+};
+const layoutScore=(x,y)=>{const base=baseLayoutScore(x,y),extra=compositionScore(x,y);return extra===null?base:.75*base+.25*extra};
 const typeScore=(x,y)=>.5*affinity(x.axes[1],y.axes[1])+.5*mean(x.fonts.map((f,i)=>f===y.fonts[i]?1:0));
 const innerScore=(a,b,score)=>{if(!a.length&&!b.length)return 1;const n=Math.max(a.length,b.length);return Array.from({length:n},(_,i)=>a[i]&&b[i]?score(a[i],b[i]):0).reduce((s,x)=>s+x,0)/n};
 export function compareVisualProfiles(a,b){
@@ -94,6 +140,8 @@ export function compareVisualProfiles(a,b){
 export function similarityReport(profile,history,unindexed=0){
  if(!validVisualProfile(profile))return null;
  const matched=history.map(p=>compareVisualProfiles(profile,p)).filter(Boolean);
+ const comparable=history.filter(p=>validVisualProfile(p)&&p.version===2&&profile.version===2);
+ const extended=(hasComposition(profile.home)||profile.inner.some(hasComposition))?comparable.length:0;
  const closest=matched.reduce((best,p)=>!best||p.score>best.score?p:best,null);
- return {version:1,method:'saved-source-visual-profile',scope:'own-projects',compared:matched.length,unindexed,threshold:similarityThreshold,nearest:closest?.score??null,structural:closest?.structural??null,similar:matched.filter(x=>x.similar).length,publicAccess:false};
+ return {version:1,method:'saved-source-visual-profile',scope:'own-projects',compared:matched.length,unindexed,threshold:similarityThreshold,nearest:closest?.score??null,structural:closest?.structural??null,similar:matched.filter(x=>x.similar).length,publicAccess:false,...(extended?{compositionCompared:extended}: {})};
 }

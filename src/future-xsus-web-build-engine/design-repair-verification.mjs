@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality,checkedHitMeasurement} from './design-quality-score.mjs';
+import {scoreDesignView,summarizeDesignQuality,checkedHitMeasurement,checkedScopedMedia} from './design-quality-score.mjs';
 // Evaluate a paired before/after run on identical saved-source and candidate
 // previews, each using an empty operational snapshot and the same viewports.
 export const measuredRepairKinds=Object.freeze(['overflow','clipping','targets','navigation','heading','small-text','line-height','long-lines','overlap','contrast','pointer']);
@@ -24,7 +24,9 @@ export function compareDesignRepair(result,targets){
   // the repair targets. A score increase cannot hide a new functional error.
   const baselineBehavior=r.baseline?.behavior,afterBehavior=r.behavior;
   const functionsOk=(!baselineBehavior&&!afterBehavior)||(baselineBehavior&&afterBehavior&&baselineBehavior.version===afterBehavior.version&&baselineBehavior.caseCount===afterBehavior.caseCount&&afterBehavior.passed>=baselineBehavior.passed&&afterBehavior.failed===0&&afterBehavior.sourceProblems===0&&afterBehavior.inconclusive===0);
-  const regress=hitRegressed||Boolean(bh?.hitBlocked)||!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
+  const am=checkedScopedMedia(a.design),bm=checkedScopedMedia(b.design);
+  const mediaRegressed=!!am&&(!bm||bm.scopedMediaChecked<am.scopedMediaChecked||bm.scopedMediaLimited&&!am.scopedMediaLimited||['scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap'].some(k=>bm[k]>am[k]));
+  const regress=mediaRegressed||hitRegressed||Boolean(bh?.hitBlocked)||!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
   if(regress)regressed++;if(y.score>x.score)improved++;
   pairs.push({path:r.path,a:aa,b:bb,scoreBefore:x.score,scoreAfter:y.score});
  }
