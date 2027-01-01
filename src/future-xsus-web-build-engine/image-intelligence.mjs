@@ -18,8 +18,10 @@ import museumGallery from './stock-images/museum-gallery.mjs';
 import shopHomegoods from './stock-images/shop-homegoods.mjs';
 import bakeryBread from './stock-images/bakery-bread.mjs';
 import hotelRoom from './stock-images/hotel-room.mjs';
-const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom].map(a=>[a.id,a]));
+import cultureWorkshop from './stock-images/culture-workshop.mjs';
+const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 const descriptions={
+ 'culture-workshop':{en:'A shared workshop table, books and woven textiles in an illustrative cultural space',sq:'Tavolinë e përbashkët pune, libra dhe tekstile të endura në një hapësirë kulturore ilustruese',fr:'Table d’atelier partagée, livres et textiles tissés dans un espace culturel illustratif'},
  'museum-gallery':{en:'Museum gallery with ceramics and framed artworks',sq:'Galeri muzeu me qeramikë dhe vepra arti të kornizuara',fr:'Galerie de musée avec céramiques et œuvres encadrées'},
  'shop-homegoods':{en:'Unbranded ceramics, linen and home accessories in a shop',sq:'Qeramikë, pëlhura dhe aksesorë shtëpie pa markë në dyqan',fr:'Céramiques, linge et accessoires de maison sans marque en boutique'},
  'bakery-bread':{en:'Artisan bread and croissants on a bakery counter',sq:'Bukë artizanale dhe kroasantë në banakun e furrës',fr:'Pains artisanaux et croissants sur un comptoir de boulangerie'},
@@ -43,6 +45,7 @@ const unsupportedFood=/\b(?:sushi|japanese|japonez\w*|japonais|chinese|kinez\w*|
 const unsupportedMuseum=/\b(?:science museum|science and technology|technology museum|natural history|military museum|muze\w* (?:shkenc\w*|teknologj\w*|ushtarak\w*)|musee (?:scientifique|des sciences|militaire|d.histoire naturelle))\b/u;
 const specificShop=/\b(?:electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|informatique|technologique|technologjike|vetements|chaussures|bijoux|pharmacie)\b/u;
 const genericShop=/\b(?:website for (?:a|an|the) (?:shop|store)|online shop|online store|dyqan online|boutique en ligne|magasin en ligne)\b/u;
+const culture=/\b(?:cultural cent(?:er|re)|community cent(?:er|re)|cultural association|centre culturel|centre communautaire|association culturelle|qend(?:er|r)\w* kulturor\w*|shoqat\w* kulturor\w*)\b/u;
 const bake=/\b(?:bakery|bakeries|boulangerie\w*|patisserie\w*|furre\w* buke|furra buke|furr\w* buke)\b/u;
 for(const a of catalog.values()){
  const dimensions=coverImageDimensions(a.data),raw=Buffer.from(a.data.slice(23),'base64');
@@ -72,6 +75,9 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  else if((!v.sector||v.sector==='retail')&&!/\b(?:no|not|without|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,2}(?:bakery|boulangerie|furre|furra)\b/u.test(scope)&&(positioning==='bakery-cafe'||bake.test(scope)))id='bakery';
  // A bakery storefront is a closer match than generic shelves.
  if(id==='shop'&&bake.test(scope))id='bakery';
+ // Generic cultural spaces are new in V19.3. Never treat a generic
+ // illustration as a particular historic artifact or cultural institution.
+ if(!id&&!v.sector&&culture.test(scope)&&! /\b(?:no|not|without|avoid|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,3}(?:cultural|community|centre culturel|qend\w* kulturor\w*)\b/u.test(scope))id='culture-workshop';
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
  if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
@@ -101,11 +107,20 @@ main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock figcaption{p
 const art=/<div class="(?:xs-hero-art(?: xs-art-[a-z]+)?|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
 const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function applyImageIntelligence(project,plan){
- const original=project?.files?.['index.html'];if(project?.status!=='draft'||plan?.status!=='selected'||typeof original!=='string'||typeof project.files['design.css']!=='string')return {project,placement:null};
+export function stockImagePlan(id,language='en'){
+ const a=stockImageInfo(id);return a&&descriptions[id]?.[language]&&labels[language]?{status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],presentation:premiumMediaPresentation(id),selection:'explicit-subject'}:null;
+}
+export function stockImageFigure(plan,{scoped=false}={}){
+ const a=catalog.get(plan?.id);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return null;
+ const mode=plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null;
+ const mediaClass=mode?(mode==='preserve-detail'?' xs-v193-detail':' xs-v193-ambient'):'';
+ return '<figure class="xs-owner-cover xs-ai-stock'+mediaClass+(scoped?' xs-v193-scoped':'')+'"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';
+}
+export function applyImageIntelligence(project,plan,{path='index.html',scoped=false}={}){
+ if(typeof path!=='string'||!path.endsWith('.html')||!Object.hasOwn(project?.files??{},path))return {project,placement:null};
+ const original=project.files[path];if(project?.status!=='draft'||plan?.status!=='selected'||typeof original!=='string'||typeof project.files['design.css']!=='string')return {project,placement:null};
  if(/<img\b|xs-owner-cover|xs-ai-stock/i.test(original))return {project,placement:null};
- const a=catalog.get(plan.id);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return {project,placement:null};
- const figure='<figure class="xs-owner-cover xs-ai-stock"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';
+ const figure=stockImageFigure(plan,{scoped});if(!figure)return {project,placement:null};
  const match=hero.exec(original);if(!match)return {project,placement:null};
  const body=/<body\b[^>]*class="([^"]*)"/i.exec(original)?.[1]??'';
  // Integrate into a non-overlay hero when possible; poster, compact,
@@ -117,7 +132,9 @@ export function applyImageIntelligence(project,plan){
   const updated=match[0].replace(art,m=>m.replace(' aria-hidden="true"','').replace('</div>',figure+'</div>'));
   html=original.replace(match[0],()=>updated);placement='hero';
  }else html=original.replace(match[0],()=>match[0]+figure);
- const files={...project.files,'index.html':html,'design.css':project.files['design.css']+'\n'+css+premiumMediaCss(plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null)};
+ const baseStyle=project.files['design.css'],presentation= premiumMediaCss(plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null,{scoped});
+ const scopedFrame=scoped?'\n/* XSUS V19.3 scoped media frames */\nmain>.xs-ai-stock.xs-v193-scoped{width:min(100%,56rem);margin-inline:auto;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--surface));border-radius:.5rem}main>.xs-ai-stock.xs-v193-scoped img{width:100%;height:auto;max-height:30rem}main>.xs-ai-stock.xs-v193-scoped figcaption{position:static!important;padding:.65rem .85rem}\n':'';
+ const files={...project.files,[path]:html,'design.css':baseStyle+(baseStyle.includes(css)?'':'\n'+css)+(presentation&&!baseStyle.includes(presentation)?presentation:'')+(scopedFrame&&!baseStyle.includes(scopedFrame)?scopedFrame:'')};
  // Keep source, archive and legacy request bounds. Never truncate or discard
  // the reviewed business source just to fit an illustration.
  if(Object.values(files).some(s=>s.length>250000)||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))>240000)return {project,placement:null};

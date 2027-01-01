@@ -5,6 +5,7 @@ const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLow
 const fields=/^\s*(?:images?|photos?|image subject|media subject|imazhet?|fotot?|subjekti i imazhit|sujet (?:de l.image|des images)|illustrations?)\s*:\s*([^\r\n]+)$/gim;
 const natural=/^\s*(?:use (?:an? )?(?:illustration|image) of|show (?:an? )?(?:illustration|image) of|perdor (?:nje )?(?:ilustrim|imazh) (?:te|me)|shfaq (?:nje )?(?:ilustrim|imazh) (?:te|me)|utilisez? (?:une )?(?:illustration|image) (?:de|d['’])|affichez? (?:une )?(?:illustration|image) (?:de|d['’]))\s*([^\r\n]+)$/gim;
 const entries=[
+ ['culture-workshop',/^(?:cultural workshop|community workshop|cultural center workshop|atelier culturel|atelier communautaire|punetori kulturore|atelie kulturore|hapsire kulturore|hapesire kulturore)$/],
  ['family-dining',/^(?:pizza|pic[ae]|picat|pizzas)$/],
  ['fine-dining',/^(?:plated (?:vegetable )?dish|fine dining dish|pjate (?:me perime|elegante)|plat (?:de legumes|gastronomique))$/],
  ['quick-service',/^(?:sandwich(?: and fries)?|sandui[cç](?: dhe patate)?|sandwich(?: et frites)?)$/],
@@ -18,7 +19,7 @@ const entries=[
 const groups=Object.freeze({
  restaurant:['family-dining','fine-dining','quick-service','neighborhood-bistro'],
  museum:['museum','museum-gallery'],hotel:['hotel','hotel-room'],
- bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods']
+ bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop']
 });
 export function explicitMediaSubject(prompt){
  const value=String(prompt??'');
@@ -45,12 +46,13 @@ export function premiumMediaPresentation(id){
 }
 // Scope to generated stock only, leaving owner images and arbitrary content
 // untouched. Captions consume a separate row instead of covering the subject.
-export function premiumMediaCss(mode){
+export function premiumMediaCss(mode,{scoped=false}={}){
  if(!['preserve-detail','immersive'].includes(mode))return '';
  const fit=mode==='preserve-detail'?'contain':'cover';
  const pos=mode==='preserve-detail'?'center':'50% 45%';
- const fig='main .xs-ai-stock',container='main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock)',art=container+' .xs-ai-stock';
- return '\n/* XSUS V12.3 media presentation: '+mode+' */\n'+
+ const stock='.xs-ai-stock'+(scoped?(mode==='preserve-detail'?'.xs-v193-detail.xs-v193-scoped':'.xs-v193-ambient.xs-v193-scoped'):'');
+ const fig='main '+stock,container='main :is(.xs-hero-art,.xs-brief-art):has('+stock+')',art=container+' '+stock;
+ return '\n/* XSUS V12.3 media presentation: '+mode+(scoped?' scoped':'')+' */\n'+
  fig+'{background:var(--surface)}'+
  fig+' img{object-fit:'+fit+'!important;object-position:'+pos+'!important}'+
  'body '+art+'{display:grid!important;grid-template-rows:minmax(0,1fr) auto;align-content:stretch;min-height:0}'+
