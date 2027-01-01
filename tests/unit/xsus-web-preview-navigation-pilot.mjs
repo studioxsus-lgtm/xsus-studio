@@ -14,7 +14,7 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/trap'){traps++;return res.end('unexpected')}
  if(url.pathname==='/fixture'){
   res.setHeader('content-type','text/html; charset=utf-8');
-  return res.end('<!doctype html><html lang="sq"><body><main id="stage"></main><style>dialog{width:95vw;height:90vh}.xsus-full-preview-surface{width:90vw;height:70vh;overflow:hidden}.xsus-full-preview-stage{position:relative}iframe{transform-origin:top left}</style><script type="module">import {mountWorkspaceView} from "/assets/js/xsus-web/workspace/workspace-view.mjs?v=184";const files='+JSON.stringify(files).replaceAll('<','\\u003c')+';const state={id:"velocraft-test",revision:2,source:{revision:1,files},busy:false,dirty:false};window.changes=[];window.writes=0;mountWorkspaceView({document,container:document.querySelector("#stage"),workspace:{snapshot:()=>state,subscribe:()=>()=>{},edit(){writes++},save(){writes++}},onPreviewPageChange:(id,p)=>changes.push(p)});</script></body></html>');
+  return res.end('<!doctype html><html lang="sq"><body><main id="stage"></main><style>dialog{width:95vw;height:90vh}.xsus-full-preview-surface{width:90vw;height:70vh;overflow:hidden}.xsus-full-preview-stage{position:relative}iframe{transform-origin:top left}</style><script type="module">import {mountWorkspaceView} from "/assets/js/xsus-web/workspace/workspace-view.mjs?v=185";const files='+JSON.stringify(files).replaceAll('<','\\u003c')+';const state={id:"velocraft-test",revision:2,source:{revision:1,files},busy:false,dirty:false};window.changes=[];window.writes=0;mountWorkspaceView({document,container:document.querySelector("#stage"),workspace:{snapshot:()=>state,subscribe:()=>()=>{},edit(){writes++},save(){writes++}},onPreviewPageChange:(id,p)=>changes.push(p)});</script></body></html>');
  }
  if(!url.pathname.startsWith('/assets/')){res.statusCode=404;return res.end()}
  try{const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+'/assets/'))throw Error('path');res.setHeader('content-type','text/javascript');res.end(await fs.readFile(file))}catch{res.statusCode=404;res.end()}
@@ -40,8 +40,13 @@ try{
    const a=panel.contentFrame().locator('main a').filter({hasText:txt});assert.equal(await a.getAttribute('href'),null);assert.equal(await a.getAttribute('data-xs-preview-nav'),null);await a.click();blocked++;
   }
   assert.equal(await page.evaluate(()=>writes),0);assert.equal(await panel.getAttribute('sandbox'),'allow-scripts');
+  await panel.contentFrame().locator('nav').getByRole('link',{name:'Rreth nesh',exact:true}).click();
+  await panel.contentFrame().getByRole('heading',{name:'Kush jemi',exact:true}).waitFor();
   await toolbar.getByRole('button',{name:'Full screen preview'}).click();
   const dialog=page.locator('dialog'),frame=dialog.locator('iframe'),select=dialog.locator('select').first();
+  await frame.contentFrame().getByRole('heading',{name:'Kush jemi',exact:true}).waitFor();assert.equal(await select.inputValue(),'rreth-nesh.html');
+  await frame.contentFrame().locator('nav').getByRole('link',{name:'Kreu',exact:true}).click();
+  await frame.contentFrame().getByRole('heading',{name:'VELOCRAFT',exact:true}).waitFor();assert.equal(await select.inputValue(),'index.html');
   for(const [file,[label,heading]] of Object.entries(pages).slice(1)){
    await frame.contentFrame().locator('nav').getByRole('link',{name:label,exact:true}).click();
    await frame.contentFrame().getByRole('heading',{name:heading,exact:true}).waitFor();assert.equal(await select.inputValue(),file);clicks++;views++;

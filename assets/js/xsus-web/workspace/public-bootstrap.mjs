@@ -6,7 +6,7 @@ import {createPromptDrafts,clearOtherPromptDrafts} from './prompt-drafts.mjs?v=1
 import {projectPreferences} from './project-preferences.mjs?v=44';
 import {createSessionAdapter} from './auth-session.mjs';
 import {createUnifiedWorkspace} from './unified-workspace.mjs?v=178';
-import {mountUnifiedView} from './unified-view.mjs?v=184';
+import {mountUnifiedView} from './unified-view.mjs?v=185';
 export function mountPublicWorkspace({document,container,auth,baseUrl='https://future-xsus-web-build-engine.onrender.com',fetchImpl}={}){
  if(!document||!container)throw TypeError('Invalid host');
  let app=null,view=null,accessView=null,businessView=null,session=null,disposed=false,identity=null,drafts=null;

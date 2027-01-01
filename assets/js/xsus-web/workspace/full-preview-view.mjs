@@ -49,10 +49,14 @@ export function mountFullPreview({document,onClose=()=>{}}){
   open({files,initialPage='index.html',initialDevice='desktop'}){
    if(disposed||dialog.open||typeof dialog.showModal!=='function')throw Error('Full screen preview unavailable');
    try{
-    view=createBrowserPreview({document,container:stage,files,linkNavigation:true,onNavigate(path){page.value=path;fit()}});active=true;
+    const requestedPage=Object.hasOwn(files,initialPage)&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(initialPage)?initialPage:'index.html';
+    const requestedDevice=Object.hasOwn(widths,initialDevice)?initialDevice:'desktop';
+    // Build the selected page once, before appending the iframe. Rapid srcdoc
+    // replacements on startup can race in Chromium and leave a stale frame.
+    view=createBrowserPreview({document,container:stage,files,initialPage:requestedPage,initialDevice:requestedDevice,linkNavigation:true,onNavigate(path){page.value=path;fit()}});active=true;
     for(const path of view.initial.pages){const option=make('option');option.value=path;option.textContent=path;page.append(option)}
-    page.value=view.initial.pages.includes(initialPage)?initialPage:'index.html';device.value=Object.hasOwn(widths,initialDevice)?initialDevice:'desktop';
-    view.select(page.value);view.resize(device.value);size.textContent=widths[device.value]+' px';translate();dialog.showModal();closeButton.focus();fit();
+    page.value=view.initial.page;device.value=view.initial.device;
+    size.textContent=widths[device.value]+' px';translate();dialog.showModal();closeButton.focus();fit();
     if(typeof win.ResizeObserver==='function'){observer=new win.ResizeObserver(fit);observer.observe(surface)}
     win.requestAnimationFrame?.(fit);
    }catch(error){if(dialog.open)dialog.close();release();throw error}
