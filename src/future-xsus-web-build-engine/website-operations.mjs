@@ -135,6 +135,15 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
  }
  return Object.freeze({
   async get(owner,id){const path=location(owner,id);await (chains.get(path)??Promise.resolve());return publicView(await read(path))},
+  // Internal visitor renderer: fresh validated data, never build CRM,
+  // inventory or billing views, never return contact details or orders.
+  async deliverySnapshot(owner,id,{booking=false,orders=false}={}){
+   if(typeof booking!=='boolean'||typeof orders!=='boolean'||!booking&&!orders)throw TypeError('Invalid delivery snapshot');
+   const path=location(owner,id);await (chains.get(path)??Promise.resolve());const s=await read(path),out={};
+   if(booking)Object.assign(out,{capacity:s.capacity,bookingTimeZone:s.bookingTimeZone,bookingSchedule:structuredClone(s.bookingSchedule),reservations:s.reservations.filter(r=>r.status==='confirmed').map(({status,slot,quantity})=>({status,slot,quantity}))});
+   if(orders)out.catalog=s.catalog.map(({id,name,description,priceMinor,currency,stock,photoId,category})=>({id,name,description,priceMinor,currency,stock,photoId,category}));
+   return out
+  },
   recoverNewProject(owner,id,snapshot){const path=location(owner,id);return serialize(path,async()=>{
    try{await readFile(path);throw Error('Revision conflict')}catch(e){if(e.code!=='ENOENT')throw e}
    await write(path,structuredClone(snapshot));const result=await read(path);if(JSON.stringify(result)!==JSON.stringify(snapshot))throw Error('Backup integrity failure');return result

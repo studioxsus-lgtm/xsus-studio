@@ -4,16 +4,18 @@ import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 import {gzip,brotliCompress,constants as zlibConstants} from 'node:zlib';
 import {promisify} from 'node:util';
+import {createPublicDeliveryCache} from './public-delivery-cache.mjs';
 const zip=promisify(gzip),brotli=promisify(brotliCompress);
 function encodingQuality(value,codec){if(typeof value!=='string')return 0;let wildcard=null,explicit=null;for(const item of value.split(',')){const [name,...params]=item.trim().toLowerCase().split(';');let q=1;for(const p of params){const m=/^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/.exec(p);if(!m){q=0;break}q=Number(m[1])}if(name.trim()===codec)explicit=q;if(name.trim()==='*')wildcard=q}return explicit??wildcard??0}
 export function acceptsGzip(value){return encodingQuality(value,'gzip')>0}
 export function preferredPublicEncoding(value){const br=encodingQuality(value,'br'),gz=encodingQuality(value,'gzip');return br>0&&br>=gz?'br':gz>0?'gzip':null}
-export async function encodePublicBody(plain,acceptEncoding){
+const compressPublic=(plain,encoding)=>encoding==='br'?brotli(plain,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:4}}):zip(plain,{level:4});
+export async function encodePublicBody(plain,acceptEncoding,cache=null,scope=null){
  const encoding=plain.length>=1024?preferredPublicEncoding(acceptEncoding):null;
  if(!encoding)return {body:plain,encoding:null};
- // Moderate quality to bound compute on the existing service. No cache of
- // private or live records; the same exact rendered bytes are always encoded.
- const body=encoding==='br'?await brotli(plain,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:4}}):await zip(plain,{level:4});
+ // Moderate quality to bound compute. Only freshly rendered, static public
+ // HTML can reuse an identical compressed representation.
+ const body=cache&&scope?await cache.compress(plain,scope,encoding):await compressPublic(plain,encoding);
  return {body,encoding};
 }
 import {createObservability} from './observability.mjs';
@@ -21,7 +23,7 @@ import {publicCsp} from './publication.mjs';
 import {secureHeaders,publicPermissions} from './public-security-policy.mjs';
 import {createAdmission} from './admission.mjs';
 import {readBoundedBody} from './abuse-protection.mjs';
-export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},onIsolationDenial=()=>{},resources=null,managedGeneration=false,abuse=null,onAbuse=()=>{},bodyTimeoutMs=10000}={}){
+export function createPersistentGateway({runtime,maxBodyBytes,admission=createAdmission(),allowedOrigins=[],primaryHost=null,onGenerationFailure=()=>{},onIsolationDenial=()=>{},resources=null,managedGeneration=false,abuse=null,onAbuse=()=>{},bodyTimeoutMs=10000,deliveryCacheBytes=4000000}={}){
  // Source-bearing authenticated requests need room for bounded local font CSS.
  // A caller-supplied limit is respected exactly; production already sets 1 MiB.
  // Generation and non-source routes retain the 64 KiB default.
@@ -32,7 +34,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(!runtime||['generate','get','list','download'].some(k=>typeof runtime[k]!=='function')||!Number.isInteger(maxBodyBytes)||maxBodyBytes<1024||maxBodyBytes>1048576)throw TypeError('Invalid gateway configuration');
  if(!Array.isArray(allowedOrigins)||allowedOrigins.length>10||allowedOrigins.some(origin=>{try{const u=new URL(origin);return u.protocol!=='https:'||u.origin!==origin}catch{return true}}))throw TypeError('Invalid allowed origins');
  const origins=new Set(allowedOrigins);
- const metrics=createObservability();
+ const metrics=createObservability(),deliveryCache=createPublicDeliveryCache({maxBytes:deliveryCacheBytes,encode:compressPublic});
  const visitors=createAdmission({limit:30,windowMs:60000,maxActive:6});
  let ready=true;
  const server=createServer({connectionsCheckingInterval:1000},async(req,res)=>{
@@ -73,7 +75,9 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(body),'Cache-Control':'public, max-age=300',...secureHeaders});return res.end(req.method==='HEAD'?undefined:body)
  }
  const publicResponse=async(value,type,{receipt=false,status=200,onSuccess,servedRelease,indexable}={})=>{
-  const plain=Buffer.from(value),{body,encoding}=await encodePublicBody(plain,req.headers['accept-encoding']);
+  const plain=Buffer.from(value);
+  const scope=!receipt&&status===200&&servedRelease&&type.startsWith('text/html')&&['GET','HEAD'].includes(req.method)?JSON.stringify([routeUrl,servedRelease,custom,String(req.headers.host??'').toLowerCase()]):null;
+  const {body,encoding}=await encodePublicBody(plain,req.headers['accept-encoding'],deliveryCache,scope);
   if(res.destroyed||res.writableEnded)return;
   res.writeHead(status,{'Cache-Control':'no-store','Content-Type':type,'Content-Length':body.length,'Vary':servedRelease&&origin&&origins.has(origin)?'Accept-Encoding, Origin':'Accept-Encoding',...(servedRelease?{'X-XSUS-Release':servedRelease,...(origin&&origins.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Expose-Headers':'X-XSUS-Release'}:{})}:{}),...(encoding?{'Content-Encoding':encoding}:{}),...(type.startsWith('text/html')?{'Content-Security-Policy':publicCsp,'X-Frame-Options':'DENY','Permissions-Policy':publicPermissions}:{}),...secureHeaders,...(receipt||indexable===false?{'X-Robots-Tag':'noindex, nofollow'}:{})});
   if(req.method==='GET'&&status===200&&!receipt&&typeof onSuccess==='function'){
@@ -348,5 +352,5 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  return send(status,{error:status===500?'Internal error':status===400&&!['Unsupported public source','Invalid booking hour','Ambiguous or nonexistent booking hour','Invalid business time zone','Invalid booking schedule'].includes(e.message)?'Invalid input':e.message})}finally{releaseWork?.();release?.();releaseAuth?.();releaseAccount?.();releaseIngress?.();releaseRequest?.()}
  });
  server.requestTimeout=15000;server.headersTimeout=10000;server.maxHeadersCount=50;server.keepAliveTimeout=5000;
- return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot()});
+ return Object.freeze({server,stopAccepting(){ready=false},isReady:()=>ready,metrics:()=>metrics.snapshot(),deliveryDiagnostics:()=>deliveryCache.diagnostics()});
 }

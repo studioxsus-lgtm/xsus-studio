@@ -69,7 +69,7 @@ import {createWebsiteTraffic,summarizeWebsiteTraffic} from './website-traffic.mj
 import {createWebsiteInsights,summarizeWebsiteInsights} from './website-insights.mjs';
 import {importArchive} from './archive-import.mjs';
 import {createSourceEditor} from './source-editor.mjs';
-import {createWebsiteOperations,websiteFeatures} from './website-operations.mjs';
+import {createWebsiteOperations,websiteFeatures,pageWebsiteFeature} from './website-operations.mjs';
 import {domainPublication,checkDomainReleaseRequest,verifyDomainRelease} from './domain-release.mjs';
 import {auditWebsiteSecurity,checkSecurityAuditRequest,pageSecurityChecks} from './security-audit.mjs';
 import {createDomainBindings} from './domain-binding.mjs';
@@ -680,7 +680,13 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   if(!result||await registry.completedOwner(result.project)!==result.owner)return null;
   return result.proof?{proof:result.proof}:{project:result.project,domain:result.domain}
  },
- async publicDocument(id,path,cleanLinks=false){const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner),release=await publications.get(id,owner),live=release.features.orders===true||release.features.booking===true?await operations.get(release.owner,id):null,liveCatalog=live?.catalog??[];return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog,liveBooking:live})}},
+ async publicDocument(id,path,cleanLinks=false){
+  const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner),release=await publications.get(id,owner);
+  if(!Object.hasOwn(release.pages,path))throw Error('Not found');
+  const source=release.pages[path].html,booking=release.features.booking===true&&pageWebsiteFeature(path,source,'booking'),orders=release.features.orders===true&&pageWebsiteFeature(path,source,'catalog');
+  const live=booking||orders?await operations.deliverySnapshot(release.owner,id,{booking,orders}):null;
+  return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog:live?.catalog??[],liveBooking:live})}
+ },
  async publicPage(id,path,cleanLinks=false){return (await this.publicDocument(id,path,cleanLinks)).html},
  async publicSitemap(id){const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner);return publicSitemap(await publications.get(id,owner),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){const owner=await publicActive(id);const html=orderFailurePage(await publications.get(id,owner),reason);return cleanLinks?cleanPublicLinks(html,id):html},

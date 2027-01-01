@@ -323,12 +323,29 @@ export function proposalQualityPreview(owner,id,files,revision,paths,publicOrigi
  if(pages.reduce((n,p)=>n+Buffer.byteLength(p.html),0)>8000000)throw Error('Publication quota exceeded');
  return {projectId:id,verificationMode:'proposal',publicAccess:false,submissionsEnabled:false,sourceRevision:revision,operationsRevision:0,expectedRelease:null,options:{includeCatalog:false,includeOrders:false,indexable:false},pages};
 }
-export function createPublications({directory}){
- const root=resolve(directory),chains=new Map();
+export function createPublications({directory,maxReadCacheBytes=4000000}){
+ if(!Number.isSafeInteger(maxReadCacheBytes)||maxReadCacheBytes<0||maxReadCacheBytes>8000000)throw TypeError('Invalid publication cache limit');
+ const root=resolve(directory),chains=new Map(),verifiedCache=new Map();let cacheBytes=0;
+ const evict=id=>{const before=verifiedCache.get(id);if(before){cacheBytes-=before.bytes;verifiedCache.delete(id)}};
+ function remember(id,digest,bytes,data){
+  if(!data.published||!maxReadCacheBytes||bytes>maxReadCacheBytes)return data;
+  while(verifiedCache.size>=4||cacheBytes+bytes>maxReadCacheBytes)evict(verifiedCache.keys().next().value);
+  verifiedCache.set(id,{digest,bytes,data});cacheBytes+=bytes;return structuredClone(data)
+ }
  function location(id){if(!uuid(id))throw TypeError('Invalid project ID');return join(root,id+'.json')}
- async function read(id){let raw;try{raw=await readFile(location(id),'utf8')}catch(e){if(e.code==='ENOENT')return null;throw e}if(Buffer.byteLength(raw)>12000000)throw Error('Invalid publication');const {data,sha256}=JSON.parse(raw);if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');return data}
+ async function read(id){
+  // Read and hash current disk bytes on every access. Never infer freshness
+  // from timestamps or release IDs; caller identity is still checked below.
+  let raw;try{raw=await readFile(location(id))}catch(e){evict(id);if(e.code==='ENOENT')return null;throw e}
+  if(raw.length>12000000){evict(id);throw Error('Invalid publication')}
+  const digest=maxReadCacheBytes&&raw.length<=maxReadCacheBytes?hash(raw):null,prior=verifiedCache.get(id);
+  if(digest&&prior?.digest===digest){verifiedCache.delete(id);verifiedCache.set(id,prior);return structuredClone(prior.data)}
+  evict(id);const {data,sha256}=JSON.parse(raw.toString('utf8'));
+  if(!data||data.id!==id||hash(JSON.stringify(data))!==sha256)throw Error('Invalid publication');
+  return digest?remember(id,digest,raw.length,data):data
+ }
  function serial(id,fn){location(id);const work=(chains.get(id)??Promise.resolve()).then(fn),tail=work.catch(()=>{});chains.set(id,tail);void tail.finally(()=>{if(chains.get(id)===tail)chains.delete(id)});return work}
- async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path)}finally{await h?.close();await rm(temp,{force:true})}}
+ async function write(id,data){await mkdir(root,{recursive:true,mode:0o700});const path=location(id),temp=path+'.'+randomUUID()+'.tmp',raw=JSON.stringify({data,sha256:hash(JSON.stringify(data))});if(Buffer.byteLength(raw)>12000000)throw Error('Publication quota exceeded');let h;try{h=await open(temp,'wx',0o600);await h.writeFile(raw);await h.sync();await h.close();h=null;await rename(temp,path);evict(id)}finally{await h?.close();await rm(temp,{force:true})}}
  const status=data=>data?{...(data.published&&data.verification?{verification:data.verification}:{}),published:data.published,sourceRevision:data.sourceRevision,operationsRevision:data.operationsRevision,path:'/sites/'+data.id+'/index.html',release:data.release,features:data.features,bookingTimeZone:data.bookingTimeZone??'UTC',bookingSchedule:data.bookingSchedule??defaultBookingSchedule(),indexable:data.indexable??null,sitemapPath:data.published&&data.indexable===true?'/sites/'+data.id+'/sitemap.xml':null}:{published:false,release:null,indexable:null,sitemapPath:null};
  return Object.freeze({
   async status(owner,id){const d=await read(id);if(d&&d.owner!==owner)throw Error('Not found');return status(d)},
