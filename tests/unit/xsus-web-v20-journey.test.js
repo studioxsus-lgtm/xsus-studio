@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import {it,expect,vi} from 'vitest';
+import {createPromptDrafts} from '../../assets/js/xsus-web/workspace/prompt-drafts.mjs';
 import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',c='33333333-3333-4333-8333-333333333333',tick=()=>new Promise(r=>setTimeout(r,0)),files={'index.html':'<html><title>QA</title><body>QA</body></html>','info.html':'<html><title>Info</title><body>Info</body></html>'};
-function fixture({quota=false}={}){
+function fixture({quota=false,promptDrafts}={}){
  document.body.innerHTML='<section id="xsus-ai-workspace"></section>';document.documentElement.lang='en';
  const container=document.querySelector('#xsus-ai-workspace'),jobs=[{id:a,name:'Muzeu i Tiranës',language:'sq',revision:2,status:'completed'},{id:b,name:'Café Bruxelles',language:'fr',revision:2,status:'completed'},{id:c,name:'Archived',language:'en',revision:2,status:'trashed'}],listeners=new Set(),calls=[];
  let state={id:null,source:null,revision:0,dirty:false,busy:false};
  const change=p=>{state={...state,...p};listeners.forEach(f=>f(state))};
  const workspace={snapshot:()=>state,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},prepare:async prompt=>{calls.push(['prepare',prompt]);change({proposal:{baseRevision:state.revision,files,changes:[],operations:[]}})},reject(){calls.push(['reject']);change({proposal:null})},acceptAndSave:async()=>{calls.push(['accept']);change({proposal:null,revision:state.revision+1});return state}};
  const app={workspace,list:async()=>jobs,open:async id=>{calls.push(['open',id]);change({id,source:{files,revision:1},revision:1,proposal:null,dirty:false})},generate:async input=>{calls.push(['generate',input]);if(quota)throw Object.assign(Error('quota'),{code:'Quota exceeded',status:507});change({id:a,source:{files,revision:1},revision:1});return {id:a}},manageProject:async()=>{throw Error('unexpected mutation')}};
- const view=mountUnifiedView({document,container,app});const find=s=>container.querySelector(s),button=k=>find('[data-copy="'+k+'"]');
+ const view=mountUnifiedView({document,container,app,promptDrafts});const find=s=>container.querySelector(s),button=k=>find('[data-copy="'+k+'"]');
  return {view,container,find,button,change,calls};
 }
 it('V20.1 searches only completed projects, normalizes accents, preserves explicit selection and disables unavailable targets',async()=>{
@@ -53,4 +54,19 @@ it('V20.1 keeps unsubmitted text attached to its project and clears only a succe
  select.value=b;f.button('Open project').click();await tick();expect(prompt.value).toBe('Separate cafe edit');
  prompt.value='Create a different website';f.button('Generate new website').click();await tick();expect(prompt.value).toBe('');expect(f.container.textContent).toContain('Create a different website');
  }finally{f.view.dispose()}
+});
+
+it('V20.9 reloads the exact unsent instruction and clears only an accepted or generated request',async()=>{
+ sessionStorage.clear();
+ const drafts=createPromptDrafts(sessionStorage,'owner'),f=fixture({promptDrafts:drafts});
+ const fill=(f,s)=>{const p=f.find('.studio-intelligence>textarea');p.value=s;p.dispatchEvent(new Event('input',{bubbles:true}));return p};
+ try{await f.view.refresh();fill(f,'First idea');expect(f.container.textContent).toContain('Instruction draft kept in this tab.');
+ const select=f.find('.studio-project-options>select');select.value=a;f.button('Open project').click();await tick();fill(f,'Museum change draft');select.value=b;f.button('Open project').click();await tick();fill(f,'Cafe change draft');
+ }finally{f.view.dispose()}
+ const reloaded=createPromptDrafts(sessionStorage,'owner'),g=fixture({promptDrafts:reloaded});
+ try{await g.view.refresh();expect(g.find('.studio-intelligence>textarea').value).toBe('First idea');const select=g.find('.studio-project-options>select');select.value=a;g.button('Open project').click();await tick();expect(g.find('.studio-intelligence>textarea').value).toBe('Museum change draft');
+ g.button('Propose changes').click();await tick();g.button('Reject proposal').click();await tick();expect(reloaded.get(a)).toBe('Museum change draft');
+ g.button('Propose changes').click();await tick();g.button('Accept proposal').click();await tick();expect(reloaded.get(a)).toBeUndefined();
+ select.value=b;g.button('Open project').click();await tick();expect(g.find('.studio-intelligence>textarea').value).toBe('Cafe change draft');expect(reloaded.get(null)).toBe('First idea');
+ }finally{g.view.dispose();sessionStorage.clear()}
 });

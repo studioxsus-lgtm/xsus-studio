@@ -1,4 +1,5 @@
 const labels = {
+  'Instruction draft kept in this tab. It is not applied to the saved project.':['Udhëzimi ruhet përkohësisht në këtë skedë. Nuk është zbatuar në projektin e ruajtur.','Brouillon d’instruction conservé dans cet onglet. Il n’est pas appliqué au projet enregistré.'],
   'Project archive storage':['Hapësira e arkivave të projekteve','Stockage des archives de projets'],
   'Check archive storage':['Kontrollo hapësirën e arkivave','Vérifier le stockage des archives'],
   'Optimize archives':['Optimizo arkivat','Optimiser les archives'],
