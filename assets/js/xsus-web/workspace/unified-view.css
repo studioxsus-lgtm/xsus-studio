@@ -362,3 +362,48 @@ body:has(.studio-v2) #landing{min-height:0;padding-bottom:0}
 #xsus-ai-workspace .studio-dashboard-table table{width:100%;border-collapse:collapse;text-align:start}
 #xsus-ai-workspace .studio-dashboard-table caption{text-align:start;font-weight:600;padding:6px}
 #xsus-ai-workspace .studio-dashboard-table th,#xsus-ai-workspace .studio-dashboard-table td{padding:8px;border-bottom:1px solid #405069;text-align:start;overflow-wrap:anywhere}
+
+/* V20.1 – compact, mobile-first working state and real navigation.
+   The main preview is the same existing view, moved before advanced tools. */
+#xsus-ai-workspace .studio-v2>.studio-journey{
+ order:-2!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+ align-items:center;gap:12px;padding:14px 16px;min-width:0;
+ background:linear-gradient(115deg,#112636,#111c2c);border:1px solid #37536a;border-radius:14px
+}
+#xsus-ai-workspace .studio-journey[hidden]{display:none!important}
+#xsus-ai-workspace .studio-journey-identity{display:grid;gap:4px;min-width:0}
+#xsus-ai-workspace .studio-journey-eyebrow{font-size:.76rem;letter-spacing:.07em;color:#a6c4d6;text-transform:uppercase}
+#xsus-ai-workspace .studio-journey-name{font-size:clamp(1rem,2.1vw,1.35rem);line-height:1.35;color:#eaf7ff;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-journey-state{margin:0;font-size:.88rem;font-weight:650;color:#9be8d6;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-journey-state:is([data-state="Unsaved changes"],[data-state="Proposal awaiting approval"]){color:#ffd69c}
+#xsus-ai-workspace .studio-journey-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+#xsus-ai-workspace .studio-journey-actions button{min-width:0;min-height:44px;padding:8px 10px;line-height:1.3;font-size:.9rem;white-space:normal;overflow-wrap:anywhere;background:#1a3043;border-color:#416478;color:#e9f8ff;text-align:center}
+#xsus-ai-workspace .studio-journey-actions button:hover:not(:disabled){background:#235066}
+#xsus-ai-workspace .studio-journey-note{grid-column:1/-1;margin:0;font-size:.82rem;color:#bacfdd;line-height:1.45}
+#xsus-ai-workspace .studio-v2>.studio-action-status{order:-1!important;margin:0;line-height:1.45;overflow-wrap:anywhere;color:#b9dbe9;font-size:.88rem}
+#xsus-ai-workspace .studio-v2>.studio-action-status:empty{display:none!important}
+#xsus-ai-workspace .studio-v2.studio-has-source>.studio-intelligence>.studio-edit-button{background:linear-gradient(100deg,#58e5d7,#51a9ef)!important;border:0!important;color:#061827!important;font-weight:800!important}
+#xsus-ai-workspace .studio-v2.studio-has-source>.studio-intelligence>button[data-copy="Generate new website"]{background:#16283b!important;color:#cde2ee!important;border:1px solid #53677d!important;font-weight:650!important}
+#xsus-ai-workspace .studio-project-search,#xsus-ai-workspace .studio-project-count{grid-column:1/-1;min-width:0;width:100%;margin:0}
+#xsus-ai-workspace .studio-project-count{font-size:.82rem;color:#a6c4d6;overflow-wrap:anywhere}
+#xsus-ai-workspace .studio-project-search{min-height:44px;box-sizing:border-box;font-size:16px}
+#xsus-ai-workspace :is(.studio-primary-preview,.studio-publication summary,.studio-project-search,.studio-intelligence>textarea){scroll-margin-top:94px}
+#xsus-ai-workspace .studio-primary-preview:focus-visible{outline:2px solid #58e5d7;outline-offset:3px;border-radius:8px}
+@media(max-width:600px){
+ #xsus-ai-workspace .studio-v2>.studio-journey{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px}
+ #xsus-ai-workspace .studio-journey-actions button{font-size:.84rem;padding:8px 6px}
+ #xsus-ai-workspace .studio-journey-note{font-size:.78rem}
+ #xsus-ai-workspace .studio-v2.studio-has-source>.studio-intelligence>textarea{min-height:114px!important;padding:12px!important}
+ #xsus-ai-workspace .studio-v2.studio-has-source>.studio-intelligence{gap:8px!important;padding:12px!important}
+ #xsus-ai-workspace .studio-editor .studio-preview-toolbar select{flex-basis:calc(50% - 4px);min-width:0}
+ #xsus-ai-workspace .studio-editor .studio-preview-toolbar button{flex:1 1 calc(50% - 4px);min-height:44px;white-space:normal;overflow-wrap:anywhere}
+}
+main:has(#xsus-ai-workspace .studio-has-source)>.studio-welcome{padding:10px 14px 2px}
+main:has(#xsus-ai-workspace .studio-has-source) #studio-welcome-title{font-size:clamp(1.2rem,2vw,1.6rem);margin-bottom:4px}
+main:has(#xsus-ai-workspace .studio-has-source) #studio-welcome-title b{display:inline}
+main:has(#xsus-ai-workspace .studio-has-source)>.studio-welcome p{font-size:.88rem;line-height:1.4}
+#xsus-ai-workspace .studio-v2>.studio-action-status[data-tone="error"]{padding:10px 12px;color:#ffe0c0;background:#35251f;border:1px solid #ae724c;border-radius:10px}
+#xsus-ai-workspace .studio-v2>.studio-quota-action{order:-1!important;align-self:start;min-height:44px;background:#1a3043;color:#e9f8ff;border-color:#416478;padding:8px 14px;max-width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal}
+#xsus-ai-workspace .studio-v2>.studio-quota-action[hidden]{display:none!important}
+#xsus-ai-workspace .studio-proposal-review h3{scroll-margin-top:94px}
+#xsus-ai-workspace .studio-last-request pre{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
