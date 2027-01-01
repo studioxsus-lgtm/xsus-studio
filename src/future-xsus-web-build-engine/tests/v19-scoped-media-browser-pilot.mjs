@@ -13,8 +13,9 @@ import {generateFromPrompt} from '../intelligence.mjs';
 import {importArchive} from '../archive-import.mjs';
 import {stockImageInfo,stockImagePlan} from '../image-intelligence.mjs';
 import {fixtures} from './fixtures/v19-scoped-media-fixtures.mjs';
+import {optimizedCases} from './fixtures/v19-optimized-media-fixtures.mjs';
 const detail={...fixtures[0],name:'V193 Detail en',prompt:fixtures[0].basePrompt+'\nImage on page "Home": pizza\nImage on page "Menu": bistro table\nImage on page "Reservations": none',expected:{'index.html':'family-dining','menu.html':'neighborhood-bistro','reservations.html':null}};
-const cases=[...fixtures,detail],dir=await mkdtemp(join(tmpdir(),'xs-v193-')),out=resolve(process.argv[2]??'/tmp/xsus-v193-preview');await mkdir(out,{recursive:true});
+const cases=[...fixtures,detail,...optimizedCases],dir=await mkdtemp(join(tmpdir(),'xs-v193-')),out=resolve(process.argv[2]??'/tmp/xsus-v193-preview');await mkdir(out,{recursive:true});
 const cfg={directory:dir,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generateFromPrompt({...input,colorSeed:'fixed',typographySeed:'fixed',imageSeed:'fixed',componentSeed:'fixed',animationSeed:'fixed',depthSeed:'fixed',brandSeed:'fixed'},cases.find(c=>c.name===input.name).transport),publicOrigin:'https://verified.example.test'};
 const runtime=await createPersistentRuntime(cfg);
 const {server}=createPersistentGateway({runtime,admission:createAdmission({maxRssBytes:1024*1024*1024})});
@@ -22,7 +23,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.
 const browser=await chromium.launch({executablePath:await pack.executablePath(),args:pack.args,headless:true});
 const ctx=await browser.newContext({reducedMotion:'reduce'});await ctx.route(/^https?:\/\//,r=>r.request().url().startsWith(base+'/sites/')?r.continue():r.abort());
 const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
-let views=0,images=0,exclusions=0,backend=0,withdrawn=0;const actual=new Set();
+let views=0,images=0,exclusions=0,backend=0,withdrawn=0,optimized=0;const actual=new Set();
 try{
  for(const c of cases){
   const id=(await runtime.generate('owner',{name:c.name,language:c.language,prompt:c.prompt})).job.id,files=importArchive((await runtime.download('owner',id)).archive).files;
@@ -42,9 +43,9 @@ try{
     });
     assert(r.overflow<=1,JSON.stringify({name:c.name,path,width,overflow:r.overflow}));views++;
     const expected=c.expected[path];
-    if(expected){const a=stockImageInfo(expected),plan=stockImagePlan(expected,c.language);
+    if(expected){const hash=createHash('sha256').update(Buffer.from(r.src.split(',')[1],'base64')).digest('hex'),variant=hash===stockImageInfo(expected).sha256?'original':'compact',a=stockImageInfo(expected,variant),plan=stockImagePlan(expected,c.language,variant);if(variant==='compact')optimized++;
      assert.equal(r.count,1);assert.equal(r.width,a.width);assert.equal(r.height,a.height);assert.equal(r.alt,plan.alt);assert.equal(r.caption,plan.caption);assert(r.captionVisible&&r.visible&&!r.overlap,JSON.stringify({name:c.name,path,width,overlap:r.overlap}));
-     const hash=createHash('sha256').update(Buffer.from(r.src.split(',')[1],'base64')).digest('hex');assert.equal(hash,a.sha256);actual.add(hash);
+     assert.equal(hash,a.sha256);actual.add(hash);
      if(plan.presentation==='preserve-detail')assert.equal(r.fit,'contain',c.name+' '+path+' '+width);
      if(plan.presentation==='immersive'&&width===1280)assert.equal(r.fit,'cover',c.name+' '+path);
      images++;await page.screenshot({path:join(out,c.name.replaceAll(' ','-')+'-'+path+'-'+width+'.png'),animations:'disabled'});
@@ -54,6 +55,6 @@ try{
   assert.deepEqual((await runtime.getVersion('owner',id,1)).files,files);
   console.log('PASS',c.name,views,images,backend);
  }
- assert.equal(views,63);assert.equal(images,36);assert.equal(exclusions,27);assert.equal(withdrawn,21);assert.equal(actual.size,4);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({views,images,exclusions,backend,withdrawn,distinctAssetHashes:actual.size}));
+ assert.equal(views,99);assert.equal(images,69);assert.equal(exclusions,30);assert.equal(withdrawn,33);assert(optimized>=24);assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({views,images,exclusions,backend,withdrawn,distinctAssetHashes:actual.size,optimized}));
 }finally{await ctx.close();await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}

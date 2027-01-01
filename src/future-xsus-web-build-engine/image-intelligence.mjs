@@ -20,6 +20,21 @@ import bakeryBread from './stock-images/bakery-bread.mjs';
 import hotelRoom from './stock-images/hotel-room.mjs';
 import cultureWorkshop from './stock-images/culture-workshop.mjs';
 const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+
+import compact0 from './stock-images/compact/bakery-bread.mjs';
+import compact1 from './stock-images/compact/bakery.mjs';
+import compact2 from './stock-images/compact/culture-workshop.mjs';
+import compact3 from './stock-images/compact/family-dining.mjs';
+import compact4 from './stock-images/compact/fine-dining.mjs';
+import compact5 from './stock-images/compact/hotel-room.mjs';
+import compact6 from './stock-images/compact/hotel.mjs';
+import compact7 from './stock-images/compact/museum-gallery.mjs';
+import compact8 from './stock-images/compact/museum.mjs';
+import compact9 from './stock-images/compact/neighborhood-bistro.mjs';
+import compact10 from './stock-images/compact/quick-service.mjs';
+import compact11 from './stock-images/compact/shop-homegoods.mjs';
+import compact12 from './stock-images/compact/shop.mjs';
+const compactCatalog=new Map([compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
  'culture-workshop':{en:'A shared workshop table, books and woven textiles in an illustrative cultural space',sq:'Tavolinë e përbashkët pune, libra dhe tekstile të endura në një hapësirë kulturore ilustruese',fr:'Table d’atelier partagée, livres et textiles tissés dans un espace culturel illustratif'},
  'museum-gallery':{en:'Museum gallery with ceramics and framed artworks',sq:'Galeri muzeu me qeramikë dhe vepra arti të kornizuara',fr:'Galerie de musée avec céramiques et œuvres encadrées'},
@@ -51,8 +66,14 @@ for(const a of catalog.values()){
  const dimensions=coverImageDimensions(a.data),raw=Buffer.from(a.data.slice(23),'base64');
  if(!dimensions||dimensions.width!==a.width||dimensions.height!==a.height||raw.length!==a.bytes||a.bytes>42000||createHash('sha256').update(raw).digest('hex')!==a.sha256||!descriptions[a.id])throw Error('Invalid stock image catalog');
 }
+for(const [id,a] of compactCatalog){
+ const original=catalog.get(id),dimensions=coverImageDimensions(a.data),raw=Buffer.from(a.data.slice(23),'base64');
+ if(!original||a.parentSha256!==original.sha256||a.source!==original.source||!dimensions||dimensions.width!==384||dimensions.height!==256||a.width!==384||a.height!==256||raw.length!==a.bytes||a.bytes>18000||a.bytes>=original.bytes||createHash('sha256').update(raw).digest('hex')!==a.sha256)throw Error('Invalid compact stock image catalog');
+}
+if(compactCatalog.size!==catalog.size)throw Error('Incomplete compact stock image catalog');
+const stockAsset=(id,variant='original')=>variant==='original'?catalog.get(id):variant==='compact'?compactCatalog.get(id):undefined;
 export const stockImageIds=Object.freeze([...catalog.keys()]);
-export const stockImageInfo=id=>{const a=catalog.get(id);return a?{id:a.id,width:a.width,height:a.height,bytes:a.bytes,sha256:a.sha256,origin:a.source}:null};
+export const stockImageInfo=(id,variant='original')=>{const a=stockAsset(id,variant);return a?{id:a.id,width:a.width,height:a.height,bytes:a.bytes,sha256:a.sha256,origin:a.source}:null};
 export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed,language='en',originalComposition=false,premiumComposition=false}={}){
  if(typeof prompt!=='string'||!['en','sq','fr'].includes(language))throw TypeError('Invalid image brief');
  if(typeof seed!=='string'||!seed)return {status:'retain',reason:'disabled'};
@@ -107,11 +128,11 @@ main :is(.xs-hero-art,.xs-brief-art):has(.xs-ai-stock) .xs-ai-stock figcaption{p
 const art=/<div class="(?:xs-hero-art(?: xs-art-[a-z]+)?|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
 const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function stockImagePlan(id,language='en'){
- const a=stockImageInfo(id);return a&&descriptions[id]?.[language]&&labels[language]?{status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],presentation:premiumMediaPresentation(id),selection:'explicit-subject'}:null;
+export function stockImagePlan(id,language='en',variant='original'){
+ const a=stockImageInfo(id,variant);return a&&descriptions[id]?.[language]&&labels[language]?{status:'selected',mode:'local-illustration',...a,...(variant==='compact'?{variant}:{}),alt:descriptions[id][language],caption:labels[language],presentation:premiumMediaPresentation(id),selection:'explicit-subject'}:null;
 }
 export function stockImageFigure(plan,{scoped=false}={}){
- const a=catalog.get(plan?.id);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return null;
+ const a=stockAsset(plan?.id,plan?.variant);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return null;
  const mode=plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null;
  const mediaClass=mode?(mode==='preserve-detail'?' xs-v193-detail':' xs-v193-ambient'):'';
  return '<figure class="xs-owner-cover xs-ai-stock'+mediaClass+(scoped?' xs-v193-scoped':'')+'"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';

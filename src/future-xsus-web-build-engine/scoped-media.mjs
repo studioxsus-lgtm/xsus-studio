@@ -36,21 +36,41 @@ function bind(pref,pages,language){
  }
  return out;
 }
-export function applyScopedMedia(project,pref,pages,language,options={}){
- if(!pref.requests.length)return {project,report:[]};
- const bound=bind(pref,pages,language);if(!bound)return scopedMediaQuestion(language);
- let result=project;const report=[];
+export function* scopedMediaCandidates(project,pref,pages,language,options={}){
+ if(!pref.requests.length){yield {project,report:[]};return}
+ const bound=bind(pref,pages,language);if(!bound)return;
+ // At most three scoped illustrations; rank bounded variant combinations by
+ // retained original resolution, with the home page preferred at equal count.
+ // Each candidate is rendered and verified against the actual source budget.
+ const plans=[];
  for(const r of bound){
-  if(!r.id){report.push({path:r.path,id:null,placement:null});continue}
+  if(!r.id){plans.push(null);continue}
   const plan=resolveImageIntelligence(pref.prompt+'\nImages: '+r.subject,{...options,seed:options.seed||'explicit-media',language,premiumComposition:true});
-  if(plan.status!=='selected'||plan.id!==r.id)return scopedMediaQuestion(language);
-  const applied=applyImageIntelligence(result,plan,{path:r.path,scoped:true});
-  if(!applied.placement)return scopedMediaQuestion(language);
-  result=applied.project;report.push({path:r.path,id:r.id,placement:applied.placement,sha256:plan.sha256});
+  if(plan.status!=='selected'||plan.id!==r.id)return;
+  plans.push(plan);
  }
- if(!verifyScopedMedia(result.files,pref,pages,language,report))return scopedMediaQuestion(language);
- return {project:result,report};
+ const requested=bound.map((r,i)=>r.id?i:-1).filter(i=>i>=0);
+ const masks=Array.from({length:2**requested.length},(_,i)=>i);
+ const compactCount=m=>requested.filter((_,i)=>m&(1<<i)).length;
+ const homeIndex=requested.findIndex(i=>bound[i].path==='index.html');
+ masks.sort((a,b)=>compactCount(a)-compactCount(b)||(homeIndex>=0?Number(!!(a&(1<<homeIndex)))-Number(!!(b&(1<<homeIndex))):0)||a-b);
+ for(const mask of masks){
+  let result=project;const report=[];let valid=true;
+  for(const [i,r] of bound.entries()){
+   if(!r.id){report.push({path:r.path,id:null,placement:null});continue}
+   const compact=!!(mask&(1<<requested.indexOf(i))),plan=compact?stockImagePlan(r.id,language,'compact'):plans[i];
+   const applied=applyImageIntelligence(result,plan,{path:r.path,scoped:true});
+   if(!applied.placement){valid=false;break}
+   result=applied.project;report.push({path:r.path,id:r.id,placement:applied.placement,sha256:plan.sha256,...(compact?{variant:'compact'}:{})});
+  }
+  if(!valid||!verifyScopedMedia(result.files,pref,pages,language,report))continue;
+  yield {project:result,report};
+ }
 }
+export function applyScopedMedia(project,pref,pages,language,options={}){
+ return scopedMediaCandidates(project,pref,pages,language,options).next().value??scopedMediaQuestion(language);
+}
+
 export function verifyScopedMedia(files,pref,pages,language,report){
  const bound=bind(pref,pages,language);if(!bound||!Array.isArray(report)||bound.length!==report.length)return false;
  const seen=new Set();
@@ -61,7 +81,7 @@ export function verifyScopedMedia(files,pref,pages,language,report){
  for(const [i,r] of bound.entries()){
   const m=report[i];if(!Object.hasOwn(files,r.path)||m?.path!==r.path||m.id!==r.id)return false;
   if(!r.id){if(seen.has(r.path)||m.placement!==null||/<figure\b[^>]*class="[^"]*\bxs-ai-stock\b/i.test(files[r.path]))return false;continue}
-  const plan=stockImagePlan(r.id,language),figure=stockImageFigure(plan,{scoped:true});
+  const plan=stockImagePlan(r.id,language,m.variant??'original'),figure=stockImageFigure(plan,{scoped:true});
   if(!plan||!figure||m.sha256!==plan.sha256||!['hero','editorial'].includes(m.placement)||!seen.delete(r.path)||!files[r.path].includes(figure)||!files['design.css']?.includes(premiumMediaCss(plan.presentation,{scoped:true})))return false;
   const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i.exec(files[r.path]);
   const intro=hero??/<main\b[^>]*>\s*<h1\b[^>]*>[^<>]+<\/h1>/i.exec(files[r.path]);

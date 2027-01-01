@@ -1,4 +1,4 @@
-import {parseScopedMedia,applyScopedMedia,verifyScopedMedia,scopedMediaQuestion} from './scoped-media.mjs';
+import {parseScopedMedia,scopedMediaCandidates,verifyScopedMedia,scopedMediaQuestion} from './scoped-media.mjs';
 import {parseWorkbench,applyWorkbench,verifyWorkbench,workbenchCss} from './adaptive-workbench.mjs';
 import {parseGeneratedDashboards,compileGeneratedDashboards,generatedDashboardAnalysis,dashboardClarification} from './generated-dashboards.mjs';
 import {parseGeneratedApis,compileGeneratedApis,generatedApiAnalysis,apiClarification} from './generated-apis.mjs';
@@ -212,8 +212,10 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
  const image=scopedMedia.requests.length?{status:'retain',reason:'scoped-media'}:resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language,originalComposition:originalCompositionEnabled(creativeDirection),premiumComposition:!!creativeDirection?.concept});
  const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
- const scopedImages=applyScopedMedia(result.project,scopedMedia,pages,language,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,originalComposition:originalCompositionEnabled(creativeDirection)});
- if(scopedImages.questions)return scopedImages;result.project=scopedImages.project;
+ const candidates=scopedMediaCandidates(result.project,scopedMedia,pages,language,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,originalComposition:originalCompositionEnabled(creativeDirection)});
+ // Retry the real visual pipeline on a fresh draft only when a higher
+ // resolution candidate cannot satisfy every explicit requirement.
+ const finishVisual=(scopedImages,result)=>{
  const componentPlan=resolveComponentVisualPlan(componentPreference,{seed:componentSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,direction:creativeDirection?.cards});
  const componentVisual=applyComponentIntelligence(result.project,componentPlan);result.project=componentVisual.project;
  const responsive=applyResponsiveIntelligence(result.project);result.project=responsive.project;
@@ -252,4 +254,15 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const scenarioCoverage=scenarios.stories.length?scenarioAnalysis(result.project.files,bound.stories):null;if(scenarioCoverage&&!scenarioCoverage.complete)return {status:'clarification_required',questions:scenarioQuestion(language,'source').questions,executable:false,publicationAuthorized:false};
  let engineeringPlan;try{engineeringPlan=completeEngineeringPlan(engineering,executed.completed,result.project.files)}catch{return planningClarification(language)}
  return {status:result.project.status,result,engineeringPlan,visualIntelligence,...(apis.length?{generatedApis:apis}:{}),...(dashboards.length?{generatedDashboards:dashboards}:{}),...(scenarioCoverage?{scenarioCoverage}:{}),...(dynamicContent.status==='ready'?{contentIntelligence:{mode:'grounded-local',source:dynamicContent.source,tone:dynamicContent.tone,appliedPages:brief?[]:dynamicFlex?.applied??[...new Set([...dynamicEditorial.applied,...dynamicFallback.applied])]}}:{}),...(businessGoals.goals.length?{businessIntelligence:businessGoalAnalysis(result.project.files,businessGoals.goals)}:{}),brand,brandApplied:false,reviewRequired:true,executable:false,publicationAuthorized:false};
+ };
+ let firstFailure=null;
+ for(const candidate of candidates){
+  const finished=finishVisual(candidate,{...result,project:candidate.project});
+  if(finished.status==='draft'){
+   if(!scopedMedia.requests.length||Buffer.byteLength(JSON.stringify({files:finished.result.project.files,expectedRevision:0}))<=248000)return finished;
+   firstFailure??=scopedMediaQuestion(language);
+  }else if(!scopedMedia.requests.length)return finished;
+  else firstFailure??=finished;
+ }
+ return firstFailure??scopedMediaQuestion(language);
 }

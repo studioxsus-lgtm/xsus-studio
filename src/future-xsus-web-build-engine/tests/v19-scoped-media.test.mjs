@@ -31,7 +31,7 @@ for(const c of fixtures)test('exact scoped media, source protection and public s
  const pref=parseScopedMedia(c.prompt,c.language),pages=r.result.plan.pages,report=r.visualIntelligence.scopedMedia;
  assert(verifyScopedMedia(f,pref,pages,c.language,report));assert.deepEqual(Object.fromEntries(report.map(x=>[x.path,x.id])),c.expected);
  for(const [path,id] of Object.entries(c.expected)){
-  assert(inspectPublicationSource(f,path).ok,path);if(id){const plan=stockImagePlan(id,c.language);assert(f[path].includes(stockImageFigure(plan,{scoped:true})));assert(f['design.css'].includes(premiumMediaCss(plan.presentation,{scoped:true})))}else assert(!f[path].includes('xs-ai-stock'));
+  assert(inspectPublicationSource(f,path).ok,path);if(id){const plan=stockImagePlan(id,c.language,report.find(x=>x.path===path).variant);assert(f[path].includes(stockImageFigure(plan,{scoped:true})));assert(f['design.css'].includes(premiumMediaCss(plan.presentation,{scoped:true})))}else assert(!f[path].includes('xs-ai-stock'));
  }
  const p=report.find(x=>x.id);assert(!verifyScopedMedia({...f,[p.path]:f[p.path].replace('xs-v193-scoped','')},pref,pages,c.language,report));
  assert(!verifyScopedMedia({...f,'design.css':f['design.css'].replace(premiumMediaCss(stockImagePlan(p.id,c.language).presentation,{scoped:true}),'')},pref,pages,c.language,report));
