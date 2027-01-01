@@ -8,7 +8,7 @@ import {chromium} from 'playwright-core';
 import pack from '@sparticuz/chromium';
 const root=resolve(process.cwd());
 const scripts=`<script type="module">
-import {mountUnifiedView} from '/assets/js/xsus-web/workspace/unified-view.mjs?v=186';
+import {mountUnifiedView} from '/assets/js/xsus-web/workspace/unified-view.mjs?v=187';
 const state={id:null,source:null,busy:false,dirty:false};
 const drafts=new Map();
 const view=mountUnifiedView({document,container:document.getElementById('xsus-ai-workspace'),app:{workspace:{snapshot:()=>state,subscribe:()=>()=>{}},list:async()=>[]},promptDrafts:drafts});

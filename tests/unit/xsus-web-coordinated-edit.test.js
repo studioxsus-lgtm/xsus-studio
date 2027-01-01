@@ -44,3 +44,11 @@ test('single wizard edit and server focus are accepted; unexpected shared script
  expect((await make(candidate).prepare('Move step')).focus).toEqual(focus);
  await expect(make({...candidate,'xs-wizard.js':'tampered'}).prepare('Move step')).rejects.toThrow('Invalid functional component proposal');
 });
+test('verifies a scoped paragraph addition without allowing unrelated source changes',async()=>{
+ const candidate={...before,'visits.html':before['visits.html'].replace('</body>','<p>New paragraph.</p></body>')};
+ const operations=[{kind:'add-paragraph',path:'visits.html'}],group={version:1,groups:[{step:1,operations}],changedPages:['visits.html'],preservedPages:['contact.html','index.html'],sharedPaths:[]};
+ const editor=createSourceEditor(before),reg=createRegeneration({editor,propose:async()=>({files:candidate,reviewRequired:true,executable:false,contextualEditing:true,operations,coordinatedEdit:group})});
+ expect((await reg.prepare('On page Visits add paragraph to section "Notice": "New paragraph."')).coordinatedEdit).toEqual(group);
+ expect(editor.snapshot().files).toEqual(before);expect(reg.accept(0).snapshot().files).toEqual(candidate);
+ expect(()=>checkedCoordinatedEdit(group,before,{...candidate,'contact.html':'Unrelated'},operations)).toThrow('Invalid coordinated edit proposal');
+});
