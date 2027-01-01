@@ -1,4 +1,4 @@
-import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=118';
+import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=188';
 import {mountAutomationView,validAutomationData} from './automation-view.mjs?v=117';
 import {mountAdministrationView,validAdministrationData} from './administration-view.mjs?v=115';
 import {mountCrmView,validCrmData} from './crm-view.mjs?v=114';
@@ -197,6 +197,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
   const button=make('button',label);button.type='button';button.dataset.opsTab=key;panels[key].dataset.opsPanel=key;nav.append(button);tabs[key]=button;
   button.addEventListener('click',()=>{active=key;render();if(key==='catalog')void loadPhotos();if(key==='stats')void statsView.refresh()});
  }
+ const catalogAi=make('button','AI Business Editor');catalogAi.type='button';catalogAi.addEventListener('click',()=>{tabs.editor.click();editor.querySelector('textarea')?.focus()});catalog.append(catalogAi);
  const filters={};
  function filter(parent,key,states){
   const label=make('label'),select=make('select');select.dataset.opsFilter=key;label.className='studio-ops-filter';label.append(make('span','Filter by status'),select);
@@ -352,6 +353,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
   const s=app.workspace.snapshot();root.hidden=!s.id||!s.revision;refresh.disabled=busy||!s.id||s.busy||s.dirty;
   const has=k=>!!data?.features[k];
   const available={overview:true,contact:!!(has('contact')||data?.contacts.length),booking:!!(has('booking')||data?.reservations.length),catalog:!!(has('catalog')||data?.catalog.length),inventory:!!(data?.inventory&&(has('catalog')||data?.catalog.length||data?.inventory.movements.length)),orders:!!(has('catalog')||data?.orders?.length),billing:!!(data?.billing&&(has('catalog')||data?.orders?.length||data?.billing.documents.length)),payments:!!(data?.payments&&(has('catalog')||data?.billing?.documents.length)),crm:!!data?.crm,automation:!!data?.automation,editor:data?.businessEditorVersion===1,community:!!(data?.communityFeatures?.events||data?.communityFeatures?.support||data?.community?.events?.length||data?.community?.support),stats:statsView.available};
+  catalogAi.hidden=!available.editor||!has('catalog');catalogAi.disabled=busy||!verified||s.busy||s.dirty||!!s.proposal;
   dashboard(available);
   empty.hidden=active==='stats'||!data||Object.keys(available).some(k=>k!=='overview'&&k!=='stats'&&available[k]);
   const savedZone=data?.bookingTimeZone??'UTC',savedSchedule=data?.bookingSchedule??defaultSchedule();
