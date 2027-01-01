@@ -1,6 +1,7 @@
 // Bounded natural-language business editor. No raw prompt execution, source
 // rewriting, external model calls or money/permission mutations. Only an exact,
 // validated server proposal can become an existing domain mutation.
+import {planCatalogEdit} from './catalog-ai-edit.mjs';
 import {randomUUID} from 'node:crypto';
 import {BUSINESS_RULES} from './business-automation.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
@@ -45,6 +46,8 @@ const review=(kind,targetId,targetLabel,before,after,ruleEnabled,action,payload)
 const clarify=reason=>({status:'clarification',reason});
 function findExact(rows,name){const options=rows.filter(r=>fold(r.name)===fold(name));return options.length===1?options[0]:null}
 export function planBusinessEdit(prompt,state,features){
+ if(typeof prompt!=='string'||!prompt.trim()||prompt.length>3000)throw TypeError('Invalid business editor prompt');
+ const catalogue=planCatalogEdit(prompt,state,features);if(catalogue)return catalogue;
  const cmd=normalizedPrompt(prompt);
  for(const [kind,re,reverse] of patterns){
   const m=re.exec(cmd);if(!m)continue;

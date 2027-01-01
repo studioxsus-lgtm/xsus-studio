@@ -158,9 +158,17 @@ export function createWebsiteOperations({directory,clock=Date.now}={}){
    return serialize(path,async()=>{
     const s=await read(path),prior=s.receipts.find(x=>x.id===requestId);
     if(prior){if(prior.digest!==digest)throw Error('Request ID conflict');return {...publicView(s),replayed:true}}
-    if(s.revision!==expectedRevision)throw Error('Revision conflict');const before=inventoryBalances(s),now=clock();apply(s,action,payload,features,now,mediaItems,visitor);
-    const kind=action==='order.status'?'order.'+payload.status:action;
-    recordInventory(s,before,kind,now,action==='order.status'?payload.id:action==='inventory.receive'||action==='inventory.adjust'?payload.reference:null);s.revision++;
+    if(s.revision!==expectedRevision)throw Error('Revision conflict');const now=clock();
+    if(action==='catalog.batch'){
+     if(visitor||staff)throw Error('Unauthorized');
+     keys(payload,['operations']);if(!Array.isArray(payload.operations)||payload.operations.length<1||payload.operations.length>10)throw TypeError('Invalid operational payload');
+     for(const op of payload.operations){keys(op,['action','payload']);if(!['catalog.create','catalog.update'].includes(op.action))throw TypeError('Invalid operational action');const before=inventoryBalances(s);apply(s,op.action,op.payload,features,now,mediaItems);recordInventory(s,before,op.action,now)}
+    }else{
+     const before=inventoryBalances(s);apply(s,action,payload,features,now,mediaItems,visitor);
+     const kind=action==='order.status'?'order.'+payload.status:action;
+     recordInventory(s,before,kind,now,action==='order.status'?payload.id:action==='inventory.receive'||action==='inventory.adjust'?payload.reference:null);
+    }
+    s.revision++;
     if(staff)recordStaffAction(s,staff,input,now);reconcileAutomation(s,now);
     s.receipts=[...s.receipts,{id:requestId,digest}].slice(-MAX_RECORDS);
     await write(path,s);return {...publicView(s),replayed:false};

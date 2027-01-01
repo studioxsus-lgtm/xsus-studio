@@ -434,7 +434,8 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const proposalId=input.action==='business.apply'?input.payload?.proposalId:null;
  if(input.action==='business.apply'&&(await operations.get(context.owner,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
  const operation=input.action==='business.apply'?businessEditor.resolve(scope,input):input;
- const mediaItems=['catalog.create','catalog.update'].includes(operation.action)?(await media.get(context.owner,id)).items:[];
+ if(operation.action==='catalog.batch'&&!proposalId)throw TypeError('Invalid operational action');
+ const mediaItems=['catalog.create','catalog.update','catalog.batch'].includes(operation.action)?(await media.get(context.owner,id)).items:[];
  // Business writes and proposal validation are project-serialized; the store additionally checks the exact operations revision.
  const result=await operations.mutate(context.owner,id,operation,features,mediaItems);if(proposalId)businessEditor.consume(proposalId);return {...result,administration:administrationDashboard(result),businessEditorVersion:1,features:context.features,...(context.communityFeatures.events||context.communityFeatures.support||result.community?{communityFeatures:context.communityFeatures,community:result.community??emptyCommunity()}:{}),sourceRevision:context.sourceRevision,publicAccess:false}})},
  getBusinessAccess(token,id){return serialProject(id,()=>businessAccessView(token,id))},

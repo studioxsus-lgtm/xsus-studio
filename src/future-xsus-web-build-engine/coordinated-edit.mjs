@@ -89,9 +89,9 @@ function checkStep(before,after,operation,expected){
  });
 }
 const catalogMessage={
- en:'This request includes product records, prices and stock, which are business data, not page text. Add them in the catalogue management panel. Ask separately for a change to the page content. No changes were saved.',
- sq:'Kërkesa përfshin produktet, çmimet dhe stokun, që janë të dhëna biznesi, jo tekst i faqes. Shtoji te menaxhimi i katalogut. Kërko veçmas ndryshimin e përmbajtjes së faqes. Asnjë ndryshim nuk u ruajt.',
- fr:'Cette demande inclut les produits, prix et stocks, qui sont des données métier, pas du texte de page. Ajoutez-les dans la gestion du catalogue. Demandez séparément une modification du contenu. Rien n’a été enregistré.'
+ en:'This request includes product records, prices and stock, which are business data, not page text. Add them in the catalogue management panel or Business dashboard → AI Business Editor. Ask separately for a change to the page content. No changes were saved.',
+ sq:'Kërkesa përfshin produktet, çmimet dhe stokun, që janë të dhëna biznesi, jo tekst i faqes. Shtoji te menaxhimi i katalogut ose Paneli i administrimit → Editori AI i biznesit. Kërko veçmas ndryshimin e përmbajtjes së faqes. Asnjë ndryshim nuk u ruajt.',
+ fr:'Cette demande inclut les produits, prix et stocks, qui sont des données métier, pas du texte de page. Ajoutez-les dans la gestion du catalogue ou Tableau de bord → Éditeur IA métier. Demandez séparément une modification du contenu. Rien n’a été enregistré.'
 };
 const unsupportedAction={
  en:path=>'I identified '+path+', but could not apply the requested action. Specify one supported content or design change, with the exact text if needed. No changes were saved.',
