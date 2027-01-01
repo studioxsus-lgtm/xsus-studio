@@ -130,5 +130,5 @@ export function mountMediaLibrary({document,container,app,isBlocked=()=>false,on
  for(const e of [alt,file,placement,page,placed])e.addEventListener(e===alt?'input':'change',render);
  refresh.addEventListener('click',()=>{attempted=true;void run('refresh')});upload.addEventListener('click',()=>run('upload'));insert.addEventListener('click',()=>run('insert'));remove.addEventListener('click',()=>run('remove'));del.addEventListener('click',()=>run('delete'));
  const off=workspace.subscribe(render);render();
- return {render,translate(){for(const el of root.querySelectorAll('[data-media-copy]'))el.textContent=t(el.dataset.mediaCopy);say(statusKey);render()},dispose(){disposed=true;off();root.remove()}};
+ return {render,invalidate(){attempted=false;loaded=false;state=null;gridKey=null;render()},translate(){for(const el of root.querySelectorAll('[data-media-copy]'))el.textContent=t(el.dataset.mediaCopy);say(statusKey);render()},dispose(){disposed=true;off();root.remove()}};
 }

@@ -186,3 +186,26 @@ export function visualPreviewFiles(files,path,selected){
  return {...files,[path]:next}
 }
 export function internalTarget(path,href,files){if(typeof href!=='string')return '';const local=/^((?:\.\.\/)*(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html)?(?:#([a-zA-Z0-9_-]+))?$/.exec(href);if(!local||!href)return '';const items=path.split('/').slice(0,-1);if(local[1]){for(const seg of local[1].split('/')){if(seg==='..'){if(!items.length)return '';items.pop()}else items.push(seg)}}const target=local[1]?items.join('/'):path;if(!Object.hasOwn(files,target)||local[2]&&!new RegExp('(?:^|\\s)id="'+local[2]+'"').test(files[target]))return '';return target+(local[2]?'#'+local[2]:'')}
+
+// Locate a uniquely named, nonfunctional content section without serializing
+// the document. Photo placement uses the same source boundaries as visual edits.
+export function photoInsertionPoint(source,section,position){
+ const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
+ const nodes=parse(source),mains=nodes.filter(n=>n.tag==='main'&&!n.hidden);
+ if(mains.length!==1||!['top','bottom','after-heading'].includes(position))throw TypeError('Invalid photo target');
+ const main=mains[0];
+ let target=main,heading=null;
+ if(section){
+  const sections=nodes.filter(n=>n.tag==='section'&&!n.hidden&&n.parent===main);
+  const candidates=sections.flatMap(n=>{
+   const headings=nodes.filter(h=>h.tag==='h2'&&!h.hidden&&(()=>{for(let p=h.parent;p;p=p.parent)if(p.tag==='section')return p===n;return false})()&&fold(decode(source.slice(h.openEnd,h.close).replace(/<[^<>]*>/g,'')))===fold(section));
+   return headings.length===1?[{n,heading:headings[0]}]:[];
+  });
+  if(candidates.length!==1||isProtected(candidates[0].n)||containsProtected(candidates[0].n))throw TypeError('Invalid photo target');
+  target=candidates[0].n;heading=candidates[0].heading;
+ }else{
+  const heads=main.children.filter(n=>n.tag==='h1'&&!n.hidden);if(heads.length===1)heading=heads[0];
+ }
+ if(position==='after-heading'&&(!heading||isProtected(heading)))throw TypeError('Invalid photo target');
+ return position==='top'?target.openEnd:position==='bottom'?target.close:heading.end;
+}

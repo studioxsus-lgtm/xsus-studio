@@ -426,3 +426,22 @@ main:has(#xsus-ai-workspace .studio-has-source)>.studio-welcome p{font-size:.88r
 @media(prefers-reduced-motion:reduce){.studio-generation-orb,.studio-generation-steps li[data-state=active] .studio-generation-step-icon{animation:none}}
 
 #xsus-ai-workspace .studio-v2:has(.studio-generation-progress:not([hidden]))>.studio-action-status[data-tone=working]{display:none!important}
+
+/* A project-scoped attachment, adjacent to the existing AI composer. */
+.studio-prompt-photo{display:grid;gap:.65rem;min-width:0;padding:.65rem;border:1px solid #28485a;border-radius:12px;background:#0d1928}
+.studio-prompt-photo[hidden],.studio-prompt-photo [hidden]{display:none!important}
+.studio-photo-bar,.studio-photo-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.studio-photo-bar button,.studio-photo-actions button,.studio-photo-attachment button{width:auto!important;min-height:44px;padding:.5rem .85rem}
+.studio-photo-bar button:before{content:"+ ";font-size:1.2em;color:#69e3e1}
+.studio-photo-bar small,.studio-prompt-photo small{color:#b4c6d9;line-height:1.45}
+.studio-photo-attachment{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:.65rem}
+.studio-photo-attachment img{width:64px;height:64px;object-fit:cover;border-radius:8px;grid-row:span 2}
+.studio-photo-attachment span{overflow-wrap:anywhere;font-size:.85rem}
+.studio-photo-attachment label{grid-column:2/4;display:grid;gap:.3rem;min-width:0}
+.studio-photo-attachment label input{width:100%;min-width:0}
+.studio-photo-attachment>button{grid-column:3;grid-row:1}
+.studio-photo-review{border-top:1px solid #28485a;padding:.7rem 0 0;display:grid;gap:.65rem;min-width:0}
+.studio-photo-preview{max-width:100%;overflow:auto;background:#111b26;border-radius:8px}
+.studio-photo-preview iframe{display:block;margin:auto}
+.studio-photo-drop-active{outline:2px solid #59f4df!important;outline-offset:3px}
+@media(max-width:500px){.studio-photo-attachment{grid-template-columns:56px minmax(0,1fr)}.studio-photo-attachment img{width:56px;height:56px}.studio-photo-attachment>button{grid-column:1/3;grid-row:auto;justify-self:start}.studio-photo-attachment label{grid-column:2}.studio-photo-actions button{width:100%!important}}
