@@ -20,6 +20,8 @@ export function createWebClient({baseUrl,getToken,fetchImpl=globalThis.fetch}={}
  return Object.freeze({
  generate({name,prompt,language='en'}={}){if(typeof name!=='string'||!name.trim()||name.length>120||typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||!['en','sq','fr'].includes(language))throw TypeError('Invalid website request');return request('/projects',{method:'POST',body:{name,prompt,language}})},
  list:()=>request('/projects'),
+ storageUsage:()=>request('/project-storage'),
+ optimizeStorage:after=>request('/project-storage',{method:'POST',body:{approved:true,...(after?{after}:{})}}),
  get:id=>request('/projects/'+projectId(id)),
  manageProject:(id,input)=>request('/projects/'+projectId(id)+'/manage',{method:'POST',body:input}),
  download:id=>request('/projects/'+projectId(id)+'/download',{binary:true}),

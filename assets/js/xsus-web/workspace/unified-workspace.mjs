@@ -1,6 +1,6 @@
 import {checkedCollectionRepairVerification,needsCollectionRepairVerification} from './collection-repair-qa.mjs?v=161';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
-import {createWebClient} from './browser-client.mjs?v=162';
+import {createWebClient} from './browser-client.mjs?v=172';
 import {createWorkspaceController} from './workspace-controller.mjs?v=171';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
@@ -55,6 +55,8 @@ export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requirePropos
  collections:Object.freeze({dashboard(id,key){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getGeneratedDashboard(id,key)},api(id,key,page){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getGeneratedApi(id,key,page)},report(id,collection,report){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal)throw Error('Workspace unavailable');return client.getCollectionReport(id,collection,report)},test(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.testCollections(id,input)},get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getCollections(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.proposal||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateCollections(id,input)}}),
  operations:Object.freeze({get(id){if(workspace.snapshot().id!==id)throw Error('Workspace unavailable');return client.getOperations(id)},mutate(id,input){const s=workspace.snapshot();if(s.id!==id||s.dirty||s.busy||s.revision!==input.sourceRevision)throw Error('Revision conflict');return client.mutateOperations(id,input)}}),
  list:client.list,
+ storageUsage:client.storageUsage,
+ optimizeStorage:client.optimizeStorage,
  manageProject(id,input){return run(async check=>{
   const before=workspace.snapshot();if(before.proposal||input.action==='save'&&(before.id!==id||before.revision!==input.sourceRevision))throw Error('Revision conflict');
   const result=await client.manageProject(id,input);check();

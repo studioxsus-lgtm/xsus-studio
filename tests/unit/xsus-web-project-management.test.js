@@ -2,14 +2,14 @@
 import {describe,it,expect,vi} from 'vitest';
 import {mountUnifiedView} from '../../assets/js/xsus-web/workspace/unified-view.mjs';
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',tick=()=>new Promise(r=>setTimeout(r,0)),files={'index.html':'<html><title>QA</title><body>QA</body></html>'};
-function fixture(){
+function fixture(storage={}){
  document.documentElement.lang='sq';document.body.innerHTML='<section id="xsus-ai-workspace"></section>';
  const container=document.querySelector('#xsus-ai-workspace'),calls=[],listeners=new Set();
  const jobs=[{id:a,name:'QA A',language:'sq',revision:2,status:'completed'},{id:b,name:'QA B',language:'en',revision:2,status:'completed'}];
  let state={id:null,source:null,revision:0,dirty:false,busy:false};
  const notify=()=>listeners.forEach(fn=>fn(state));
  const workspace={snapshot:()=>state,subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)}};
- const app={workspace,list:async()=>structuredClone(jobs),open:async id=>{state={id,source:{revision:1,files},revision:1,dirty:false,busy:false};notify()},manageProject:async(id,input)=>{
+ const app={...storage,workspace,list:async()=>structuredClone(jobs),open:async id=>{state={id,source:{revision:1,files},revision:1,dirty:false,busy:false};notify()},manageProject:async(id,input)=>{
   calls.push({id,input});const job=jobs.find(j=>j.id===id);job.revision++;
   if(input.action==='save'){job.name=input.name;job.language=input.language}
   if(input.action==='trash'){job.status='trashed';if(state.id===id){state={id:null,source:null,revision:0,dirty:false,busy:false};notify()}}
@@ -65,4 +65,20 @@ it('opens an exact owned project from XSUS Domain, never loads an unknown or tra
  for(const [id,expected] of [[b,b],['33333333-3333-4333-8333-333333333333',null],[a,null]]){
   history.replaceState(null,'','/web.html?project='+id);const f=fixture();try{if(id===a)f.jobs[0].status='trashed';await f.view.refresh();await tick();expect(f.snapshot().id).toBe(expected);if(expected)expect(f.project().value).toBe(expected);else expect(f.container.textContent).toContain('Projekti i lidhur nuk është i disponueshëm.')}finally{f.view.dispose();history.replaceState(null,'','/')}
  }
+});
+
+it('V20.4 displays actual archive quota and continues bounded lossless optimization in SQ/EN/FR',async()=>{
+ const usage={usedBytes:59000000,limitBytes:60000000,fileCount:25},cursor='33333333-3333-4333-8333-333333333333';
+ const calls=[],f=fixture({storageUsage:async()=>usage,optimizeStorage:async after=>{
+  calls.push(after);
+  return after?{...usage,usedBytes:40000000,beforeBytes:50000000,savedBytes:10000000,scanned:9,optimized:9,skipped:0,failed:0,remaining:0,next:null}:{...usage,usedBytes:50000000,beforeBytes:59000000,savedBytes:9000000,scanned:16,optimized:15,skipped:1,failed:0,remaining:9,next:cursor}
+ }});
+ await f.view.refresh();const panel=f.container.querySelector('[data-copy="Project archive storage"]').parentElement;
+ panel.open=true;expect(panel.hidden).toBe(false);expect(panel.textContent).toContain('Hapësira e arkivave të projekteve');
+ f.button('Check archive storage').click();await tick();expect(panel.textContent).toContain('59.00 MB / 60.00 MB');
+ const optimize=[...panel.querySelectorAll('button')].at(-1);optimize.click();await tick();expect(panel.textContent).toContain('50.00 MB / 60.00 MB');expect(panel.textContent).toContain('9.00 MB');expect(optimize.textContent).toBe('Vazhdo optimizimin');
+ document.documentElement.lang='fr';await tick();expect(optimize.textContent).toBe('Continuer l’optimisation');expect(panel.textContent).toContain('Espace utilisé par les archives');
+ optimize.click();await tick();expect(calls).toEqual([null,cursor]);expect(panel.textContent).toContain('40.00 MB / 60.00 MB');
+ document.documentElement.lang='en';await tick();expect(optimize.textContent).toBe('Optimize archives');expect(panel.textContent).toContain('Archive usage');
+ expect(f.jobs.map(j=>j.status)).toEqual(['completed','completed']);expect(f.calls).toEqual([]);f.view.dispose()
 });

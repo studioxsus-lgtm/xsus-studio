@@ -22,7 +22,7 @@ import {coordinatedEditLines} from './coordinated-edit.mjs?v=158';
 import {mountQualityAudit} from './quality-audit-view.mjs?v=169';
 import {qualityInput,proposalQualityPassed} from './proposal-quality.mjs?v=169';
 import {functionalImpactLines} from './functional-impact.mjs?v=159';
-import {studioText,localizeStudio} from './studio-language.mjs?v=171';
+import {studioText,localizeStudio} from './studio-language.mjs?v=172';
 import {mountWebsiteOperations} from './operations-view.mjs?v=138';
 import {mountPublication} from './publication-view.mjs?v=169';
 import {mountSeoView} from './seo-view.mjs?v=138';
@@ -64,6 +64,23 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  buttons['Save current project'].className='studio-project-save';buttons['Move project to trash'].className='studio-project-delete';
  trashPanel.append(trashTitle,trashProjects,buttons['Restore project'],emptyTrash);
  projectOptions.append(projectTitle,projectSearch,projectCount,projects,buttons['Open project'],buttons['Save current project'],buttons['Move project to trash'],buttons['Refresh projects'],trashPanel);projectPanel.append(projectOptions);
+ const archivePanel=make('details'),archiveTitle=make('summary','Project archive storage'),archiveHelp=make('p','Lossless compression keeps the original ZIP, projects, versions and trash. Up to 16 archives per step.'),archiveUsage=make('p'),archiveCheck=make('button','Check archive storage'),archiveOptimize=make('button','Optimize archives');
+ archivePanel.className='studio-project-trash';archiveTitle.dataset.copy='Project archive storage';archiveHelp.dataset.copy=archiveHelp.textContent;archiveCheck.dataset.copy='Check archive storage';archiveCheck.type=archiveOptimize.type='button';archiveUsage.setAttribute('role','status');
+ archivePanel.append(archiveTitle,archiveHelp,archiveCheck,archiveUsage,archiveOptimize);archivePanel.hidden=typeof app.storageUsage!=='function'||typeof app.optimizeStorage!=='function';projectOptions.append(archivePanel);
+ let archiveState=null,archiveCursor=null;
+ function checkedStorage(result,optimization=false){
+  if(!result||!['usedBytes','limitBytes','fileCount',...(optimization?['beforeBytes','savedBytes','optimized','scanned','failed','skipped','remaining']:[])].every(k=>Number.isSafeInteger(result[k])&&result[k]>=0)||result.limitBytes<1||optimization&&(result.optimized+result.skipped+result.failed!==result.scanned||result.scanned>16||result.savedBytes!==result.beforeBytes-result.usedBytes||result.remaining>0&&!/^[a-f0-9-]{36}$/.test(result.next??'')||result.remaining===0&&result.next!==null))throw Error('Invalid storage response');
+  return result
+ }
+ function renderArchive(){
+  archiveOptimize.textContent=t(archiveCursor?'Continue optimization':'Optimize archives');
+  archiveOptimize.disabled=archiveCheck.disabled=busy||app.workspace.snapshot().busy;
+  if(!archiveState)return;
+  const n=bytes=>(bytes/1000000).toFixed(2)+' MB',r=archiveState;
+  archiveUsage.textContent=t('Archive usage')+': '+n(r.usedBytes)+' / '+n(r.limitBytes)+' · '+t('Available account archive space')+': '+n(Math.max(0,r.limitBytes-r.usedBytes))+(r.scanned===undefined?'':' · '+t('Saved this step')+': '+n(r.savedBytes)+' · '+t('Archives optimized')+': '+r.optimized+' · '+t('Unchanged or skipped')+': '+r.skipped+' · '+t('Archives that could not be optimized')+': '+r.failed+' · '+t('Remaining in this pass')+': '+r.remaining);
+ }
+ archiveCheck.addEventListener('click',()=>run(async()=>{archiveState=checkedStorage(await app.storageUsage());if(!disposed)renderArchive()}));
+ archiveOptimize.addEventListener('click',()=>run(async()=>{const r=checkedStorage(await app.optimizeStorage(archiveCursor),true);if(disposed)return;archiveState=r;archiveCursor=r.next;renderArchive()}));
  if(!app.manageProject){buttons['Save current project'].hidden=buttons['Move project to trash'].hidden=trashPanel.hidden=true}
  const advanced=make('details');advanced.className='studio-advanced';
  const advancedTitle=make('summary','More options');advancedTitle.dataset.copy='More options';
@@ -151,7 +168,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  const journey=mountStudioJourney({document,t,onEdit(){focusControl(prompt)},onReview(){focusControl(reviewHeading)},onPreview(){selectPanel('Workspace');focusControl(previewRoot)},onPublish(){if(publicationRoot&&!publicationRoot.hidden){publicationRoot.open=true;focusControl(publicationRoot.querySelector('summary'))}},onProjects(){projectOptions.open=true;focusControl(projectSearch)}});
  journey.root.tabIndex=-1;root.insertBefore(journey.root,status);
  const quotaAction=make('button','Find my projects');quotaAction.type='button';quotaAction.dataset.copy='Find my projects';quotaAction.className='studio-quota-action';quotaAction.hidden=true;let quotaBlocked=false;
- quotaAction.addEventListener('click',()=>{projectOptions.open=true;focusControl(projectSearch)});
+ quotaAction.addEventListener('click',()=>{projectOptions.open=true;if(!archivePanel.hidden){archivePanel.open=true;focusControl(archiveCheck)}else focusControl(projectSearch)});
  root.insertBefore(quotaAction,intelligence);
 
  // Name filtering is local to the authenticated catalog. No fuzzy matching
@@ -286,6 +303,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  buttons['Save current project'].disabled||=managementBlocked||!s.id||!s.revision||!Number.isSafeInteger(catalog.get(s.id)?.revision);
  buttons['Move project to trash'].disabled||=managementBlocked||!Number.isSafeInteger(catalog.get(projects.value)?.revision);
  buttons['Restore project'].disabled||=managementBlocked||!Number.isSafeInteger(trashedCatalog.get(trashProjects.value)?.revision);
+ renderArchive();
  emptyTrash.hidden=trashedCatalog.size>0;trashProjects.hidden=buttons['Restore project'].hidden=trashedCatalog.size===0;
  
  const repair=s.proposal?.repairReport,fixLabels={'repair-table-controls':'Restore verified table sorting controls','repair-faq-controls':'Restore verified accordion controls','repair-configurator-controls':'Restore verified configurator controls','repair-wizard-controls':'Restore verified guide controls','repair-wizard-runtime':'Restore reviewed guide runtime','repair-wizard-reference':'Restore guide script reference','repair-wizard-style':'Restore reviewed guide styles','repair-configurator-runtime':'Restore reviewed configurator runtime','repair-configurator-reference':'Restore configurator script reference','repair-configurator-style':'Restore reviewed configurator styles','repair-program-controls':'Restore verified inputs and results','repair-program-transfer-link':'Restore generated transfer link','repair-program-definition':'Restore verified program declaration','repair-program-runtime':'Recompile verified program JavaScript','repair-program-reference':'Restore program script reference','repair-program-style-reference':'Restore program stylesheet link','repair-program-style':'Restore known program styles','repair-collection-definition':'Restore verified collection schema','repair-collection-identity':'Restore exact collection identity',MISSING_CHARSET:'Restore UTF-8 encoding',MISSING_VIEWPORT:'Restore mobile viewport',invalid_viewport:'Correct mobile viewport',MISSING_TITLE:'Restore page title',MISSING_LANGUAGE:'Restore page language','repair-link':'Repair internal link','repair-resource':'Reconnect existing resource','repair-accessibility':'Repair accessibility reference','repair-calculation-runtime':'Restore known calculator runtime','repair-calculation-program':'Restore verified calculator formula','repair-filter-runtime':'Restore known filter runtime','repair-table-sort-runtime':'Restore known table sorting runtime'};
@@ -348,7 +366,7 @@ export function mountUnifiedView({document,container,app,preferences}={}){
  savedVersions.addEventListener('change',render);
  restore.addEventListener('click',()=>run(async()=>{await app.workspace.restoreSavedVersion(Number(savedVersions.value));await refreshHistory()}));
  const languagePicker=document.getElementById('language');
- function translate(){localizeStudio(document,root);if(statusKey)setActionStatus(statusKey);filterProjects();translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();monitoringView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
+ function translate(){localizeStudio(document,root);renderArchive();if(statusKey)setActionStatus(statusKey);filterProjects();translatePresets();view.translate();operations.translate();collections.translate();publication.translate();backupView?.translate();monitoringView?.translate();visual.translate();media.translate();visualEditor.translate();seo.translate();candidateAudit?.translate();render()}
  translate();languagePicker?.addEventListener('change',translate);
  // The portal may set its language after the workspace's change handler.
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
