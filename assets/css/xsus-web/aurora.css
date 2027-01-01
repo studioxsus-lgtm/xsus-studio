@@ -73,3 +73,14 @@ a.studio-gallery-image{display:block}
 .gallery-actions a:hover{text-decoration:underline}
 .gallery-actions a[aria-disabled=true]{opacity:.6;cursor:wait}
 .gallery-help{font-size:.875rem;line-height:1.55;text-align:center;color:#b1c2d4}
+
+/* Quiet emphasis on the empty prompt; stronger boundary while interacting. */
+#xsus-ai-workspace .studio-v2:not(.studio-has-source)>.studio-intelligence:before{
+ box-shadow:0 12px 45px #0288bc18,0 0 22px #36ded51a;
+}
+#xsus-ai-workspace .studio-v2:not(.studio-has-source)>.studio-intelligence:focus-within:before{
+ box-shadow:0 12px 45px #0288bc22,0 0 26px #36ded52e;
+}
+#xsus-ai-workspace .studio-v2:not(.studio-has-source)>.studio-intelligence>textarea{
+ padding:16px 18px!important;
+}

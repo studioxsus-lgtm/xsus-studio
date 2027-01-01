@@ -1,3 +1,4 @@
+import {mountPromptHints} from './prompt-hints.mjs?v=181';
 import {mountGenerationProgress} from './generation-progress.mjs?v=178';
 import {mountStudioJourney} from './studio-journey.mjs?v=170';
 import {scenarioCoveragePanel} from './scenario-coverage-view.mjs?v=155';
@@ -44,6 +45,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  const generationProgress=mountGenerationProgress({document});
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
  const root=make('section'),name=make('input'),prompt=make('textarea'),language=make('select'),projects=make('select'),status=make('p'),changes=make('pre'),editor=make('div');
+ const promptHints=mountPromptHints({document,prompt});
  let statusKey=null;const setActionStatus=key=>{statusKey=key;status.textContent=t(key)};status.className='studio-action-status';status.tabIndex=-1;name.dataset.hint='Project name (required)';name.maxLength=120;prompt.dataset.hint='Describe your website';prompt.maxLength=12000;root.className='xsus-web-unified';status.setAttribute('role','status');
  for(const [e,label] of [[name,'Project name'],[prompt,'Website instructions'],[language,'Language'],[projects,'Existing project']])e.dataset.labelKey=label;
  for(const l of ['en','sq','fr']){const o=make('option',l);o.value=l;language.append(o)}
@@ -309,7 +311,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  buttons['Propose changes'].disabled||=!s.id||s.dirty;
  repairButton.hidden=!s.id;repairButton.disabled=buttons['Propose changes'].disabled||!!s.proposal;
  buttons['Download current ZIP'].disabled||=!s.id;
- prompt.dataset.hint=s.id?'Describe a change, e.g. make the website more elegant or move a section.':'Describe your website';prompt.placeholder=t(prompt.dataset.hint);
+ prompt.dataset.hint=s.id?'Describe a change, e.g. make the website more elegant or move a section.':'Describe your website';promptHints.update({landing:!s.id,locale:uiLocale(),base:t(prompt.dataset.hint)});
  history.hidden=!s.id;restore.disabled=busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||s.busy||draft||s.dirty||!!s.proposal||!savedVersions.value||Number(savedVersions.value)>=s.revision;
  if(historyKey!==s.id+':'+s.revision){savedVersions.replaceChildren();restore.disabled=true;historyKey=null}
  for(const k of ['Accept proposal','Reject proposal'])buttons[k].disabled||=!s.proposal;
@@ -390,5 +392,5 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  const localeObserver=typeof document.defaultView.MutationObserver==='function'?new document.defaultView.MutationObserver(()=>{if(!disposed)translate()}):null;
  localeObserver?.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  const off=app.workspace.subscribe(render);render();
- return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();generationProgress.dispose();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();monitoringView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
+ return Object.freeze({refresh:()=>run(refresh),dispose(){disposed=true;localeObserver?.disconnect();languagePicker?.removeEventListener('change',translate);off();disposeGallery();promptHints.dispose();generationProgress.dispose();candidateAudit?.dispose();proposalView?.dispose();operations.dispose();collections.dispose();publication.dispose();backupView?.dispose();monitoringView?.dispose();visual.dispose();media.dispose();visualEditor.dispose();seo.dispose();view.dispose();root.remove()}});
 }
