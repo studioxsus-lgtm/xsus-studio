@@ -26,6 +26,7 @@ describe('XSUS Web generated examples gallery',()=>{
    expect(card.getAttribute('href')).toBe('auth.html');
    expect(img.getAttribute('src')).toBe(sample.image);
    expect(hash(readFileSync(sample.image))).toBe(sample.screenshotSha256);
+   const mobile=tile.querySelector('.studio-gallery-phone img');expect(mobile.getAttribute('src')).toBe(sample.mobileImage);expect(hash(readFileSync(sample.mobileImage))).toBe(sample.mobileScreenshotSha256);expect(mobile.getAttribute('width')).toBe(String(sample.mobileViewport.width));expect(mobile.getAttribute('height')).toBe(String(sample.mobileViewport.height));expect(mobile.getAttribute('alt')).toBe('');expect(mobile.getAttribute('loading')).toBe('lazy');expect(img.closest('.studio-gallery-monitor')).not.toBeNull();
    expect(img.getAttribute('loading')).toBe('lazy');
    expect(img.getAttribute('width')).toBe(String(sample.viewport.width));
    expect(img.getAttribute('height')).toBe(String(sample.viewport.height));

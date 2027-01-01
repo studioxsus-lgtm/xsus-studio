@@ -24,7 +24,15 @@
       },
       "screenshotPosition": "home initial viewport",
       "screenshotSha256": "66bc97bb447a8848b6bfa13fbf24f842226bc3961ec6c59e5bc92d3642f33406",
-      "downloadSha256": "caab2116db5631fa37df06b8f3c5525bac93a5793319830fc9bd4d4357e865cb"
+      "downloadSha256": "caab2116db5631fa37df06b8f3c5525bac93a5793319830fc9bd4d4357e865cb",
+      "mobileImage": "assets/xsus-web/gallery/ember-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "d816d6fd8d289f1b1f22f61e79b75051a0c88ef9927a373b9833946657a92cd8",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "lumen",
@@ -51,7 +59,15 @@
       },
       "screenshotPosition": "home initial viewport",
       "screenshotSha256": "6c5df9c15ca8adb3af872601f89c0bbaeb362c9be8c71efdcff7b72e529f3a6f",
-      "downloadSha256": "016d138e25ef35b5fa102d5deb5052d9d3c6927780e818049d6e84dd09e81476"
+      "downloadSha256": "016d138e25ef35b5fa102d5deb5052d9d3c6927780e818049d6e84dd09e81476",
+      "mobileImage": "assets/xsus-web/gallery/lumen-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "72698c519cddb13a6fb08ad61de0ebc43a35c42084c3051df26a277b09fbece1",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "verde",
@@ -76,7 +92,15 @@
       },
       "screenshotPosition": "estimate section with calculated example",
       "screenshotSha256": "61c6f7810a4a4f3c8f3fa6eedf625361b6c5744c20d7c04eb49a749dce2abc1b",
-      "downloadSha256": "ac988386ec97456bf5ad6e6b295eb8da3620c83283a57bd75406aa822ff6abae"
+      "downloadSha256": "ac988386ec97456bf5ad6e6b295eb8da3620c83283a57bd75406aa822ff6abae",
+      "mobileImage": "assets/xsus-web/gallery/verde-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "7fa9b802466499a0154fb3c482dee3d10bcf48fe12a3286d5e49a7494ef52fa6",
+      "mobileScreenshotPosition": "estimate section with calculated example",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "oro",
@@ -94,7 +118,15 @@
         "height": 675
       },
       "screenshotSha256": "cc7df41b4b125b14366c23b69c876c6f3136cd4cb2c0beca3b08c8d4ad3e873e",
-      "downloadSha256": "5f96e23e52d48d31dabdaec686680e5af3c7bf5c7325102f5e2f8a484e91c968"
+      "downloadSha256": "5f96e23e52d48d31dabdaec686680e5af3c7bf5c7325102f5e2f8a484e91c968",
+      "mobileImage": "assets/xsus-web/gallery/oro-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "e1249e6804ce060f2d8b8f1bcf6f8e5093709ff692c66623d90e8244af228051",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "lune",
@@ -112,7 +144,15 @@
         "height": 675
       },
       "screenshotSha256": "3e0ebd2227c514de4b256831331e515effbeeddfc5e9f42f2108dd7ace7eae9d",
-      "downloadSha256": "1e7a23b17503270cbdb0943a8408e267f221c20e54f5828a095abbcd075b637d"
+      "downloadSha256": "1e7a23b17503270cbdb0943a8408e267f221c20e54f5828a095abbcd075b637d",
+      "mobileImage": "assets/xsus-web/gallery/lune-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "59420127daa12bdd1bd74fb256e3740aa94d9df0d6ac292b0fce860ee47fcb33",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "mare",
@@ -130,7 +170,15 @@
         "height": 675
       },
       "screenshotSha256": "011e184a25e02a3953e09872195adbe9814791f1f16885f4b31fdaac43f5cb52",
-      "downloadSha256": "b5c7048b8c33c7bb36b1d4cded5c5f7ae8199f9fd26da6b4243257d1439eaf82"
+      "downloadSha256": "b5c7048b8c33c7bb36b1d4cded5c5f7ae8199f9fd26da6b4243257d1439eaf82",
+      "mobileImage": "assets/xsus-web/gallery/mare-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "9df79fe63c23e1d150693b048c18c0d688fe52524d62baf435a1fc95dcd6c827",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "forma",
@@ -148,7 +196,15 @@
         "height": 675
       },
       "screenshotSha256": "17ccafb8f1153d0ad3f37d4cd7184eccf0fdb5c9376256e4e3f3dfacabb4a7d7",
-      "downloadSha256": "684849e14d1dfb1f37931482b1cc3fc8f638806181e902f333e6f7dccd93f2dc"
+      "downloadSha256": "684849e14d1dfb1f37931482b1cc3fc8f638806181e902f333e6f7dccd93f2dc",
+      "mobileImage": "assets/xsus-web/gallery/forma-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "dae6219e9a244b27163ca324e35832a0aa3b8d87cc511b6a371ec06f0d5975fa",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "veloce",
@@ -166,7 +222,15 @@
         "height": 675
       },
       "screenshotSha256": "a2fba6b4cfbf73bdae8c25f8e0558727ad5a8ebcf0e5c28f2c28e6eb14f19095",
-      "downloadSha256": "7d7532906f92602b82450a6c9e9beea2253f8317ba92f64371669c4968fe4626"
+      "downloadSha256": "7d7532906f92602b82450a6c9e9beea2253f8317ba92f64371669c4968fe4626",
+      "mobileImage": "assets/xsus-web/gallery/veloce-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "692e3da1bb1dc4810c0d33cbac5e3cb477256b8c70349e0340d742acbe1c9e1c",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     },
     {
       "preset": "flux",
@@ -184,7 +248,15 @@
         "height": 675
       },
       "screenshotSha256": "a4e6aea83410af515c77c18aecd1a7177f69cbe14775150c441801866842de12",
-      "downloadSha256": "4b8d71d1b5d9775fca89733b84630f763d11fc32dfa8af80859017ade4511264"
+      "downloadSha256": "4b8d71d1b5d9775fca89733b84630f763d11fc32dfa8af80859017ade4511264",
+      "mobileImage": "assets/xsus-web/gallery/flux-mobile.jpg",
+      "mobileViewport": {
+        "width": 390,
+        "height": 844
+      },
+      "mobileScreenshotSha256": "6de1617974a7d51d3c6b1ca8815f5a4c283ab40ab6d91b975e2734a582ec9bf2",
+      "mobileScreenshotPosition": "home initial viewport",
+      "mobileScreenshotSource": "Chromium captured from the unchanged public static preview files at 390 × 844; no simulated device content."
     }
   ]
 }
