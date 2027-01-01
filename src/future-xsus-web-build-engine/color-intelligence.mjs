@@ -67,6 +67,41 @@ const roleFields={
 };
 const explicitPhrase=/\b(?:colors?|colours?|palette|theme|ngjyr\w*|palet\w*|tema|couleurs?|theme de couleurs|fond)\b/u;
 const namedIntent=/\b(?:use|with|want|prefer|choose|make|me|dua|perdor\w*|zgjidh|avec|utilis\w*|souhait\w*|choisir)\b/u;
+// Natural three-role palettes in design prose. Only recognized color terms in
+// a design declaration are accepted; explicit hex values still take precedence.
+// Named metallic accents use a darker, readable tone, not an exact hex claim.
+const naturalBackgrounds={
+ 'ivory':'#F9F6ED','cream':'#FAF4E7','warm white':'#FBF8F2','white':'#FFFFFF',
+ 'fildish':'#F9F6ED','krem':'#FAF4E7','e bardhe':'#FFFFFF',
+ 'ivoire':'#F9F6ED','creme':'#FAF4E7','blanc chaud':'#FBF8F2','blanc':'#FFFFFF'
+};
+const naturalInk={
+ 'deep forest green':'#203C30','forest green':'#244735','dark green':'#244735','charcoal':'#2C3034',
+ 'deep navy':'#172B46','navy':'#172B46','dark brown':'#453025',
+ 'jeshile pylli e erret':'#203C30','jeshile e erret':'#244735','gri qymyri':'#2C3034',
+ 'vert foret profond':'#203C30','vert foret':'#244735','vert fonce':'#244735','anthracite':'#2C3034',
+ 'bleu marine':'#172B46'
+};
+const naturalAccent={
+ 'champagne gold':'#80601F','gold':'#80601F','bronze':'#80522B','copper':'#884D32',
+ 'ari shampanje':'#80601F','ari':'#80601F','bronz':'#80522B','baker':'#884D32',
+ 'or champagne':'#80601F','dore':'#80601F','or':'#80601F','bronze':'#80522B','cuivre':'#884D32'
+};
+function naturalDesignPalette(scope){
+ const field=/^[ \t]*(?:design|design style|style|dizajni|stili i dizajnit|style de design|direction artistique)[ \t]*:[ \t]*([^\r\n]+)$/im.exec(scope)?.[1];
+ if(!field||/#|\b(?:no|not|without|avoid|mos|pa|sans|pas de|eviter)\b/u.test(field))return null;
+ const parts=field.split(/[,;]\s*/u).map(x=>x.trim().replace(/[.!]$/u,''));
+ let bg,fg,accent;
+ for(let i=0;i<parts.length;i++){
+  const part=parts[i],background=part.match(/^(.*?)\s+(?:backgrounds?|sfond|fonde?s?)$/u)??part.match(/^(?:backgrounds?|sfond|fonde?s?)\s+(.*?)$/u);
+  const emphasis=part.match(/^(.*?)\s+(?:accents?|thekse?|theksime?)$/u)??part.match(/^(?:accents?|thekse?|theksime?)\s+(.*?)$/u);
+  const text=part.replace(/\s+(?:text|typography|tekst|tipografi|texte|typographie)$/u,'');
+  if(background&&Object.hasOwn(naturalBackgrounds,background[1]))bg=naturalBackgrounds[background[1]];
+  else if(emphasis&&Object.hasOwn(naturalAccent,emphasis[1]))accent=naturalAccent[emphasis[1]];
+  else if(bg&&Object.hasOwn(naturalInk,text))fg=naturalInk[text];
+ }
+ return bg&&fg&&accent?{status:'exact',colors:{bg,fg,accent},natural:true}:null;
+}
 function analyze(prompt){
  const scope=scopeOf(prompt),role={};for(const [k,re] of Object.entries(roleFields)){const m=re.exec(scope);if(m)role[k]=m[1].toUpperCase()}
  const field=paletteField.exec(scope),hasRole=Object.keys(role).length>0;
@@ -85,6 +120,7 @@ function analyze(prompt){
  if(codes.length===1)return {status:'partial',colors:{accent:codes[0]},mode:modeHint,hue:null};
  if(codes.length>1)return {status:'clarification_required',reason:'ambiguous'};
  if(hasRole)return {status:Object.keys(role).length===3?'exact':'partial',colors:role,mode:null,hue:null};
+ if(!field&&!inline){const natural=naturalDesignPalette(scope);if(natural)return natural}
  const named=Object.entries(hueNames).filter(([,v])=>v.re.test(evidence));const isDark=dark.test(evidence),isLight=light.test(evidence);
  if(isDark&&isLight||named.length>1)return {status:'clarification_required',reason:'ambiguous'};
  if(named.length||isDark||isLight)return {status:'partial',colors:{},mode:isDark?'dark':isLight?'light':null,hue:named[0]?.[1].hue??null};
@@ -143,7 +179,7 @@ export function resolveColorIntelligence(prompt,{positioning,profile,seed,explic
   const {bg,fg,accent}=chosen;
   if(![bg,fg,accent].every(c=>HEX.test(c)))return {status:'clarification_required',reason:'invalid'};
   let surface=mix(bg,fg,.055);let palette={bg,fg,accent,surface};if(!validColorTheme(palette))palette={bg,fg,accent,surface:bg};
-  return validColorTheme(palette)?{status:'generated',mode:'exact-owner-colors',palette}:{status:'clarification_required',reason:'contrast'};
+  return validColorTheme(palette)?{status:'generated',mode:request.natural?'named-owner-color-harmony':'exact-owner-colors',palette}:{status:'clarification_required',reason:'contrast'};
  }
  let mode=request.mode;
  if(chosen.bg)mode=bestOn(chosen.bg)==='#FFFFFF'?'dark':'light';

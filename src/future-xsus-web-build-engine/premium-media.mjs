@@ -5,6 +5,7 @@ const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLow
 const fields=/^\s*(?:images?|photos?|image subject|media subject|imazhet?|fotot?|subjekti i imazhit|sujet (?:de l.image|des images)|illustrations?)\s*:\s*([^\r\n]+)$/gim;
 const natural=/^\s*(?:use (?:an? )?(?:illustration|image) of|show (?:an? )?(?:illustration|image) of|perdor (?:nje )?(?:ilustrim|imazh) (?:te|me)|shfaq (?:nje )?(?:ilustrim|imazh) (?:te|me)|utilisez? (?:une )?(?:illustration|image) (?:de|d['’])|affichez? (?:une )?(?:illustration|image) (?:de|d['’]))\s*([^\r\n]+)$/gim;
 const entries=[
+ ['floral-arrangement',/^(?:floral arrangement|flowers|bouquet|bouquet of flowers|kompozim me lule|lule|buqete|composition florale|fleurs|bouquet de fleurs)$/],
  ['culture-workshop',/^(?:cultural workshop|community workshop|cultural center workshop|atelier culturel|atelier communautaire|punetori kulturore|atelie kulturore|hapsire kulturore|hapesire kulturore)$/],
  ['family-dining',/^(?:pizza|pic[ae]|picat|pizzas)$/],
  ['fine-dining',/^(?:plated (?:vegetable )?dish|fine dining dish|pjate (?:me perime|elegante)|plat (?:de legumes|gastronomique))$/],
@@ -19,7 +20,7 @@ const entries=[
 const groups=Object.freeze({
  restaurant:['family-dining','fine-dining','quick-service','neighborhood-bistro'],
  museum:['museum','museum-gallery'],hotel:['hotel','hotel-room'],
- bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop']
+ bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop'],floral:['floral-arrangement']
 });
 export function explicitMediaSubject(prompt){
  const value=String(prompt??'');

@@ -1,3 +1,4 @@
+import {recognizeCreativeBusiness} from './creative-content.mjs';
 import {explicitMediaSubject,mediaBusinessBrief,compatibleMediaSubject,premiumMediaPresentation,premiumMediaCss} from './premium-media.mjs';
 import {originalHeroes} from './original-visual-axes.mjs';
 // V7.6: bounded, local illustrative photography, never an actual business claim.
@@ -19,7 +20,8 @@ import shopHomegoods from './stock-images/shop-homegoods.mjs';
 import bakeryBread from './stock-images/bakery-bread.mjs';
 import hotelRoom from './stock-images/hotel-room.mjs';
 import cultureWorkshop from './stock-images/culture-workshop.mjs';
-const catalog=new Map([fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+import floralArrangement from './stock-images/floral-arrangement.mjs';
+const catalog=new Map([floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 
 import compact0 from './stock-images/compact/bakery-bread.mjs';
 import compact1 from './stock-images/compact/bakery.mjs';
@@ -34,8 +36,10 @@ import compact9 from './stock-images/compact/neighborhood-bistro.mjs';
 import compact10 from './stock-images/compact/quick-service.mjs';
 import compact11 from './stock-images/compact/shop-homegoods.mjs';
 import compact12 from './stock-images/compact/shop.mjs';
-const compactCatalog=new Map([compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
+import compactFloral from './stock-images/compact/floral-arrangement.mjs';
+const compactCatalog=new Map([compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
+ 'floral-arrangement':{en:'Ivory and champagne floral arrangement with green foliage in an illustrative studio',sq:'Kompozim me lule ngjyrë fildishi dhe shampanje me gjelbërim në një studio ilustruese',fr:'Composition florale ivoire et champagne avec feuillage vert dans un atelier illustratif'},
  'culture-workshop':{en:'A shared workshop table, books and woven textiles in an illustrative cultural space',sq:'Tavolinë e përbashkët pune, libra dhe tekstile të endura në një hapësirë kulturore ilustruese',fr:'Table d’atelier partagée, livres et textiles tissés dans un espace culturel illustratif'},
  'museum-gallery':{en:'Museum gallery with ceramics and framed artworks',sq:'Galeri muzeu me qeramikë dhe vepra arti të kornizuara',fr:'Galerie de musée avec céramiques et œuvres encadrées'},
  'shop-homegoods':{en:'Unbranded ceramics, linen and home accessories in a shop',sq:'Qeramikë, pëlhura dhe aksesorë shtëpie pa markë në dyqan',fr:'Céramiques, linge et accessoires de maison sans marque en boutique'},
@@ -99,6 +103,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // Generic cultural spaces are new in V19.3. Never treat a generic
  // illustration as a particular historic artifact or cultural institution.
  if(!id&&!v.sector&&culture.test(scope)&&! /\b(?:no|not|without|avoid|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,3}(?:cultural|community|centre culturel|qend\w* kulturor\w*)\b/u.test(scope))id='culture-workshop';
+ if((!id||id==='shop')&&(!v.sector||v.sector==='retail')&&recognizeCreativeBusiness(prompt)?.id==='florist')id='floral-arrangement';
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
  if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
@@ -113,7 +118,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  if(media.status!=='selected'&&originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
  if(media.status==='selected')id=media.id;
  const a=stockImageInfo(id);
- return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'||id==='floral-arrangement'?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
 }
 const css=String.raw`
 /* XSUS V7 image intelligence — local AI-generated stock */

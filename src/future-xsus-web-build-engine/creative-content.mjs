@@ -20,7 +20,7 @@ const profiles=[
  en:['A moment for bread and baking','From breakfast to the table, discover the bakery and explore its bread and baking information.','Bread and bakery selection','Check the confirmed selection, ingredients and allergens before choosing; the bakery supplies products and prices.','Ask the bakery','Ask about the selection, ingredients or collection arrangements; confirm availability directly.'],
  sq:['Një moment për bukën dhe pjekjen','Nga mëngjesi te tryeza, zbulo furrën dhe informacionin për bukën e produktet e pjekura.','Buka dhe përzgjedhja e furrës','Kontrollo përzgjedhjen, përbërësit dhe alergjenët e konfirmuar; produktet dhe çmimet plotësohen nga furra.','Pyet furrën','Pyet për përzgjedhjen, përbërësit ose mënyrën e tërheqjes; konfirmo disponueshmërinë drejtpërdrejt.'],
  fr:['Un moment autour du pain','Du petit déjeuner à la table, découvrez la boulangerie et les informations sur ses pains et produits de boulangerie.','Pains et choix de la boulangerie','Vérifiez la sélection, les ingrédients et allergènes confirmés avant de choisir ; la boulangerie renseigne les produits et les tarifs.','Contactez la boulangerie','Renseignez-vous sur la sélection, les ingrédients ou le retrait ; confirmez directement les disponibilités.']}},
- {id:'florist',pattern:/\b(?:florist\w*|flower (?:shop|store)|dyqan\w* (?:per |i )?lule\w*|luleshit\w*|fleuriste\w*|boutique de fleurs)\b/u,
+ {id:'florist',pattern:/\b(?:florist\w*|flower (?:shop|store|studio)|floral (?:design(?: and event decoration)? studio|studio|design business)|studio\w* (?:e |per )?(?:dizajnit floral|dekorimit me lule)|atelier (?:de design floral|floral)|dyqan\w* (?:per |i )?lule\w*|luleshit\w*|fleuriste\w*|boutique de fleurs)\b/u,
  copy:{
  en:['Say it with flowers','Explore floral ideas for the occasion, the atmosphere and the message you want to share.','Flowers for your occasion','Consider the occasion, colour preferences and budget; varieties, arrangements and availability must be confirmed by the florist.','Discuss your floral idea','Share the occasion, date and preferred colours; confirm the arrangement and collection details with the florist.'],
  sq:['Thuaje me lule','Zbulo ide me lule sipas rastit, atmosferës dhe mesazhit që dëshiron të përcjellësh.','Lule për rastin tënd','Mendo për rastin, ngjyrat dhe buxhetin; llojet, kompozimet dhe disponueshmëria konfirmohen nga luleshitësi.','Diskuto idenë tënde me lule','Trego rastin, datën dhe ngjyrat që preferon; konfirmo kompozimin dhe mënyrën e tërheqjes me luleshitësin.'],
@@ -88,6 +88,8 @@ const topics={
   [/\b(?:croissants?|kroasan\w*)\b/u,['croissants','kroasanët','croissants']],
   [/\b(?:pastr(?:y|ies)|embelsir\w*|patisserie\w*)\b/u,['pastries','ëmbëlsirat','pâtisseries']]],
  florist:[
+  [/\b(?:floral arrangements?|flower arrangements?|kompozim\w* me lule|compositions? florales?)\b/u,['floral arrangements','kompozimet me lule','compositions florales']],
+  [/\b(?:event packages?|paket\w* eventesh|forfaits evenementiels?)\b/u,['event packages','paketat për evente','forfaits événementiels']],
   [/\b(?:weddings?|dasm\w*|mariages?)\b/u,['weddings','dasmat','mariages']],
   [/\b(?:bouquets?|buqet\w*)\b/u,['bouquets','buqetat','bouquets']],
   [/\b(?:birthdays?|ditelindj\w*|anniversaires?)\b/u,['birthdays','ditëlindjet','anniversaires']]],
@@ -110,7 +112,7 @@ const topics={
 };
 function requestedTopics(profile,language,prompt){
  const clauses=fold(prompt).split('\n').filter(line=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|texti|teksti|titulli|pershkrimi|texte|titre|description|sous-titre|element|entree|question)\s*:/u.test(line)).join('\n').replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u);
- const evidence=clauses.filter(c=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|teksti|titulli|pershkrimi|texte|titre|sous-titre|element|entree)\s*:/u.test(c)&&/\b(?:present|describe|focus on|cover|prezanto|pershkruaj|fokusohu|paraqit|presentez|presenter|decrivez|decrire|mettez l accent sur)\b/u.test(c)&&! /\b(?:not|no|without|exclude|omit|never|don t|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(c)).join(' ');
+ const evidence=clauses.filter(c=>! /^\s*[-*]?\s*(?:text|body|heading|headline|title|description|subtitle|item|entry|question|teksti|titulli|pershkrimi|texte|titre|sous-titre|element|entree)\s*:/u.test(c)&&/\b(?:present|describe|focus on|cover|include (?:a |the )?(?:catalogue|catalog) of|prezanto|pershkruaj|fokusohu|paraqit|presentez|presenter|decrivez|decrire|mettez l accent sur)\b/u.test(c)&&! /\b(?:not|no|without|exclude|omit|never|don t|mos|jo|pa|perjashto|sans|pas|sauf|exclure)\b/u.test(c)).join(' ');
  const labels=(topics[profile.id]??[]).filter(([re])=>re.test(evidence)).map(([,v])=>v[{en:0,sq:1,fr:2}[language]]);
  if(!labels.length)return '';
  const conjunction={en:' and ',sq:' dhe ',fr:' et '}[language];
@@ -157,13 +159,22 @@ export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=
  const profile=recognizeCreativeBusiness(prompt);if(!profile)return model;
  const aliases={hero:'home',services:'services',pricing:'prices',about:'about',contact:'contact',catalog:'products',projects:'projects',portfolio:'projects',gallery:'projects'};
  let changed=false;
+ // Only when the customer explicitly asks for calls to action: link to
+ // existing, uniquely identified pages, and never replace explicit actions.
+ const ctaRequested=fold(prompt).split(/[.!?;\n]/u).some(clause=>/\b(?:clear calls? to action|calls? to action|butona? veprimi|thirrje per veprim|appels? a l action)\b/u.test(clause)&&!/\b(?:no|not|without|avoid|never|mos|pa|sans|pas de|eviter)\b/u.test(clause));
+ const actionLabels={en:{booking:'Request a reservation',services:'Explore services',contact:'Contact us'},sq:{booking:'Kërko rezervim',services:'Zbulo shërbimet',contact:'Na kontakto'},fr:{booking:'Demander une réservation',services:'Découvrir les services',contact:'Nous contacter'}};
+ const homeActions=[];
+ if(ctaRequested)for(const role of ['booking','services','contact']){
+  const targets=model.pages.filter(p=>p.path!=='index.html'&&p.sections.some(s=>s.role===role&&(role==='services'||s.feature===role)));
+  if(targets.length===1&&homeActions.length<2)homeActions.push({label:actionLabels[language][role],target:targets[0].title});
+ }
  const pages=model.pages.map(p=>{
   const sections=p.sections.map((s,i)=>{
    if(s.body.length||s.items.length||s.actions.length)return s;
    const role=aliases[s.role]??(i===0&&p.path==='index.html'?'home':null);
    const copy=roleCopy(profile,language,role,prompt);if(!copy)return s;
    changed=true;
-   return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]]};
+   return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]],...(p.path==='index.html'&&s.role==='hero'&&homeActions.length?{actions:homeActions}:{})};
   });
   return sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
  });
