@@ -1,4 +1,5 @@
-import {configuratorCss,configuratorScript,configuratorQuestion,validConfigurator,renderConfigurator,readConfigurator} from './configurator-component.mjs';
+import {richSelectionHeading,richSelectionFields,isRichSelectionField,richSelectionKind} from './rich-component-intent.mjs';
+import {configuratorCss,configuratorScript,configuratorQuestion,validConfigurator,parseMinor,renderConfigurator,readConfigurator} from './configurator-component.mjs';
 import {wizardCss,wizardScript,wizardQuestion,validWizardSteps,renderWizard,readWizardSteps} from './wizard-component.mjs';
 import {choiceCss,choiceQuestion,validChoices,renderChoices,readChoices} from './choice-component.mjs';
 import {posix} from 'node:path';
@@ -19,20 +20,20 @@ const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
 const text=(s,n)=>typeof s==='string'&&s===s.trim()&&s.length>0&&s.length<=n&&!/[<>\u0000-\u001f]/u.test(s);
 const words={
- en:{question:'Provide the component title, its exact data and a page. For sortable tables give 2–5 columns and complete rows; for accordion FAQs give 2–12 question/answer pairs. You can paste separate Columns, Row or Question lines with | separators and an explicit Component page, or use quoted prose. Standard FAQ and table declarations remain supported. Contact form uses the existing name, email and message fields.',target:'Choose an existing page and a unique component title. Contact forms cannot override a previous exclusion.',name:'Name',email:'Email',message:'Message',send:'Send message',note:'Contact messages are available only after approved publication using XSUS Web. No message is sent in preview.'},
- sq:{question:'Jep titullin, të dhënat e sakta dhe faqen. Për tabelë me renditje jep 2–5 kolona dhe rreshta të plotë; për FAQ me harmonikë jep 2–12 pyetje dhe përgjigje. Mund të përdorësh rreshta Kolonat, Rreshti ose Pyetje me ndarës | dhe Faqja e komponentit, ose fjali me thonjëza. Deklaratat standarde mbështeten. Formulari i kontaktit përdor emrin, emailin dhe mesazhin.',target:'Zgjidh një faqe ekzistuese dhe titull unik. Formulari nuk mund të anashkalojë një përjashtim të mëparshëm.',name:'Emri',email:'Email',message:'Mesazhi',send:'Dërgo mesazhin',note:'Mesazhet e kontaktit aktivizohen pas publikimit të miratuar në XSUS Web. Në parapamje nuk dërgohet mesazh.'},
- fr:{question:'Indiquez le titre, les données exactes et la page. Pour un tableau triable, indiquez 2–5 colonnes et des lignes complètes ; pour un FAQ accordéon, 2–12 questions et réponses. Utilisez des lignes Colonnes, Ligne ou Question séparées par | et Page du composant, ou des phrases entre guillemets. Les déclarations standard restent prises en charge. Le formulaire utilise les champs nom, courriel et message.',target:'Choisissez une page existante et un titre unique. Un formulaire ne peut pas contourner une exclusion antérieure.',name:'Nom',email:'E-mail',message:'Message',send:'Envoyer',note:'Les messages de contact sont disponibles après publication approuvée avec XSUS Web. Aucun message n’est envoyé dans l’aperçu.'}
+ en:{question:'Provide the component title, its exact data and a page. For sortable tables give 2–5 columns and complete rows; for accordion FAQs give 2–12 question/answer pairs. You can paste separate Columns, Row or Question lines with | separators and an explicit Component page, or use quoted prose. Choice selectors, wizards and configurators also support Choice option, Wizard step, Base price, Choice limits and Priced option lines. Standard declarations remain supported. Contact form uses the existing name, email and message fields.',target:'Choose an existing page and a unique component title. Contact forms cannot override a previous exclusion.',name:'Name',email:'Email',message:'Message',send:'Send message',note:'Contact messages are available only after approved publication using XSUS Web. No message is sent in preview.'},
+ sq:{question:'Jep titullin, të dhënat e sakta dhe faqen. Për tabelë me renditje jep 2–5 kolona dhe rreshta të plotë; për FAQ me harmonikë jep 2–12 pyetje dhe përgjigje. Mund të përdorësh rreshta Kolonat, Rreshti ose Pyetje me ndarës | dhe Faqja e komponentit, ose fjali me thonjëza. Zgjedhësit, udhëzuesit dhe konfiguruesit pranojnë Opsioni i zgjedhësit, Hapi i udhëzuesit, Çmimi bazë, Kufijtë e zgjedhjes dhe Opsioni me çmim. Deklaratat standarde mbështeten. Formulari i kontaktit përdor emrin, emailin dhe mesazhin.',target:'Zgjidh një faqe ekzistuese dhe titull unik. Formulari nuk mund të anashkalojë një përjashtim të mëparshëm.',name:'Emri',email:'Email',message:'Mesazhi',send:'Dërgo mesazhin',note:'Mesazhet e kontaktit aktivizohen pas publikimit të miratuar në XSUS Web. Në parapamje nuk dërgohet mesazh.'},
+ fr:{question:'Indiquez le titre, les données exactes et la page. Pour un tableau triable, indiquez 2–5 colonnes et des lignes complètes ; pour un FAQ accordéon, 2–12 questions et réponses. Utilisez des lignes Colonnes, Ligne ou Question séparées par | et Page du composant, ou des phrases entre guillemets. Les sélecteurs, assistants et configurateurs acceptent Option du sélecteur, Étape de l’assistant, Prix de base, Limites de choix et Option chiffrée. Les déclarations standard restent prises en charge. Le formulaire utilise les champs nom, courriel et message.',target:'Choisissez une page existante et un titre unique. Un formulaire ne peut pas contourner une exclusion antérieure.',name:'Nom',email:'E-mail',message:'Message',send:'Envoyer',note:'Les messages de contact sont disponibles après publication approuvée avec XSUS Web. Aucun message n’est envoyé dans l’aperçu.'}
 };
-const head=/^\s*(Sortable comparison table|Sortable table|Tabel[eë] krahasimi me renditje|Tabel[eë] me renditje|Tableau comparatif triable|Tableau triable|Accordion FAQ|Exclusive FAQ|FAQ me harmonik[eë]|FAQ me nj[eë] pyetje t[eë] hapur|FAQ accord[eé]on|FAQ exclusive|FAQ component|Komponent FAQ|Composant FAQ|Comparison table|Tabel[eë] krahasimi|Tableau comparatif|Contact component|Komponent kontakti|Composant contact)\s*:\s*(.*?)\s*$/iu;
+const head=new RegExp(String.raw`^\s*(Sortable comparison table|Sortable table|Tabel[eë] krahasimi me renditje|Tabel[eë] me renditje|Tableau comparatif triable|Tableau triable|Accordion FAQ|Exclusive FAQ|FAQ me harmonik[eë]|FAQ me nj[eë] pyetje t[eë] hapur|FAQ accord[eé]on|FAQ exclusive|FAQ component|Komponent FAQ|Composant FAQ|Comparison table|Tabel[eë] krahasimi|Tableau comparatif|Contact component|Komponent kontakti|Composant contact|${richSelectionHeading})\s*:\s*(.*?)\s*$`,'iu');
 const question=/^\s*(?:Question|Pyetje)\s*:\s*(.*?)\s*$/iu;
 const columns=/^\s*(?:Columns|Kolonat|Colonnes)\s*:\s*(.*?)\s*$/iu;
 const row=/^\s*(?:Row|Rreshti|Ligne)\s*:\s*(.*?)\s*$/iu;
 const page=/^\s*(?:Component page|Faqja e komponentit|Page du composant)\s*:\s*(.*?)\s*$/iu;
 const richHead=/^(?:sortable|tabel[eë](?: krahasimi)? me renditje|tableau(?: comparatif)? triable|accordion faq|exclusive faq|faq me |faq accord[eé]on|faq exclusive)/iu;
-export const isRichComponentBlockHeader=line=>{const h=head.exec(line);return Boolean(h&&richHead.test(h[1]))};
+export const isRichComponentBlockHeader=line=>{const h=head.exec(line);return Boolean(h&&(richHead.test(h[1])||richSelectionKind(h[1])))};
 export const isRichComponentBlockRequest=prompt=>typeof prompt==='string'&&prompt.split(/\r?\n/u).some(isRichComponentBlockHeader);
-export const isComponentBlockField=line=>[columns,row,page,question].some(r=>r.test(line));
-const kindOf=s=>/faq/iu.test(s)?'faq':/table|tabel/iu.test(s)?'table':'contact';
+export const isComponentBlockField=line=>[columns,row,page,question].some(r=>r.test(line))||isRichSelectionField(line);
+const kindOf=s=>richSelectionKind(s)??(/faq/iu.test(s)?'faq':/table|tabel/iu.test(s)?'table':'contact');
 const split=s=>s.split('|').map(v=>v.trim());
 const unique=a=>new Set(a.map(fold)).size===a.length;
 const valid=p=>p&&text(p.title,100)&&text(p.page,120)&&(
@@ -48,19 +49,33 @@ export function parseComponents(prompt,language='en'){
  const lines=splitCreationLines(prompt),plans=[],remaining=[];
  for(let i=0;i<lines.length;i++){
   const h=head.exec(lines[i]);if(!h){const natural=parseNaturalCreation(lines[i],language);if(natural&&natural.kind!=='calculator'){if(natural.invalid||!valid(natural.plan)||plans.length>=6)return natural.kind==='configurator'?{status:'clarification_required',questions:[configuratorQuestion[language]]}:natural.kind==='choice'?{status:'clarification_required',questions:[choiceQuestion[language]]}:natural.kind==='wizard'?{status:'clarification_required',questions:[wizardQuestion[language]]}:clarify(language);plans.push(natural.plan);continue}remaining.push(lines[i]);continue}
-  const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};const rich=richHead.test(h[1]);let j=i+1;
-  if(rich){if(p.kind==='table')p.sortable=true;else p.exclusive=true;}
+  const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};const rich=isRichComponentBlockHeader(lines[i]);let j=i+1;
+  if(rich){if(p.kind==='table')p.sortable=true;else if(p.kind==='faq')p.exclusive=true;}
   if(p.kind==='faq'){p.items=[];for(;j<lines.length&&question.test(lines[j]);j++)p.items.push(split(question.exec(lines[j])[1]))}
   if(p.kind==='table'){const c=columns.exec(lines[j]??'');if(!c)return clarify(language);p.columns=split(c[1]);p.rows=[];for(j++;j<lines.length&&row.test(lines[j]);j++)p.rows.push(split(row.exec(lines[j])[1]))}
+  if(p.kind==='choice'){p.items=[];for(;j<lines.length&&richSelectionFields.choice.test(lines[j]);j++)p.items.push(split(richSelectionFields.choice.exec(lines[j])[1]))}
+  if(p.kind==='wizard'){p.steps=[];for(;j<lines.length&&richSelectionFields.step.test(lines[j]);j++){const [label,...options]=split(richSelectionFields.step.exec(lines[j])[1]);p.steps.push({label,options})}}
+  if(p.kind==='configurator'){
+   const base=richSelectionFields.base.exec(lines[j++]??''),limits=richSelectionFields.limits.exec(lines[j++]??'');
+   const b=/^(\d+(?:[.,]\d{1,2})?)\s+(EUR|USD|GBP)$/iu.exec(base?.[1]??''),l=/^(\d)\s*\|\s*(\d)$/u.exec(limits?.[1]??'');
+   if(!b||!l)return clarify(language);
+   try{
+    p.configuration={currency:b[2].toUpperCase(),base:parseMinor(b[1]),min:Number(l[1]),max:Number(l[2]),options:[]};
+    for(;j<lines.length&&richSelectionFields.price.test(lines[j]);j++){
+     const parts=split(richSelectionFields.price.exec(lines[j])[1]);if(parts.length!==2)return clarify(language);
+     p.configuration.options.push({label:parts[0],price:parseMinor(parts[1])});
+    }
+   }catch{return clarify(language)}
+  }
   const route=page.exec(lines[j]??'');if(route){p.page=route[1];j++}else if(rich)return clarify(language);
   if(!valid(p)||p.exclusive&&p.items.length<2||plans.length>=6)return clarify(language);
   // A block is self-contained: follow with another typed block or an empty line.
   if(j<lines.length&&lines[j].trim()&&!head.test(lines[j])&&!(rich&&creationKind(lines[j]))&&!/^(?:Calculator|Kalkulatori?|Calculateur|Filter list|Lista me filtra|Liste filtrable)\s*:/iu.test(lines[j]))return clarify(language);
   plans.push(p);i=j-1;
  }
- if(plans.length&&remaining.some(l=>[columns,row,page,question].some(r=>r.test(l))))return clarify(language);
+ if(plans.length&&remaining.some(isComponentBlockField))return clarify(language);
  const basePrompt=remaining.join('\n').trim();
- const excluded={configurator:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:package configurator|estimate configurator|konfigurues paketash|konfigurues oferte|configurateur de forfait|configurateur de devis)\b/iu,wizard:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:step-by-step selector|multi-step selector|guided selector|udh[eë]zues me hapa|zgjedh[eë]s me hapa|assistant par [eé]tapes|s[eé]lecteur par [eé]tapes)\b/iu,choice:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un )?(?:option selectors?|package selectors?|zgjedh[eë]s|s[eé]lecteur)\b/iu,faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:accordion faq|exclusive faq|faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:sortable comparison tables?|sortable tables?|comparison tables?|tables?|tabel[eë] krahasimi|tabel[eë]n?|tabela|tableau(?:x)? comparatif(?:s)?|tableau(?:x)?)\b/iu};
+ const excluded={configurator:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un |une |le |la )?(?:package configurator|estimate configurator|konfigurues paketash|konfigurues oferte|configurateur de forfait|configurateur de devis)\b/iu,wizard:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un |une |le |la )?(?:step-by-step selector|step-by-step guide|multi-step selector|guided selector|udh[eë]zues(?:in)? me hapa|zgjedh[eë]s me hapa|assistant par [eé]tapes|s[eé]lecteur par [eé]tapes)\b/iu,choice:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:an? |nj[eë] |un |une |le |la )?(?:option selectors?|package selectors?|zgjedh[eë]s|s[eé]lecteur)\b/iu,faq:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:accordion faq|exclusive faq|faq|component faq|komponent faq|composant faq)\b/iu,table:/\b(?:no|without|do not add|mos shto|pa|sans|pas de)\s+(?:a |nj[eë] |un )?(?:sortable comparison tables?|sortable tables?|comparison tables?|tables?|tabel[eë] krahasimi|tabel[eë]n?|tabela|tableau(?:x)? comparatif(?:s)?|tableau(?:x)?)\b/iu};
  if(plans.some(p=>excluded[p.kind]?.test(basePrompt)))return clarify(language);
  // Never ignore an explicit component request without its required data.
  const requirement=/\b(?:add|create|include|shto|krijo|p[eë]rfshi|ajoutez|cr[eé]ez|incluez)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:faq component|komponent faq|composant faq|comparison table|tabel[eë] krahasimi|tableau comparatif|contact component|komponent kontakti|composant contact)\b/iu;

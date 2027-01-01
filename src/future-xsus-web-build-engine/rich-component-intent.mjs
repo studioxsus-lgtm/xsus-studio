@@ -1,5 +1,21 @@
 // V18.5: complete, explicitly named component data compiles into the established
 // canonical table/FAQ contracts. No prompt text is executable.
+import {choiceName} from './choice-component.mjs';
+import {wizardName} from './wizard-component.mjs';
+import {configuratorName} from './configurator-component.mjs';
+export const richSelectionHeading=String.raw`(?:${choiceName}|${wizardName}|${configuratorName})`;
+export const richSelectionFields=Object.freeze({
+ choice:/^\s*(?:Choice option|Opsioni i zgjedh[eë]sit|Option du s[eé]lecteur)\s*:\s*(.*?)\s*$/iu,
+ step:/^\s*(?:Wizard step|Hapi i udh[eë]zuesit|[ÉE]tape de l[’']assistant)\s*:\s*(.*?)\s*$/iu,
+ base:/^\s*(?:Base price|Çmimi baz[eë]|Prix de base)\s*:\s*(.*?)\s*$/iu,
+ limits:/^\s*(?:Choice limits|Kufijt[eë] e zgjedhjes|Limites de choix)\s*:\s*(.*?)\s*$/iu,
+ price:/^\s*(?:Priced option|Opsioni me çmim|Option chiffr[eé]e)\s*:\s*(.*?)\s*$/iu
+});
+export const isRichSelectionField=line=>Object.values(richSelectionFields).some(r=>r.test(line));
+export function richSelectionKind(s){
+ for(const [kind,name] of [['choice',choiceName],['wizard',wizardName],['configurator',configuratorName]])if(new RegExp('^'+name+'$','iu').test(s))return kind;
+ return null;
+}
 const q=String.raw`(?:"[^"\r\n]+"|“[^”\r\n]+”|«[^»\r\n]+»)`;
 const quoteRE=new RegExp(q,'yu');
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
@@ -8,7 +24,7 @@ const verb=String.raw`(?:add|create|include|shto|krijo|p[eë]rfshi|ajoutez|ajout
 const article=String.raw`(?:(?:a|an|the|nj[eë]|un|une|le|la)\s+)?`;
 const tableName=String.raw`(?:sortable comparison table|sortable table|tabel[eë] krahasimi me renditje|tabel[eë] me renditje|tableau comparatif triable|tableau triable)`;
 const faqName=String.raw`(?:accordion FAQ|exclusive FAQ|FAQ me harmonik[eë]|FAQ me nj[eë] pyetje t[eë] hapur|FAQ accord[eé]on|FAQ exclusive)`;
-export const richBlockHeading=new RegExp(String.raw`^\s*(?:${tableName}|${faqName})\s*:`,'iu');
+export const richBlockHeading=new RegExp(String.raw`^\s*(?:${tableName}|${faqName}|${richSelectionHeading})\s*:`,'iu');
 const cue=new RegExp(String.raw`^${verb}\s+${article}(?<kind>${tableName}|${faqName})(?![\p{L}\p{N}_])`,'iu');
 const page=String.raw`\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?<page>${q})`;
 const re=s=>new RegExp(s,'iu');

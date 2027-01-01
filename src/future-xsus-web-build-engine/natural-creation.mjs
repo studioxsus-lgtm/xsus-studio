@@ -1,4 +1,4 @@
-import {richComponentKind,readRichComponent,richBlockHeading} from './rich-component-intent.mjs';
+import {richComponentKind,readRichComponent,richBlockHeading,isRichSelectionField} from './rich-component-intent.mjs';
 import {configuratorName,parseConfigurator} from './configurator-component.mjs';
 import {wizardName,parseWizardSteps} from './wizard-component.mjs';
 import {choiceName,parseChoiceItems} from './choice-component.mjs';
@@ -91,7 +91,7 @@ export const naturalCreationQuestion={
 
 export function splitCreationLines(prompt){
  return prompt.split(/\r?\n/).flatMap(line=>{
-  if(richBlockHeading.test(line)||/^\s*(?:Question|Pyetje|Row|Rreshti|Ligne|Columns|Kolonat|Colonnes|Component page|Faqja e komponentit|Page du composant|Fields|Fushat|Champs|Formula|Formule|Result|Rezultati?|R[eé]sultat)\s*:/iu.test(line))return [line];
+  if(richBlockHeading.test(line)||isRichSelectionField(line)||/^\s*(?:Question|Pyetje|Row|Rreshti|Ligne|Columns|Kolonat|Colonnes|Component page|Faqja e komponentit|Page du composant|Fields|Fushat|Champs|Formula|Formule|Result|Rezultati?|R[eé]sultat)\s*:/iu.test(line))return [line];
   const masked=line.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,m=>' '.repeat(m.length));
   const parts=[];let start=0;
   for(const m of masked.matchAll(/[.!?]\s+/gu)){
