@@ -141,11 +141,16 @@ test('self-repair restores missing sorter script and canonical link without chan
   const p=prepareRepairProposal(files,'en',{kind:'table',path:'index.html',name:'Tickets'});assert.deepEqual(p.focus,{kind:'table',path:'index.html',name:'Tickets'});assert(p.operations.some(o=>o.kind==='repair-table-sort-runtime'));assert.equal(p.repairReport.afterCount,0);
   assert.equal(repairWebsite(repaired.files).status,'clean');
  }
+ // V18.7 provides new, narrowly scoped evidence for a damaged column index.
+ // The original table data and complete canonical runtime must be restored.
+ const controlDamage={...original};delete controlDamage['xs-table-sort.js'];
+ controlDamage['index.html']=controlDamage['index.html'].replace('data-xs-sort-column="0"','data-xs-sort-column="4"');
+ const restored=repairWebsite(controlDamage);assert.equal(restored.status,'ready');assert.deepEqual(restored.files,original);assert(restored.changes.some(c=>c.code==='repair-table-controls'));
  for(const damage of [
   files=>{files['xs-table-sort.js']='console.log("modified")'},
   files=>{files['index.html']=files['index.html'].replace(script,script+script)},
   files=>{files['index.html']=files['index.html'].replace(script,'<script src="xs-table-sort.js" async></script>')},
-  files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace('data-xs-sort-column="0"','data-xs-sort-column="4"')},
+  files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace('data-xs-sort-column="0"','data-xs-sort-column="4" onclick="alert(1)"')},
   files=>{delete files['xs-table-sort.js'];files['index.html']=files['index.html'].replace('</main>','<button>Unknown action</button></main>')}
  ]){const files={...original};damage(files);const repaired=repairWebsite(files);assert.equal(repaired.status,'unresolved',JSON.stringify(repaired));assert.deepEqual(repaired.files,files);assert.deepEqual(repaired.changes,[])}
 });
