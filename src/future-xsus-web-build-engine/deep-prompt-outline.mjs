@@ -1,5 +1,5 @@
 import {scenarioArchitectureQuestion,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
-import {parseComponents,componentState} from './component-synthesis.mjs';
+import {parseComponents,componentState,isRichComponentBlockHeader,isComponentBlockField} from './component-synthesis.mjs';
 import {compileNamedArchitecture,namedArchitectureHasEdge,namedArchitectureClarification,verifyNamedArchitecture} from './named-architecture.mjs';
 import {parseDynamicArchitecture} from './dynamic-architecture.mjs';
 // V15.1: Hierarchical brief understanding across SQ/EN/FR.
@@ -111,7 +111,16 @@ export function analyzeDeepPromptOutline(prompt,language='en',featureBindings={}
    if(chain.length<2||chain.length>12||chain.some(x=>!textOk(x,120)||/[:/\\]/u.test(x)))return namedArchitectureClarification(language,'graph');
    flow.chains.push(chain);continue
   }
-  if(mode==='components'){if(!/^\s*[-*]\s+/u.test(raw)||componentRows.length>=6||bullet(raw).length>1200||!textOk(bullet(raw),1200))return fail();componentRows.push(bullet(raw));continue}
+  if(mode==='components'){
+   const value=bullet(raw);
+   if(isComponentBlockField(value)){
+    const index=componentRows.length-1,previous=componentRows[index];
+    if(!previous||!isRichComponentBlockHeader(previous.split('\n')[0])||!textOk(value,850)||previous.length+value.length+1>12000)return fail();
+    componentRows[index]+='\n'+value;continue;
+   }
+   if(!/^\s*[-*]\s+/u.test(raw)||componentRows.length>=6||!textOk(value,1200))return fail();
+   componentRows.push(value);continue;
+  }
   if(mode==='logic'){
    if(logicRows.length>=90||bullet(raw).length>1000||!bullet(raw)||/[\u0000-\u001f]/u.test(bullet(raw)))return fail();logicRows.push(bullet(raw));continue
   }

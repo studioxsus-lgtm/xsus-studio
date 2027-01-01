@@ -7,7 +7,7 @@ import {createPersistentGateway} from '../persistent-gateway.mjs';
 import {createAdmission} from '../admission.mjs';
 import {generateFromPrompt} from '../intelligence.mjs';
 import {importArchive} from '../archive-import.mjs';
-import {cases,brief,transport} from './fixtures/v18-rich-components-fixtures.mjs';
+const {cases,brief,transport}=await import(process.argv.includes('--v18-blocks')?'./fixtures/v18-rich-block-fixtures.mjs':'./fixtures/v18-rich-components-fixtures.mjs');
 const directory=await mkdtemp(join(tmpdir(),'xs-v185-browser-'));
 const rt=await createPersistentRuntime({directory:join(directory,'db'),verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generateFromPrompt(input,transport)});
 const {server}=createPersistentGateway({runtime:rt,admission:createAdmission({maxRssBytes:1024*1024*1024})});

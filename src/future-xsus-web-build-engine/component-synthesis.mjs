@@ -12,22 +12,26 @@ import {disabledWebsiteFeature} from './requirement-policy.mjs';
 import {hasWebsiteFeature} from './website-operations.mjs';
 import {clarificationError} from './requirements-intent.mjs';
 import {resolveAssistantPage} from './assistant-edits.mjs';
-import {parseNaturalCreation,splitCreationLines} from './natural-creation.mjs';
+import {parseNaturalCreation,splitCreationLines,creationKind} from './natural-creation.mjs';
 import {extractPreservationRequest} from './natural-edit-request.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#39);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[m]));
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
 const text=(s,n)=>typeof s==='string'&&s===s.trim()&&s.length>0&&s.length<=n&&!/[<>\u0000-\u001f]/u.test(s);
 const words={
- en:{question:'Provide the component title, its exact data and a page. For sortable tables give 2–5 quoted columns and complete quoted rows; for accordion FAQs give 2–12 quoted question/answer pairs. Standard FAQ and table declarations remain supported. Contact form uses the existing name, email and message fields.',target:'Choose an existing page and a unique component title. Contact forms cannot override a previous exclusion.',name:'Name',email:'Email',message:'Message',send:'Send message',note:'Contact messages are available only after approved publication using XSUS Web. No message is sent in preview.'},
- sq:{question:'Jep titullin, të dhënat e sakta dhe faqen. Për tabelë me renditje jep 2–5 kolona në thonjëza dhe rreshta të plotë; për FAQ me harmonikë jep 2–12 pyetje dhe përgjigje në thonjëza. Deklaratat standarde mbështeten. Formulari i kontaktit përdor emrin, emailin dhe mesazhin.',target:'Zgjidh një faqe ekzistuese dhe titull unik. Formulari nuk mund të anashkalojë një përjashtim të mëparshëm.',name:'Emri',email:'Email',message:'Mesazhi',send:'Dërgo mesazhin',note:'Mesazhet e kontaktit aktivizohen pas publikimit të miratuar në XSUS Web. Në parapamje nuk dërgohet mesazh.'},
- fr:{question:'Indiquez le titre, les données exactes et la page. Pour un tableau triable, indiquez 2–5 colonnes entre guillemets et des lignes complètes ; pour un FAQ accordéon, 2–12 questions et réponses entre guillemets. Les déclarations standard restent prises en charge. Le formulaire utilise les champs nom, courriel et message.',target:'Choisissez une page existante et un titre unique. Un formulaire ne peut pas contourner une exclusion antérieure.',name:'Nom',email:'E-mail',message:'Message',send:'Envoyer',note:'Les messages de contact sont disponibles après publication approuvée avec XSUS Web. Aucun message n’est envoyé dans l’aperçu.'}
+ en:{question:'Provide the component title, its exact data and a page. For sortable tables give 2–5 columns and complete rows; for accordion FAQs give 2–12 question/answer pairs. You can paste separate Columns, Row or Question lines with | separators and an explicit Component page, or use quoted prose. Standard FAQ and table declarations remain supported. Contact form uses the existing name, email and message fields.',target:'Choose an existing page and a unique component title. Contact forms cannot override a previous exclusion.',name:'Name',email:'Email',message:'Message',send:'Send message',note:'Contact messages are available only after approved publication using XSUS Web. No message is sent in preview.'},
+ sq:{question:'Jep titullin, të dhënat e sakta dhe faqen. Për tabelë me renditje jep 2–5 kolona dhe rreshta të plotë; për FAQ me harmonikë jep 2–12 pyetje dhe përgjigje. Mund të përdorësh rreshta Kolonat, Rreshti ose Pyetje me ndarës | dhe Faqja e komponentit, ose fjali me thonjëza. Deklaratat standarde mbështeten. Formulari i kontaktit përdor emrin, emailin dhe mesazhin.',target:'Zgjidh një faqe ekzistuese dhe titull unik. Formulari nuk mund të anashkalojë një përjashtim të mëparshëm.',name:'Emri',email:'Email',message:'Mesazhi',send:'Dërgo mesazhin',note:'Mesazhet e kontaktit aktivizohen pas publikimit të miratuar në XSUS Web. Në parapamje nuk dërgohet mesazh.'},
+ fr:{question:'Indiquez le titre, les données exactes et la page. Pour un tableau triable, indiquez 2–5 colonnes et des lignes complètes ; pour un FAQ accordéon, 2–12 questions et réponses. Utilisez des lignes Colonnes, Ligne ou Question séparées par | et Page du composant, ou des phrases entre guillemets. Les déclarations standard restent prises en charge. Le formulaire utilise les champs nom, courriel et message.',target:'Choisissez une page existante et un titre unique. Un formulaire ne peut pas contourner une exclusion antérieure.',name:'Nom',email:'E-mail',message:'Message',send:'Envoyer',note:'Les messages de contact sont disponibles après publication approuvée avec XSUS Web. Aucun message n’est envoyé dans l’aperçu.'}
 };
-const head=/^\s*(FAQ component|Komponent FAQ|Composant FAQ|Comparison table|Tabel[eë] krahasimi|Tableau comparatif|Contact component|Komponent kontakti|Composant contact)\s*:\s*(.*?)\s*$/iu;
+const head=/^\s*(Sortable comparison table|Sortable table|Tabel[eë] krahasimi me renditje|Tabel[eë] me renditje|Tableau comparatif triable|Tableau triable|Accordion FAQ|Exclusive FAQ|FAQ me harmonik[eë]|FAQ me nj[eë] pyetje t[eë] hapur|FAQ accord[eé]on|FAQ exclusive|FAQ component|Komponent FAQ|Composant FAQ|Comparison table|Tabel[eë] krahasimi|Tableau comparatif|Contact component|Komponent kontakti|Composant contact)\s*:\s*(.*?)\s*$/iu;
 const question=/^\s*(?:Question|Pyetje)\s*:\s*(.*?)\s*$/iu;
 const columns=/^\s*(?:Columns|Kolonat|Colonnes)\s*:\s*(.*?)\s*$/iu;
 const row=/^\s*(?:Row|Rreshti|Ligne)\s*:\s*(.*?)\s*$/iu;
 const page=/^\s*(?:Component page|Faqja e komponentit|Page du composant)\s*:\s*(.*?)\s*$/iu;
+const richHead=/^(?:sortable|tabel[eë](?: krahasimi)? me renditje|tableau(?: comparatif)? triable|accordion faq|exclusive faq|faq me |faq accord[eé]on|faq exclusive)/iu;
+export const isRichComponentBlockHeader=line=>{const h=head.exec(line);return Boolean(h&&richHead.test(h[1]))};
+export const isRichComponentBlockRequest=prompt=>typeof prompt==='string'&&prompt.split(/\r?\n/u).some(isRichComponentBlockHeader);
+export const isComponentBlockField=line=>[columns,row,page,question].some(r=>r.test(line));
 const kindOf=s=>/faq/iu.test(s)?'faq':/table|tabel/iu.test(s)?'table':'contact';
 const split=s=>s.split('|').map(v=>v.trim());
 const unique=a=>new Set(a.map(fold)).size===a.length;
@@ -44,13 +48,14 @@ export function parseComponents(prompt,language='en'){
  const lines=splitCreationLines(prompt),plans=[],remaining=[];
  for(let i=0;i<lines.length;i++){
   const h=head.exec(lines[i]);if(!h){const natural=parseNaturalCreation(lines[i],language);if(natural&&natural.kind!=='calculator'){if(natural.invalid||!valid(natural.plan)||plans.length>=6)return natural.kind==='configurator'?{status:'clarification_required',questions:[configuratorQuestion[language]]}:natural.kind==='choice'?{status:'clarification_required',questions:[choiceQuestion[language]]}:natural.kind==='wizard'?{status:'clarification_required',questions:[wizardQuestion[language]]}:clarify(language);plans.push(natural.plan);continue}remaining.push(lines[i]);continue}
-  const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};let j=i+1;
+  const p={kind:kindOf(h[1]),title:h[2],page:'index.html'};const rich=richHead.test(h[1]);let j=i+1;
+  if(rich){if(p.kind==='table')p.sortable=true;else p.exclusive=true;}
   if(p.kind==='faq'){p.items=[];for(;j<lines.length&&question.test(lines[j]);j++)p.items.push(split(question.exec(lines[j])[1]))}
   if(p.kind==='table'){const c=columns.exec(lines[j]??'');if(!c)return clarify(language);p.columns=split(c[1]);p.rows=[];for(j++;j<lines.length&&row.test(lines[j]);j++)p.rows.push(split(row.exec(lines[j])[1]))}
-  const route=page.exec(lines[j]??'');if(route){p.page=route[1];j++}
-  if(!valid(p)||plans.length>=6)return clarify(language);
+  const route=page.exec(lines[j]??'');if(route){p.page=route[1];j++}else if(rich)return clarify(language);
+  if(!valid(p)||p.exclusive&&p.items.length<2||plans.length>=6)return clarify(language);
   // A block is self-contained: follow with another typed block or an empty line.
-  if(j<lines.length&&lines[j].trim()&&!head.test(lines[j])&&!/^(?:Calculator|Kalkulatori?|Calculateur|Filter list|Lista me filtra|Liste filtrable)\s*:/iu.test(lines[j]))return clarify(language);
+  if(j<lines.length&&lines[j].trim()&&!head.test(lines[j])&&!(rich&&creationKind(lines[j]))&&!/^(?:Calculator|Kalkulatori?|Calculateur|Filter list|Lista me filtra|Liste filtrable)\s*:/iu.test(lines[j]))return clarify(language);
   plans.push(p);i=j-1;
  }
  if(plans.length&&remaining.some(l=>[columns,row,page,question].some(r=>r.test(l))))return clarify(language);

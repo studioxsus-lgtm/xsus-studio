@@ -5,7 +5,7 @@ import {parseGeneratedApis,compileGeneratedApis,generatedApiAnalysis,apiPage,api
 import {parseOutcomeJourneys,compileOutcomeArchitecture,outcomeClarification} from './outcome-architecture.mjs';
 import {verifyNamedArchitecture} from './named-architecture.mjs';
 import {parseEditorialMosaic,verifyEditorialMosaic,editorialMosaicQuestion} from './editorial-mosaic.mjs';
-import {parseComponents} from './component-synthesis.mjs';
+import {parseComponents,isRichComponentBlockRequest,prepareComponentAddition} from './component-synthesis.mjs';
 import {parseScenarioStories,preflightScenarioStories,scenarioAnalysis,scenarioQuestion,scenarioFeatureBindings,scenarioArchitectureQuestion,bindScenarioArchitecture,applyScopedScenarioRequirements} from './scenario-intelligence.mjs';
 import {parseVisualRhythm,verifyVisualRhythm} from './creative-rhythm.mjs';
 import {analyzeDeepPromptOutline,verifyDeepPromptOutline,outlineClarification} from './deep-prompt-outline.mjs';
@@ -713,8 +713,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  if(input.focus!==undefined){const suppliedFocus=input.focus===null?null:validateAssistantFocus(authoritative,input.focus);if(savedContext&&JSON.stringify(focus)!==JSON.stringify(suppliedFocus))throw Error('Revision conflict');if(!savedContext)focus=suppliedFocus}
  const supplied=createSourceEditor(input.files).snapshot().files;
  if(Object.keys(authoritative).length!==Object.keys(supplied).length||Object.keys(authoritative).some(path=>!Object.hasOwn(supplied,path)||supplied[path]!==authoritative[path]))throw Error('Revision conflict');
- const memoryRequest=parseProgramMemoryRequest(input.prompt,input.language??'en');
- const designRequest=parseDesignMemoryRequest(input.prompt,input.language??'en');
+ const richBlockEdit=isRichComponentBlockRequest(input.prompt);
+ const memoryRequest=richBlockEdit?null:parseProgramMemoryRequest(input.prompt,input.language??'en');
+ const designRequest=richBlockEdit?null:parseDesignMemoryRequest(input.prompt,input.language??'en');
  if(designRequest&&(designRequest.revision>=history.revision||!history.versions.some(v=>v.revision===designRequest.revision)))throw clarificationError([{en:'Choose an earlier saved version from this project.',sq:'Zgjidh një version të mëparshëm të ruajtur të këtij projekti.',fr:'Choisissez une version antérieure enregistrée de ce projet.'}[input.language??'en']]);
  const releaseGeneration=await scheduler.acquire(job.owner,{signal});
  active++;pending++;
@@ -723,7 +724,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  await owned(token,id);if((await versions.list(token,id)).revision!==input.expectedRevision)throw Error('Revision conflict');
  const language=input.language??'en';if(memoryRequest){const checkpoint=await versions[memoryRequest.tierMemory?'tierDecisionCheckpoint':'decisionCheckpoint'](token,id,memoryRequest.revision,history.revision);return prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language,revision:history.revision})}
  if(designRequest){const previous=await versions.get(token,id,designRequest.revision);return prepareHistoricalDesign({request:designRequest,current:authoritative,previous:previous.files,language,revision:history.revision})}
- const historical=parseHistoricalEdit(input.prompt,language);
+ const historical=richBlockEdit?null:parseHistoricalEdit(input.prompt,language);
  if(!historical){
   try{return await regenerate({...input,files:authoritative,focus:focus??undefined,repairHistory,projectId:id})}
   catch(e){
@@ -751,7 +752,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(memoryRequest||result.programRestore!==undefined){
+  if(richBlockEdit){
+   const expected=prepareComponentAddition(authoritative,input.prompt,input.language??'en');
+   if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||result.programRestore!==undefined||result.designRestore!==undefined||result.programEdit!==undefined||result.applicationEdit!==undefined||result.coordinatedEdit!==undefined||result.repairReport!==undefined||result.visualRepair!==undefined||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid rich component addition proposal');
+   assertCalculatorsPreserved(authoritative,candidate,input.language??'en');assertFiltersPreserved(authoritative,candidate,input.language??'en');
+  }else if(memoryRequest||result.programRestore!==undefined){
    if(!memoryRequest)throw TypeError('Invalid program memory proposal');
    const checkpoint=await versions[memoryRequest.tierMemory?'tierDecisionCheckpoint':'decisionCheckpoint'](token,id,memoryRequest.revision,history.revision),expected=prepareProgramMemoryRestore({request:memoryRequest,current:authoritative,checkpoint,language:input.language??'en',revision:history.revision});
    if(result.mode!=='targeted-edit'||result.contextualEditing!==true||result.restoredFrom!==expected.restoredFrom||JSON.stringify(result.programRestore)!==JSON.stringify(expected.programRestore)||JSON.stringify(result.programEdit)!==JSON.stringify(expected.programEdit)||JSON.stringify(result.operations)!==JSON.stringify(expected.operations)||JSON.stringify(result.focus)!==JSON.stringify(expected.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid program memory proposal');
@@ -805,7 +810,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const functionalImpact=compareFunctionalImpact(authoritative,candidate);
   if(functionalImpact.newIssueCount>0)throw TypeError('New invalid functional dependencies');
   let collectionRepairVerification;
-  if(isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
+  if(!richBlockEdit&&isRepairRequest(input.prompt)&&(needsCollectionRetest(authoritative)||needsCollectionRetest(candidate))){
    collectionRepairVerification=await withCollectionQA(()=>verifyCollectionRepair({original:authoritative,candidate,projectId:id,sourceRevision:input.expectedRevision,language:input.language??'en',createRuntime:createPersistentRuntime}));
   }
   let quality,repairCycle,developmentCycle;const filterRepair=result.operations?.some(o=>o.kind==='repair-filter-runtime')===true&&filterPaginationStyleState(candidate).required;const advancedFilter=result.operations?.some(o=>['filter-pagination','filter-reorder-entry'].includes(o.kind))===true;

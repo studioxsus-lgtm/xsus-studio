@@ -5,7 +5,7 @@ import {prepareCreativeRedesign} from './creative-redesign.mjs';
 import {prepareCoordinatedEdit} from './coordinated-edit.mjs';
 import {prepareCalculatorAddition} from './calculation-creation.mjs';
 import {prepareComponentEdit} from './combined-component-edits.mjs';
-import {assertComponentsPreserved} from './component-synthesis.mjs';
+import {assertComponentsPreserved,isRichComponentBlockRequest,prepareComponentAddition} from './component-synthesis.mjs';
 import {parseFilterLists,synthesizeFilterSource,assertFiltersPreserved} from './filter-synthesis.mjs';
 import {assertCalculatorsPreserved} from './calculation-edits.mjs';
 import {isRepairRequest,prepareRepairProposal,assertRepairCalculationsPreserved,assertRepairComponentsPreserved} from './automatic-repair.mjs';
@@ -18,6 +18,14 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return async function propose(input){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
+ // The explicit rich-data block is an addition; literal cell and FAQ copy
+ // must not be interpreted by unrelated conversational edit/repair engines.
+ if(isRichComponentBlockRequest(input.prompt)){
+  const component=prepareComponentAddition(original,input.prompt,language);
+  if(!component)throw TypeError('Invalid rich component addition');
+  assertCalculatorsPreserved(original,component.files,language);assertFiltersPreserved(original,component.files,language);
+  return {...component,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
+ }
  if(!isExplicitReplacement(input.prompt)){
   const application=prepareApplicationEdit(original,input.prompt,language,{projectId:input.projectId,revision:input.revision});
   if(application)return {...application,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};

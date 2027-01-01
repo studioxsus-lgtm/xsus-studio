@@ -8,6 +8,7 @@ const verb=String.raw`(?:add|create|include|shto|krijo|p[eë]rfshi|ajoutez|ajout
 const article=String.raw`(?:(?:a|an|the|nj[eë]|un|une|le|la)\s+)?`;
 const tableName=String.raw`(?:sortable comparison table|sortable table|tabel[eë] krahasimi me renditje|tabel[eë] me renditje|tableau comparatif triable|tableau triable)`;
 const faqName=String.raw`(?:accordion FAQ|exclusive FAQ|FAQ me harmonik[eë]|FAQ me nj[eë] pyetje t[eë] hapur|FAQ accord[eé]on|FAQ exclusive)`;
+export const richBlockHeading=new RegExp(String.raw`^\s*(?:${tableName}|${faqName})\s*:`,'iu');
 const cue=new RegExp(String.raw`^${verb}\s+${article}(?<kind>${tableName}|${faqName})(?![\p{L}\p{N}_])`,'iu');
 const page=String.raw`\s+(?:on (?:the )?page|n[eë] faqen|sur la page)\s+(?<page>${q})`;
 const re=s=>new RegExp(s,'iu');
