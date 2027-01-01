@@ -11,7 +11,7 @@ const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const types=new Map(Object.entries({
  'framed':'framed','frame':'framed','kornize':'framed','i kornizuar':'framed','encadre':'framed','cadre':'framed',
  'editorial':'editorial','editoriale':'editorial','editoriale magazine':'editorial','revistore':'editorial',
- 'cinematic':'cinematic','kinematografik':'cinematic','kinematografike':'cinematic','cinematique':'cinematic'
+ 'cinematic':'cinematic','kinematografik':'cinematic','kinematografike':'cinematic','cinematique':'cinematic','cinematographique':'cinematic'
 }));
 const prefix=/^\s*(?:media layout on page|image layout on page|kompozimi i imazhit n[eë] faqen|paraqitja e imazhit n[eë] faqen|composition de l.image sur la page|mise en page de l.image sur la page)\b/iu;
 const directive=/^\s*(?:media layout on page|image layout on page|kompozimi i imazhit n[eë] faqen|paraqitja e imazhit n[eë] faqen|composition de l.image sur la page|mise en page de l.image sur la page)\s+"([^"<>\u0000-\u001f]{1,120})"\s*:\s*([^<>\u0000-\u001f]{1,80})\s*$/iu;
