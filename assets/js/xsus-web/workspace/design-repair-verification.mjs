@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality,checkedHitMeasurement,checkedScopedMedia} from './design-quality-score.mjs?v=169';
+import {scoreDesignView,summarizeDesignQuality,checkedHitMeasurement,checkedScopedMedia,checkedReachability} from './design-quality-score.mjs?v=173';
 // Evaluate a paired before/after run on identical saved-source and candidate
 // previews, each using an empty operational snapshot and the same viewports.
 export const measuredRepairKinds=Object.freeze(['overflow','clipping','targets','navigation','heading','small-text','line-height','long-lines','overlap','contrast','pointer']);
@@ -26,7 +26,8 @@ export function compareDesignRepair(result,targets){
   const functionsOk=(!baselineBehavior&&!afterBehavior)||(baselineBehavior&&afterBehavior&&baselineBehavior.version===afterBehavior.version&&baselineBehavior.caseCount===afterBehavior.caseCount&&afterBehavior.passed>=baselineBehavior.passed&&afterBehavior.failed===0&&afterBehavior.sourceProblems===0&&afterBehavior.inconclusive===0);
   const am=checkedScopedMedia(a.design),bm=checkedScopedMedia(b.design);
   const mediaRegressed=!!am&&(!bm||bm.scopedMediaChecked<am.scopedMediaChecked||bm.scopedMediaLimited&&!am.scopedMediaLimited||['scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap'].some(k=>bm[k]>am[k]));
-  const regress=mediaRegressed||hitRegressed||Boolean(bh?.hitBlocked)||!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
+  const ar=checkedReachability(a.reachability),br=checkedReachability(b.reachability),reachRegressed=!!ar&&(!br||br.eligible<ar.eligible||br.checked<ar.checked||br.blocked>ar.blocked||br.limited&&!ar.limited)||Boolean(br?.blocked);
+  const regress=reachRegressed||mediaRegressed||hitRegressed||Boolean(bh?.hitBlocked)||!preserved(a,b)||!functionsOk||y.score<x.score||y.contrastCoverage<x.contrastCoverage||y.lineCoverage<x.lineCoverage||measuredRepairKinds.some(k=>bb[k]>aa[k])||r.status!=='passed';
   if(regress)regressed++;if(y.score>x.score)improved++;
   pairs.push({path:r.path,a:aa,b:bb,scoreBefore:x.score,scoreAfter:y.score});
  }

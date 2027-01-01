@@ -1,6 +1,6 @@
 import {checkedTransferPlan,checkedTransferResult,measureTransferEdge} from './transfer-quality.mjs?v=125';
 import {checkedAccessibility,checkedPerformance} from './performance-accessibility-contract.mjs?v=109';
-import {checkedDesignMeasurement,checkedHitMeasurement,hitFields} from './design-quality-score.mjs?v=169';
+import {checkedDesignMeasurement,checkedHitMeasurement,hitFields,checkedReachability} from './design-quality-score.mjs?v=173';
 import {fullPreviewGeometry} from './full-preview-view.mjs?v=158';
 export const qualityDevices=Object.freeze([{name:'mobile',width:390},{name:'tablet',width:768},{name:'desktop',width:1280}]);
 const integer=n=>Number.isSafeInteger(n)&&n>=0&&n<=100000;
@@ -11,9 +11,10 @@ export function checkedQualityMeasurement(data,width){
  if(!data||data.type!=='xsus-layout-v1'||data.qualityVersion!==1||typeof data.ready!=='boolean'||counts.some(k=>!integer(data[k]))||data.width<width-40||data.width>width||data.width<1||data.scrollWidth<data.width||data.errors>1000||data.brokenImages+data.pendingImages>data.images||data.unlabelledFields>data.fields||data.smallControls>data.controls)return null;
  const visual=data.visual===undefined?null:checkedVisualMeasurement(data.visual);if(data.visual!==undefined&&!visual)return null;
  const design=data.design===undefined?null:checkedDesignMeasurement(data.design);if(data.design!==undefined&&(!design||!visual))return null;
+ const reachability=data.reachability===undefined?null:checkedReachability(data.reachability);if(data.reachability!==undefined&&!reachability)return null;
  const accessibility=data.accessibility===undefined?null:checkedAccessibility(data.accessibility),performance=data.performance===undefined?null:checkedPerformance(data.performance);
  if(data.accessibility!==undefined&&!accessibility||data.performance!==undefined&&!performance)return null;
- return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{}),...(design?{design}:{}),...(accessibility?{accessibility}:{}),...(performance?{performance}:{})};
+ return {...Object.fromEntries([...counts,'ready'].map(k=>[k,data[k]])),...(visual?{visual}:{}),...(design?{design}:{}),...(accessibility?{accessibility}:{}),...(performance?{performance}:{}),...(reachability?{reachability}:{})};
 }
 export function checkedBehaviorPlan(raw){
  if(!raw||![1,2,3].includes(raw.version)||!['calculators','caseCount','sourceProblems','inconclusive'].every(k=>integer(raw[k]))||raw.calculators>6||raw.inconclusive>raw.calculators+(raw.programs??0))return null;
@@ -45,6 +46,9 @@ export function qualityOutcome(evidence,behaviorExpected=null,behaviorMeasuremen
  if(evidence.mainCount!==1||evidence.headingCount!==1)issues.push('semantic_structure');
  if(evidence.design&&['scopedMediaHidden','scopedMediaCaption','scopedMediaCrop','scopedMediaOverlap'].some(k=>evidence.design[k]>0))issues.push('scoped_media_integrity');
  if(evidence.design?.scopedMediaLimited)issues.push('scoped_media_limited');
+ if(evidence.reachability?.blocked)issues.push('deep_blocked_target');
+ if(evidence.reachability?.limited)warnings.push('deep_scan_limited');
+ if(evidence.reachability?.uncertain)warnings.push('deep_unmeasured');
  if(evidence.visual){
   if(evidence.visual.clippedText)issues.push('clipped_text');
   if(evidence.visual.navigationFailures)issues.push('navigation_failure');
@@ -71,6 +75,7 @@ export function checkQualityBatch(result,id,input,paths){
 export function measurePrivatePage({document,stage,surface,html,device,signal,behavior=null,timeoutMs=5000,settleMs=300}){
  const win=document.defaultView,knownIds=new Set([...html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').matchAll(/\bid="(xs-(?:program|calculation|collection)-[a-zA-Z0-9_-]{1,60})"/g)].map(m=>m[1]));
  const markup=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'').replace(/<!--[^]*?-->/g,'');
+ const expectedReachability=markup.includes('<meta name="xsus-viewport-reachability" content="1">');
  const expectedMedia=[...markup.matchAll(/<figure\b[^>]*\bclass="([^"]*)"[^>]*>/gi)].filter(m=>{const tokens=m[1].split(/\s+/);return tokens.includes('xs-ai-stock')&&tokens.includes('xs-v193-scoped')}).length;
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(abortError());return}
@@ -85,7 +90,7 @@ export function measurePrivatePage({document,stage,surface,html,device,signal,be
   function cancel(){finish(null,abortError())}
   function message(e){
    if(e.source!==frame.contentWindow||e.origin!=='null')return;
-   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior,knownIds);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked||expectedMedia&&checked.design?.scopedMediaChecked!==Math.min(expectedMedia,12))return;evidence=checked}
+   if(['xsus-behavior-v1','xsus-behavior-v2','xsus-behavior-v3'].includes(e.data?.type)){const checked=checkedBehaviorMeasurement(e.data,behavior,knownIds);if(!checked)return;functional=checked}else{const checked=checkedQualityMeasurement(e.data,device.width);if(!checked||expectedReachability&&!checked.reachability||expectedMedia&&checked.design?.scopedMediaChecked!==Math.min(expectedMedia,12))return;evidence=checked}
    win.clearTimeout(settle);if(evidence?.ready&&!evidence.pendingImages&&(!behavior||functional))settle=win.setTimeout(()=>finish(qualityOutcome(evidence,behavior,functional)),settleMs);
   }
   win.addEventListener('message',message);win.addEventListener('resize',fit);signal.addEventListener('abort',cancel,{once:true});

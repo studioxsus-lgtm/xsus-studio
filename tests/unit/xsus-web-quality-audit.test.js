@@ -49,3 +49,16 @@ it('recognizes only actual markup for quality contracts, not cross-page componen
   expect(()=>checkQualityBatch({...r,pages:[r.pages[0],{...r.pages[1],html:shell.replace('</body>',actual+'</body>')}]},id,input,paths)).toThrow();
  }
 });
+it('V20.5 refuses missing or malformed below-fold evidence from a new private preview and blocks actual obstruction',async()=>{
+ dialogs();const surface=document.createElement('div'),stage=document.createElement('div');surface.append(stage);document.body.append(surface);
+ const marked=html.replace('</head>','<meta name="xsus-viewport-reachability" content="1"></head>'),r={version:1,eligible:3,scanned:3,checked:3,blocked:1,uncertain:0,scopeLimited:false,limited:false};
+ expect(checkedQualityMeasurement(evidence(390,{reachability:{...r,checked:1}}),390)).toBeNull();
+ const promise=measurePrivatePage({document,stage,surface,html:marked,device:qualityDevices[0],signal:new AbortController().signal,timeoutMs:100,settleMs:5});
+ const frame=stage.querySelector('iframe');
+ const send=data=>window.dispatchEvent(new MessageEvent('message',{source:frame.contentWindow,origin:'null',data}));
+ send(evidence(390));send(evidence(390,{reachability:{...r,eligible:4}}));
+ await delay(8);expect(stage.querySelector('iframe')).toBe(frame);
+ send(evidence(390,{reachability:r}));const result=await promise;expect(result.status).toBe('failed');expect(result.issues).toContain('deep_blocked_target');expect(result.evidence.reachability).toEqual(r);
+ const missing=await measurePrivatePage({document,stage,surface,html:marked,device:qualityDevices[0],signal:new AbortController().signal,timeoutMs:10,settleMs:5});expect(missing.status).toBe('unavailable');
+ const uncertain=qualityOutcome(checkedQualityMeasurement(evidence(390,{reachability:{...r,blocked:0,checked:2,uncertain:1}}),390));expect(uncertain.warnings).toContain('deep_unmeasured');
+});

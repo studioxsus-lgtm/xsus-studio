@@ -5,11 +5,11 @@ import {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?
 export {checkedDeliveryOptimization} from './delivery-optimization-contract.mjs?v=128';
 import {checkedSourceIntelligence,renderErrorIntelligence} from './error-intelligence-view.mjs?v=142';
 import {renderPerformanceAccessibility,performanceAccessibilityRow} from './performance-accessibility-view.mjs?v=109';
-import {suggestDesignRepairs} from './design-repair-verification.mjs?v=169';
-import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=169';
+import {suggestDesignRepairs} from './design-repair-verification.mjs?v=173';
+import {renderDesignQuality,designQualityRow} from './design-quality-view.mjs?v=173';
 import {checkedReleaseVerification,checkedPublicationBackend} from './publication-verification.mjs?v=161';
 import {defaultSchedule,validZone,validSchedule,scheduleDisplay} from './booking-time-view.mjs?v=36';
-import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=169';
+import {mountQualityAudit,qualityDevices} from './quality-audit-view.mjs?v=173';
 import {mountPublicationPreview} from './publication-preview-view.mjs?v=158';
 const labels={
  'Smart publishing':['Publikim inteligjent','Publication intelligente'],
@@ -54,6 +54,9 @@ const labels={
  'The suggested repairs will be compared with the saved design on all three devices before approval.':['Korrigjimet e propozuara krahasohen me dizajnin e ruajtur në tri pajisje para miratimit.','Les réparations proposées sont comparées au design enregistré sur les trois appareils avant approbation.'],
  'Visual findings need review.':['Problemet vizuale kërkojnë kontroll.','Les constats visuels nécessitent une révision.'],
  'Clipped text: text is cut off.':['Tekst i prerë: përmbajtja nuk duket e plotë.','Texte tronqué : le contenu est coupé.'],
+ 'Below-fold interactive control is obstructed.':['Kontrolli interaktiv më poshtë në faqe është i bllokuar.','Un contrôle interactif en bas de page est obstrué.'],
+ 'Below-fold check reached its limit.':['Kontrolli i pjesës së poshtme arriti kufirin.','La vérification du bas de page a atteint sa limite.'],
+ 'Some below-fold controls could not be measured.':['Disa kontrolle më poshtë nuk u matën.','Certains contrôles en bas de page n’ont pas pu être mesurés.'],
  'Navigation toggle failed on mobile.':['Menuja e navigimit nuk funksionoi në telefon.','Échec du menu de navigation mobile.'],
  'Interactive control cannot receive pointer input.':['Kontrolli interaktiv nuk pranon prekje.','Le contrôle interactif ne reçoit pas le pointeur.'],
  'Pointer check reached its limit.':['Kontrolli i prekjes arriti kufirin.','La vérification du pointeur a atteint sa limite.'],
@@ -322,7 +325,7 @@ export function mountPublication({document,container,app,hasDraft=()=>false,isBl
   subdomainLink.hidden=!(state?.published&&m?.activeUrl);if(!subdomainLink.hidden)subdomainLink.href=m.activeUrl;else subdomainLink.removeAttribute('href');
 
  }
- const qualityIssues={scoped_media_integrity:'Generated illustration integrity failed.',scoped_media_limited:'Illustration measurement reached its limit.',cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',blocked_target:'Interactive control cannot receive pointer input.',hit_scan_limited:'Pointer check reached its limit.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
+ const qualityIssues={deep_blocked_target:'Below-fold interactive control is obstructed.',deep_scan_limited:'Below-fold check reached its limit.',deep_unmeasured:'Some below-fold controls could not be measured.',scoped_media_integrity:'Generated illustration integrity failed.',scoped_media_limited:'Illustration measurement reached its limit.',cross_page_transfer_failed:'Cross-page transfer failed: review the sender and receiving fields.',interactive_behavior_failed:'Interactive component behavior failed: review the generated component.',interactive_source_problem:'Interactive component source needs repair.',calculator_behavior_failed:'Calculator behavior failed: review the generated calculation.',calculator_source_problem:'Calculator source needs repair: run Check and propose repairs.',calculator_behavior_inconclusive:'Calculator test inconclusive: review the formula.',behavior_unavailable:'Functional measurement unavailable; no pass recorded.',horizontal_overflow:'Horizontal overflow: review widths and spacing.',browser_errors:'Browser errors: review scripts and resources.',broken_images:'Broken image: review owner-approved photos.',unlabelled_fields:'Unlabelled field: add an accessible label.',semantic_structure:'Page needs one main region and one main heading.',measurement_unavailable:'Measurement unavailable; no pass recorded.',small_controls:'Small controls: consider enlarging tap areas.',clipped_text:'Clipped text: text is cut off.',navigation_failure:'Navigation toggle failed on mobile.',blocked_target:'Interactive control cannot receive pointer input.',hit_scan_limited:'Pointer check reached its limit.',low_contrast:'Low contrast on known solid backgrounds.',visual_scan_limited:'Visual scan reached its limit.'};
  function renderQuality(){
   if(!qualityRequired)return;
   const r=qualityResult,rows=r?.rows??[],passed=rows.filter(x=>x.status==='passed').length,behaviorTotal=rows.reduce((n,x)=>n+(x.behavior?.caseCount??0),0),behaviorPassed=rows.reduce((n,x)=>n+(x.behavior?.passed??0),0),transferTotal=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.caseCount,0),0),transferPassed=rows.reduce((n,x)=>n+(x.transferChecks??[]).reduce((a,c)=>a+c.passed,0),0);

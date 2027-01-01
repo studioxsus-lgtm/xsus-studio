@@ -9,7 +9,7 @@ import {checkedGeneratedRepair,generatedRepairCodes} from './generated-repair-co
 import {checkedProgramEdit,programEditKinds} from './program-edit-contract.mjs?v=163';
 import {wizardScript} from './wizard-preview-runtime.mjs?v=82';
 import {checkedCoordinatedEdit} from './coordinated-edit.mjs?v=158';
-import {checkedProposalPlan} from './proposal-quality.mjs?v=169';
+import {checkedProposalPlan} from './proposal-quality.mjs?v=173';
 import {checkedFunctionalImpact} from './functional-impact.mjs?v=159';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {expectedFilterScript,filterPaginationSharedChange,filterPaginationStyleRestored,filterScriptV2} from './filter-preview-runtime.mjs?v=159';

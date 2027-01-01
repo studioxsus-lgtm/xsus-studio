@@ -1,4 +1,4 @@
-import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=169';
+import {scoreDesignView,summarizeDesignQuality} from './design-quality-score.mjs?v=173';
 const copy={
  repairBefore:['Before design','Dizajni para','Design avant'],repairAfter:['After design','Dizajni pas','Design après'],repairImproved:['Improved views','Pamje të përmirësuara','Vues améliorées'],repairRegressed:['Regressed views','Pamje të përkeqësuara','Vues dégradées'],repairAccepted:['Measured improvement verified','Përmirësimi i matur u verifikua','Amélioration mesurée vérifiée'],repairBlocked:['No verified improvement without regression; saving is blocked.','Nuk u verifikua përmirësim pa regresion; ruajtja është bllokuar.','Aucune amélioration vérifiée sans régression ; enregistrement bloqué.'],repairMissing:['Before/after measurement incomplete; saving is blocked.','Matja para/pas është e paplotë; ruajtja është bllokuar.','Comparaison avant/après incomplète ; enregistrement bloqué.'],
  title:['Design quality','Cilësia e dizajnit','Qualité du design'],
@@ -32,6 +32,11 @@ const copy={
  missing_heading:['Add a visible main heading.','Shto titull kryesor të dukshëm.','Ajoutez un titre principal visible.'],
  low_contrast:['Improve confirmed low text contrast.','Përmirëso kontrastin e ulët të konfirmuar.','Améliorez le contraste faible confirmé.'],
  uncertain_contrast:['Review text on images or translucent backgrounds manually.','Rishiko manualisht tekstin mbi imazhe ose sfonde transparente.','Vérifiez manuellement le texte sur images ou fonds translucides.'],
+ deep_blocked_target:['A control below the fold is obstructed.','Një kontroll më poshtë në faqe është i bllokuar.','Un contrôle sous la ligne de flottaison est obstrué.'],
+ deep_scan_limited:['Below-fold check reached its limit.','Kontrolli i pjesës së poshtme arriti kufirin.','La vérification du bas de page a atteint sa limite.'],
+ deep_unmeasured:['Some below-fold controls could not be measured.','Disa kontrolle më poshtë nuk u matën.','Certains contrôles en bas de page n’ont pas pu être mesurés.'],
+ deep_blocked_count:['Blocked below-fold controls','Kontrolle të bllokuara më poshtë','Contrôles bloqués en bas de page'],
+ deep_checked:['Below-fold controls checked','Kontrolle të matura më poshtë','Contrôles mesurés en bas de page'],
  blocked_target:['Restore blocked interactive controls or remove the obstruction.','Riparo kontrollet interaktive të bllokuara ose hiq pengesën.','Rétablissez les contrôles bloqués ou retirez l’obstacle.'],
  hit_scan_limited:['Pointer check reached its limit.','Kontrolli i prekjes arriti kufirin.','La vérification du pointeur a atteint sa limite.'],
  target_size:['Increase small interactive target areas.','Zmadho zonat e vogla interaktive.','Agrandissez les petites cibles interactives.'],
@@ -67,11 +72,13 @@ export function renderDesignQuality(document,root,result){
  }
  const headline=element(document,'p',t('worst')+': '+q.score+'/100 · '+t('average')+': '+q.average+'/100 · '+t('target')+': '+q.target+'/100');
  headline.className=q.targetMet?'studio-pub-ready':'studio-pub-warning';root.append(headline,element(document,'p',t(!q.complete?'incomplete':q.targetMet?'met':'below')),element(document,'p',t('measured')+': '+q.measured+'/'+q.total),element(document,'p',t('note')));
+ if(q.reachability){const r=q.reachability;root.append(element(document,'p',t('deep_checked')+': '+r.checked+'/'+r.eligible+' · '+t('deep_blocked_count')+': '+r.blocked+' · '+t('measured')+': '+r.measuredViews+'/'+q.total))}
  if(q.findings.length){const details=element(document,'details'),list=element(document,'ul');details.append(element(document,'summary',t('recommendations')));for(const code of q.findings)list.append(element(document,'li',t(code==='contrast'?'low_contrast':code)));details.append(list);root.append(details)}
 }
 export function designQualityRow(document,evidence){
  const score=scoreDesignView(evidence);if(!score)return null;
  const t=k=>L(document,k),p=element(document,'p',t('title')+': '+score.score+'/100 · '+t(!score.complete?'incomplete':score.targetMet?'met':'below')+' · '+score.categories.map(c=>t(c.key)+': '+(c.points===null?t('na'):c.points+'/'+c.weight)).join(' · ')+' · '+t('contrastCoverage')+': '+score.contrastCoverage+'% · '+t('lineCoverage')+': '+score.lineCoverage+'%'+(score.cap<score.rawScore?' · '+t('capped')+': '+score.cap+'/100':''));
+ if(score.reachability)p.textContent+=' · '+t('deep_checked')+': '+score.reachability.checked+'/'+score.reachability.eligible;
  if(score.scopedMedia)p.textContent+=' · '+t('scoped_media_checked')+': '+score.scopedMedia.scopedMediaChecked;
  p.className=score.targetMet?'studio-pub-ready':'studio-pub-warning';return p
 }
