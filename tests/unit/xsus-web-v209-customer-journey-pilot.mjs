@@ -11,7 +11,12 @@ import {chromium} from 'playwright-core';
 const root=resolve(process.env.XSUS_WEB_CHECKOUT??fileURLToPath(new URL('../../',import.meta.url)));
 const engine=resolve(process.env.XSUS_ENGINE_CHECKOUT??'../xsus-v209-engine','src/future-xsus-web-build-engine');
 const get=path=>import(pathToFileURL(join(engine,path)));
-const {createPersistentRuntime}=await get('persistent-runtime.mjs'),{createPersistentGateway}=await get('persistent-gateway.mjs'),{createAdmission}=await get('admission.mjs'),{generateFromPrompt}=await get('intelligence.mjs'),{createCoreRegeneration}=await get('core-regeneration.mjs'),{importArchive}=await get('archive-import.mjs'),{cases,transport}=await get('tests/fixtures/v9-typed-program-fixtures.mjs');
+const {createPersistentRuntime}=await get('persistent-runtime.mjs'),{createPersistentGateway}=await get('persistent-gateway.mjs'),{createAdmission}=await get('admission.mjs'),{generateFromPrompt}=await get('intelligence.mjs'),{createCoreRegeneration}=await get('core-regeneration.mjs'),{importArchive}=await get('archive-import.mjs'),{cases:baseCases,transport}=await get('tests/fixtures/v9-typed-program-fixtures.mjs');
+// The final release variant changes the domain, price options, instruction and
+// expected result. The ordinary V20.9 regression retains its original fixtures.
+const finalRelease=process.env.XSUS_V20_FINAL==='1';
+const cases=finalRelease?Object.fromEntries(Object.entries(baseCases).map(([lang,c])=>[lang,{...c,prompt:c.prompt.replace('a bicycle rental','an event lighting rental').replace('një servis biçikletash','një servis pajisjesh elektronike').replace('un atelier','un atelier de couture').replace(/=10\|Premium=20/g,'=13|Premium=27')}])):baseCases;
+const projectLabel=finalRelease?'V20.10 fresh journey':'V20.9 journey';
 const dir=await mkdtemp(join(tmpdir(),'xsus-v209-customer-')),owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
 const runtime=await createPersistentRuntime({directory:dir,verifyIdentity:async token=>[owner,other].includes(token)?{id:token}:null,generate:input=>generateFromPrompt(input,transport),regenerate:input=>createCoreRegeneration({transport,name:input.name,language:input.language})({...input,revision:input.expectedRevision}),publicOrigin:'https://engine.test'});
 const g=createPersistentGateway({runtime,admission:createAdmission({limit:800,maxActive:12})}),server=g.server,handler=server.listeners('request')[0];server.removeListener('request',handler);
@@ -32,9 +37,9 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.
 const spec=process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}:{executablePath:await(await import('@sparticuz/chromium')).default.executablePath(),args:(await import('@sparticuz/chromium')).default.args};
 const browser=await chromium.launch({...spec,headless:true});
 const counts={journeys:0,visitorRequests:0,drafts:0,proposals:0,versions:0,previewCalculations:0,exportFiles:0,backupPages:0,publishedPages:0,withdrawnPages:0,accountIsolation:0};
-const commands={en:'Change the heading on page index.html to "Updated rental welcome"',sq:'Ndrysho titullin kryesor e faqes index.html në "Mirë se vini te servisi"',fr:'Modifiez le titre de la page index.html en "Bienvenue à notre atelier"'};
+const expected=finalRelease?{en:'Lighting for every event',sq:'Mirë se vini te servisi i elektronikës',fr:'Bienvenue à notre atelier de couture'}:{en:'Updated rental welcome',sq:'Mirë se vini te servisi',fr:'Bienvenue à notre atelier'};
+const commands={en:`Change the heading on page index.html to "${expected.en}"`,sq:`Ndrysho titullin kryesor e faqes index.html në "${expected.sq}"`,fr:`Modifiez le titre de la page index.html en "${expected.fr}"`};
 const pageDeclarations={en:'\nPages: Home, Services, Contact',sq:'\nFaqet: Kreu, Shërbimet, Kontakt',fr:'\nPages : Accueil, Services, Contact'};
-const expected={en:'Updated rental welcome',sq:'Mirë se vini te servisi',fr:'Bienvenue à notre atelier'};
 try{
  for(const [lang,c] of Object.entries(cases)){
   const width={sq:390,fr:768,en:1280}[lang],brief=c.prompt+pageDeclarations[lang];
@@ -48,12 +53,12 @@ try{
   try{
    console.log('START',lang);await page.goto(base+'/studio?lang='+lang);await prompt.waitFor();await ready();await setDraft(brief);
    await page.reload();await prompt.waitFor();await ready();assert.equal(await prompt.inputValue(),brief,'starting draft survives reload');counts.drafts++;console.log('draft restore',lang);
-   await open('Project settings');await page.locator('input[data-label-key="Project name"]').fill('V20.9 journey '+lang);await page.locator('select[data-label-key="Language"]').selectOption(lang);
-   await byCopy('Generate').click();await waitRevision(1);const record=(await runtime.list(owner)).find(x=>x.name==='V20.9 journey '+lang);assert(record);const id=record.id,original=(await runtime.getVersion(owner,id,1)).files,paths=Object.keys(original).filter(p=>p.endsWith('.html'));assert.equal(paths.length,3);counts.versions++;console.log('generated',lang);
-   const calc=async(scope)=>{const inputs=c.keys.map(key=>scope.locator('[data-xs-program-input="'+key+'"]'));await inputs[0].fill('3');await inputs[1].selectOption('20');await inputs[2].fill('5');const result=await scope.locator('[data-xs-program-output]').allTextContents();assert.deepEqual(result.map(Number),[60,65]);counts.previewCalculations+=2};
+   await open('Project settings');await page.locator('input[data-label-key="Project name"]').fill(projectLabel+' '+lang);await page.locator('select[data-label-key="Language"]').selectOption(lang);
+   await byCopy('Generate').click();await waitRevision(1);const record=(await runtime.list(owner)).find(x=>x.name===projectLabel+' '+lang);assert(record);const id=record.id,original=(await runtime.getVersion(owner,id,1)).files,paths=Object.keys(original).filter(p=>p.endsWith('.html'));assert.equal(paths.length,3);counts.versions++;console.log('generated',lang);
+   const calc=async(scope)=>{const inputs=c.keys.map(key=>scope.locator('[data-xs-program-input="'+key+'"]'));await inputs[0].fill('3');await inputs[1].selectOption(finalRelease?'27':'20');await inputs[2].fill(finalRelease?'7':'5');const result=await scope.locator('[data-xs-program-output]').allTextContents();assert.deepEqual(result.map(Number),finalRelease?[81,88]:[60,65]);counts.previewCalculations+=2};
    await calc(page.frameLocator('.studio-primary-preview iframe'));assert.equal((await runtime.getPublication(owner,id)).published,false);
    await setDraft(commands[lang]);await page.reload();await prompt.waitFor();await ready();
-   await page.locator('summary[data-copy="My projects"]').click();await page.locator('input[data-label-key="Search saved projects"]').fill('V20.9 journey '+lang);await page.locator('select[data-label-key="Existing project"]').selectOption(id);await byCopy('Open project').click();await waitRevision(1);assert.equal(await prompt.inputValue(),commands[lang]);counts.drafts++;console.log('reopened',lang);
+   await page.locator('summary[data-copy="My projects"]').click();await page.locator('input[data-label-key="Search saved projects"]').fill(projectLabel+' '+lang);await page.locator('select[data-label-key="Existing project"]').selectOption(id);await byCopy('Open project').click();await waitRevision(1);assert.equal(await prompt.inputValue(),commands[lang]);counts.drafts++;console.log('reopened',lang);
    await byCopy('Propose changes').click();await page.locator('.studio-proposal-review').waitFor({state:'visible',timeout:45000});assert.deepEqual((await runtime.getVersion(owner,id,1)).files,original);await byCopy('Reject proposal').click();await waitRevision(1);assert.equal(await prompt.inputValue(),commands[lang]);counts.proposals++;
    await byCopy('Propose changes').click();await page.waitForFunction(()=>{const b=document.querySelector('[data-copy="Accept proposal"]');return b&&!b.hidden&&!b.disabled},null,{timeout:90000});await byCopy('Accept proposal').click();await waitRevision(2);counts.proposals++;counts.versions++;console.log('edited',lang);
    const updated=(await runtime.getVersion(owner,id,2)).files;assert(updated['index.html'].includes(expected[lang]));assert.deepEqual((await runtime.getVersion(owner,id,1)).files,original);assert.equal(await prompt.inputValue(),'');
@@ -79,5 +84,5 @@ try{
    assert.deepEqual(errors,[]);counts.journeys++;console.log('PASS',lang,JSON.stringify(counts))
   }catch(e){console.error('FAIL',lang,e.message);console.error((await page.locator('body').innerText()).slice(0,6000));console.error('errors',errors);throw e}finally{await ctx.close()}
  }
- console.log('XSUS_V209_CUSTOMER',JSON.stringify(counts));
+ console.log(finalRelease?'XSUS_V2010_FRESH_CUSTOMER':'XSUS_V209_CUSTOMER',JSON.stringify(counts));
 }finally{await browser.close();await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(dir,{recursive:true,force:true})}
