@@ -1,7 +1,7 @@
 // V17.9: reconstruct only mechanically derived control attributes in known
 // generated configurators and guides. No price, label, step, selection bound,
 // executable, extra attribute, or user content is inferred or discarded.
-const opening=/^<section class="xs-synth-component xs-component-(configurator|wizard)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"><h2 id="\2">[^<>]+<\/h2>/;
+const opening=/^<section class="xs-synth-component xs-component-(configurator|wizard|table|faq)" data-xs-component="\1" aria-labelledby="(xs-component-[1-9][0-9]?)"><h2 id="\2">[^<>]+<\/h2>/;
 function replaceOne(source,re,canonical){let n=0;const next=source.replace(re,()=>{n++;return canonical});return n===1?next:null}
 function configurator(block){
  let i=0;
@@ -28,10 +28,29 @@ function wizard(block,id){
  }
  return next;
 }
+// V18.7: sorting is evidenced by the marker or complete button headers;
+// accordion behavior requires at least one intact group marker. Only derived
+// attributes are repaired: labels, questions, answers and rows stay byte-identical.
+function table(block){
+ const m=/<table(?: data-xs-sortable="[01]")?><caption>[^<>]+<\/caption><thead><tr>([\s\S]*?)<\/tr><\/thead><tbody>/.exec(block);
+ if(!m)return null;
+ const header=m[1],pattern=/<th(?: scope="col")?(?: aria-sort="(?:none|ascending|descending|other)")?><button(?: type="(?:button|submit|reset)")?(?: data-xs-sort-column="[0-9]{1,2}")?>([^<>]+)<\/button><\/th>/g;
+ const columns=[...header.matchAll(pattern)];
+ if(columns.length<2||columns.length>5||columns.map(c=>c[0]).join('')!==header)return null;
+ if(!m[0].startsWith('<table data-xs-sortable="1">')&&!columns.some(c=>c[0].includes('data-xs-sort-column=')))return null;
+ const fixed=m[0].replace(/^<table(?: data-xs-sortable="[01]")?>/,'<table data-xs-sortable="1">').replace(header,()=>columns.map((c,index)=>'<th scope="col" aria-sort="none"><button type="button" data-xs-sort-column="'+index+'">'+c[1]+'</button></th>').join(''));
+ return block.slice(0,m.index)+fixed+block.slice(m.index+m[0].length);
+}
+function faq(block,id){
+ const start=opening.exec(block)?.[0];if(!start)return null;
+ const inner=block.slice(start.length,-'</section>'.length),pairs=[...inner.matchAll(/<details(?: name="(xs-component-[1-9][0-9]?)")?><summary>[^<>]+<\/summary><p>[^<>]+<\/p><\/details>/g)];
+ if(pairs.length<2||pairs.length>12||pairs.map(p=>p[0]).join('')!==inner||!pairs.some(p=>p[1]===id))return null;
+ return start+pairs.map(p=>p[0].replace(/^<details(?: name="xs-component-[1-9][0-9]?")?>/,'<details name="'+id+'">')).join('')+'</section>';
+}
 export function recoverComponentControls(block){
  if(typeof block!=='string'||block.length>100000||/[\u0000-\u001f]/u.test(block)||!block.endsWith('</section>'))return null;
  const match=opening.exec(block);if(!match)return null;
- const [,kind,id]=match,canonical=kind==='configurator'?configurator(block):wizard(block,id);
+ const [,kind,id]=match,canonical=kind==='configurator'?configurator(block):kind==='wizard'?wizard(block,id):kind==='table'?table(block):faq(block,id);
  if(!canonical||canonical===block)return null;
  return {kind,id,block:canonical};
 }

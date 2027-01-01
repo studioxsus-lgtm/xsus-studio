@@ -179,6 +179,8 @@ const labels = {
   'Add calculator input':['Shto fushë kalkulatori','Ajouter un champ au calculateur'],
   'Remove calculator input':['Hiq fushë kalkulatori','Retirer un champ du calculateur'],
   'Change calculator result label':['Ndrysho etiketën e rezultatit','Modifier le libellé du résultat'],
+  'Restore verified table sorting controls':['Rikthe kontrollet e verifikuara të renditjes së tabelës','Restaurer les contrôles de tri vérifiés du tableau'],
+  'Restore verified accordion controls':['Rikthe kontrollet e verifikuara të FAQ','Restaurer les contrôles vérifiés de l’accordéon'],
   'Restore verified configurator controls':['Rikthe kontrollet e verifikuara të konfiguruesit','Restaurer les contrôles vérifiés du configurateur'],
   'Restore verified guide controls':['Rikthe kontrollet e verifikuara të udhëzuesit','Restaurer les contrôles vérifiés du guide'],
   'Try calculator changes in the proposal preview before saving. No values are sent.':['Provo kalkulatorin në parapamjen e propozimit para ruajtjes. Nuk dërgohet asnjë vlerë.','Testez le calculateur dans l’aperçu de la proposition avant enregistrement. Aucune valeur n’est envoyée.'],
