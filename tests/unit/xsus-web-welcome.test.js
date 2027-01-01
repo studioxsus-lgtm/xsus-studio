@@ -46,7 +46,7 @@ describe('XSUS Web three-step guide',()=>{
  });
  it('uses the guide only on the landing view and preserves responsive one-column layout',()=>{
   const html=source('web.html'),css=source('assets/css/xsus-web/gallery.css');
-  expect(html).toContain('gallery.css?v=2');
+  expect(html).toContain('gallery.css?v=3');
   expect(css).toContain('main:has(#xsus-ai-workspace .studio-has-source)>.studio-how{display:none!important}');
   expect(css).toContain('.studio-how-steps{grid-template-columns:minmax(0,1fr)');
  });

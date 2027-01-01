@@ -1,7 +1,83 @@
 {
   "engineCommit": "bd3ab5e4efa5daca3a7dc8c37af5370c446e6821",
-  "source": "Local XSUS Web generateUnifiedProject builds. Archive hashes refer to base drafts. Final examples include custom CSS, illustrative AI images, navigation and local request forms. Screenshots captured from final pages in Chromium.",
+  "source": "First three examples are actual V20 Studio exports, preserved byte-for-byte, with static public copies protected by CSP/noindex and disabled contact forms. Six older examples remain in the design gallery and include manually customized CSS/illustrations as originally documented.",
   "examples": [
+    {
+      "preset": "ember",
+      "title": "EMBER Bistro",
+      "pages": [
+        "contact.html",
+        "index.html",
+        "menu.html"
+      ],
+      "engineCommit": "73935f0059ab2df76593651b7f3c191db3692fa0",
+      "generation": "Actual authenticated XSUS Web V20 production project, saved revision 1. Original studio ZIP is byte-identical; preview adds noindex, static CSP and disables form fields. No private project route or data is published.",
+      "originalPrompt": "Create an elegant restaurant website for EMBER Bistro, a fictional modern Mediterranean restaurant. Warm terracotta and deep charcoal, inviting editorial style, tasteful culinary illustrations, responsive navigation. No online payments or orders. Do not invent addresses, opening hours or prices. Pages: Home, Menu, Contact.",
+      "previewScore": 100,
+      "browserViews": 9,
+      "archiveSha256": "caab2116db5631fa37df06b8f3c5525bac93a5793319830fc9bd4d4357e865cb",
+      "homeSha256": "7e3faec4ffecc87817c9bcb1a1a870c7f27c698a03c311aba8759e71fefae8cd",
+      "image": "assets/xsus-web/gallery/ember.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotPosition": "home initial viewport",
+      "screenshotSha256": "66bc97bb447a8848b6bfa13fbf24f842226bc3961ec6c59e5bc92d3642f33406",
+      "downloadSha256": "caab2116db5631fa37df06b8f3c5525bac93a5793319830fc9bd4d4357e865cb"
+    },
+    {
+      "preset": "lumen",
+      "title": "LUMEN Photo Studio",
+      "pages": [
+        "about.html",
+        "contact.html",
+        "gallery.html",
+        "index.html",
+        "portfolio.html",
+        "services.html"
+      ],
+      "engineCommit": "73935f0059ab2df76593651b7f3c191db3692fa0",
+      "generation": "Actual authenticated XSUS Web V20 production project, saved revision 1. Original studio ZIP is byte-identical; preview adds noindex, static CSP and disables form fields. No private project route or data is published.",
+      "originalPrompt": "Create a premium photography portfolio for LUMEN Photo Studio, a fictional portrait and event photographer. Minimalist editorial design with warm cream, black typography and gallery sections. Do not invent real clients or contact details. No online payments. Pages: Home, Portfolio, Contact.",
+      "previewScore": 89,
+      "browserViews": 18,
+      "archiveSha256": "016d138e25ef35b5fa102d5deb5052d9d3c6927780e818049d6e84dd09e81476",
+      "homeSha256": "516222ed0b9c526defdc0b4a34068a51d5af2ac47d272ddeb4947f9f7be7cc35",
+      "image": "assets/xsus-web/gallery/lumen.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotPosition": "home initial viewport",
+      "screenshotSha256": "6c5df9c15ca8adb3af872601f89c0bbaeb362c9be8c71efdcff7b72e529f3a6f",
+      "downloadSha256": "016d138e25ef35b5fa102d5deb5052d9d3c6927780e818049d6e84dd09e81476"
+    },
+    {
+      "preset": "verde",
+      "title": "VERDE Solar",
+      "pages": [
+        "about.html",
+        "contact.html",
+        "index.html",
+        "services.html"
+      ],
+      "engineCommit": "73935f0059ab2df76593651b7f3c191db3692fa0",
+      "generation": "Actual authenticated XSUS Web V20 production project, saved revision 1. Original studio ZIP is byte-identical; preview adds noindex, static CSP and disables form fields. No private project route or data is published.",
+      "originalPrompt": "Create a modern website for VERDE Solar, a fictional solar installation company. Clean natural green and white design, informative services, responsive navigation, no online payments. Pages: Home, Services, Contact.\nInteractive tool: Estimate\nFields: Panels [integer 1..50]; Installation [choice Basic=150|Premium=220]; Extra [decimal 0..500]\nResults: Base = Panels times Installation; Total = Base plus Extra\nTool page: index.html",
+      "previewScore": 90,
+      "browserViews": 12,
+      "archiveSha256": "ac988386ec97456bf5ad6e6b295eb8da3620c83283a57bd75406aa822ff6abae",
+      "homeSha256": "aabb962027ee84ce9ade1a12779b534e5f7a411860e814ba3971ac969d432268",
+      "image": "assets/xsus-web/gallery/verde.jpg",
+      "viewport": {
+        "width": 1200,
+        "height": 675
+      },
+      "screenshotPosition": "estimate section with calculated example",
+      "screenshotSha256": "61c6f7810a4a4f3c8f3fa6eedf625361b6c5744c20d7c04eb49a749dce2abc1b",
+      "downloadSha256": "ac988386ec97456bf5ad6e6b295eb8da3620c83283a57bd75406aa822ff6abae"
+    },
     {
       "preset": "oro",
       "title": "ORO",
@@ -58,7 +134,7 @@
     },
     {
       "preset": "forma",
-      "title": "FORMA\u00ae",
+      "title": "FORMA®",
       "pages": [
         "index.html",
         "collection.html",
@@ -94,7 +170,7 @@
     },
     {
       "preset": "flux",
-      "title": "\u2733 FLUX",
+      "title": "✳ FLUX",
       "pages": [
         "index.html",
         "collection.html",

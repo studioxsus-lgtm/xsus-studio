@@ -45,3 +45,11 @@ main:has(#xsus-ai-workspace .studio-has-source)>.studio-how{display:none!importa
 .studio-how [lang]{display:none}
 html:not([lang="sq"]):not([lang="fr"]) .studio-how [lang="en"],html[lang="sq"] .studio-how [lang="sq"],html[lang="fr"] .studio-how [lang="fr"]{display:inline}
 @media(max-width:720px){.studio-how-steps{grid-template-columns:minmax(0,1fr);gap:10px}.studio-how-step{padding:16px;gap:9px}.studio-how{padding-inline:14px}}
+
+/* Current engine exports first; keep curated older examples available without crowding the landing page. */
+.studio-gallery-generated-note{color:#a8b7cc;font-size:.88rem;line-height:1.55;margin:0 0 16px;max-width:76ch}
+.studio-gallery-prompt{border-top:1px solid #33425a;padding-top:8px;margin-top:3px;min-width:0}
+.studio-gallery-prompt summary,.studio-gallery-more>summary{cursor:pointer;color:#76e3e3;font-size:.88rem;font-weight:650;padding:10px 0;min-height:44px;box-sizing:border-box}
+.studio-gallery-prompt .studio-gallery-prompt-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:.84rem}
+.studio-gallery-more{margin-top:22px;border-top:1px solid #33425a}.studio-gallery-more>summary{margin-bottom:8px}
+.studio-gallery-prompt summary:focus-visible,.studio-gallery-more>summary:focus-visible{outline:2px solid #76e3e3;outline-offset:3px}

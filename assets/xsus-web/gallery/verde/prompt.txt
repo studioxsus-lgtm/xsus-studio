@@ -1,0 +1,5 @@
+Create a modern website for VERDE Solar, a fictional solar installation company. Clean natural green and white design, informative services, responsive navigation, no online payments. Pages: Home, Services, Contact.
+Interactive tool: Estimate
+Fields: Panels [integer 1..50]; Installation [choice Basic=150|Premium=220]; Extra [decimal 0..500]
+Results: Base = Panels times Installation; Total = Base plus Extra
+Tool page: index.html

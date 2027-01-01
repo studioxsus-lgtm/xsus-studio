@@ -1,0 +1,1 @@
+Create an elegant restaurant website for EMBER Bistro, a fictional modern Mediterranean restaurant. Warm terracotta and deep charcoal, inviting editorial style, tasteful culinary illustrations, responsive navigation. No online payments or orders. Do not invent addresses, opening hours or prices. Pages: Home, Menu, Contact.

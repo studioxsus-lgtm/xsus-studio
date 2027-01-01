@@ -10,17 +10,18 @@ const evidence=JSON.parse(readFileSync('assets/xsus-web/gallery/evidence.json','
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const tick=()=>new Promise(r=>setTimeout(r,0));
 describe('XSUS Web generated examples gallery',()=>{
- it('shows six generated screenshot assets after the builder, with correct page counts and login fallback',()=>{
+ it('shows three current engine exports and six preserved design examples after the builder, with correct page counts and login fallback',()=>{
   const parsed=new DOMParser().parseFromString(html,'text/html'),gallery=parsed.querySelector('#studio-gallery');
   expect(gallery.previousElementSibling.id).toBe('xsus-ai-workspace');
-  const cards=[...gallery.querySelectorAll('a[data-gallery-preset]')];expect(cards.map(a=>a.dataset.galleryPreset)).toEqual(['oro','lune','mare','forma','veloce','flux']);
+  const cards=[...gallery.querySelectorAll('a[data-gallery-preset]')];expect(cards.map(a=>a.dataset.galleryPreset)).toEqual(['ember','lumen','verde','oro','lune','mare','forma','veloce','flux']);
+  expect(gallery.querySelector('.studio-gallery-more').open).toBe(false);
   for(const [i,card] of cards.entries()){
    const sample=evidence.examples[i],tile=card.closest('article'),img=tile.querySelector('img');
    const path='assets/xsus-web/gallery/'+sample.preset;
    expect(tile.querySelector('.studio-gallery-image').getAttribute('href')).toBe(path+'/index.html');
    expect(hash(readFileSync(path+'/index.html'))).toBe(sample.homeSha256);
    expect(hash(readFileSync(path+'.zip'))).toBe(sample.downloadSha256);
-   for(const page of sample.pages) expect(readFileSync(path+'/'+page,'utf8')).toContain('<main>');
+   for(const page of sample.pages) expect(readFileSync(path+'/'+page,'utf8')).toMatch(/<main\b/);
    expect(galleryPresets.some(x=>x.id===card.dataset.galleryPreset)).toBe(true);
    expect(card.getAttribute('href')).toBe('auth.html');
    expect(img.getAttribute('src')).toBe(sample.image);
@@ -29,6 +30,12 @@ describe('XSUS Web generated examples gallery',()=>{
    expect(img.getAttribute('width')).toBe(String(sample.viewport.width));
    expect(img.getAttribute('height')).toBe(String(sample.viewport.height));
    expect(tile.querySelector('p [lang=en]').textContent).toContain(sample.pages.length+' pages');
+   if(sample.originalPrompt){
+    expect(galleryPresets.find(x=>x.id===sample.preset).prompt.en).toBe(sample.originalPrompt);
+    expect(readFileSync(path+'/prompt.txt','utf8').trim()).toBe(sample.originalPrompt);
+    expect(tile.querySelector('.studio-gallery-prompt')).not.toBeNull();
+    for(const page of sample.pages){const doc=new DOMParser().parseFromString(readFileSync(path+'/'+page,'utf8'),'text/html');expect(doc.querySelector('meta[name=robots]').content).toBe('noindex,follow');expect(doc.querySelector('meta[http-equiv=Content-Security-Policy]').content).toContain("form-action 'none'");for(const form of doc.querySelectorAll('form'))expect(form.querySelector('fieldset').disabled).toBe(true)}
+   }
    expect([...tile.querySelector('h3').querySelectorAll('[lang]')].map(e=>e.lang)).toEqual(['en','sq','fr']);
   }
  });
