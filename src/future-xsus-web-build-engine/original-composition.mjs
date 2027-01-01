@@ -101,7 +101,7 @@ export function applyOriginalComposition(html,path,plan){
 }
 export function clearOriginalComposition(files){
  for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){
-  files[path]=clearComponentPresentation(clearTypographyPresentation(clearDynamicLayout(files[path]))).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v)&&!/^xs-v156-(?:rhythm|hero|story|feature|focus|w(?:8|9|10|11|12)|s[2-6]|r[4-8]|p[3-7])$/.test(c)&&!/^xs-v167-(?:lead|note-a|note-b|width-[5-8])$/.test(c)&&!/^xs-v134-(?:canvas|grid|span-(?:[3-9]|1[0-2]))$/.test(c));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
+  files[path]=clearComponentPresentation(clearTypographyPresentation(clearDynamicLayout(files[path]))).replace(/\bclass="([^"]*)"/g,(tag,classes)=>{const tokens=classes.split(/\s+/);const rest=tokens.filter(c=>!variants.some(v=>c==='xs-original-'+v)&&!/^xs-v156-(?:rhythm|hero|story|feature|focus|w(?:8|9|10|11|12)|s[2-6]|r[4-8]|p[3-7])$/.test(c)&&!/^xs-v167-(?:lead|note-a|note-b|width-[5-8])$/.test(c)&&!/^xs-v192-(?:compact|reading|intro|span-[5-9]|art-left|art-right|art-wide)$/.test(c)&&!/^xs-v134-(?:canvas|grid|span-(?:[3-9]|1[0-2]))$/.test(c));return tokens.length===rest.length?tag:rest.length?'class="'+rest.join(' ')+'"':''});
  }
 }
 // Layout variants are composable across the same reviewed page. Each selector

@@ -1,3 +1,4 @@
+import {applySignatureLayout,verifySignatureLayout} from './signature-layout.mjs';
 // Original page composition is a trusted CSS grammar, not generated executable
 // code. It affects new, eligible sector generations only. Source content,
 // links, forms, data attributes and owner editing contracts remain unchanged.
@@ -185,9 +186,9 @@ function groundedHero(html,p,language,prompt){
   const i=originalHeroes.indexOf(p.hero);return start+text[i%text.length]+end;
  });
 }
-export function applyOriginalVisualComposition(project,p,{language='en',prompt='',reserveBytes=0}={}){
+export function applyOriginalVisualComposition(project,p,{language='en',prompt='',reserveBytes=0,adaptSignature=true}={}){
  if(!originalCompositionEnabled(p)||project?.status!=='draft')return {project,applied:false};
- const files={...project.files},css=originalCompositionCss(p);
+ let files={...project.files};const css=originalCompositionCss(p);
  if(!css||typeof files['design.css']!=='string')throw Error('Missing composition stylesheet');
  for(const path of Object.keys(files).filter(p=>p.endsWith('.html'))){
   const before=files[path];files[path]=before.replace(/<body\b[^>]*\bclass="([^"]*)"[^>]*>/i,(tag,classes)=>tag.replace('class="'+classes+'"','class="'+classes+' xs-original-composition"'));
@@ -195,6 +196,14 @@ export function applyOriginalVisualComposition(project,p,{language='en',prompt='
   if(path==='index.html')files[path]=groundedHero(files[path],p,language,prompt);
  }
  files['design.css']+='\n'+css;
+ let signatureGroups=[];
+ if(adaptSignature&&p.concept?.startsWith('signature-')){
+  const candidate=applySignatureLayout(files,p.hero);
+  if(candidate.groups.length&&candidate.files['design.css'].length+reserveBytes<=250000&&Buffer.byteLength(JSON.stringify({files:candidate.files,expectedRevision:0}))+reserveBytes<=248000){
+   if(!verifySignatureLayout(candidate.files,p.hero,candidate.groups))throw Error('Signature composition verification failed');
+   files=candidate.files;signatureGroups=candidate.groups;
+  }
+ }
  if(Object.values(files).some(s=>s.length>250000)||files['design.css'].length+reserveBytes>250000||Buffer.byteLength(JSON.stringify({files,expectedRevision:0}))+reserveBytes>248000){
   // Functional source always has priority over decorative layout. Reject
   // the unrealized axes explicitly and keep the compact professional base.
@@ -206,7 +215,7 @@ export function applyOriginalVisualComposition(project,p,{language='en',prompt='
  }
  const v=validateProject(files),audit=auditGeneratedWebsite(files);if(!v.valid||!audit.valid)throw Error('Original composition failed source validation');
  const manifest=Object.keys(files).sort().map(path=>({path,bytes:Buffer.byteLength(files[path]),sha256:createHash('sha256').update(files[path]).digest('hex')}));
- return {project:{...project,files,manifest,validation:{valid:true,errors:[],technical:audit}},applied:true};
+ return {project:{...project,files,manifest,validation:{valid:true,errors:[],technical:audit}},applied:true,signatureGroups};
 }
 
 // The production registry asks for alternatives only after a real saved-source

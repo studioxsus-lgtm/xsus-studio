@@ -1,3 +1,4 @@
+import {verifySignatureLayout} from './signature-layout.mjs';
 import {isApplicationEditRequest,prepareApplicationEdit} from './application-edit.mjs';
 import {parseWorkbench,verifyWorkbench,workbenchQuestion} from './adaptive-workbench.mjs';
 import {parseGeneratedDashboards,compileGeneratedDashboards,generatedDashboardAnalysis,dashboardSnapshot,dashboardClarification} from './generated-dashboards.mjs';
@@ -339,6 +340,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    }
   }
  }
+ const signature=result.visualIntelligence?.signatureComposition;if(signature&&!verifySignatureLayout(result.result.project.files,signature.mode,signature.groups))throw Error('Signature composition verification failed');
  const workbenchGroups=result.visualIntelligence?.adaptiveWorkbench?.groups;if(workbenchPreference.mode==='adaptive'&&!verifyWorkbench(result.result.project.files,workbenchGroups))throw clarificationError(workbenchQuestion(language).questions);
  const mosaicGroups=result.visualIntelligence?.editorialMosaic?.groups;if(mosaicPreference.mode==='adaptive'&&!verifyEditorialMosaic(result.result.project.files,mosaicGroups,mosaicPreference,result.result.plan?.pages))throw clarificationError(editorialMosaicQuestion(language).questions);
  const rhythmGroups=result.visualIntelligence?.creativeRhythm?.groups;
