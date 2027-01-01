@@ -132,6 +132,14 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   projectChains.set(id,tail);void tail.finally(()=>{if(projectChains.get(id)===tail)projectChains.delete(id)});return task
  }
  async function publicActive(id){const owner=await registry.completedOwner(id);if(!owner)throw Error('Not found');return owner}
+ // Custom host routing precedes reading the request body. Revalidate under the
+ // project transaction and binding store lease, rather than trusting that
+ // earlier lookup after a disconnect, ownership change or expired lease.
+ function withPublicBinding(owner,id,cleanLinks,binding,work){
+  if(!cleanLinks){if(binding!==undefined)throw Error('Not found');return work()}
+  if(!binding||typeof binding.host!=='string'||typeof binding.stamp!=='string'||! /^[a-f0-9]{64}$/.test(binding.stamp))throw Error('Not found');
+  return (managedHost(binding.host)?subdomains:domains).withActiveBinding(owner,id,binding.host,binding.stamp,work)
+ }
  async function backupJob(owner,id){const job=await registry.get(owner,id);if(!['completed','trashed'].includes(job.status))throw Error('Not found');return job}
  async function captureBackup(owner,id,expectedSourceRevision,expectedRevision,kind){
   if(backupBusy)throw Error('Backup busy');backupBusy=true;
@@ -472,15 +480,16 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  getGeneratedDashboard(token,id,key){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid||!c.sourceRevision)throw Error('Not found');const d=c.dashboards.find(x=>x.key===key&&x.active);if(!d)throw Error('Not found');const {active,...def}=d;return dashboardSnapshot(await collections.get(c.owner,id,c.schemas),def,c.apis,c.sourceRevision)})},
  getGeneratedApi(token,id,key,page){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid||!c.sourceRevision)throw Error('Not found');const api=c.apis.find(a=>a.key===key&&a.active);if(!api)throw Error('Not found');const {active,...def}=api;return apiPage(await collections.get(c.owner,id,c.schemas),def,page,c.sourceRevision)})},
  getCollectionReport(token,id,collection,report){return serialProject(id,async()=>{const c=await collectionContext(token,id);if(!c.valid)throw Error('Invalid collection source');const data=await collections.get(c.owner,id,c.schemas);return singleCollectionReport(data,collection,report,c.sourceRevision)})},
- publicCollect(id,collection,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{
-  const owner=await publicActive(id),release=await publications.get(id,owner);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
+ publicCollect(id,collection,input,cleanLinks=false,{recordAnalytics=false,binding}={}){return serialProject(id,async()=>{
+  const owner=await publicActive(id);return withPublicBinding(owner,id,cleanLinks,binding,async()=>{
+  const release=await publications.get(id,owner);if(release.release!==input.release)throw Error('Revision conflict');if(!collectionId.test(collection))throw TypeError('Invalid collection request');
   const entries=Object.entries(release.pages).flatMap(([path,page])=>(page.collections??[]).map(record=>({record,path,lang:page.lang}))).filter(x=>x.record.id===collection);
   if(entries.length!==1)throw Error('Not found');const {record,path,lang}=entries[0];
   let status=200,accepted=false;
   try{const result=await collections.submit(release.owner,id,record,input.requestId,input.values);accepted=result.replayed===false}catch(e){if(e instanceof TypeError)status=400;else if(e.message==='Business rule rejected')status=422;else if(['Collection quota exceeded','Duplicate collection value','Request ID conflict'].includes(e.message))status=409;else throw e}
   if(recordAnalytics&&status===200&&accepted)await insights.recordAction(id,'collections').catch(()=>{});
   const html=collectionReceipt(release,path,lang,status===200);return {status,html:cleanLinks?cleanPublicLinks(html,id):html}
- })},
+ })})},
  async getPublication(token,id){const job=await owned(token,id);return publications.status(job.owner,id)},
  checkPublication(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
@@ -678,7 +687,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async domainRoute(host,path){
   const result=await (managedHost(host)?subdomains:domains).route(host,path,{includeOwner:true,eligible:async(owner,id)=>await registry.completedOwner(id)===owner});
   if(!result||await registry.completedOwner(result.project)!==result.owner)return null;
-  return result.proof?{proof:result.proof}:{project:result.project,domain:result.domain}
+  return result.proof?{proof:result.proof}:{project:result.project,domain:result.domain,bindingStamp:result.bindingStamp}
  },
  async publicDocument(id,path,cleanLinks=false){
   const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner),release=await publications.get(id,owner);
@@ -691,7 +700,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  async publicSitemap(id){const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner);return publicSitemap(await publications.get(id,owner),binding?'https://'+binding:publicationOrigin,!!binding)},
  async publicOrderFailure(id,reason,cleanLinks=false){const owner=await publicActive(id);const html=orderFailurePage(await publications.get(id,owner),reason);return cleanLinks?cleanPublicLinks(html,id):html},
  async publicBookingFailure(id,reason,cleanLinks=false){const owner=await publicActive(id);const html=bookingFailurePage(await publications.get(id,owner),reason);return cleanLinks?cleanPublicLinks(html,id):html},
- publicSubmit(id,input,cleanLinks=false,{recordAnalytics=false}={}){return serialProject(id,async()=>{const owner=await publicActive(id);
+ publicSubmit(id,input,cleanLinks=false,{recordAnalytics=false,binding}={}){return serialProject(id,async()=>{const owner=await publicActive(id);return withPublicBinding(owner,id,cleanLinks,binding,async()=>{
   let order,accepted=false;const release=await publications.submit(id,input,async d=>{
    if(input.kind==='order'){const result=await operations.placeOrder(d.owner,id,{requestId:input.requestId,release:d.release,payload:input.payload,offers:d.catalog},{reportReplay:true});order=result.receipt;accepted=result.replayed===false;return}
    for(let attempt=0;attempt<5;attempt++){
@@ -703,7 +712,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
     catch(e){if(e.message!=='Revision conflict'||attempt===4)throw e}
    }
   },owner);if(recordAnalytics&&accepted)await insights.recordAction(id,{contact:'contacts',booking:'reservations',order:'orders'}[input.kind]).catch(()=>{});const receipt=receiptPage(release,input.kind,order);return cleanLinks?cleanPublicLinks(receipt,id):receipt
- })},
+ })})},
  previewProposalQuality(token,id,input){return serialProject(id,async()=>{
   const job=await owned(token,id);
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==4||typeof input.proposalId!=='string'||! /^[a-f0-9-]{36}$/.test(input.proposalId)||!Number.isSafeInteger(input.sourceRevision)||input.sourceRevision<0||!Array.isArray(input.paths)||!input.paths.length||input.paths.length>4||new Set(input.paths).size!==input.paths.length)throw TypeError('Invalid proposal preview');

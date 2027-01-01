@@ -21,6 +21,7 @@ const expectedKeys=(input,keys)=>input&&typeof input==='object'&&!Array.isArray(
 export function createManagedSubdomains({directory,clock=Date.now,probe=verifyHostingRoute}={}){
  if(typeof directory!=='string'||!directory||typeof clock!=='function'||typeof probe!=='function')throw TypeError('Invalid subdomain storage');
  const root=resolve(directory),file=join(root,'managed.json');let tail=Promise.resolve();
+ const bindingStamp=r=>hash([r.owner,r.project,hostname(r.label),r.proof,r.revision]);
  const renewals=createHostingRenewals();
  async function read(){let raw;try{raw=await readFile(file,'utf8')}catch(e){if(e.code==='ENOENT')return {rows:[],retired:[]};throw e}
   if(Buffer.byteLength(raw)>3000000)throw Error('Invalid subdomain storage');const env=JSON.parse(raw);
@@ -76,12 +77,15 @@ export function createManagedSubdomains({directory,clock=Date.now,probe=verifyHo
    const r=(await read()).rows.find(x=>x.label===label&&x.stage!=='unbound');if(!r||!await eligible(r.owner,r.project))return null;
    // Proof is available before public access, only to the exact random route.
    if(path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof,...(includeOwner?{owner:r.owner,project:r.project}:{})};
-   if(validLease(r,clock()))return {project:r.project,domain:host,...(includeOwner?{owner:r.owner}:{})};
+   if(validLease(r,clock()))return {project:r.project,domain:host,...(includeOwner?{owner:r.owner,bindingStamp:bindingStamp(r)}:{})};
    if(!hostingDue(r,clock()))return null;
    const result=await renew(r);if(!result?.activeUrl)return null;
    const current=owned(await read(),r.owner,r.project);
-   return current?.proof===r.proof&&validLease(current,clock())?{project:r.project,domain:host,...(includeOwner?{owner:r.owner}:{})}:null
+   return current?.proof===r.proof&&validLease(current,clock())?{project:r.project,domain:host,...(includeOwner?{owner:r.owner,bindingStamp:bindingStamp(current)}:{})}:null
   },
+  // Recheck the exact resolved binding at the public write boundary.
+  // Hold the store's short transaction lease across the mutation; no DNS probe here.
+  withActiveBinding(owner,id,host,stamp,work){return serial(async()=>{const r=owned(await read(),owner,id);if(!validLease(r,clock())||hostname(r.label)!==host||bindingStamp(r)!==stamp)throw Error('Not found');return work()})},
   async activeForProject(id,owner){const r=(await read()).rows.find(x=>x.project===id&&(owner===undefined||x.owner===owner)&&x.stage==='active'&&x.verifiedUntil>clock());return r?hostname(r.label):null}
  })
 }

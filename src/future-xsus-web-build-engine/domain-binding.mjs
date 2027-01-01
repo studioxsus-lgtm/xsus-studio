@@ -44,6 +44,7 @@ export function createDomainBindings({directory,clock=Date.now,challenge=createO
  async function proof(r,renew=false){return verify(renew?{...r.challenge,expiresAt:clock()+60000}:r.challenge,{accountId:r.owner,domain:r.domain,now:clock()})}
  const update=(rows,r,next)=>({rows:rows.map(x=>x===r?next:x),record:next});
  const expires=r=>r.stage==='pending_dns'?r.challenge.expiresAt:(r.verifiedAt??0)+VERIFIED_PENDING;
+ const bindingStamp=r=>hash(JSON.stringify([r.owner,r.project,r.domain,r.proof,r.revision]));
  const renewals=createHostingRenewals();
  const same=(current,r)=>{if(!current||current.proof!==r.proof||current.domain!==r.domain)throw Error('Revision conflict')};
  async function activate(r,{automatic=false}={}){
@@ -95,12 +96,15 @@ export function createDomainBindings({directory,clock=Date.now,challenge=createO
    const r=(await read()).find(x=>x.domain===domain);if(!r||!await eligible(r.owner,r.project))return null;
    // Proof is available only for a TXT verified binding and only on its exact host.
    if(['verified','active'].includes(r.stage)&&r.verifiedAt+VERIFIED_PENDING>clock()&&path==='/.well-known/xsus-domain/'+r.proof)return {proof:'xsus-domain-route='+r.proof,...(includeOwner?{owner:r.owner,project:r.project}:{})};
-   if(validLease(r,clock()))return {project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner}:{})};
+   if(validLease(r,clock()))return {project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner,bindingStamp:bindingStamp(r)}:{})};
    if(!hostingDue(r,clock()))return null;
    const result=await renew(r);if(!result?.activeUrl)return null;
    const current=scoped(await read(),r.owner,r.project);
-   return current?.proof===r.proof&&validLease(current,clock())?{project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner}:{})}:null
+   return current?.proof===r.proof&&validLease(current,clock())?{project:r.project,domain:r.domain,...(includeOwner?{owner:r.owner,bindingStamp:bindingStamp(current)}:{})}:null
   },
+  // Recheck the exact resolved binding at the public write boundary.
+  // Hold the store's short transaction lease across the mutation; no DNS probe here.
+  withActiveBinding(owner,id,host,stamp,work){return serial(async()=>{const r=scoped(await read(),owner,id);if(!validLease(r,clock())||r.domain!==host||bindingStamp(r)!==stamp)throw Error('Not found');return work()})},
   async activeForProject(id,owner){const r=(await read()).find(x=>x.project===id&&(owner===undefined||x.owner===owner)&&x.stage==='active'&&x.verifiedUntil>clock());return r?.domain??null}
  })
 }

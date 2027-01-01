@@ -56,7 +56,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(!ready)return send(503,{error:'Service unavailable'});
  releaseIngress=abuse?.ingress();
  try{releaseRequest=resources?.acquireRequest()}catch(e){resourceRejected=true;throw e}
- let routeUrl=req.url,custom=false;
+ let routeUrl=req.url,custom=false,binding;
  if(primaryHost){
   const host=String(req.headers.host||'').toLowerCase().replace(/:\d+$/,'');
   if(host!==primaryHost){
@@ -67,6 +67,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
    if(!/^\/(?:|(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|sitemap\.xml|contact|booking|order|collect\/[a-f0-9]{24})$/.test(req.url))return send(404,{error:'Not found'});
    if((['/contact','/booking','/order'].includes(req.url)||req.url.startsWith('/collect/'))&&req.method!=='POST')return send(405,{error:'Method not allowed'});
    routeUrl='/sites/'+route.project+(req.url==='/'?'/index.html':req.url);custom=true;
+   if(req.method==='POST'){if(typeof route.bindingStamp!=='string'||! /^[a-f0-9]{64}$/.test(route.bindingStamp))return send(404,{error:'Not found'});binding={host,stamp:route.bindingStamp}}
   }
  }
 
@@ -103,7 +104,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
   const form=new URLSearchParams(chunks.toString('utf8')),keys=['release','requestId','consent'],entries=[...form.entries()];
   if(entries.length>11||keys.some(k=>form.getAll(k).length!==1)||form.get('consent')!=='on'||entries.some(([k])=>form.getAll(k).length!==1))throw TypeError('Invalid collection request');
   const values=Object.create(null);for(const [k,v] of entries){if(keys.includes(k))continue;if(!/^f_[a-z][a-z0-9_]{0,23}$/.test(k))throw TypeError('Invalid collection request');values[k.slice(2)]=v}
-  const result=await runtime.publicCollect(collectMatch[1],collectMatch[2],{release:form.get('release'),requestId:form.get('requestId'),values},custom,{recordAnalytics:true});
+  const result=await runtime.publicCollect(collectMatch[1],collectMatch[2],{release:form.get('release'),requestId:form.get('requestId'),values},custom,{recordAnalytics:true,...(binding?{binding}:{})});
   return await publicResponse(result.html,'text/html; charset=utf-8',{receipt:true,status:result.status});
  }
  const publicMatch=/^\/sites\/([a-f0-9-]{36})\/((?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.html|contact|booking|order)$/.exec(routeUrl);
@@ -130,7 +131,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
    if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1))throw TypeError('Invalid visitor request');
    payload={name:form.get('name'),email:form.get('email'),...(path==='contact'?{message:form.get('message')}:{slot:form.get('slot'),quantity:Number(form.get('quantity'))})};
   }
-  try{return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom,{recordAnalytics:true}),'text/html; charset=utf-8',{receipt:true})}
+  try{return await publicResponse(await runtime.publicSubmit(id,{kind:path,release:form.get('release'),requestId:form.get('requestId'),payload},custom,{recordAnalytics:true,...(binding?{binding}:{})}),'text/html; charset=utf-8',{receipt:true})}
   catch(e){if(path==='order'&&typeof runtime.publicOrderFailure==='function'&&(e instanceof TypeError||['Offer changed','Insufficient stock','Mixed order currency','Revision conflict','Request ID conflict'].includes(e.message))){
    const invalid=e instanceof TypeError||e.message==='Mixed order currency';
    return await publicResponse(await runtime.publicOrderFailure(id,invalid?'invalid':'conflict',custom),'text/html; charset=utf-8',{receipt:true,status:e instanceof TypeError?400:409})
