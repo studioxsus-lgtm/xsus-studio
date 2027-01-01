@@ -223,6 +223,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(canvas.questions)return {status:'clarification_required',questions:canvas.questions,executable:false,publicationAuthorized:false};
  result.project=canvas.project;
  const originalVisual=applyOriginalVisualComposition(result.project,creativeDirection,{language,prompt:request.prompt,reserveBytes:(mosaicPreference.mode==='adaptive'?Buffer.byteLength(editorialMosaicCss)+1000:0)+(workbenchPreference.mode==='adaptive'?Buffer.byteLength(workbenchCss)+1000:0)});result.project=originalVisual.project;
+ // A requested V19 signature must be actually rendered, not silently reported
+ // as success when the source budget forced a legacy layout.
+ if(creativeDirection?.concept?.startsWith('signature-')&&!originalVisual.applied)return {status:'clarification_required',questions:[{en:'The requested signature design could not be safely applied. Simplify the website or choose a simpler style.',sq:'Dizajni i personalizuar nuk mund të zbatohej në mënyrë të sigurt. Thjeshto website-in ose zgjidh një stil më të thjeshtë.',fr:'Le design signature demandé ne peut pas être appliqué en toute sécurité. Simplifiez le site ou choisissez un style plus simple.'}[language]],executable:false,publicationAuthorized:false};
  const interaction=applyPremiumExperience(result.project,experience,language);result.project=interaction.project;
  if(interaction.questions)return {status:'clarification_required',questions:interaction.questions,executable:false,publicationAuthorized:false};
  const rhythm=applyVisualRhythm(result.project,rhythmPreference,language,pages);if(rhythm.questions)return {status:'clarification_required',questions:rhythm.questions,executable:false,publicationAuthorized:false};result.project=rhythm.project;

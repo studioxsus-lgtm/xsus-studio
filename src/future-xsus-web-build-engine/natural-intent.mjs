@@ -21,7 +21,7 @@ const lead={
   '(?:l.objectif principal est(?: de| que)?|la priorite est(?: de| que)?|je veux que les visiteurs|je veux que les clients)'
  ]
 };
-const styleStart=/^(?:(?:website|site|design|look|style|dizajn|stil|faqe)\s+(?:me |te |i |e |de |plus )?)?(?:luxur\w*|premium|elegant\w*|luksoz\w*|luxe|haut de gamme|welcoming|friendly|warm|family[- ]friendly|mikprites\w*|ngroht\w*|chaleureux|accueillant\w*|technical|industrial|precision|teknik\w*|technique|industriel\w*|bold|energetic|dynamic|guximsh\w*|energjik\w*|audacieu\w*|dynamique|minimal\w*|clean and simple|epure\w*|editorial\w*|magazine|revistore)\b/u;
+const styleStart=/^(?:(?:website|site|design|look|style|dizajn|stil|faqe)\s+(?:me |te |i |e |de |plus )?)?(?:luxur\w*|premium|elegant\w*|luksoz\w*|luxe|haut de gamme|welcoming|friendly|warm|family[- ]friendly|mikprites\w*|ngroht\w*|chaleureux|accueillant\w*|technical|industrial|precision|teknik\w*|technique|industriel\w*|bold|energetic|dynamic|guximsh\w*|energjik\w*|audacieu\w*|dynamique|minimal\w*|clean and simple|epure\w*|editorial\w*|magazine|revistore|cinematic|cinematograph\w*|cinematique|kinematograf\w*)\b/u;
 const negated=(s,index)=>/\b(?:not|no|without|avoid|don.t|do not|mos|jo|pa|nuk|sans|pas de|ne veux pas|eviter)\s+(?:[\w'-]+\s+){0,3}$/u.test(s.slice(Math.max(0,index-54),index));
 export function naturalCreativeIntent(prompt){
  const scope=fold(prompt).split(boundary)[0].slice(0,1200)
