@@ -22,7 +22,7 @@ test('all semantic profile families synthesize 100 valid palettes each, determin
   const opt={positioning,seed:String(i)},result=resolveColorIntelligence('Create a website',opt);assert.equal(result.status,'generated',positioning);proof(result.palette);
   assert.deepEqual(result,resolveColorIntelligence('Create a website',opt));total++;if(positioning==='family-dining')same.add(JSON.stringify(result.palette));
  }
- assert.equal(total,colorProfiles.length*100);assert.equal(colorProfiles.length,33);assert.equal(same.size,100);
+ assert.equal(total,colorProfiles.length*100);assert.equal(colorProfiles.length,34);assert(colorProfiles.includes("travel-agency"));assert.equal(same.size,100);
 });
 test('SQ/EN/FR same brand and intent produce equivalent requested hue; explicit exact palettes and brand accent are preserved',()=>{
  const opt={positioning:'family-dining',seed:'same-brand'};
