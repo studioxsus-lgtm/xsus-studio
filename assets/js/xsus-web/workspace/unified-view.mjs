@@ -36,7 +36,8 @@ import {mountMediaLibrary} from './media-library-view.mjs?v=186';
 import {mountPromptPhoto} from './prompt-photo-view.mjs?v=186';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=190';
+import {modelCopy} from './catalog-models.mjs?v=191';
+import {mountWorkspaceView} from './workspace-view.mjs?v=191';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){
@@ -163,7 +164,10 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,status,intelligence,projectPanel,editor);container.append(root);selectPanel('Intelligence');
  let catalog=new Map(),trashedCatalog=new Map(),publication=null,backupView=null,monitoringView=null;
  let draft=false,mediaBusy=false,photoBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
- const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,app,onDraftChange(value){draft=value;render()},onPreviewPageChange(id,path){if(!disposed&&app.workspace.snapshot().id===id)navigation?.remember(id,path)}});
+ const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,app,onDraftChange(value){draft=value;render()},onPreviewPageChange(id,path){if(!disposed&&app.workspace.snapshot().id===id)navigation?.remember(id,path)},onCatalogModels({id,revision,prompt:text}){const s=app.workspace.snapshot();if(disposed||s.id!==id||s.revision!==revision||s.dirty||s.busy||s.proposal||busy||draft||mediaBusy||photoBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy)return;
+ if(prompt.value.trim()&&prompt.value!==text&&!document.defaultView.confirm((modelCopy[uiLocale()]??modelCopy.en).replace))return;
+ prompt.value=text;prompt.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));selectPanel('Intelligence');focusControl(prompt);
+ }});
  const collections=mountCollections({document,container:editor,app,onOpenPage:path=>{if(!draft&&!visualDraft&&!busy){selectPanel('Workspace');view.previewPath(path)}}});
  const inlineBusiness=make('div');inlineBusiness.className='studio-inline-business';inlineBusiness.hidden=true;intelligence.insertBefore(inlineBusiness,assistantHelp);
  const operations=mountWebsiteOperations({document,container:editor,app,inlineContainer:inlineBusiness,onMutation:()=>{publication.refresh?.();void view.refreshCatalog()},

@@ -1,3 +1,4 @@
+import {catalogModels,modelCopy} from './catalog-models.mjs?v=191';
 import {checkMediaResponse} from './media-source.mjs?v=102';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 // The private preview is a read-only projection of the current saved catalogue.
@@ -33,7 +34,7 @@ const copy={
  fr:['Produits','Stock disponible','Aucun produit enregistré.','Chargement du catalogue enregistré…','Catalogue indisponible. Actualisez l’aperçu.','Certaines photos enregistrées sont indisponibles.','Aperçu privé · données enregistrées; sans commandes ni paiements']
 };
 const css='.xsus-catalog .xsus-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem;margin:1rem 0}.xsus-catalog-card{display:flex;flex-direction:column;gap:.45rem;min-width:0;padding:1rem;border:1px solid currentColor;border-radius:12px;overflow-wrap:anywhere}.xsus-catalog-card h3,.xsus-catalog-card p{margin:0}.xsus-catalog-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:rgba(127,127,127,.08);border-radius:8px}.xsus-catalog-badge{align-self:flex-start;border-radius:999px;border:1px solid currentColor;padding:.1rem .5rem;font-size:.8em}';
-export function appendCatalogPreview(parsed,path,source,state){
+export function appendCatalogPreview(parsed,path,source,state,files){
  if(!state||!isCatalogPage(path,source))return false;
  const target=parsed.querySelector('section[data-xs-feature="catalog"]')??parsed.querySelector('main');
  if(!target)return false;
@@ -43,7 +44,19 @@ export function appendCatalogPreview(parsed,path,source,state){
  root.append(make('h2',w[0]),make('small',w[6]));
  if(state.status!=='ready'){root.append(make('p',state.status==='loading'?w[3]:w[4]));target.append(root);return true}
  if(state.photoError)root.append(make('p',w[5]));
- if(!state.items.length)root.append(make('p',w[2]));
+ if(!state.items.length){
+  root.append(make('p',w[2]));
+  const models=catalogModels(parsed,files??{},path,lang),m=modelCopy[lang];if(models.length){
+   const section=make('section',undefined,'xsus-catalog-models');section.setAttribute('data-xs-preview-models','1');section.append(make('h2',m.heading),make('p',m.notice));
+   const grid=make('div',undefined,'xsus-catalog-grid');
+   for(const p of models){const card=make('article',undefined,'xsus-catalog-card');card.setAttribute('data-xs-preview-model','1');
+    if(p.photo&&validCoverImage(p.photo.data)){const image=make('img');image.src=p.photo.data;image.alt=p.photo.alt;image.width=p.photo.width;image.height=p.photo.height;image.loading='lazy';card.append(image,make('small',m.image))}
+    card.append(make('span',m.example,'xsus-catalog-badge'),make('h3',p.name),make('p',p.description),make('strong',m.price+': '+new Intl.NumberFormat(lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100)));
+    grid.append(card);
+   }
+   section.append(grid);root.append(section);
+  }
+ }
  else{
   const grid=make('div',undefined,'xsus-catalog-grid');
   for(const p of state.items){

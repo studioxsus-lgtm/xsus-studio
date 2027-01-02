@@ -1,4 +1,4 @@
-import {appendCatalogPreview,isCatalogPage} from './catalog-preview.mjs?v=190';
+import {appendCatalogPreview,isCatalogPage} from './catalog-preview.mjs?v=191';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
@@ -81,7 +81,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
   routes.push(target);return routes.length-1;
  }:undefined;
  const parsed=isolatedPreviewDocument(document,html,{registerLink});
- if(typeof onSelect!=='function')appendCatalogPreview(parsed,page,html,catalogPreview);
+ if(typeof onSelect!=='function')appendCatalogPreview(parsed,page,html,catalogPreview,files);
  const trustedNavigation=routes.length>0||Boolean(anchor&&registerLink);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');

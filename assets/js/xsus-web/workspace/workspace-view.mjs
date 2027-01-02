@@ -1,8 +1,9 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=184';
-import {mountFullPreview} from './full-preview-view.mjs?v=190';
-import {isCatalogPage,readCatalogPreview} from './catalog-preview.mjs?v=190';
-import {createBrowserPreview} from './browser-preview.mjs?v=190';
-export function mountWorkspaceView({document,container,workspace,app=null,onDraftChange=()=>{},onPreviewPageChange=()=>{}}={}){
+import {mountFullPreview} from './full-preview-view.mjs?v=191';
+import {isCatalogPage,readCatalogPreview} from './catalog-preview.mjs?v=191';
+import {catalogModels,modelCommands,modelCopy} from './catalog-models.mjs?v=191';
+import {createBrowserPreview} from './browser-preview.mjs?v=191';
+export function mountWorkspaceView({document,container,workspace,app=null,onDraftChange=()=>{},onPreviewPageChange=()=>{},onCatalogModels=null}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
  const make=(tag,label)=>{const e=document.createElement(tag);if(label)e.textContent=label;return e};
@@ -14,16 +15,23 @@ export function mountWorkspaceView({document,container,workspace,app=null,onDraf
  for(const b of [save,refresh,fullButton])b.type='button';
  save.dataset.copy='Save';refresh.dataset.copy='Preview';fullButton.dataset.copy='Full screen preview';fullButton.className='studio-full-preview-button';
  devices.value=document.defaultView.matchMedia?.('(max-width: 640px)').matches?'mobile':'desktop';
- toolbar.append(pageSelect,devices,refresh,fullButton);codeToolbar.append(files,save);codePanel.append(codeSummary,codeToolbar,source);root.append(toolbar,codePanel,status,preview);container.append(root);
+ const modelButton=make('button');modelButton.type='button';modelButton.className='studio-catalog-model-button';modelButton.hidden=true;toolbar.append(pageSelect,devices,refresh,fullButton,modelButton);codeToolbar.append(files,save);codePanel.append(codeSummary,codeToolbar,source);root.append(toolbar,codePanel,status,preview);container.append(root);
  let selected=null,previewPage=null,view=null,disposed=false,localDirty=false,lastId=null,lastPreviewKey=null,lastFocusKey=null;
  const win=document.defaultView;
  let timer=null,locked=false,saving=false,failure='',fullKey=null;
  let catalogKey=null,catalogState=null,catalogSequence=0;
  const eligible=s=>app?.operations&&s.id&&s.revision&&!s.dirty&&Object.entries(s.source?.files??{}).some(([p,v])=>isCatalogPage(p,v));
  const scope=s=>eligible(s)?JSON.stringify([s.id,s.revision,s.source?.revision]):null;
- function paintCatalog(value){catalogState=value;if(view){try{view.setCatalogPreview(value)}catch{status.textContent=t('Preview unavailable')}}full.setCatalogPreview(value)}
- async function refreshCatalog(force=false){const s=workspace.snapshot(),key=scope(s);if(disposed||(!force&&key===catalogKey))return;catalogKey=key;const seq=++catalogSequence;if(!key){paintCatalog(null);return}catalogState={status:'loading'};if(force)paintCatalog(catalogState);try{const result=await readCatalogPreview(app,s.id,s.revision);if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog(result)}catch{if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog({status:'error'})}}
+ function paintCatalog(value){catalogState=value;renderModelButton();if(view){try{view.setCatalogPreview(value)}catch{status.textContent=t('Preview unavailable')}}full.setCatalogPreview(value)}
+ async function refreshCatalog(force=false){const s=workspace.snapshot(),key=scope(s);if(disposed||(!force&&key===catalogKey))return;catalogKey=key;const seq=++catalogSequence;if(!key){paintCatalog(null);return}catalogState={status:'loading'};renderModelButton();if(force)paintCatalog(catalogState);try{const result=await readCatalogPreview(app,s.id,s.revision);if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog(result)}catch{if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog({status:'error'})}}
  const full=mountFullPreview({document,onClose(){fullKey=null;if(fullButton.isConnected&&!fullButton.disabled)fullButton.focus()}});
+ function modelContext(){const s=workspace.snapshot(),files=s.source?.files??{},path=previewPage;
+  if(typeof onCatalogModels!=='function'||!s.id||!s.revision||s.dirty||s.busy||localDirty||saving||locked||s.proposal||catalogState?.status!=='ready'||catalogState.items.length||!path||!isCatalogPage(path,files[path]))return null;
+  const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
+  const models=catalogModels(document,files,path,lang);return models.length?{id:s.id,revision:s.revision,lang,models}:null;
+ }
+ function renderModelButton(){const c=modelContext();modelButton.hidden=!c;modelButton.disabled=!c;modelButton.textContent=modelCopy[document.documentElement.lang]?.prepare??modelCopy.en.prepare}
+ modelButton.addEventListener('click',()=>{const c=modelContext();if(c)onCatalogModels({...c,prompt:modelCommands(c.models,c.lang)})});
  const fullSnapshotKey=s=>JSON.stringify([s.id,s.revision,s.source?.revision]);
  function cancelTimer(){clearTimeout(timer);timer=null}
  function schedule(){
@@ -39,7 +47,7 @@ export function mountWorkspaceView({document,container,workspace,app=null,onDraf
  win.addEventListener('beforeunload',guardUnload);
  win.addEventListener('online',online);
  win.addEventListener('offline',offline);
- function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files,catalogPreview:catalogState,initialPage:previewPage||'index.html',initialDevice:devices.value,linkNavigation:true,canNavigate:()=>!disposed&&!locked&&!localDirty&&!saving&&!workspace.snapshot().busy,onNavigate(path){previewPage=path;pageSelect.value=path;onPreviewPageChange(s.id,path);lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])}});lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);}
+ function showPreview(s){if(!s.source||!selected)return;view?.dispose();view=createBrowserPreview({document,container:preview,files:s.source.files,catalogPreview:catalogState,initialPage:previewPage||'index.html',initialDevice:devices.value,linkNavigation:true,canNavigate:()=>!disposed&&!locked&&!localDirty&&!saving&&!workspace.snapshot().busy,onNavigate(path){previewPage=path;pageSelect.value=path;onPreviewPageChange(s.id,path);renderModelButton();lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])}});lastPreviewKey=JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value]);renderModelButton();}
  function render(s){if(disposed)return;void refreshCatalog();const paths=Object.keys(s.source?.files??{});if(s.id!==lastId){failure='';lastPreviewKey=null;localDirty=false;selected=null;previewPage=null;lastFocusKey=null;codePanel.open=false;lastId=s.id;view?.dispose();view=null}
  if(!paths.includes(selected))selected=paths.includes('index.html')?'index.html':paths[0]??null;
  const pages=paths.filter(path=>path.endsWith('.html'));const focusKey=s.focus&&pages.includes(s.focus.path)?JSON.stringify([s.id,s.revision,s.focus.path,s.focus.kind,s.focus.name]):null;if(focusKey&&focusKey!==lastFocusKey&&!localDirty){previewPage=s.focus.path;selected=s.focus.path}lastFocusKey=focusKey;if(!pages.includes(previewPage))previewPage=pages.includes('index.html')?'index.html':pages[0]??null;
@@ -54,6 +62,7 @@ export function mountWorkspaceView({document,container,workspace,app=null,onDraf
  if(full.isOpen()&&(fullButton.disabled||fullSnapshotKey(s)!==fullKey))full.close();
  status.textContent=!win.navigator.onLine?t('Offline'):saving?t('Saving…'):failure||(
    s.busy?t('Working…'):localDirty||s.dirty?t('Unsaved changes'):s.revision?t('Saved · Version')+' '+s.revision:'');
+ renderModelButton();
  if(selected&&!s.busy&&!localDirty&&JSON.stringify([s.id,s.revision,s.source.revision,previewPage,devices.value])!==lastPreviewKey){try{showPreview(s)}catch{status.textContent=t('Preview unavailable')}}
  }
  function action(fn){try{fn()}catch{status.textContent='Operation failed'}}
