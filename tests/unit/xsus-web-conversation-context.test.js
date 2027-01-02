@@ -83,3 +83,14 @@ it('recognizes page-focused proposals, preserves scope after restore and display
  await w.prepare('Change its text to New details');expect(f.calls.at(-1).focus).toEqual(pageFocus);w.reject();
  w.clearFocus();w.restoreFocus({...pageFocus,name:'Missing'},2);expect(w.snapshot().focus).toBeNull();v.dispose();
 });
+it('reviews a smart button before saving, rejects unrelated file changes, and recognizes localized operation labels',async()=>{
+ document.documentElement.lang='sq';document.body.innerHTML='<section id="workspace"></section>';
+ const f=setup(),w=f.workspace,container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace:w,list:async()=>[]}});
+ await w.open('one');
+ const pageFocus={kind:'page',path:'index.html',name:'Home'},candidate={...source,'index.html':'<html><title>Home</title><body><main><h1>Home</h1><a href="index.html" class="xs-smart-button">Rezervo tani</a></main></body></html>','design.css':source['design.css']+'\n.xs-smart-button{min-height:44px}'};
+ const response={...record(candidate,pageFocus),operations:[{kind:'add-button',path:'index.html'}]};
+ f.setResponse({...response,files:{...candidate,'extra.html':'<html><body>Unrelated</body></html>'}});await expect(w.prepare('Shto butonin')).rejects.toThrow('Invalid smart button proposal');
+ f.setResponse(response);await w.prepare('Shto butonin');expect(w.snapshot().revision).toBe(1);expect(w.snapshot().source.files).toEqual(source);expect(w.snapshot().proposal.operations).toEqual(response.operations);
+ expect(container.querySelector('.studio-proposal-review pre').textContent).toContain('Shto buton navigimi: index.html');
+ w.reject();expect(w.snapshot().source.files).toEqual(source);await w.prepare('Shto butonin');await w.acceptAndSave(w.snapshot().proposal.baseRevision);expect(w.snapshot().source.files).toEqual(candidate);expect(w.snapshot().revision).toBe(2);v.dispose();
+});
