@@ -1,4 +1,4 @@
-import {catalogModels,modelCopy} from './catalog-models.mjs?v=191';
+import {catalogModels,modelCopy,sectorModelProfile,sectorModelCopy} from './catalog-models.mjs?v=192';
 import {checkMediaResponse} from './media-source.mjs?v=102';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 // The private preview is a read-only projection of the current saved catalogue.
@@ -19,14 +19,25 @@ export function catalogProjection(data,revision){
   return {name:p.name,description:p.description,category:p.category??'',currency:p.currency,priceMinor:p.priceMinor,stock:p.stock,photoId:p.photoId??null};
  });
 }
-export async function readCatalogPreview(app,id,revision){
- const records=catalogProjection(await app.operations.get(id),revision);
+export function isSectorModelPage(document,files,path){
+ return Boolean(sectorModelProfile(document,files,path));
+}
+export function isBusinessPreviewPage(document,files,path){
+ return isCatalogPage(path,files?.[path])||isSectorModelPage(document,files,path);
+}
+export async function readCatalogPreview(app,id,revision,{allowSector=false}={}){
+ const data=await app.operations.get(id);
+ if(allowSector&&data?.features?.catalog===false){
+  if(data.publicAccess!==false||data.sourceRevision!==revision||!integer(data.revision,Number.MAX_SAFE_INTEGER)||!Array.isArray(data.catalog)||data.catalog.length!==0)throw Error('Invalid sector preview response');
+  return {status:'ready',items:[],photoError:false,catalogEnabled:false};
+ }
+ const records=catalogProjection(data,revision);
  let photos=[],photoError=false;
  if(records.some(p=>p.photoId)){
   try{photos=checkMediaResponse(await app.media.get(id),id).items}catch{photoError=true}
  }
  const items=records.map(({photoId,...item})=>{const p=photos.find(x=>x.id===photoId);if(photoId&&!p)photoError=true;return {...item,photo:p?{data:p.data,alt:p.alt,width:p.width,height:p.height}:null}});
- return {status:'ready',items,photoError};
+ return {status:'ready',items,photoError,catalogEnabled:true};
 }
 const copy={
  en:['Products','Available stock','No products saved yet.','Loading saved catalogue…','Catalogue unavailable. Refresh preview.','Some saved photos could not be loaded.','Private preview · saved data; no orders or payments'],
@@ -35,23 +46,27 @@ const copy={
 };
 const css='.xsus-catalog .xsus-catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem;margin:1rem 0}.xsus-catalog-card{display:flex;flex-direction:column;gap:.45rem;min-width:0;padding:1rem;border:1px solid currentColor;border-radius:12px;overflow-wrap:anywhere}.xsus-catalog-card h3,.xsus-catalog-card p{margin:0}.xsus-catalog-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:rgba(127,127,127,.08);border-radius:8px}.xsus-catalog-badge{align-self:flex-start;border-radius:999px;border:1px solid currentColor;padding:.1rem .5rem;font-size:.8em}';
 export function appendCatalogPreview(parsed,path,source,state,files){
- if(!state||!isCatalogPage(path,source))return false;
+ if(!state)return false;
+ const catalog=isCatalogPage(path,source)&&state.catalogEnabled!==false;
+ const sector=state.status==='ready'&&state.items.length===0?sectorModelProfile(parsed,files??{},path):null;
+ if(!catalog&&!sector)return false;
  const target=parsed.querySelector('section[data-xs-feature="catalog"]')??parsed.querySelector('main');
  if(!target)return false;
  const lang=Object.hasOwn(copy,parsed.documentElement.lang)?parsed.documentElement.lang:'en',w=copy[lang];
  const make=(tag,text,className)=>{const e=parsed.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e};
  const root=make('section',undefined,'xsus-catalog');root.setAttribute('data-xs-preview-catalog','1');
- root.append(make('h2',w[0]),make('small',w[6]));
+ if(catalog)root.append(make('h2',w[0]),make('small',w[6]));
  if(state.status!=='ready'){root.append(make('p',state.status==='loading'?w[3]:w[4]));target.append(root);return true}
  if(state.photoError)root.append(make('p',w[5]));
  if(!state.items.length){
-  root.append(make('p',w[2]));
-  const models=catalogModels(parsed,files??{},path,lang),m=modelCopy[lang];if(models.length){
-   const section=make('section',undefined,'xsus-catalog-models');section.setAttribute('data-xs-preview-models','1');section.append(make('h2',m.heading),make('p',m.notice));
+  if(catalog)root.append(make('p',w[2]));
+  const sectorOnly=Boolean(sector&&(!catalog||sector==='travel'||sector==='hotel'));
+  const models=catalogModels(parsed,files??{},path,lang,{sectorOnly}),m=modelCopy[lang];if(models.length){
+   const section=make('section',undefined,'xsus-catalog-models');section.setAttribute('data-xs-preview-models','1');section.append(make('h2',sectorOnly?sectorModelCopy[lang][sector]:m.heading),make('p',sectorOnly?sectorModelCopy[lang].notice:m.notice));
    const grid=make('div',undefined,'xsus-catalog-grid');
    for(const p of models){const card=make('article',undefined,'xsus-catalog-card');card.setAttribute('data-xs-preview-model','1');
     if(p.photo&&validCoverImage(p.photo.data)){const image=make('img');image.src=p.photo.data;image.alt=p.photo.alt;image.width=p.photo.width;image.height=p.photo.height;image.loading='lazy';card.append(image,make('small',m.image))}
-    card.append(make('span',m.example,'xsus-catalog-badge'),make('h3',p.name),make('p',p.description),make('strong',m.price+': '+new Intl.NumberFormat(lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100)));
+    card.append(make('span',m.example,'xsus-catalog-badge'),make('h3',p.name),make('p',p.description),make('strong',m.price+': '+new Intl.NumberFormat(lang,{style:'currency',currency:p.currency}).format(p.priceMinor/100)+(p.unit?' / '+p.unit:'')));
     grid.append(card);
    }
    section.append(grid);root.append(section);

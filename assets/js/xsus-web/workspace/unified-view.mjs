@@ -36,8 +36,8 @@ import {mountMediaLibrary} from './media-library-view.mjs?v=186';
 import {mountPromptPhoto} from './prompt-photo-view.mjs?v=186';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
-import {modelCopy} from './catalog-models.mjs?v=191';
-import {mountWorkspaceView} from './workspace-view.mjs?v=191';
+import {modelCopy} from './catalog-models.mjs?v=192';
+import {mountWorkspaceView} from './workspace-view.mjs?v=192';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){

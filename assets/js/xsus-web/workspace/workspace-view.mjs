@@ -1,8 +1,8 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=184';
-import {mountFullPreview} from './full-preview-view.mjs?v=191';
-import {isCatalogPage,readCatalogPreview} from './catalog-preview.mjs?v=191';
-import {catalogModels,modelCommands,modelCopy} from './catalog-models.mjs?v=191';
-import {createBrowserPreview} from './browser-preview.mjs?v=191';
+import {mountFullPreview} from './full-preview-view.mjs?v=192';
+import {isCatalogPage,isBusinessPreviewPage,isSectorModelPage,readCatalogPreview} from './catalog-preview.mjs?v=192';
+import {catalogModels,modelCommands,modelCopy} from './catalog-models.mjs?v=192';
+import {createBrowserPreview} from './browser-preview.mjs?v=192';
 export function mountWorkspaceView({document,container,workspace,app=null,onDraftChange=()=>{},onPreviewPageChange=()=>{},onCatalogModels=null}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
@@ -20,13 +20,13 @@ export function mountWorkspaceView({document,container,workspace,app=null,onDraf
  const win=document.defaultView;
  let timer=null,locked=false,saving=false,failure='',fullKey=null;
  let catalogKey=null,catalogState=null,catalogSequence=0;
- const eligible=s=>app?.operations&&s.id&&s.revision&&!s.dirty&&Object.entries(s.source?.files??{}).some(([p,v])=>isCatalogPage(p,v));
+ const eligible=s=>app?.operations&&s.id&&s.revision&&!s.dirty&&Object.keys(s.source?.files??{}).some(p=>isBusinessPreviewPage(document,s.source.files,p));
  const scope=s=>eligible(s)?JSON.stringify([s.id,s.revision,s.source?.revision]):null;
  function paintCatalog(value){catalogState=value;renderModelButton();if(view){try{view.setCatalogPreview(value)}catch{status.textContent=t('Preview unavailable')}}full.setCatalogPreview(value)}
- async function refreshCatalog(force=false){const s=workspace.snapshot(),key=scope(s);if(disposed||(!force&&key===catalogKey))return;catalogKey=key;const seq=++catalogSequence;if(!key){paintCatalog(null);return}catalogState={status:'loading'};renderModelButton();if(force)paintCatalog(catalogState);try{const result=await readCatalogPreview(app,s.id,s.revision);if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog(result)}catch{if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog({status:'error'})}}
+ async function refreshCatalog(force=false){const s=workspace.snapshot(),key=scope(s);if(disposed||(!force&&key===catalogKey))return;catalogKey=key;const seq=++catalogSequence;if(!key){paintCatalog(null);return}catalogState={status:'loading'};renderModelButton();if(force)paintCatalog(catalogState);try{const allowSector=Object.keys(s.source?.files??{}).some(p=>isSectorModelPage(document,s.source.files,p));const result=await readCatalogPreview(app,s.id,s.revision,{allowSector});if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog(result)}catch{if(!disposed&&seq===catalogSequence&&scope(workspace.snapshot())===key)paintCatalog({status:'error'})}}
  const full=mountFullPreview({document,onClose(){fullKey=null;if(fullButton.isConnected&&!fullButton.disabled)fullButton.focus()}});
  function modelContext(){const s=workspace.snapshot(),files=s.source?.files??{},path=previewPage;
-  if(typeof onCatalogModels!=='function'||!s.id||!s.revision||s.dirty||s.busy||localDirty||saving||locked||s.proposal||catalogState?.status!=='ready'||catalogState.items.length||!path||!isCatalogPage(path,files[path]))return null;
+  if(typeof onCatalogModels!=='function'||!s.id||!s.revision||s.dirty||s.busy||localDirty||saving||locked||s.proposal||catalogState?.status!=='ready'||catalogState.catalogEnabled===false||catalogState.items.length||!path||!isCatalogPage(path,files[path]))return null;
   const lang=/<html\b[^>]*\blang="(en|sq|fr)"/i.exec(files[path])?.[1]??'en';
   const models=catalogModels(document,files,path,lang);return models.length?{id:s.id,revision:s.revision,lang,models}:null;
  }

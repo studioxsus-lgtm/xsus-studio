@@ -1,4 +1,4 @@
-import {appendCatalogPreview,isCatalogPage} from './catalog-preview.mjs?v=191';
+import {appendCatalogPreview,isBusinessPreviewPage} from './catalog-preview.mjs?v=192';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
@@ -116,5 +116,5 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  }
  const initial=render();container.append(frame);
  const visualMessage=(type,id)=>{if(disposed||typeof onSelect!=='function'||!Number.isSafeInteger(id)||id<0||id>=4000)return false;frame.contentWindow?.postMessage({type,channel,id},'*');return true};
- return Object.freeze({initial,setCatalogPreview(value){catalogPreview=value;if(isCatalogPage(page,files[page]))return render()},highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
+ return Object.freeze({initial,setCatalogPreview(value){catalogPreview=value;if(isBusinessPreviewPage(document,files,page))return render()},highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }
