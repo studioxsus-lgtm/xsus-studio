@@ -1,3 +1,4 @@
+import {isSafeProfessionalNavBody,menuTokens,renderMenuTokens} from './professional-menu-structure.mjs';
 import {inheritDesignForPage} from './design-memory.mjs';
 import {clearRedesignAxes} from './creative-redesign-css.mjs';
 import {posix} from 'node:path';
@@ -57,7 +58,7 @@ export function addStructuralPage(files,op,language){
   files[p]=siteNav(files[p],body=>{
    // Only existing simple generated menus. Never modify footer social links
    // or arbitrary nested navigation if their intended structure is unclear.
-   const anchors=links(body);if(!anchors.length||body.replace(/<a\b[^>]*>[^<>]+<\/a>/gi,'').trim())invalid();
+   const anchors=links(body);if(!anchors.length||!isSafeProfessionalNavBody(body))invalid();
    count++;return body+link(relative(p,path),title);
   });
   if(!count)invalid();
@@ -70,7 +71,7 @@ export function addStructuralPage(files,op,language){
   const clean=attrs.replace(/\s+aria-current="[^"]*"/gi,'').replace(/\bhref="[^"]*"/i,()=> 'href="'+esc(next)+'"');
   return '<a'+clean+(next===path?' aria-current="page"':'')+'>'+label+'</a>';
  });
- const header=cloneShell(one(files['index.html'],/<header\b[^>]*>[\s\S]*?<\/header>/gi)[0]);
+ const header=cloneShell(one(files['index.html'],/<header\b[^>]*>[\s\S]*?<\/header>/gi)[0]).replace(/<details class="xs-menu-group" open>/g,'<details class="xs-menu-group">');
  const foot=[...files['index.html'].matchAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi)];if(foot.length>1)invalid();
  const oldBody=one(home,/<body\b[^>]*>/gi)[0],{classes,fontLink}=inheritDesignForPage(files,home);
  // Content-only page; no invented bookings/catalog/payments or copied forms.
@@ -87,10 +88,16 @@ export function movePageNavigation(files,op){
   files[p]=siteNav(files[p],body=>{
    const all=links(body),source=all.filter(a=>route(p,attr(a[1],'href'))===op.path&&!attr(a[1],'href').includes('#')),dest=all.filter(a=>route(p,attr(a[1],'href'))===other&&!attr(a[1],'href').includes('#'));
    if(!source.length&&!dest.length)return body;
-   if(source.length!==1||dest.length!==1||body.replace(/<a\b[^>]*>[^<>]+<\/a>/gi,'').trim())invalid();
-   moved++;
-   const remaining=all.filter(a=>a!==source[0]),at=remaining.indexOf(dest[0]);remaining.splice(at+(op.position==='after'?1:0),0,source[0]);
-   return remaining.map(a=>a[0]).join('');
+   const tokens=menuTokens(body);if(source.length!==1||dest.length!==1||!tokens)invalid();
+   const sourceToken=tokens.find(t=>t.links.includes(source[0][0])),destToken=tokens.find(t=>t.links.includes(dest[0][0]));
+   // Reorder ordinary top-level links, or siblings inside one explicit submenu.
+   // Crossing groups would silently change hierarchy, so request an explicit ungroup/regroup instead.
+   if(sourceToken===destToken&&sourceToken?.kind==='group'){
+    const remaining=sourceToken.links.filter(a=>a!==source[0][0]),at=remaining.indexOf(dest[0][0]);remaining.splice(at+(op.position==='after'?1:0),0,source[0][0]);sourceToken.links=remaining;
+   }else if(sourceToken?.kind==='link'&&destToken?.kind==='link'){
+    tokens.splice(tokens.indexOf(sourceToken),1);tokens.splice(tokens.indexOf(destToken)+(op.position==='after'?1:0),0,sourceToken);
+   }else invalid();
+   moved++;return renderMenuTokens(tokens);
   });
  }
  if(!moved)invalid();
