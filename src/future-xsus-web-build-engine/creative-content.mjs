@@ -75,7 +75,7 @@ function creativeOpeningScope(prompt){
  // copy, later page titles and examples cannot establish a second identity.
  const preamble=fold(prompt).replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/^\s*(?:website (?:structure|pages|sections)|pages|sections|faqet(?: e website-it)?|struktura|seksionet|pages du site|structure du site|sections du site)\s*:/im)[0];
  const clauses=preamble.split(/[.!?;\n]/u).filter(s=>s.trim()),first=clauses[0];
- if(!first||! /\b(?:create|build|design|make|website|site|krijo|bej|nderto|faqe|creez|creer|construisez|concevez)\b/u.test(first))return null;
+ if(!first||! /\b(?:create|build|design|make|generate|website|web|site|krijo|bej|nderto|gjenero|faqe|creez|creer|construisez|concevez|generez|generer)\b/u.test(first))return null;
  // An explicit industry line may supplement an opening identity, never
  // override a conflicting business. Only a named-project opening may
  // accept an immediately following direct business noun phrase.

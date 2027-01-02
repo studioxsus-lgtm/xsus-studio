@@ -60,7 +60,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
- const firstDraftCandidate=inferFirstDraftPlan(prompt,language);
+ const firstDraftCandidate=inferFirstDraftPlan(prompt,language,{fallbackName:name});
  const management=lowerComplexManagement(prompt,language);if(management.questions)return management;prompt=management.prompt;
  const scopedAnimation=parseScopedAnimation(prompt,language);if(scopedAnimation.questions)return scopedAnimation;prompt=scopedAnimation.prompt;
  const scopedMedia=parseScopedMedia(prompt,language);if(scopedMedia.questions)return scopedMedia;prompt=scopedMedia.prompt;
