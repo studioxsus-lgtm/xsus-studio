@@ -1,6 +1,7 @@
 // Real browser + actual persistent engine, using disposable private QA accounts.
 // Run: XSUS_ENGINE_CHECKOUT=/path/to/engine node tests/unit/xsus-web-inline-business-pilot.mjs
 import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {join,resolve,extname} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -18,7 +19,7 @@ server.on('request',async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');
  if(url.pathname==='/studio'){
   const lang=['en','sq','fr'].includes(url.searchParams.get('lang'))?url.searchParams.get('lang'):'en';
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+styles+'</head><body><main><section id="xsus-ai-workspace"></section></main><script type="module">import {mountPublicWorkspace} from "/assets/js/xsus-web/workspace/public-bootstrap.mjs?v=189";const auth={getSession:async()=>({data:{session:{user:{id:"'+owner+'"},access_token:"'+owner+'"}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})};mountPublicWorkspace({document,container:document.querySelector("#xsus-ai-workspace"),auth,baseUrl:"https://engine.test",fetchImpl:(url,opts)=>fetch(url.pathname,opts)});</script></body></html>');return;
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+styles+'</head><body><main><section id="xsus-ai-workspace"></section></main><script type="module">import {mountPublicWorkspace} from "/assets/js/xsus-web/workspace/public-bootstrap.mjs?v=190";const auth={getSession:async()=>({data:{session:{user:{id:"'+owner+'"},access_token:"'+owner+'"}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})};mountPublicWorkspace({document,container:document.querySelector("#xsus-ai-workspace"),auth,baseUrl:"https://engine.test",fetchImpl:(url,opts)=>fetch(url.pathname,opts)});</script></body></html>');return;
  }
  if(url.pathname.startsWith('/assets/')){
   const path=resolve(root,'.'+url.pathname);if(!path.startsWith(root+'/assets/')||!['.mjs','.js','.css','.png','.svg','.webp','.woff2'].includes(extname(path))){res.writeHead(404);res.end();return}
@@ -28,8 +29,9 @@ server.on('request',async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 const spec=process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']}:{executablePath:await(await import('@sparticuz/chromium')).default.executablePath(),args:(await import('@sparticuz/chromium')).default.args};
-const browser=await chromium.launch({...spec,headless:true}),counts={views:0,saves:0,privateChecks:0,blocked:0};
+const browser=await chromium.launch({...spec,headless:true}),counts={views:0,saves:0,privateChecks:0,blocked:0,catalogViews:0,photos:0};
 try{
+ const sample=(await readFile(join(root,'tests/unit/xsus-web-prompt-photo.test.js'),'utf8')).match(/const DATA='data:image\/jpeg;base64,([^']+)'/)[1];
  for(const [lang,c] of Object.entries(cases)){
   const name='Inline business QA '+lang,job=(await runtime.generate(owner,{name,prompt:'Private product catalogue QA',language:lang})).job,id=job.id;
   const before=importArchive((await runtime.download(owner,id)).archive).files;await runtime.saveVersion(owner,id,before,0);
@@ -40,10 +42,17 @@ try{
   const edit={sq:'Ndrysho çmimin e "Biçikletë urbane" në 320 EUR dhe stokun në 6 copë.',en:'Set price of "City bicycle" to 320 EUR and stock to 6 units.',fr:'Modifie le prix de "Vélo urbain" à 320 EUR et le stock à 6 unités.'}[lang];
   await submit.waitFor({state:'visible'});await field.fill(command);await submit.click();const approve=panel.locator('input[type=checkbox]'),apply=panel.locator('article button').first();await approve.waitFor();assert(await apply.isDisabled());assert((await panel.innerText()).includes('350.00 EUR'));assert.equal((await runtime.getOperations(owner,id)).catalog.length,0);counts.privateChecks++;
   await approve.check();await apply.click();await p.waitForFunction(()=>['Business records saved on the server.','Të dhënat e biznesit u ruajtën në server.','Données métier enregistrées sur le serveur.'].some(s=>document.querySelector('[data-inline-business=true]')?.textContent.includes(s)));assert.equal(await field.inputValue(),'');assert.equal((await runtime.getOperations(owner,id)).catalog[0].stock,8);counts.saves++;
+  const pages=p.locator('.studio-preview-toolbar select').first(),frame=p.locator('.studio-primary-preview iframe').contentFrame();
+  await pages.selectOption('products.html');const card=frame.locator('.xsus-catalog-card');await card.waitFor({state:'visible'});assert(/350/.test(await card.innerText()));assert(/8/.test(await card.innerText()));counts.catalogViews++;
   await field.fill(edit);await submit.click();await approve.waitFor();assert((await panel.innerText()).includes('350.00 EUR → 320.00 EUR'));assert((await panel.innerText()).includes('8 → 6'));assert.equal((await runtime.getOperations(owner,id)).catalog[0].stock,8);counts.privateChecks++;
   await approve.check();await apply.click();await p.waitForFunction(()=>['Business records saved on the server.','Të dhënat e biznesit u ruajtën në server.','Données métier enregistrées sur le serveur.'].some(s=>document.querySelector('[data-inline-business=true]')?.textContent.includes(s)));const saved=await runtime.getOperations(owner,id);assert.equal(saved.catalog[0].stock,6);assert.equal(saved.catalog[0].priceMinor,32000);assert.equal(saved.payments.onlineEnabled,false);assert.deepEqual((await runtime.getVersion(owner,id,1)).files,before);counts.saves++;
+  await card.filter({hasText:'320'}).waitFor({state:'visible'});assert(/6/.test(await card.innerText()));counts.catalogViews++;
+  const image=(await runtime.mutateMedia(owner,id,{action:'upload',expectedRevision:0,data:'data:image/jpeg;base64,'+sample,alt:'Linked product photo'})).items[0];
+  const entry=saved.catalog[0];await runtime.mutateOperations(owner,id,{sourceRevision:1,expectedRevision:saved.revision,requestId:randomUUID(),action:'catalog.update',payload:{id:entry.id,name:entry.name,description:entry.description,category:entry.category,priceMinor:entry.priceMinor,currency:entry.currency,stock:entry.stock,photoId:image.id}});
+  await p.locator('.studio-preview-toolbar button[data-copy="Preview"]').click();await card.locator('img[alt="Linked product photo"]').waitFor({state:'visible'});await card.locator('img').evaluate(e=>e.decode());counts.photos++;
+  await p.locator('.studio-full-preview-button').click();const modal=p.locator('dialog.xsus-full-preview iframe').contentFrame();await modal.locator('.xsus-catalog-card').waitFor({state:'visible'});assert(/320/.test(await modal.locator('.xsus-catalog-card').innerText()));counts.catalogViews++;await p.locator('.xsus-full-preview-close').click();
   assert.equal((await fetch(base+'/projects/'+id+'/operations',{headers:{Authorization:'Bearer '+other}})).status,404);assert.equal((await fetch(base+'/sites/'+id+'/products.html')).status,404);counts.blocked+=2;
-  await p.reload();const dash=p.locator('details.studio-operations').filter({has:p.locator('[data-ops-tab=editor]')});await dash.locator('summary').first().click();await p.locator('[data-ops-tab=catalog]').waitFor();await p.locator('[data-ops-tab=catalog]').click();const catalog=p.locator('[data-ops-panel=catalog]');await catalog.locator('strong').filter({hasText:saved.catalog[0].name}).waitFor();assert(/320[.,]00/.test(await catalog.innerText()));counts.views++;
+  await p.reload();await p.locator('.studio-primary-preview iframe').waitFor();await p.locator('.studio-preview-toolbar select').first().selectOption('products.html');await p.locator('.studio-primary-preview iframe').contentFrame().locator('.xsus-catalog-card').filter({hasText:'320'}).waitFor({state:'visible'});counts.catalogViews++;const dash=p.locator('details.studio-operations').filter({has:p.locator('[data-ops-tab=editor]')});await dash.locator('summary').first().click();await p.locator('[data-ops-tab=catalog]').waitFor();await p.locator('[data-ops-tab=catalog]').click();const catalog=p.locator('[data-ops-panel=catalog]');await catalog.locator('strong').filter({hasText:saved.catalog[0].name}).waitFor();assert(/320[.,]00/.test(await catalog.innerText()));counts.views++;
   await ctx.close();console.log(lang,'saved and reopened');
  }
  console.log(JSON.stringify(counts));

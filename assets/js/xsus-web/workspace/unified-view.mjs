@@ -36,7 +36,7 @@ import {mountMediaLibrary} from './media-library-view.mjs?v=186';
 import {mountPromptPhoto} from './prompt-photo-view.mjs?v=186';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
-import {mountWorkspaceView} from './workspace-view.mjs?v=185';
+import {mountWorkspaceView} from './workspace-view.mjs?v=190';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){
@@ -163,10 +163,10 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  intelligence.classList.add('studio-intelligence');editor.classList.add('studio-editor');projectPanel.classList.add('studio-projects');root.append(nav,status,intelligence,projectPanel,editor);container.append(root);selectPanel('Intelligence');
  let catalog=new Map(),trashedCatalog=new Map(),publication=null,backupView=null,monitoringView=null;
  let draft=false,mediaBusy=false,photoBusy=false,visualBusy=false,visualDraft=false,visualEditorBusy=false,seoBusy=false,busy=false,disposed=false,proposalView=null,proposalKey=null,historyKey=null;
- const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,onDraftChange(value){draft=value;render()},onPreviewPageChange(id,path){if(!disposed&&app.workspace.snapshot().id===id)navigation?.remember(id,path)}});
+ const view=mountWorkspaceView({document,container:editor,workspace:app.workspace,app,onDraftChange(value){draft=value;render()},onPreviewPageChange(id,path){if(!disposed&&app.workspace.snapshot().id===id)navigation?.remember(id,path)}});
  const collections=mountCollections({document,container:editor,app,onOpenPage:path=>{if(!draft&&!visualDraft&&!busy){selectPanel('Workspace');view.previewPath(path)}}});
  const inlineBusiness=make('div');inlineBusiness.className='studio-inline-business';inlineBusiness.hidden=true;intelligence.insertBefore(inlineBusiness,assistantHelp);
- const operations=mountWebsiteOperations({document,container:editor,app,inlineContainer:inlineBusiness,onMutation:()=>publication.refresh?.(),
+ const operations=mountWebsiteOperations({document,container:editor,app,inlineContainer:inlineBusiness,onMutation:()=>{publication.refresh?.();void view.refreshCatalog()},
   isInlineBlocked:()=>busy||draft||mediaBusy||photoBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy||photo?.hasAttachment()===true||app.workspace.snapshot().busy||app.workspace.snapshot().dirty||!!app.workspace.snapshot().proposal,
   runInlineApply:fn=>run(fn),onInlineSaved({id,prompt:request}){if(disposed||app.workspace.snapshot().id!==id)return;submittedRequests.set(id,request);if(prompt.value===request){projectDrafts.delete(id);prompt.value=''}render()}
  });

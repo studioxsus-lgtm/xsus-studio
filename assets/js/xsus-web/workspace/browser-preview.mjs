@@ -1,3 +1,4 @@
+import {appendCatalogPreview,isCatalogPage} from './catalog-preview.mjs?v=190';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
@@ -38,7 +39,7 @@ function navigationRuntime(channel,fragment){
  document.addEventListener('keydown',activate);
  if(fragment)requestAnimationFrame(()=>document.getElementById(fragment)?.scrollIntoView());
 }
-export function createBrowserPreview({document,container,files,onSelect,onNavigate,linkNavigation=false,canNavigate=()=>true,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
+export function createBrowserPreview({document,container,files,onSelect,onNavigate,linkNavigation=false,canNavigate=()=>true,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',catalogPreview=null,calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -80,6 +81,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
   routes.push(target);return routes.length-1;
  }:undefined;
  const parsed=isolatedPreviewDocument(document,html,{registerLink});
+ if(typeof onSelect!=='function')appendCatalogPreview(parsed,page,html,catalogPreview);
  const trustedNavigation=routes.length>0||Boolean(anchor&&registerLink);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
@@ -114,5 +116,5 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  }
  const initial=render();container.append(frame);
  const visualMessage=(type,id)=>{if(disposed||typeof onSelect!=='function'||!Number.isSafeInteger(id)||id<0||id>=4000)return false;frame.contentWindow?.postMessage({type,channel,id},'*');return true};
- return Object.freeze({initial,highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
+ return Object.freeze({initial,setCatalogPreview(value){catalogPreview=value;if(isCatalogPage(page,files[page]))return render()},highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }

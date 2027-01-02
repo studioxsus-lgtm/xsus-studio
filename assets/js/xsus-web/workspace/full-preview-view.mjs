@@ -1,5 +1,5 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=184';
-import {createBrowserPreview} from './browser-preview.mjs?v=184';
+import {createBrowserPreview} from './browser-preview.mjs?v=190';
 
 const widths=Object.freeze({desktop:1280,tablet:768,mobile:390});
 // Preserve the simulated CSS viewport on narrow screens by scaling its outer frame, not its logical width.
@@ -46,14 +46,14 @@ export function mountFullPreview({document,onClose=()=>{}}){
  win.addEventListener('resize',fit);
  translate();
  return Object.freeze({
-  open({files,initialPage='index.html',initialDevice='desktop'}){
+  open({files,initialPage='index.html',initialDevice='desktop',catalogPreview=null}){
    if(disposed||dialog.open||typeof dialog.showModal!=='function')throw Error('Full screen preview unavailable');
    try{
     const requestedPage=Object.hasOwn(files,initialPage)&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(initialPage)?initialPage:'index.html';
     const requestedDevice=Object.hasOwn(widths,initialDevice)?initialDevice:'desktop';
     // Build the selected page once, before appending the iframe. Rapid srcdoc
     // replacements on startup can race in Chromium and leave a stale frame.
-    view=createBrowserPreview({document,container:stage,files,initialPage:requestedPage,initialDevice:requestedDevice,linkNavigation:true,onNavigate(path){page.value=path;fit()}});active=true;
+    view=createBrowserPreview({document,container:stage,files,catalogPreview,initialPage:requestedPage,initialDevice:requestedDevice,linkNavigation:true,onNavigate(path){page.value=path;fit()}});active=true;
     for(const path of view.initial.pages){const option=make('option');option.value=path;option.textContent=path;page.append(option)}
     page.value=view.initial.page;device.value=view.initial.device;
     size.textContent=widths[device.value]+' px';translate();dialog.showModal();closeButton.focus();fit();
@@ -61,6 +61,7 @@ export function mountFullPreview({document,onClose=()=>{}}){
     win.requestAnimationFrame?.(fit);
    }catch(error){if(dialog.open)dialog.close();release();throw error}
   },
+  setCatalogPreview(value){if(active&&view&&dialog.open)action(()=>view.setCatalogPreview(value))},
   isOpen:()=>dialog.open,
   close,translate,dispose(){if(disposed)return;close();disposed=true;win.removeEventListener('resize',fit);dialog.remove()}
  });
