@@ -1,3 +1,4 @@
+import {parseSmartButtonEdit,prepareSmartButtonEdit,smartButtonKinds} from './smart-button-edit.mjs';
 import {parseBookingActivation,prepareBookingActivation} from './booking-activation.mjs';
 import {lowerComplexManagement} from './complex-management-intent.mjs';
 import {parseScopedAnimation,verifyScopedAnimation,scopedAnimationQuestion} from './scoped-animation.mjs';
@@ -793,7 +794,11 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   const now=input.expectedRevision?(await versions.get(token,id,input.expectedRevision)).context??null:null;
   if(JSON.stringify(now)!==JSON.stringify(savedContext))throw Error('Revision conflict');
   const candidate=createSourceEditor(result.files).snapshot().files;
-  if(parseBookingActivation(input.prompt)){
+  if(parseSmartButtonEdit(input.prompt)||result.operations?.some(o=>smartButtonKinds.includes(o.kind))){
+   const expected=prepareSmartButtonEdit(authoritative,input.prompt,input.language??'en');
+   if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid smart button proposal');
+   assertComponentsPreserved(authoritative,candidate,input.language??'en');assertFiltersPreserved(authoritative,candidate,input.language??'en');assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
+  }else if(parseBookingActivation(input.prompt)){
    const expected=prepareBookingActivation(authoritative,input.prompt,input.language??'en');
    if(!expected||result.mode!=='targeted-edit'||result.contextualEditing!==true||JSON.stringify(expected.operations)!==JSON.stringify(result.operations)||JSON.stringify(expected.focus)!==JSON.stringify(result.focus)||Object.keys(candidate).length!==Object.keys(expected.files).length||Object.keys(expected.files).some(p=>candidate[p]!==expected.files[p]))throw TypeError('Invalid booking activation proposal');
    assertComponentsPreserved(authoritative,candidate,input.language??'en');assertFiltersPreserved(authoritative,candidate,input.language??'en');assertCalculatorsPreserved(authoritative,candidate,input.language??'en');
