@@ -94,3 +94,15 @@ it('reviews a smart button before saving, rejects unrelated file changes, and re
  expect(container.querySelector('.studio-proposal-review pre').textContent).toContain('Shto buton navigimi: index.html');
  w.reject();expect(w.snapshot().source.files).toEqual(source);await w.prepare('Shto butonin');await w.acceptAndSave(w.snapshot().proposal.baseRevision);expect(w.snapshot().source.files).toEqual(candidate);expect(w.snapshot().revision).toBe(2);v.dispose();
 });
+it('reviews global menu changes and rejects modifications outside headers',async()=>{
+ document.documentElement.lang='sq';document.body.innerHTML='<section id="workspace"></section>';
+ const f=setup(),w=f.workspace,container=document.querySelector('#workspace'),v=mountUnifiedView({document,container,app:{workspace:w,list:async()=>[]}});
+ await w.open('one');
+ const original={...source,'index.html':'<html><title>Home</title><body><header><nav><a href="index.html">Home</a></nav></header><main><h1>Home</h1></main></body></html>'};
+ w.edit('update','index.html',original['index.html'],w.snapshot().source.revision);await w.save();
+ const candidate={...original,'index.html':original['index.html'].replace('<nav>','<nav class="xs-professional-nav">'),'design.css':original['design.css']+'\n.xs-professional-nav {min-width:0}'};
+ const response={...record(candidate,null),operations:[{kind:'menu-compact'}]};
+ f.setResponse({...response,files:{...candidate,'index.html':candidate['index.html'].replace('<h1>Home</h1>','<h1>Unauthorized</h1>')}});await expect(w.prepare('Përdor menunë kompakte')).rejects.toThrow('Invalid professional menu proposal');
+ f.setResponse(response);await w.prepare('Përdor menunë kompakte');expect(w.snapshot().source.files).toEqual(original);expect(w.snapshot().proposal.operations).toEqual(response.operations);expect(container.querySelector('.studio-proposal-review pre').textContent).toContain('Ndrysho kompozimin e menusë');
+ w.reject();expect(w.snapshot().source.files).toEqual(original);await w.prepare('Përdor menunë kompakte');await w.acceptAndSave(w.snapshot().proposal.baseRevision);expect(w.snapshot().source.files).toEqual(candidate);v.dispose();
+});

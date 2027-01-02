@@ -1,7 +1,7 @@
 import {checkedCollectionRepairVerification,needsCollectionRepairVerification} from './collection-repair-qa.mjs?v=161';
 import {tableSortScript} from './table-sort-preview-runtime.mjs?v=62';
 import {createWebClient} from './browser-client.mjs?v=172';
-import {createWorkspaceController} from './workspace-controller.mjs?v=198';
+import {createWorkspaceController} from './workspace-controller.mjs?v=199';
 import {importArchiveBlob} from './archive-import.mjs';
 export function createUnifiedWorkspace({baseUrl,getToken,fetchImpl,requireProposalVerification=false}={}){
  const client=createWebClient({baseUrl,getToken,fetchImpl});
