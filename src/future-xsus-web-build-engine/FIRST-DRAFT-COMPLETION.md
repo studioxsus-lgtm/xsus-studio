@@ -1,0 +1,7 @@
+# Complete first draft from a short named-business brief
+
+A short request such as `Krijo një website për një studio arkitekture me emrin "NOVA ARCHITECTS".` can delegate page selection. The engine recognizes a bounded, unambiguous industry, derives 4–6 localized pages, and uses the existing reviewed generation pipeline. A simple hotel has rooms, gallery, reservation requests and contact; a restaurant has menu and reservations; an architecture studio has services and project examples. Content and cards are prepared alongside the first draft rather than requiring separate edit prompts. Real contact, catalog and reservation capabilities use existing feature markers and existing publication/owner controls.
+
+The original prompt still goes to the semantic review; a clarification/refusal is honored. An explicit page list, title/content/section instructions, exclusions, advanced operations or ambiguous sector bypass inference and retain existing behavior. Draft suggestions are labelled examples, not real services, inventory, customer work, confirmed rates or available rooms. Real prices and stock remain owner controlled. No new hosting service, paid provider, public publication or payment activation is introduced.
+
+Regression: `node --test tests/first-draft-plan.test.mjs` covers 33 short prompts across 11 industries and SQ/EN/FR, route and feature correctness, content per page, safe publication source and explicit constraints.

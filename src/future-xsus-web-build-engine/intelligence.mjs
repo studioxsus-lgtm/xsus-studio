@@ -51,6 +51,7 @@ import {groundPageContent} from './content-grounding.mjs';
 import {composeCreativeContent,composeCreativeFlexible,recognizeCreativeBusiness,travelPageRole} from './creative-content.mjs';
 import {pageRole} from './content-grounding.mjs';
 import {completeFlexiblePages,completeReviewedPages,isCompletionBrief,completionSector} from './page-completion.mjs';
+import {inferFirstDraftPlan} from './first-draft-plan.mjs';
 import {composePage,createDesignSystem,parseInlineTheme,validInlineTheme} from './design.mjs';
 import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
@@ -58,6 +59,7 @@ import {parseStructuredBrief,declaredProjectName} from './structured-brief.mjs';
 import {groundWebsiteSpecification} from './grounded-requirements.mjs';
 export async function generateFromPrompt({prompt,name,language='en',selectVisualVariant,colorSeed,typographySeed,imageSeed,componentSeed,animationSeed,depthSeed,brandSeed},{interpret,plan}={}){
  if(typeof prompt!=='string'||!prompt.trim()||prompt.length>12000||typeof name!=='string'||!name.trim()||name.length>120||!['en','sq','fr'].includes(language)||typeof interpret!=='function'||typeof plan!=='function')throw TypeError('Invalid generation request');
+ const firstDraftCandidate=inferFirstDraftPlan(prompt,language);
  const management=lowerComplexManagement(prompt,language);if(management.questions)return management;prompt=management.prompt;
  const scopedAnimation=parseScopedAnimation(prompt,language);if(scopedAnimation.questions)return scopedAnimation;prompt=scopedAnimation.prompt;
  const scopedMedia=parseScopedMedia(prompt,language);if(scopedMedia.questions)return scopedMedia;prompt=scopedMedia.prompt;
@@ -127,8 +129,11 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(requirements.questions.length)return {status:'clarification_required',questions:requirements.questions,executable:false,publicationAuthorized:false};
  const architectureConflict=preflightDynamicArchitecture(architecture,requirements.pageList,language);if(architectureConflict)return {status:'clarification_required',questions:architectureConflict.questions,executable:false,publicationAuthorized:false};
  const flowConflict=validateBusinessIntentRequirements(businessIntent,requirements,language);if(flowConflict)return {status:'clarification_required',questions:flowConflict.questions,executable:false,publicationAuthorized:false};
- const legacy=parseStructuredBrief(prompt,language),flex=parseFlexibleBrief(prompt,language);
+ const legacy=parseStructuredBrief(prompt,language);let flex=parseFlexibleBrief(prompt,language);
+ const firstDraft=!legacy&&!flex&&!outline.active&&!scoped&&!requirements.pageList&&!requirements.required.length&&!requirements.disabled.length&&!requirements.unknownNegation&&!businessIntent.steps.length&&!architecture.routes.length&&!outcomes.flows.length&&!scenarios.stories.length&&!collections.plans.length&&!programs.plans.length&&!components.plans.length&&!filters.plans.length&&!synthesis.plans.length&&!scopedMedia.requests.length&&!scopedAnimation.requests.length&&dynamicContent.status!=='ready'?firstDraftCandidate:null;
+ if(firstDraft)flex=firstDraft.flex;
  let useFlex=!!flex&&(requirements.pageList||requirements.disabled.length>0||requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))||(!flex.standardNatural||flex.entries.some(e=>['event','support'].includes(e.role)))&&(!legacy||!legacy.culture||flex.mode==='pages'||flex.entries.length!==legacy.roles.length));
+ if(firstDraft)useFlex=true;
  if(scoped&&(!flex||flex.mode!=='pages'))return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false};
  if(scoped){flex.featureBindings=bindings;flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true;}
  if(outline.active){if(!flex)return outlineClarification(language);flex.required=requirements.required;flex.excluded=[...new Set([...requirements.excluded,...requirements.disabled])];useFlex=true}
@@ -141,7 +146,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  }
 
  let brief=useFlex?null:legacy;
- const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
+ const request={contractVersion:'1.0.0',prompt:prompt.trim(),name:firstDraft?.name||(brief||useFlex)&&declaredProjectName(prompt)||normalizeProjectIdentity(name,prompt,language),language,executionAllowed:false};
  const coreRequest={...request,prompt:businessReviewPrompt(request.prompt,businessGoals.goals,language)};
  if(coreRequest.prompt.length>12000)return {status:'clarification_required',questions:[{en:'Please shorten the business brief.',sq:'Shkurto përshkrimin e biznesit.',fr:'Raccourcissez la description de l’entreprise.'}[language]],executable:false,publicationAuthorized:false};
  const intent=await interpret(structuredClone(coreRequest));
@@ -174,7 +179,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const dynamicFlex=useFlex?composeDynamicFlexible(compiledFlex,dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
  const nicheEditorial=['bike-shop','bike','auto','cleaning','travel'].includes(recognizeCreativeBusiness(request.prompt)?.id);
  const creativeFlex=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true||nicheEditorial&&!flex.explicit&&!outline.active}):null;
- const flexible=completePages&&creativeFlex?completeFlexiblePages(creativeFlex,{...request,name:grounded.name,allowExtra:implicitPageList,sourceModel:dynamicFlex.model}):creativeFlex;
+ const flexible=completePages&&creativeFlex?completeFlexiblePages(creativeFlex,{...request,name:grounded.name,allowExtra:implicitPageList,sourceModel:dynamicFlex.model,inferred:!!firstDraft}):creativeFlex;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
  if(creativeDirection?.diversityEligible){

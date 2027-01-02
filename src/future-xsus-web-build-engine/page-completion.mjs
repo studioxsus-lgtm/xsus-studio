@@ -4,6 +4,7 @@
 import {inferPresentationProfile,presentationSectorConflict} from './adaptive-design.mjs';
 import {recognizeCreativeBusiness,creativeBusinessCandidates,travelPageRole} from './creative-content.mjs';
 import {pageRole,isBoilerplate,isPlaceholderSection} from './content-grounding.mjs';
+import {firstDraftCards} from './first-draft-content.mjs';
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const langIndex={en:0,sq:1,fr:2};
 const L=(en,sq,fr)=>[en,sq,fr];
@@ -76,6 +77,16 @@ const contexts={
   focus:L('exhibitions, collections and visitor information','ekspozitat, koleksionet dhe informacioni për vizitorët','les expositions, collections et informations pratiques'),
   topics:[L('Exhibition themes','Temat e ekspozitave','Thèmes des expositions'),L('Collection context','Konteksti i koleksionit','Contexte des collections'),L('Planning a visit','Planifikimi i vizitës','Préparer une visite')]
  },
+ architecture:{
+  title:L('Spaces shaped around people','Hapësira të projektuara për njerëzit','Des espaces pensés pour les personnes'),
+  focus:L('architectural design, interior spaces and the design process','projektimi arkitektonik, hapësirat e brendshme dhe procesi i projektimit','la conception architecturale, les espaces intérieurs et le processus de création'),
+  topics:[L('Site and needs','Vendi dhe nevojat','Site et besoins'),L('Concept and layout','Koncepti dhe organizimi','Concept et agencement'),L('Materials and implementation','Materialet dhe realizimi','Matériaux et réalisation')]
+ },
+ photography:{
+  title:L('Moments worth capturing','Çaste që ia vlen të ruhen','Des moments à immortaliser'),
+  focus:L('photographic sessions, visual style and the intended use of images','seancat fotografike, stili vizual dhe përdorimi i imazheve','les séances photo, le style visuel et l’usage des images'),
+  topics:[L('Occasion and location','Rasti dhe vendi','Occasion et lieu'),L('Lighting and composition','Drita dhe kompozimi','Lumière et composition'),L('Image selection and delivery','Përzgjedhja dhe dorëzimi i fotove','Sélection et livraison des images')]
+ },
  portfolio:{
   title:L('Ideas brought to life','Ide që marrin formë','Des idées qui prennent forme'),
   focus:L('creative work, design choices and project context','puna krijuese, zgjedhjet vizuale dhe konteksti i projekteve','les créations, choix visuels et contexte des projets'),
@@ -112,11 +123,10 @@ const contexts={
   topics:[L('Key information','Informacioni kryesor','Informations essentielles'),L('Practical details','Detajet praktike','Informations pratiques'),L('Next steps','Hapat e radhës','Prochaines étapes')]
  }
 };
-const nicheAliases={architecture:'portfolio',photography:'portfolio'};
 export function completionSector(prompt){
  const first=String(prompt??'').replace(/\b(?:no online payments|without online payments|pa pagesa online|sans paiements? en ligne)\b/giu,' ').replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u).map(s=>s.trim()).find(Boolean)??'';
  if(presentationSectorConflict(first)||/\b(?:or|ose|ou|not|instead|mos|jo|sans|pas de)\b/u.test(fold(first)))return 'generic';
- const niche=recognizeCreativeBusiness(prompt)?.id;if(niche)return nicheAliases[niche]??niche;if(creativeBusinessCandidates(prompt).length)return 'generic';
+ const niche=recognizeCreativeBusiness(prompt)?.id;if(niche)return niche;if(creativeBusinessCandidates(prompt).length)return 'generic';
  const profile=inferPresentationProfile(first);
  if(profile==='retail'){
   const basic=fold(first),matched=[
@@ -333,6 +343,16 @@ const topicDetails={
   L('Check the frame size and riding position with the shop before choosing a model.','Kontrollo përmasën e kornizës dhe pozicionin e udhëtimit me dyqanin para zgjedhjes.','Vérifiez la taille du cadre et la position de conduite avec la boutique.'),
   L('Consider the accessories and maintenance information for the type of riding you plan.','Mendo për aksesorët dhe mirëmbajtjen sipas llojit të udhëtimit që planifikon.','Considérez les accessoires et conseils d’entretien adaptés à vos trajets.')
  ],
+ architecture:[
+  L('Begin with the site, the intended use and the needs of the people who will occupy the space.','Fillo me vendin, përdorimin e synuar dhe nevojat e njerëzve që do ta shfrytëzojnë hapësirën.','Commencez par le site, son usage prévu et les besoins des personnes qui occuperont les lieux.'),
+  L('Discuss circulation, natural light and the relationship between rooms before choosing a layout.','Diskuto qarkullimin, dritën natyrale dhe lidhjen mes ambienteve para zgjedhjes së planimetrisë.','Discutez de la circulation, de la lumière naturelle et du lien entre les pièces avant de choisir un agencement.'),
+  L('Compare materials by durability, maintenance and suitability; agree the deliverables and scope before work begins.','Krahaso materialet sipas qëndrueshmërisë, mirëmbajtjes dhe përshtatshmërisë; dakordëso punën para fillimit.','Comparez les matériaux selon leur durabilité, entretien et adéquation ; convenez du périmètre avant les travaux.')
+ ],
+ photography:[
+  L('Discuss the occasion, location, number of participants and desired coverage before scheduling.','Diskuto rastin, vendin, numrin e pjesëmarrësve dhe llojin e fotografimit para planifikimit.','Discutez de l’occasion, du lieu, du nombre de participants et du reportage souhaité avant la séance.'),
+  L('Lighting, distance and framing influence the feeling of an image; share visual references before the session.','Drita, distanca dhe kompozimi ndikojnë në ndjesinë e fotos; ndaj referenca vizuale para seancës.','Lumière, distance et cadrage influencent l’image ; partagez des références visuelles avant la séance.'),
+  L('Agree how images will be selected, edited, delivered and used before confirming the service.','Dakordëso përzgjedhjen, përpunimin, dorëzimin dhe përdorimin e fotove para konfirmimit.','Convenez de la sélection, de la retouche, de la livraison et de l’usage des images avant confirmation.')
+ ],
  portfolio:[
   L('Each project begins with a purpose and a specific set of practical constraints.','Çdo projekt fillon me një qëllim dhe kufizime konkrete praktike.','Chaque projet commence par un objectif et des contraintes pratiques précises.'),
   L('Look for the relationship between the creative choices, the audience and the intended result.','Shiko lidhjen mes zgjedhjeve krijuese, audiencës dhe rezultatit të synuar.','Observez le lien entre les choix créatifs, le public et le résultat recherché.'),
@@ -352,17 +372,19 @@ const actionLabels={
  fr:{products:'Voir le catalogue',menu:'Découvrir la carte',rooms:'Voir les chambres',destinations:'Découvrir les destinations',offers:'Voir les offres',services:'Découvrir les services',contact:'Nous contacter',about:'En savoir plus',projects:'Voir les projets',courses:'Découvrir les cours',exhibitions:'Découvrir les expositions'}
 };
 const priorities={home:['products','menu','rooms','destinations','services','projects','courses','exhibitions','contact','about'],about:['services','products','menu','rooms','destinations','contact'],products:['contact'],menu:['contact'],rooms:['contact'],destinations:['offers','contact'],offers:['contact'],services:['contact'],gallery:['products','menu','rooms','projects','contact'],prices:['contact'],contact:[]};
-function pageActions(p,pages,role,language,prompt){
+function pageActions(p,pages,role,language,prompt,inferred=false){
  if(/\b(?:no|without|avoid|never|mos|pa|sans|pas de)\s+(?:(?:decorative|action|veprimi|dekorativ\w*)\s+)?(?:buttons?|cta|butona?\w*|boutons?)\b/u.test(fold(prompt)))return [];
  const output=[];
- for(const preferred of priorities[role]??['contact']){
+ const ranking=inferred&&role==='home'?[...priorities.home.slice(0,-2),'reservations','appointments','contact','about']:(priorities[role]??['contact']);
+ const labels={...actionLabels[language],reservations:{en:'Request a reservation',sq:'Kërko rezervim',fr:'Demander une réservation'}[language],appointments:{en:'Request an appointment',sq:'Kërko takim',fr:'Demander un rendez-vous'}[language]};
+ for(const preferred of ranking){
   const matches=pages.filter(x=>x!==p&&completionPageRole(x,x.sections[0])===preferred&&x.title!==p.title);
-  if(matches.length===1&&actionLabels[language][preferred]&&!output.some(a=>a.target===matches[0].title))output.push({label:actionLabels[language][preferred],target:matches[0].title});
+  if(matches.length===1&&labels[preferred]&&!output.some(a=>a.target===matches[0].title))output.push({label:labels[preferred],target:matches[0].title});
   if(output.length===2)break;
  }
  return output;
 }
-export function completeFlexiblePages(model,{prompt,name,language,allowExtra=true,sourceModel=null}){
+export function completeFlexiblePages(model,{prompt,name,language,allowExtra=true,sourceModel=null,inferred=false}){
  if(!isCompletionBrief(prompt)||model.mode!=='pages'||!Object.hasOwn(langIndex,language))return model;
  const ctx=context(prompt,language);
  const pages=model.pages.map(p=>{
@@ -381,10 +403,12 @@ export function completeFlexiblePages(model,{prompt,name,language,allowExtra=tru
   // supporting content. Add exactly one bounded guide; preserve explicit lists,
   // forms, prior generated guide cards and the existing feature markers.
   if(allowExtra&&originallySingle&&!old.items.length&&old.goal===null&&old.received===null){
-   const first=sections[0],actions=first.actions.length?[]:pageActions(p,model.pages,role,language,prompt);
+   const first=sections[0],actions=first.actions.length?[]:pageActions(p,model.pages,role,language,prompt,inferred);
    if(actions.length)sections=[{...first,actions}];
    let id='xs-page-guide';if(sections.some(s=>s.id===id))id+='-2';
-   sections=[...sections,{title:copy.guide,heading:copy.guide,role:role==='faq'?'faq':'custom',id,body:[],items:copy.cards,layout:'grid',actions:[],goal:null,received:null,feature:null}];
+   const suggestions=inferred?firstDraftCards(ctx.id,role,language):null;
+   const guide=suggestions?.heading??copy.guide;
+   sections=[...sections,{title:guide,heading:guide,role:role==='faq'?'faq':'custom',id,body:[],items:suggestions?.items??copy.cards,layout:'grid',actions:[],goal:null,received:null,feature:null}];
   }
   return sections.length!==p.sections.length||sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
  });
