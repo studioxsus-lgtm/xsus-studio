@@ -31,9 +31,9 @@ import {isBusinessCommand} from './business-command-routing.mjs?v=189';
 import {mountPublication} from './publication-view.mjs?v=173';
 import {mountSeoView} from './seo-view.mjs?v=138';
 import {mountVisualEditor} from './visual-editor-view.mjs?v=158';
-import {mountVisualIdentity} from './visual-identity-view.mjs?v=102';
-import {mountMediaLibrary} from './media-library-view.mjs?v=186';
-import {mountPromptPhoto} from './prompt-photo-view.mjs?v=193';
+import {mountVisualIdentity} from './visual-identity-view.mjs?v=195';
+import {mountMediaLibrary} from './media-library-view.mjs?v=195';
+import {mountPromptPhoto} from './prompt-photo-view.mjs?v=195';
 import {isProductEditCommand} from './catalog-product-edit.mjs?v=193';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
@@ -41,7 +41,7 @@ import {modelCopy} from './catalog-models.mjs?v=192';
 import {mountWorkspaceView} from './workspace-view.mjs?v=194';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
-export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){
+export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation,logoClient}={}){
  let initialProject=null,pendingPreview=null;
  try{const id=new URL(document.defaultView.location.href).searchParams.get('project');if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id??''))initialProject=id}catch{}
 
@@ -183,7 +183,7 @@ export function mountUnifiedView({document,container,app,preferences,promptDraft
  const updateSourceLock=()=>view.setLocked(busy||mediaBusy||photoBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy);
  visual=mountVisualIdentity({document,container:editor,workspace:app.workspace,isBlocked:()=>draft||busy||mediaBusy||photoBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){visualBusy=value;updateSourceLock();render()}});
 
- media=mountMediaLibrary({document,container:editor,app,isBlocked:()=>draft||busy||photoBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){mediaBusy=value;updateSourceLock();render()}});
+ media=mountMediaLibrary({document,container:editor,app,logoClient,isBlocked:()=>draft||busy||photoBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){mediaBusy=value;updateSourceLock();render()}});
  photo=mountPromptPhoto({document,container:intelligence,prompt,app,isBlocked:()=>draft||busy||mediaBusy||visualBusy||visualDraft||visualEditorBusy||seoBusy,onBusy(value){photoBusy=value;updateSourceLock();render()},onChanged(){render()},onApplied(path,request,id,kind){
   if(disposed||app.workspace.snapshot().id!==id)return;
   submittedRequests.set(id,request);if(prompt.value===request){projectDrafts.delete(id);prompt.value=''}

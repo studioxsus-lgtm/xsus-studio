@@ -17,14 +17,16 @@ export function renamePublicBrand(files,value){
   next[path]=next[path].replace(/<title>([^<>]+)<\/title>/i,(m,text)=>text===old?'<title>'+name+'</title>':text.endsWith(' | '+old)?'<title>'+text.slice(0,-old.length)+name+'</title>':m);
  }return next
 }
-const coverRe=/<figure class="xs-owner-cover(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*><\/figure>|<figure class="xs-owner-cover xs-ai-stock(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*><figcaption>[^<>]*<\/figcaption><\/figure>/g;
+const coverRe=/<figure class="xs-owner-cover(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*>(?:<figcaption>[^<>]*<\/figcaption>)?<\/figure>|<figure class="xs-owner-cover xs-ai-stock(?: xs-ve-[a-z0-9-]+)*"><img\b[^<>]*><figcaption>[^<>]*<\/figcaption><\/figure>/g;
 export function coverSource(files,path,value,alt){
  if(!Object.hasOwn(files,path)||!path.endsWith('.html'))throw TypeError('Invalid photo page');
  if(typeof alt!=='string'||!alt.trim()||alt.trim().length>150||/[\u0000-\u001f]/u.test(alt)||!validCoverImage(value))throw TypeError('Invalid cover photo');
+ const graphic=/^(?:Original graphic illustration · not a business photograph|Ilustrim grafik origjinal · jo fotografi e biznesit|Illustration graphique originale · pas une photo de l’établissement)$/.test(alt.trim());
+ const caption=graphic?'<figcaption>'+escape(alt.trim())+'</figcaption>':'';
  const previous=files[path].match(coverRe);
- if(previous?.length===1){const next=files[path].replace(coverRe,m=>(m.includes(' xs-ai-stock')?m.replace(' xs-ai-stock','').replace(/<figcaption>[^<>]*<\/figcaption>/,'').replace(/\s+(?:width|height|fetchpriority|decoding)="[^"]*"/g,''):m).replace(/\bsrc="[^"]+"/,()=>'src="'+value+'"').replace(/\balt="[^"]*"/,()=>'alt="'+escape(alt.trim())+'"'));if(next.length>250000)throw TypeError('Page is too large');return {...files,[path]:next}}
+ if(previous?.length===1){const next=files[path].replace(coverRe,m=>(m.includes(' xs-ai-stock')?m.replace(' xs-ai-stock','').replace(/\s+(?:width|height|fetchpriority|decoding)="[^"]*"/g,''):m).replace(/<figcaption>[^<>]*<\/figcaption>/,'').replace(/\bsrc="[^"]+"/,()=>'src="'+value+'"').replace(/\balt="[^"]*"/,()=>'alt="'+escape(alt.trim())+'"').replace('</figure>',caption+'</figure>'));if(next.length>250000)throw TypeError('Page is too large');return {...files,[path]:next}}
  const source=files[path].replace(coverRe,'');
- const photo='<figure class="xs-owner-cover"><img src="'+value+'" alt="'+escape(alt.trim())+'" loading="lazy"></figure>';
+ const photo='<figure class="xs-owner-cover"><img src="'+value+'" alt="'+escape(alt.trim())+'" loading="lazy">'+caption+'</figure>';
  const art=/<div class="(?:xs-hero-art xs-art-[a-z]+|xs-brief-art)" aria-hidden="true"><span><\/span><span><\/span><span><\/span><\/div>/;
  // Keep the decorative graphic separate from meaningful photo alt text. The figure
  // replaces only the known art region and restores it on removal.

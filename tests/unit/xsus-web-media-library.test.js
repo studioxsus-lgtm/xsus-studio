@@ -92,3 +92,22 @@ it('places photos inside the structured brief gallery and restores its empty sta
  const cover=placeMedia(original,{placement:'cover',path:'index.html',item:b});expect(cover['index.html']).toMatch(/class="xs-brief-art"><span><\/span><span><\/span><span><\/span><figure class="xs-owner-cover">/);
  expect(removeMediaPlacement(cover,{placement:'cover',path:'index.html'})['index.html']).toBe(source)
 });
+
+it('previews generated media without saving, then saves only the chosen candidate and places a logo on all pages',async()=>{
+ document.documentElement.lang='sq';document.body.innerHTML='<section id="host"><div class="xsus-web-workspace"></div></section>';const host=document.querySelector('#host');
+ let saved=structuredClone(files),rev=1,writes=0,library={projectId:project,revision:0,items:[],publicAccess:false},uploads=0;
+ const workspace=createWorkspaceController({versions:{list:async()=>({revision:rev,versions:[{revision:rev}]}),get:async()=>({revision:rev,files:structuredClone(saved)}),save:async(_,next,expected)=>{expect(expected).toBe(rev);saved=structuredClone(next);writes++;return {revision:++rev}}},propose:async()=>{throw Error('Unexpected')}});
+ const logoClient={generate:vi.fn()},generateLogo=vi.fn(async()=>[{data:first,alt:'Logo e gjeneruar nga XSUS Logo',kind:'logo'},{data:second,alt:'Logo e gjeneruar nga XSUS Logo',kind:'logo'},{data:first,alt:'Logo e gjeneruar nga XSUS Logo',kind:'logo'}]);
+ const app={workspace,media:{get:async id=>{expect(id).toBe(project);return structuredClone(library)},mutate:async(id,input)=>{expect(id).toBe(project);expect(input.expectedRevision).toBe(library.revision);expect(input.action).toBe('upload');uploads++;library={...library,revision:library.revision+1,items:[photo(secondId,input.data,input.alt)]};return structuredClone(library)}}};
+ const ui=mountMediaLibrary({document,container:host,app,logoClient,generateLogo});const root=host.querySelector('.studio-media-library'),creation=root.querySelector('.studio-media-creation');const button=key=>root.querySelector('button[data-media-copy="'+key+'"]');
+ await workspace.open(project);root.open=true;root.dispatchEvent(new Event('toggle'));await tick();await tick();
+ creation.open=true;creation.querySelector('textarea').value='Logo për PULSE FITNESS, sport, monogram PF';creation.querySelector('textarea').dispatchEvent(new Event('input'));
+ button('Generate 3 candidates').click();await tick();await tick();expect(generateLogo).toHaveBeenCalledOnce();expect(generateLogo.mock.calls[0][0]).toMatchObject({client:logoClient,language:'sq',prompt:'Logo për PULSE FITNESS, sport, monogram PF'});expect(uploads).toBe(0);expect(writes).toBe(0);expect(creation.querySelectorAll('[data-generated-candidate]')).toHaveLength(3);
+ creation.querySelector('[data-generated-candidate="1"]').click();button('Save selected candidate to library').click();await tick();await tick();expect(uploads).toBe(1);expect(library.items[0].data).toBe(second);expect(writes).toBe(0);
+ expect(root.querySelectorAll('select')[0].value).toBe('logo');button('Place selected image and save').click();await tick();await tick();expect(writes).toBe(1);for(const path of ['index.html','gallery.html']){expect(saved[path]).toContain(second);expect(saved[path]).toContain('xs-site-logo');expect(saved[path]).toContain('<strong>QA hotel</strong>')}
+ ui.dispose();
+});
+it('graphic cover is visibly identified as illustration, prior caption is removed on subsequent real photo placement',()=>{
+ const alt='Ilustrim grafik origjinal · jo fotografi e biznesit',item={...a,alt};const next=placeMedia(files,{placement:'cover',path:'index.html',item});expect(next['index.html']).toContain('<figcaption>'+alt+'</figcaption>');expect(next['gallery.html']).toBe(files['gallery.html']);
+ const replaced=placeMedia(next,{placement:'cover',path:'index.html',item:b});expect(replaced['index.html']).not.toContain(alt);expect(replaced['index.html']).toContain(second);expect(removeMediaPlacement(next,{placement:'cover',path:'index.html'})['index.html']).toBe(files['index.html']);
+});

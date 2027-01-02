@@ -1,6 +1,6 @@
 import {parseInertSource} from './preview-isolation.mjs?v=184';
 import {photoInsertionPoint} from './visual-editor.mjs?v=186';
-import {MEDIA_MAX_DATA,placeMedia} from './media-source.mjs?v=102';
+import {MEDIA_MAX_DATA,placeMedia} from './media-source.mjs?v=195';
 import {validCoverImage} from './embedded-image.mjs?v=11';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 const bad=()=>{throw TypeError('Invalid photo instruction')};
