@@ -24,7 +24,7 @@ function compactCss(mode,fallback){
  const base=`\n/* XSUS first draft sector composition: ${mode} */\n${guide}{max-width:1260px;margin-inline:auto;padding-inline:clamp(1rem,4vw,3rem)}${guide}>h2{max-width:24ch;line-height:1.14;margin-bottom:clamp(1rem,3vw,2rem)}${cards}{display:grid;gap:clamp(.65rem,2vw,1.35rem);align-items:stretch}${card}{min-width:0;min-height:0;box-shadow:none;${d.card}}${card}>h3{line-height:1.22;margin:0 0 .65rem;overflow-wrap:anywhere}${card}>p{margin:0;line-height:1.58}\n@media(min-width:840px){${cards}{grid-template-columns:${d.grid}}${card}:first-child{${d.first}}}\n@media(max-width:839px){${cards}{grid-template-columns:minmax(0,1fr)}${card}{grid-column:auto;grid-row:auto;display:block;padding:1rem}}`;
  // A vertical masthead with six links previously occupied over 300px.
  // Keep the asymmetry and rail divider, but arrange the links in compact rows.
- const bar=root+'.xs-creative-nav-stacked-rail>header',nav=bar+' nav';
+ const bar=root+'.xs-original-composition.xs-creative-nav-stacked-rail:not([class*="xs-assistant-page-"]):not([class*="xs-redesign-nav-"])>header',nav=bar+' nav';
  const compactNav=`\n@media(min-width:840px){${bar}{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:clamp(.65rem,2vw,1.5rem);padding:clamp(.85rem,2vw,1.6rem)}${bar}>strong{font-size:clamp(1.25rem,3vw,2.4rem);overflow-wrap:anywhere}${nav}{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.15rem .8rem;align-items:stretch}${nav} a{min-width:0;width:auto;padding:.45rem .25rem;overflow-wrap:anywhere}}`;
  if(!fallback)return base+compactNav;
  // A compact media-led fallback removes excessive decorative blank space.
