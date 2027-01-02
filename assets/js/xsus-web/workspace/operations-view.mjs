@@ -1,4 +1,4 @@
-import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=189';
+import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=193';
 import {mountAutomationView,validAutomationData} from './automation-view.mjs?v=117';
 import {mountAdministrationView,validAdministrationData} from './administration-view.mjs?v=115';
 import {mountCrmView,validCrmData} from './crm-view.mjs?v=114';
@@ -432,5 +432,5 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
  root.addEventListener('toggle',()=>{if(root.open){void load();if(active==='stats')void statsView.refresh()}});refresh.addEventListener('click',()=>{void load();if(active==='stats')void statsView.refresh()});
  function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;inlineRequest=null;inlineEditor?.notify(null);data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;statsView.reset();resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
- return Object.freeze({proposeInline,clearInline(){inlineRequest=null;inlineEditor?.notify(null)},redrawInline(){inlineEditor?.redraw()},translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();billingView.translate();paymentsView.translate();crmView.translate();updateDays();render()},dispose(){disposed=true;epoch++;off();editorView.dispose();inlineEditor?.dispose();statsView.dispose();root.remove()}});
+ return Object.freeze({proposeInline,refreshAfterExternalMutation(){verified=false;needsLoad=true;photos=null;photoError=false;render();if(root.open)void load()},clearInline(){inlineRequest=null;inlineEditor?.notify(null)},redrawInline(){inlineEditor?.redraw()},translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();billingView.translate();paymentsView.translate();crmView.translate();updateDays();render()},dispose(){disposed=true;epoch++;off();editorView.dispose();inlineEditor?.dispose();statsView.dispose();root.remove()}});
 }
