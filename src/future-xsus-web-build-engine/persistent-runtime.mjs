@@ -77,6 +77,8 @@ import {createDomainBindings} from './domain-binding.mjs';
 import {createManagedSubdomains,managedHost} from './managed-subdomains.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName} from './structured-brief.mjs';
+import {inferFirstDraftPlan} from './first-draft-plan.mjs';
+import {normalizeProjectIdentity} from './project-identity.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {productDetailEntry,publicProductDetailPage} from './product-detail.mjs';
@@ -313,6 +315,9 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
   }catch{throw clarificationError((outcomes.flows.length?outcomeClarification(language):scenarioArchitectureQuestion(language)).questions)}
  }
  const projectName=declaredProjectName(requirementPrompt)||input.name;
+ // Register the same inferred identity that the first generation renders. Keep
+ // the original generation input so an unnamed gym can still be recognized.
+ const storedProjectName=inferFirstDraftPlan(input.prompt,language,{fallbackName:projectName})?.name??normalizeProjectIdentity(projectName,requirementPrompt,language);
  const releaseGeneration=await scheduler.acquire(owner,{signal});active++;
  let job,artifact,underlying;
  try{
@@ -320,7 +325,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  const available=await diskFreeBytes(directory);
  if(typeof available!=='bigint'||available<0n)throw Error('Disk availability unknown');
  if(available<64n*1024n*1024n)throw Error('Insufficient disk space');
- job=await registry.create(owner,{name:projectName,language:input.language??'en'},{stagedGeneration:true});job=await registry.transition(owner,job.id,job.revision,'running');
+ job=await registry.create(owner,{name:storedProjectName,language:input.language??'en'},{stagedGeneration:true});job=await registry.transition(owner,job.id,job.revision,'running');
  const controller=new AbortController();let timer;
  pending++;
  const work=underlying=Promise.resolve().then(()=>generate({prompt:input.prompt,name:projectName,language:input.language??'en',colorSeed:job.id,typographySeed:job.id,imageSeed:job.id,componentSeed:job.id,animationSeed:job.id,depthSeed:job.id,brandSeed:job.id,selectVisualVariant:(family,base)=>registry.selectVisual(owner,job.id,family,base)}, {signal:controller.signal})).finally(()=>{pending--});

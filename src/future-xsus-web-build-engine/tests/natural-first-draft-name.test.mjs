@@ -35,3 +35,20 @@ test('scope and user choices are protected, no command becomes a brand name',asy
  assert.equal(normalizeProjectIdentity('Owner selected name','Create a website for a fitness studio called Pulse Fitness.','en'),'Owner selected name');
  const explicit=await generateFromPrompt({name:'Website i ri',language:'sq',prompt:'Krijo website për një palestër me emrin PULSE FITNESS.\nFaqet: Kreu, Kontakt.',imageSeed:'qa'},completionTransport());assert.equal(explicit.status,'draft');assert.equal(websiteFeatures(explicit.result.project.files).booking,false);assert.deepEqual(Object.keys(explicit.result.project.files).filter(p=>p.endsWith('.html')).sort(),['index.html','kontakt.html']);assert.match(explicit.result.project.files['index.html'],/<title>PULSE FITNESS<\/title>/);
 });
+
+
+test('persistent project identity matches generated name after reload and remains private',async t=>{
+ const {createPersistentRuntime}=await import('../persistent-runtime.mjs');
+ const {importArchive}=await import('../archive-import.mjs');
+ const {mkdtemp,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const directory=await mkdtemp(join(tmpdir(),'xsus-natural-identity-'));t.after(()=>rm(directory,{recursive:true,force:true}));
+ const config={directory,verifyIdentity:async token=>token==='owner'?{id:token}:null,generate:input=>generateFromPrompt(input,completionTransport())};
+ const r=await createPersistentRuntime(config),projects=[];
+ for(const [language,prompt,name] of [cases[5],cases[7],cases[8],['sq','Krijo një website për një palestër.','Palestër']]){
+  const result=await r.generate('owner',{name:defaults[language],prompt,language});
+  assert.equal(result.job.name,name);assert.equal(result.publicationAuthorized,false);assert.equal((await r.get('owner',result.job.id)).name,name);
+  const {files}=importArchive((await r.download('owner',result.job.id)).archive);assert(files['index.html'].includes('<title>'+name+'</title>'));await r.saveVersion('owner',result.job.id,files,0);projects.push([result.job.id,name]);
+ }
+ await r.flushTraffic();const restarted=await createPersistentRuntime(config);
+ const listed=await restarted.list('owner');for(const [id,name] of projects){assert.equal(listed.find(job=>job.id===id)?.name,name);assert.equal((await restarted.getPublication('owner',id)).published,false)}await restarted.flushTraffic();
+});
