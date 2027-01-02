@@ -1,4 +1,4 @@
-import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=188';
+import {mountBusinessEditor,validBusinessProposal} from './business-editor-view.mjs?v=189';
 import {mountAutomationView,validAutomationData} from './automation-view.mjs?v=117';
 import {mountAdministrationView,validAdministrationData} from './administration-view.mjs?v=115';
 import {mountCrmView,validCrmData} from './crm-view.mjs?v=114';
@@ -163,8 +163,8 @@ const validInventory=d=>{
  return q?.version===1&&Array.isArray(d.catalog)&&Array.isArray(q.products)&&q.products.length===d.catalog.length&&new Set(q.products.map(r=>r.id)).size===q.products.length&&q.products.every(r=>id(r.id)&&d.catalog.some(c=>c.id===r.id&&c.stock===r.available)&&bound(r.available)&&bound(r.reserved)&&bound(r.onHand)&&r.onHand===r.available+r.reserved&&(r.threshold===null||bound(r.threshold))&&r.low===(r.threshold!==null&&r.available<=r.threshold))&&Array.isArray(q.movements)&&q.movements.length<=150&&integer(q.omitted,0,Number.MAX_SAFE_INTEGER)&&q.movements.every(m=>id(m.id)&&typeof m.name==='string'&&m.name.length<=120&&['catalog.create','catalog.update','catalog.remove','inventory.receive','inventory.adjust','order.reserve','order.cancelled','order.fulfilled'].includes(m.kind)&&typeof m.at==='string'&&Number.isFinite(Date.parse(m.at))&&balance(m.before)&&balance(m.after)&&(m.before!==null||m.after!==null)&&(m.reference===null||typeof m.reference==='string'&&m.reference.length<=120));
 };
 const validData=(d,s)=>validAutomationData(d)&&validAdministrationData(d)&&validCrmData(d)&&validPaymentData(d)&&validBillingData(d)&&validInventory(d)&&validCommunity(d)&&d?.publicAccess===false&&d.sourceRevision===s.revision&&Number.isSafeInteger(d.revision)&&d.revision>=0&&['contact','booking','catalog'].every(k=>typeof d.features?.[k]==='boolean')&&['contacts','reservations','catalog'].every(k=>Array.isArray(d[k])&&d[k].length<=100)&&(d.capacity===null||integer(d.capacity,1,10000))&&(d.bookingTimeZone===undefined||validZone(d.bookingTimeZone))&&(d.bookingSchedule===undefined||validSchedule(d.bookingSchedule))&&d.contacts.every(r=>record(r,['name','email','message'])&&['unread','read'].includes(r.status))&&d.reservations.every(r=>record(r,['name','email','slot'])&&validUtcMinute(r.slot)&&(r.timeZone===undefined||validZone(r.timeZone))&&integer(r.quantity,1,100)&&['pending','confirmed','declined','cancelled'].includes(r.status))&&d.catalog.every(r=>record(r,['name','description'])&&['EUR','USD','GBP'].includes(r.currency)&&integer(r.priceMinor,0,100000000)&&integer(r.stock,0,1000000)&&(r.category===undefined||typeof r.category==='string'&&r.category.length<=80)&&(r.photoId===undefined||r.photoId===null||typeof r.photoId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(r.photoId)))&&(d.orders===undefined||Array.isArray(d.orders)&&d.orders.length<=100&&d.orders.every(o=>o&&record(o,['name','email'])&&['pending','confirmed','fulfilled','cancelled'].includes(o.status)&&['EUR','USD','GBP'].includes(o.currency)&&Number.isSafeInteger(o.totalMinor)&&Array.isArray(o.items)&&o.items.length<=20&&o.items.every(i=>typeof i.name==='string'&&Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.priceMinor))));
-export function mountWebsiteOperations({document,container,app,onMutation=()=>{}}){
- if(!app?.operations)return {translate(){},dispose(){}};
+export function mountWebsiteOperations({document,container,app,onMutation=()=>{},inlineContainer=null,isInlineBlocked=()=>false,runInlineApply=fn=>fn(),onInlineSaved=()=>{}}){
+ if(!app?.operations)return {translate(){},dispose(){},clearInline(){},redrawInline(){},async proposeInline(){return false}};
  const movementNames={'catalog.create':'Item created','catalog.update':'Stock edited','catalog.remove':'Item removed','inventory.receive':'Stock received','inventory.adjust':'Stock adjusted','order.reserve':'Order reserved','order.cancelled':'Order cancelled','order.fulfilled':'Order fulfilled'};
  const t=key=>(document.documentElement.lang==='sq'?labels[key]?.[0]:document.documentElement.lang==='fr'?labels[key]?.[1]:movementNames[key]??key)??key;
  const make=(tag,copy)=>{const e=document.createElement(tag);if(copy){e.dataset.opsCopy=copy;e.textContent=t(copy)}return e};
@@ -192,6 +192,21 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
  const stats=make('section');stats.className='studio-ops-region studio-statistics';regions.append(stats);const statsView=mountWebsiteStatistics({document,container:stats,app});
  const automationView=mountAutomationView({document,container:automation,mutate,navigate(key){if(filters[key])filters[key].value='';tabs[key]?.click();panels[key]?.querySelector('h3')?.scrollIntoView?.({block:'nearest'})}});
  const editorView=mountBusinessEditor({document,container:editor,propose:proposeBusiness,mutate});
+ let inlineRequest=null;
+ const inlineEditor=inlineContainer?mountBusinessEditor({document,container:inlineContainer,inline:true,propose:proposeBusiness,canApply:()=>!isInlineBlocked(),mutate(action,payload){
+  const submitted=inlineRequest;inlineRequest=null;
+  if(!submitted||isInlineBlocked())return;
+  void runInlineApply(async()=>{const saved=await mutate(action,payload);if(disposed||app.workspace.snapshot().id!==submitted.id)return;if(saved){inlineEditor.notify('saved');onInlineSaved(submitted)}else inlineEditor.notify('uncertain')});
+ }}):null;
+ async function proposeInline(prompt){
+  if(!inlineEditor)return false;
+  inlineRequest=null;inlineEditor.notify(null);
+  const s=app.workspace.snapshot();
+  if(!s.id||!s.revision||s.busy||s.dirty||s.proposal||busy||!(await load())){inlineEditor.notify('unavailable');return false}
+  if(disposed||app.workspace.snapshot().id!==s.id||app.workspace.snapshot().revision!==s.revision||data?.businessEditorVersion!==1){inlineEditor.notify('unavailable');return false}
+  inlineRequest={id:s.id,revision:s.revision,prompt};
+  return inlineEditor.analyze(prompt)
+ }
  const panels={overview,contact,booking,catalog,inventory,orders,billing,payments,crm,automation,editor,community,stats},tabs={};
  for(const [key,label] of Object.entries({overview:'Overview',contact:'Messages',booking:'Reservations',catalog:'Catalog',inventory:'Inventory',orders:'Orders',billing:'Billing documents',payments:'Offline payments',crm:'Customers (CRM)',automation:'Business automation',editor:'AI Business Editor',community:'Events & support',stats:'Statistics'})){
   const button=make('button',label);button.type='button';button.dataset.opsTab=key;panels[key].dataset.opsPanel=key;nav.append(button);tabs[key]=button;
@@ -360,7 +375,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
   capacityStatus.textContent=(data?.capacity==null?t('Capacity not configured'):t('Capacity per hour')+': '+data.capacity)+' · '+savedZone+' · '+t('Booking hours')+': '+scheduleDisplay(savedSchedule,document.documentElement.lang||'en');
   rs.parentElement.querySelector('span').textContent=t('Requested local hour')+' ('+savedZone+')';
   for(const [f,wrap,k] of [[cf,contactForm,'contact'],[bf,capacityForm,'booking'],[rf,reservationForm,'booking'],[pf,catalogForm,'catalog']]){wrap.hidden=!has(k);f.hidden=!has(k);for(const b of f.querySelectorAll('button'))b.disabled=busy||!verified||s.busy||s.dirty}
-  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();renderCommunity();renderInventory();billingView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);paymentsView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);crmView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);automationView.render(verified?data:null,busy||!verified||s.busy||s.dirty||!!s.proposal);editorView.render(verified?data:null,busy||!verified||s.busy||s.dirty||!!s.proposal,s.id);if(!data)return;
+  contactRows.replaceChildren();bookingRows.replaceChildren();catalogRows.replaceChildren();orderRows.replaceChildren();renderCommunity();renderInventory();billingView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);paymentsView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);crmView.render(data,busy||!verified||s.busy||s.dirty||!!s.proposal);automationView.render(verified?data:null,busy||!verified||s.busy||s.dirty||!!s.proposal);editorView.render(verified?data:null,busy||!verified||s.busy||s.dirty||!!s.proposal,s.id);inlineEditor?.render(verified?data:null,busy||!verified||s.busy||s.dirty||!!s.proposal,s.id);if(!data)return;
   for(const r of filtered('contact',data.contacts)){const item=row(contactRows,r.name,[r.email,r.message,t(r.status)]);if(r.status==='unread')action(item,'Mark read',()=>mutate('contact.read',{id:r.id}));action(item,'Delete record',()=>remove('contact.remove',r.id))}
   blank(contactRows,!!filters.contact.value);
   for(const r of filtered('booking',data.reservations)){const item=row(bookingRows,r.name,[r.email,localDisplay(r.slot,r.timeZone??'UTC')+' · '+r.quantity+' · '+t(r.status)]);
@@ -381,7 +396,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
  function err(error){return ['Proposal expired','Proposal mismatch'].includes(error?.code)?'Business proposal expired. Analyze again.':['CRM email already exists','Unlink CRM records before changing email','CRM record does not match email','CRM record already linked'].includes(error?.code)?error.code+'.':['Payment exceeds outstanding balance','Payment exceeds refundable balance','Duplicate payment reference','Resolve offline payments first'].includes(error?.code)?error.code+'.':error?.code==='Order not billable'?'Order not billable.':error?.code==='Billing document already exists'?'Billing document already exists.':error?.code==='Stock reconciliation required'?'Stock reconciliation required. Check available and reserved stock.':error?.code==='Booking configuration has active reservations'?'Resolve upcoming reservations before changing their time zone or closing their hours.':error?.code==='Outside booking hours'?'The requested hour is outside business hours.':error?.code==='Booking settings changed'?'Booking settings changed. Refresh before retrying.':['Invalid booking hour','Ambiguous or nonexistent booking hour'].includes(error?.code)?'Choose a future, unambiguous full hour in the business time zone.':error?.code==='Catalog image not found'?'The selected photo no longer exists. Refresh and choose again.':error?.code==='Catalog image quota exceeded'?'Catalog photo size limit reached. Remove a photo link or choose a smaller image.':error?.code==='Active orders exist'?'Active orders reserve this product; cancel or fulfill them first.':error?.code==='Insufficient capacity'?'Not enough capacity for that hour.':error?.code==='Booking capacity not configured'?'Configure capacity first.':error?.status===409?'Data changed. Refresh before retrying.':error?.status===400?'Check the fields and try again.':'Operation not verified. Refresh before retrying.'}
  async function load(){
   const s=app.workspace.snapshot();if(disposed||busy||!s.id||!s.revision||s.busy||s.dirty)return;const key=epoch;busy=true;needsLoad=false;setStatus('Loading data…');render();
-  try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.');if(result.features.catalog)void loadPhotos()}}
+  try{const result=await app.operations.get(s.id);if(check(key,s,result)){apply(result);setStatus('Data loaded.');if(result.features.catalog)void loadPhotos();return true}}
   catch(e){if(epoch===key&&!disposed){verified=false;setStatus(err(e))}}
   finally{if(epoch===key&&!disposed){busy=false;render()}}
  }
@@ -400,7 +415,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
   busy=true;setStatus('Saving data…');render();
   try{
    const result=await app.operations.mutate(s.id,{action:actionName,payload,requestId:request.id,expectedRevision:data.revision,sourceRevision:s.revision});
-   if(check(key,s,result)){apply(result);request=null;reset?.();setStatus('Saved on server.');onMutation()}
+   if(check(key,s,result)){apply(result);request=null;reset?.();setStatus('Saved on server.');onMutation();return true}
   }catch(e){if(epoch===key&&!disposed){verified=false;setStatus(err(e))}}
   finally{if(epoch===key&&!disposed){busy=false;render()}}
  }
@@ -415,7 +430,7 @@ export function mountWebsiteOperations({document,container,app,onMutation=()=>{}
  onSubmit(thresholdForm,()=>mutate('inventory.configure',{id:inventorySelection,threshold:threshold.value===''?null:Number(threshold.value)}));
  onSubmit(pf,()=>mutate(editing?'catalog.update':'catalog.create',{...(editing?{id:editing}:{}),name:pn.value,description:pd.value,priceMinor:priceMinor(pp.value),currency:pc.value,stock:Number(ps.value),category:category.value,...(photos&&!photosBusy?{photoId:photoChoice||null}:{})},resetEdit));
  root.addEventListener('toggle',()=>{if(root.open){void load();if(active==='stats')void statsView.refresh()}});refresh.addEventListener('click',()=>{void load();if(active==='stats')void statsView.refresh()});
- function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;statsView.reset();resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
+ function observe(s){const key=s.id+':'+s.revision;if(key!==workspaceKey){workspaceKey=key;epoch++;inlineRequest=null;inlineEditor?.notify(null);data=null;verified=false;busy=false;photos=null;photosBusy=false;photoError=false;needsLoad=true;statsView.reset();resetForms();setStatus('')}if(root.open&&needsLoad&&!s.busy&&!s.dirty)void load();render()}
  const off=app.workspace.subscribe(observe);observe(app.workspace.snapshot());
- return Object.freeze({translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();billingView.translate();paymentsView.translate();crmView.translate();updateDays();render()},dispose(){disposed=true;epoch++;off();editorView.dispose();statsView.dispose();root.remove()}});
+ return Object.freeze({proposeInline,clearInline(){inlineRequest=null;inlineEditor?.notify(null)},redrawInline(){inlineEditor?.redraw()},translate(){for(const el of root.querySelectorAll('[data-ops-copy]'))el.textContent=t(el.dataset.opsCopy);status.textContent=statusKey?t(statusKey):'';nav.setAttribute('aria-label',t('Business dashboard'));statsView.translate();billingView.translate();paymentsView.translate();crmView.translate();updateDays();render()},dispose(){disposed=true;epoch++;off();editorView.dispose();inlineEditor?.dispose();statsView.dispose();root.remove()}});
 }
