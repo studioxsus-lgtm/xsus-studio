@@ -21,7 +21,7 @@ import {enhancePublishedAccessibility,publicationAccessibilityCss} from './publi
 export {privateLayoutScript} from './publication-quality.mjs';
 import {ordersAllowed} from './requirement-policy.mjs';
 import {auditWebsitePage} from './quality-audit.mjs';
-import {galleryScript,galleryViewerCss,premiumViewerCss} from './gallery-runtime.mjs';
+import {galleryScript,libraryArchiveGalleryScript,galleryViewerCss,premiumViewerCss} from './gallery-runtime.mjs';
 import {snapshotCommunity,renderCommunity} from './community-content.mjs';
 import {mkdir,readFile,open,rename,rm} from 'node:fs/promises';
 import {join,resolve,posix} from 'node:path';
@@ -67,6 +67,7 @@ function safePage(source,path,files,id){
  const scripts=new Map([
   ['xs-search.js',{allowed:source.includes('data-xs-search'),sources:[generatedSearchScript]}],
   ['xs-brief.js',{allowed:source.includes('data-xs-brief'),sources:[structuredBriefScript]}],
+  ['xs-gallery.js',{allowed:/<section\b[^>]*class="xs-library-gallery(?: |")/.test(source),sources:[libraryArchiveGalleryScript,galleryScript]}],
   ['xs-calculation.js',{allowed:source.includes('data-xs-calculator="1"'),sources:[calculationScript,calculationRuleScript,calculationMultiRuleScript]}],
   ['xs-filter.js',{allowed:source.includes('data-xs-filter="1"'),sources:[expectedFilterScript(files)]}],
   ['xs-table-sort.js',{allowed:components.blocks.some(b=>b.sortable),sources:[tableSortScript]}],
