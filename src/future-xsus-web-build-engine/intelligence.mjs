@@ -222,8 +222,9 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const motion=applyAnimationIntelligence(result.project,animationPlan);result.project=motion.project;
  if(motionPreference.explicit&&!motion.applied&&animationPlan.status==='selected')return {status:'clarification_required',questions:[{en:'The requested motion could not be safely applied. Please simplify the website structure.',sq:'Animacionet e kërkuara nuk mund të zbatoheshin në mënyrë të sigurt. Thjeshto strukturën e website-it.',fr:'Les animations demandées ne peuvent pas être appliquées en toute sécurité. Simplifiez la structure du site.'}[language]],executable:false,publicationAuthorized:false};
  const typed=applyTypographyIntelligence(result.project,typography),typographyApplied=typed!==result.project;result.project=typed;
- const image=scopedMedia.requests.length?{status:'retain',reason:'scoped-media'}:resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language,originalComposition:originalCompositionEnabled(creativeDirection),premiumComposition:!!creativeDirection?.concept});
- const imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
+ let image=scopedMedia.requests.length?{status:'retain',reason:'scoped-media'}:resolveImageIntelligence(request.prompt,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,language,originalComposition:originalCompositionEnabled(creativeDirection),premiumComposition:!!creativeDirection?.concept});
+ const beforeContextImages=result.project;
+ let imaged=applyImageIntelligence(result.project,image);result.project=imaged.project;
  // Add a distinct, bounded illustrative landscape on the existing destination
  // page. Explicit media instructions, owner images and disabled images win.
  if(imaged.placement&&image.id==='travel-coast'&&image.selection==='contextual'&&!outline.active){
@@ -234,9 +235,23 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  // Do not substitute a fictional photo for owner photos, explicit media choices,
  // or a request that disables images. Keep the existing source-size gate.
  if(completePages&&implicitPageList&&imaged.placement&&image.selection!=='explicit-subject'&&!image.id.startsWith('travel-')){
-  const alternates={museum:'museum-gallery','museum-gallery':'museum',hotel:'hotel-room','hotel-room':'hotel',bakery:'bakery-bread','bakery-bread':'bakery',shop:'shop-homegoods','shop-homegoods':'shop'};
+  const alternates={'architecture-exterior':'architecture-interior','architecture-interior':'architecture-exterior',museum:'museum-gallery','museum-gallery':'museum',hotel:'hotel-room','hotel-room':'hotel',bakery:'bakery-bread','bakery-bread':'bakery',shop:'shop-homegoods','shop-homegoods':'shop'};
   const alt=alternates[image.id],matches=pages.filter(page=>page.path!=='index.html'&&['gallery','rooms'].includes(pageRole(page))&&Object.hasOwn(result.project.files,page.path));
-  if(alt&&matches.length){const gallery=matches.find(p=>pageRole(p)==='gallery')??matches[0];const extra=applyImageIntelligence(result.project,stockImagePlan(alt,language,'compact'),{path:gallery.path,scoped:true,forceEditorial:true});result.project=extra.project}
+  if(alt&&matches.length){
+   const gallery=matches.find(p=>pageRole(p)==='gallery')??matches[0],alternatePlan=stockImagePlan(alt,language,'compact');
+   const extra=applyImageIntelligence(result.project,alternatePlan,{path:gallery.path,scoped:true,forceEditorial:true});
+   result.project=extra.project;
+   // If the original architecture hero consumes the source budget, use
+   // two verified compact derivatives rather than leaving the gallery blank.
+   if(!extra.placement&&image.id==='architecture-exterior'){
+    const compactImage={...stockImagePlan(image.id,language,'compact'),selection:'contextual'};
+    const compactHome=applyImageIntelligence(beforeContextImages,compactImage);
+    if(compactHome.placement){
+     const compactGallery=applyImageIntelligence(compactHome.project,alternatePlan,{path:gallery.path,scoped:true,forceEditorial:true});
+     if(compactGallery.placement){image=compactImage;imaged=compactHome;result.project=compactGallery.project;}
+    }
+   }
+  }
  }
  const candidates=scopedMediaCandidates(result.project,scopedMedia,pages,language,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,originalComposition:originalCompositionEnabled(creativeDirection)});
  // Retry the real visual pipeline on a fresh draft only when a higher
@@ -248,7 +263,7 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const imageLed=!!imaged.placement&&image.presentation==='immersive'&&/\b(?:cinematic(?: [a-z-]+){0,3} (?:imagery|images?|photography|photos?)|imazhe? kinematografike|images? cinematographiques)\b/i.test(request.prompt);
  // The new service imagery is already a strong focal point. Do not
  // add an unrelated abstract scene unless the brief explicitly asks for 3D.
- const nicheImageLed=!!imaged.placement&&['bicycle-workshop','automotive-workshop','cleaning-service','travel-coast','travel-mountains'].includes(image.id);
+ const nicheImageLed=!!imaged.placement&&['architecture-exterior','architecture-interior','bicycle-workshop','automotive-workshop','cleaning-service','travel-coast','travel-mountains'].includes(image.id);
  const depthPlan=(originalCompositionEnabled(creativeDirection)||rhythmPreference.mode==='adaptive'||imageLed||nicheImageLed)&&!depthPreference.explicit?{status:'retain',reason:'contextual-visual-composition'}:resolveDepthPlan(depthPreference,{seed:depthSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,confidence:visualBusiness.confidence});
  const depth=applyDepthIntelligence(result.project,depthPlan,language);result.project=depth.project;
  if(depthPreference.explicit&&depthPlan.status==='selected'&&!depth.applied)return {status:'clarification_required',questions:[{en:'The abstract 3D scene could not be safely added. Simplify the website or select 3D style: none.',sq:'Skena abstrakte 3D nuk mund të shtohej në mënyrë të sigurt. Thjeshto website-in ose zgjidh stilin 3D: asnjë.',fr:'La scène 3D abstraite ne peut pas être ajoutée en toute sécurité. Simplifiez le site ou choisissez style 3D : aucun.'}[language]],executable:false,publicationAuthorized:false};

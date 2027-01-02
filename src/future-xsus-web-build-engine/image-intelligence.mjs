@@ -26,7 +26,9 @@ import autoWorkshop from './stock-images/automotive-workshop.mjs';
 import cleaningService from './stock-images/cleaning-service.mjs';
 import travelCoast from './stock-images/travel-coast.mjs';
 import travelMountains from './stock-images/travel-mountains.mjs';
-const catalog=new Map([travelCoast,travelMountains,bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+import architectureExterior from './stock-images/architecture-exterior.mjs';
+import architectureInterior from './stock-images/architecture-interior.mjs';
+const catalog=new Map([architectureExterior,architectureInterior,travelCoast,travelMountains,bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 
 import compact0 from './stock-images/compact/bakery-bread.mjs';
 import compact1 from './stock-images/compact/bakery.mjs';
@@ -47,8 +49,12 @@ import compactAuto from './stock-images/compact/automotive-workshop.mjs';
 import compactCleaning from './stock-images/compact/cleaning-service.mjs';
 import compactTravelCoast from './stock-images/compact/travel-coast.mjs';
 import compactTravelMountains from './stock-images/compact/travel-mountains.mjs';
-const compactCatalog=new Map([compactTravelCoast,compactTravelMountains,compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
+import compactArchitectureExterior from './stock-images/compact/architecture-exterior.mjs';
+import compactArchitectureInterior from './stock-images/compact/architecture-interior.mjs';
+const compactCatalog=new Map([compactArchitectureExterior,compactArchitectureInterior,compactTravelCoast,compactTravelMountains,compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
+ 'architecture-exterior':{en:'Concept illustration of a fictional contemporary limestone residence with glass and oak',sq:'Ilustrim konceptual i një banese imagjinare bashkëkohore me gur, xham dhe dru',fr:'Illustration conceptuelle d’une résidence contemporaine imaginaire en pierre, verre et bois'},
+ 'architecture-interior':{en:'Concept illustration of a fictional minimalist interior with a courtyard',sq:'Ilustrim konceptual i një ambienti të brendshëm imagjinar minimalist me oborr',fr:'Illustration conceptuelle d’un intérieur minimaliste imaginaire avec cour'},
  'travel-coast':{en:'Illustrative fictional Mediterranean bay with blue water and a coastal path',sq:'Gjiri imagjinar mesdhetar me ujë të kaltër dhe shteg bregdetar',fr:'Baie méditerranéenne imaginaire aux eaux bleues et sentier côtier'},
  'travel-mountains':{en:'Illustrative fictional alpine valley with a lake and mountains',sq:'Luginë imagjinare malore me liqen dhe male',fr:'Vallée alpine imaginaire avec lac et montagnes'},
  'bicycle-workshop':{en:'A commuter bicycle beside a tidy bicycle workshop and display wheels',sq:'Biçikletë urbane pranë një servisi të rregullt dhe rrotave të ekspozuara',fr:'Vélo urbain près d’un atelier ordonné et de roues exposées'},
@@ -70,7 +76,7 @@ const descriptions={
  bakery:{en:'Fresh bread and croissants on a wooden bakery table',sq:'Bukë të freskëta dhe kroasantë mbi tavolinë druri',fr:'Pains frais et croissants sur une table en bois'},
  shop:{en:'Neutral ceramics, linen and unbranded boxes on retail shelves',sq:'Qeramikë neutrale, pëlhura dhe kuti pa markë në rafte dyqani',fr:'Céramiques neutres, linge et boîtes sans marque sur des étagères'}
 };
-const nicheImages=Object.freeze({travel:'travel-coast','bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
+const nicheImages=Object.freeze({architecture:'architecture-exterior',travel:'travel-coast','bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
 const labels={en:'AI-generated illustration · not a photo of this business',sq:'Imazh ilustrues i gjeneruar me AI · jo fotografi e këtij biznesi',fr:'Illustration générée par IA · pas une photo de cet établissement'};
 const travelLabels={en:'AI-generated illustration · not a real destination or offer',sq:'Imazh ilustrues i gjeneruar me AI · jo destinacion ose ofertë reale',fr:'Illustration générée par IA · pas une destination ni une offre réelle'};
 const captionFor=(id,language)=>id.startsWith('travel-')?travelLabels[language]:labels[language];
@@ -127,10 +133,10 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // imagery. The vetted creative classifier abstains on mixed or negated briefs.
  const businessPrompt=media.status==='selected'?mediaBusinessBrief(prompt):prompt;
  const subject=recognizeCreativeBusiness(businessPrompt)?.id;
- if(subject==='travel'&&(optOut.test(fold(prompt))||actualOnly.test(fold(prompt))))return {status:'retain',reason:'owner-photo-preference'};
+ if(['travel','architecture'].includes(subject)&&(optOut.test(fold(prompt))||actualOnly.test(fold(prompt))))return {status:'retain',reason:'owner-photo-preference'};
  if(!subject&&creativeBusinessCandidates(businessPrompt).some(id=>Object.hasOwn(nicheImages,id)))return {status:'retain',reason:'ambiguous-sector'};
  const niche=nicheImages[subject];
- if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional')&&(!id||id==='shop'))id=niche;
+ if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional'||subject==='architecture'&&v.sector==='portfolio')&&(!id||id==='shop'))id=niche;
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
  if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
