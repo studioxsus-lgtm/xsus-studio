@@ -72,6 +72,10 @@ describe('authenticated media UI',()=>{
   Object.defineProperty(file,'files',{value:[new File(['test'],'qa.jpg',{type:'image/jpeg'})],configurable:true});alt.value='QA upload';alt.dispatchEvent(new Event('input'));
   expect(button('Save to library').disabled).toBe(false);button('Save to library').click();await tick();await tick();
   expect(writes).toBe(0);expect(root.querySelector('.studio-media-thumb img').src).toBe(first);
+  // A repeated attempt with identical image bytes selects the same record.
+  Object.defineProperty(file,'files',{value:[new File(['test'],'qa.jpg',{type:'image/jpeg'})],configurable:true});alt.value='QA duplicate';alt.dispatchEvent(new Event('input'));
+  button('Save to library').click();await tick();await tick();
+  expect(library.revision).toBe(1);expect(library.items).toHaveLength(1);expect(library.items[0].alt).toBe('QA upload');expect(root.textContent).toContain('The existing image is selected.');
   expect(button('Place selected image and save').disabled).toBe(false);
   const selects=root.querySelectorAll('select');selects[1].value='gallery.html';selects[1].dispatchEvent(new Event('change'));
   button('Place selected image and save').click();await tick();await tick();

@@ -22,6 +22,12 @@ describe('Photo placement instructions',()=>{
   expect(parsePhotoInstruction(document,files,'Place this photo on page "Services" in the gallery.')).toEqual({placement:'gallery',path:'services.html'});
   expect(parsePhotoInstruction(document,files,'Vendose këtë foto si logo në të gjitha faqet.')).toEqual({placement:'logo',path:'index.html'});
  });
+ it('accepts a pasted plain-text label, a trailing newline and the natural gallery-first wording without accepting extra commands',()=>{
+  const logo='Vendose këtë foto si logo në të gjitha faqet.';
+  for(const prompt of [logo+'\n','text\n'+logo+'\n','```text\n'+logo+'\n```'])expect(parsePhotoInstruction(document,files,prompt)).toEqual({placement:'logo',path:'index.html'});
+  expect(parsePhotoInstruction(document,files,'text\nVendose këtë foto në galerinë e faqes "Services".\n')).toEqual({placement:'gallery',path:'services.html'});
+  for(const prompt of [logo+'\n'+sq,'text\n'+logo+'\nChange all prices','Vendose këtë foto në galerinë e faqes "Missing".'])expect(()=>parsePhotoInstruction(document,files,prompt)).toThrow();
+ });
  it('fails closed for missing pages/positions, compound instructions and protected or ambiguous content',()=>{
   for(const prompt of ['Place it somewhere','Place this photo on page "Missing"','Place this photo on page "Services" to the left','Place this photo on page "Services"; change all prices','Place this photo on page "Services", in section "Repairs", in the gallery.'])expect(()=>parsePhotoInstruction(document,files,prompt)).toThrow();
   for(const html of [files['rreth-nesh.html'].replace('</section>','</section><section><h2>Kush jemi</h2></section>'),files['rreth-nesh.html'].replace('<p>Details</p>','<form><input type="text"></form>')]){
@@ -54,6 +60,16 @@ describe('AI composer photo attachment',()=>{
   f.btn('approve').click();await wait();await wait();
   expect(f.stats()).toMatchObject({writes:1,uploads:1,rev:2});expect(f.stats().saved['rreth-nesh.html']).toContain(DATA);expect(f.stats().saved['index.html']).toBe(files['index.html']);expect(f.applied[0][0]).toBe('rreth-nesh.html');expect(f.ui.hasAttachment()).toBe(false);
   await f.workspace.open(ID);expect(f.workspace.snapshot().source.files['rreth-nesh.html']).toContain(DATA);f.ui.dispose();
+ });
+ it('prepares the attached logo immediately on a dedicated button, and saves all pages only after approval',async()=>{
+  const f=fixture();await f.workspace.open(ID);await f.select('file');f.prompt.value='text\nInvalid instruction';
+  f.btn('prepareLogo').click();
+  expect(f.prompt.value).toBe('Vendose këtë foto si logo në të gjitha faqet.');
+  expect(f.box.querySelector('.studio-photo-review').hidden).toBe(false);expect(f.stats()).toMatchObject({writes:0,uploads:0});
+  f.btn('approve').click();await wait();await wait();
+  expect(f.stats()).toMatchObject({writes:1,uploads:1,rev:2});
+  for(const path of ['index.html','rreth-nesh.html','services.html'])expect(f.stats().saved[path]).toContain('<img class="xs-site-logo"');
+  expect(f.ui.hasAttachment()).toBe(false);f.ui.dispose();
  });
  it('requires a new proposal after changes and clears local attachment when switching projects',async()=>{
   const f=fixture();await f.workspace.open(ID);await f.select('file');f.prompt.value=sq;f.ui.propose();f.prompt.value=en;f.prompt.dispatchEvent(new Event('input'));

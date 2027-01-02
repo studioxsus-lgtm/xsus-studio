@@ -1,6 +1,6 @@
 import {encodeCover} from './visual-identity.mjs?v=195';
 import {checkMediaResponse,MEDIA_MAX_DATA,MEDIA_MAX_ITEMS} from './media-source.mjs?v=195';
-import {parsePhotoInstruction,buildPhotoPlacement} from './prompt-photo-command.mjs?v=195';
+import {parsePhotoInstruction,buildPhotoPlacement} from './prompt-photo-command.mjs?v=197';
 import {createBrowserPreview} from './browser-preview.mjs?v=184';
 import {isProductEditCommand,parseProductEdit,productSnapshot,planProductEdit,sameProduct,productPayload,verifyProductResult} from './catalog-product-edit.mjs?v=193';
 import {isCatalogPage} from './catalog-preview.mjs?v=192';
@@ -8,6 +8,9 @@ const copy={
  add:['Add photo','Shto foto','Ajouter une photo'],
  drop:['Or drop a photo onto the AI field (JPG, PNG, WebP).','Ose tërhiq foton mbi fushën e AI (JPG, PNG, WebP).','Ou déposez une photo dans le champ IA (JPG, PNG, WebP).'],
  alt:['Photo description (alt text)','Përshkrimi i fotos (tekst alternativ)','Description de la photo (texte alternatif)'],
+ prepareLogo:['Prepare as logo on all pages','Përgatit si logo në të gjitha faqet','Préparer comme logo sur toutes les pages'],
+ logoCommand:['Use this photo as the website logo.','Vendose këtë foto si logo në të gjitha faqet.','Utilisez cette photo comme logo du site.'],
+ placementFailed:['The photo instruction is valid, but this project could not accept the requested placement. No change was saved.','Udhëzimi është i vlefshëm, por projekti nuk pranoi vendosjen e zgjedhur. Nuk u ruajt asnjë ndryshim.','La commande est valide, mais le projet ne peut pas accepter cet emplacement. Aucun changement enregistré.'],
  remove:['Remove attachment','Hiq foton','Retirer la photo'],
  attached:['Photo attached locally. Name the exact page or product in your instruction.','Fotoja është bashkëngjitur lokalisht. Shkruaj emrin e saktë të faqes ose produktit.','Photo jointe localement. Indiquez la page ou le produit exact.'],
  example:['Place this photo on page "About us", in section "Our story", below the heading.','Vendose këtë foto në faqen "Rreth nesh", në seksionin "Kush jemi", poshtë titullit.','Place cette photo sur la page "À propos", dans la section "Notre histoire", sous le titre.'],
@@ -48,12 +51,12 @@ export function mountPromptPhoto({document,container,prompt,app,isBlocked=()=>fa
  const make=(tag,key)=>{const e=document.createElement(tag);if(key){e.dataset.photoCopy=key;e.textContent=t(key)}return e};
  const button=k=>{const b=make('button',k);b.type='button';return b};
  const root=make('div');root.className='studio-prompt-photo';root.hidden=true;
- const bar=make('div'),choose=button('add'),hint=make('small','drop'),file=make('input'),status=make('p'),attachment=make('div'),img=make('img'),description=make('input'),name=make('span'),remove=button('remove'),help=make('details'),helpTitle=make('summary','examples'),example=make('p','example'),positions=make('small','positions');
+ const bar=make('div'),choose=button('add'),hint=make('small','drop'),file=make('input'),status=make('p'),attachment=make('div'),img=make('img'),description=make('input'),name=make('span'),remove=button('remove'),prepareLogo=button('prepareLogo'),help=make('details'),helpTitle=make('summary','examples'),example=make('p','example'),positions=make('small','positions');
  bar.className='studio-photo-bar';attachment.className='studio-photo-attachment';file.type='file';file.accept='image/jpeg,image/png,image/webp';file.hidden=true;description.type='text';description.maxLength=150;status.setAttribute('role','status');
  img.alt='';img.loading='lazy';const label=make('label');label.append(make('span','alt'),description);attachment.append(img,name,label,remove);bar.append(choose,hint,file);help.append(helpTitle,example,positions,make('p','productExample'),make('p','productEditExample'));
  const review=make('section'),title=make('h3','review'),target=make('p'),notice=make('small','private'),surface=make('div'),approve=button('approve'),reject=button('reject'),actions=make('div');
  review.className='studio-photo-review';surface.className='studio-photo-preview';actions.className='studio-photo-actions';actions.append(approve,reject);review.append(title,target,notice,surface,actions);
- root.append(bar,attachment,help,status,review);container.insertBefore(root,prompt.nextSibling);
+ root.append(bar,attachment,prepareLogo,help,status,review);container.insertBefore(root,prompt.nextSibling);
  let attached=null,pending=null,preview=null,project=null,disposed=false,working=false,statusKey='';
  const say=k=>{statusKey=k;status.textContent=t(k);status.hidden=!k};
  function clearPending(){preview?.dispose();preview=null;pending=null;surface.replaceChildren();review.hidden=true}
@@ -66,8 +69,8 @@ export function mountPromptPhoto({document,container,prompt,app,isBlocked=()=>fa
   root.hidden=!s.id||!s.revision||!s.source;
   if(pending&&!matches(s)&&!working){clearPending();say('stale')}
   const locked=working||s.busy||s.dirty||!!s.proposal||isBlocked()||root.hidden;
-  choose.disabled=file.disabled=description.disabled=remove.disabled=approve.disabled=reject.disabled=locked;
-  attachment.hidden=!attached;help.hidden=!attached;review.hidden=!pending;
+  choose.disabled=file.disabled=description.disabled=remove.disabled=prepareLogo.disabled=approve.disabled=reject.disabled=locked;
+  attachment.hidden=!attached;prepareLogo.hidden=!attached;help.hidden=!attached;review.hidden=!pending;
   if(attached){img.src=attached.data;name.textContent=attached.name}
   if(pending?.kind==='product'){
     title.dataset.photoCopy='productReview';title.textContent=t('productReview');approve.dataset.photoCopy='productApprove';approve.textContent=t('productApprove');target.textContent=pending.product.before.name;
@@ -131,13 +134,13 @@ export function mountPromptPhoto({document,container,prompt,app,isBlocked=()=>fa
   const s=current();clearPending();if(disposed||working||!attached||!s.id||s.busy||s.dirty||s.proposal)return;
   const alt=description.value.trim();if(!alt||/[\u0000-\u001f]/.test(alt)){say('description');description.focus();return}
   try{
-   const plan=parsePhotoInstruction(document,s.source.files,prompt.value);
+   let plan;try{plan=parsePhotoInstruction(document,s.source.files,prompt.value)}catch{say('clarify');return}
    const item={id:document.defaultView.crypto.randomUUID(),data:attached.data,alt};
    const files=buildPhotoPlacement(s.source.files,plan,item);
    pending={id:s.id,revision:s.revision,sourceRevision:s.source.revision,request:prompt.value,plan,item,files};
    preview=createBrowserPreview({document,container:surface,files,initialPage:plan.path,initialDevice:document.defaultView.matchMedia?.('(max-width: 640px)').matches?'mobile':'desktop'});
    say('');render();review.scrollIntoView?.({block:'nearest'});
-  }catch(e){clearPending();say(e?.message==='No changes'||e?.message==='Media image already placed'?'nochange':e?.message==='Media page size exceeded'||e?.message==='Page is too large'?'quota':'clarify')}
+  }catch(e){clearPending();say(e?.message==='No changes'||e?.message==='Media image already placed'?'nochange':e?.message==='Media page size exceeded'||e?.message==='Page is too large'?'quota':'placementFailed')}
  }
  async function acceptProduct(){
   const s=current(),p=pending;if(disposed||working||isBlocked()||!matches(s)||s.busy||p?.kind!=='product')return;
@@ -195,6 +198,7 @@ export function mountPromptPhoto({document,container,prompt,app,isBlocked=()=>fa
   }catch(e){if(!disposed&&current().id===p.id){clearPending();say(e?.message==='Media image already placed'||e?.message==='No changes'?'nochange':e?.status===413||e?.status===507||e?.code==='Quota exceeded'||e?.code==='Media library quota exceeded'||e?.message==='Media page size exceeded'?'quota':'failed')}}
   finally{working=false;if(!disposed){onBusy(false);render();if(applied)onApplied(p.plan.path,p.request,p.id)}}
  }
+ prepareLogo.addEventListener('click',()=>{if(prepareLogo.disabled||!attached)return;prompt.value=t('logoCommand');prompt.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));void propose()});
  function drag(e){if(!Array.from(e.dataTransfer?.types??[]).includes('Files'))return; e.preventDefault();if(!root.hidden&&!isBlocked()&&!working){e.dataTransfer.dropEffect='copy';prompt.classList.add('studio-photo-drop-active')}}
  function leave(){prompt.classList.remove('studio-photo-drop-active')}
  function drop(e){if(!Array.from(e.dataTransfer?.types??[]).includes('Files')&&!e.dataTransfer?.files?.length)return;e.preventDefault();leave();if(!root.hidden)void select(e.dataTransfer.files)}

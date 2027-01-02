@@ -38,11 +38,19 @@ function resolvePage(document,files,name){
  return [...matches][0];
 }
 export function parsePhotoInstruction(document,files,request){
- if(typeof request!=='string'||request.length>1000||/[\r\n]/.test(request))bad();
- const names=[],normalized=request.replace(/[“”«»]/g,'"').replace(/"([^"<>]{1,150})"/g,(_,name)=>'@'+(names.push(name)-1));
+ if(typeof request!=='string'||request.length>1000)bad();
+ // Mobile copy may include the displayed plain-code language or a trailing newline.
+ // Still accept exactly one command; never combine separate instructions.
+ let clean=request.trim().replace(/^(?:text|plain text)\r?\n+/i,'').trim();
+ const fenced=/^```(?:text|plaintext)?[ \t]*\r?\n([^\r\n]+)\r?\n```$/i.exec(clean);
+ if(fenced)clean=fenced[1].trim();
+ if(/[\r\n]/.test(clean)||!clean)bad();
+ const names=[],normalized=clean.replace(/[“”«»]/g,'"').replace(/"([^"<>]{1,150})"/g,(_,name)=>'@'+(names.push(name)-1));
  if(normalized.includes('"')||names.length>2)bad();
  const command=fold(normalized).replace(/[.!]$/,'').trim();
  if(logoInstruction.test(command)&&!names.length)return {placement:'logo',path:'index.html'};
+ // Natural Albanian gallery-first wording (the same single-page placement).
+ if(names.length===1&&/^(?:vendos(?:e)?|shto(?:je)?|dergo(?:je)?) (?:kete foto|kete imazh|foton|imazhin) ne galerine e faqes @0$/.test(command))return {placement:'gallery',path:resolvePage(document,files,names[0])};
  const match=pageInstruction.exec(command);
  if(!match||!names.length||names.length===2&&!command.includes('@1')||names.length===1&&command.includes('@1'))bad();
  const ending=match[1]?.replace(/(?: of (?:the )?(?:page|section)| te (?:faqes|seksionit)| de la (?:page|section))$/,'').trim()??'';

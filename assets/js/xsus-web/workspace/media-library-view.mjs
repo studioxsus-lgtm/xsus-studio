@@ -28,6 +28,8 @@ const words={
  'Image saved privately. Choose where to place it.':['Imazhi u ruajt privatisht. Zgjidh ku ta vendosësh.','Image enregistrée en privé. Choisissez son emplacement.'],
  'Image deleted from library; placed copies are unchanged.':['Imazhi u fshi nga biblioteka; kopjet e vendosura nuk ndryshuan.','Image supprimée de la bibliothèque ; les copies insérées sont inchangées.'],
  'Website version saved. Publish again to update the public site.':['Versioni i website-it u ruajt. Publiko përsëri për të përditësuar faqen publike.','Version du site enregistrée. Republiez pour mettre à jour le site public.'],
+ 'Image already in library. The existing image is selected.':['Imazhi ishte në bibliotekë. Është zgjedhur ai ekzistues.','L’image était déjà dans la bibliothèque. Elle est sélectionnée.'],
+ 'This project cannot accept that image placement. No website version was saved.':['Projekti nuk pranoi vendosjen e zgjedhur. Nuk u ruajt asnjë version i ri.','Le projet n’accepte pas cet emplacement. Aucune nouvelle version enregistrée.'],
  'Image already in library. Select the existing image.':['Imazhi është tashmë në bibliotekë. Zgjidh imazhin ekzistues.','Image déjà dans la bibliothèque. Sélectionnez l’image existante.'],
  'Image already placed on this page.':['Imazhi është vendosur tashmë në këtë faqe.','Image déjà insérée sur cette page.'],
  'Image or project size limit reached. Remove an image or use a smaller one.':['U arrit kufiri i imazheve ose madhësisë. Hiq një imazh ose përdor një më të vogël.','Limite d’images ou de taille atteinte. Retirez une image ou utilisez une image plus petite.'],
@@ -119,9 +121,10 @@ export function mountMediaLibrary({document,container,app,isBlocked=()=>false,on
   if(['generation_unavailable','REQUEST_TIMEOUT','NETWORK_OR_CORS','authentication_required','invalid_logo_response','invalid_logo_image'].includes(e?.message))return 'XSUS Logo is temporarily unavailable. No candidate was saved.';
   if(e?.code==='Catalog image in use')return 'This photo is linked to a catalog item. Unlink it in the business dashboard first.';
   if(e?.code==='Media image already exists')return 'Image already in library. Select the existing image.';
+  if(e?.message==='Invalid photo placement')return 'This project cannot accept that image placement. No website version was saved.';
   if(e?.message==='No changes')return 'No change was needed.';
   if(e?.message==='Media image already placed')return 'Image already placed on this page.';
-  if(e?.status===507||e?.status===413||e?.message==='Media page size exceeded'||e?.message==='Page is too large')return 'Image or project size limit reached. Remove an image or use a smaller one.';
+  if(e?.status===507||e?.status===413||e?.code==='Quota exceeded'||e?.code==='Media library quota exceeded'||e?.message==='Media page size exceeded'||e?.message==='Page is too large')return 'Image or project size limit reached. Remove an image or use a smaller one.';
   if(e?.status===409||e?.message==='Revision conflict')return 'Library changed elsewhere. Refresh it before trying again.';
   return 'Could not complete the image operation. Check the image or connection.';
  };
@@ -146,6 +149,12 @@ export function mountMediaLibrary({document,container,app,isBlocked=()=>false,on
     if(!loaded)throw Error('Invalid media response');
     const uploading=kind==='upload'||kind==='generated-upload';if(kind==='generated-upload'&&!generated)throw Error('Invalid media response');const data=kind==='generated-upload'?generated.data:kind==='upload'?await encode(chosen,document,{maxData:MEDIA_MAX_DATA}):null;const imageAlt=kind==='generated-upload'?generated.alt:description.trim();
     if(disposed||workspace.snapshot().id!==id)throw Error('Revision conflict');
+    // Re-select the exact image if an earlier upload already succeeded.
+    // Preserve its saved description and avoid a duplicate write/quota charge.
+    if(uploading){
+     const existing=state.items.find(x=>x.data===data);
+     if(existing){selected=existing.id;file.value='';alt.value='';if(kind==='generated-upload'){placement.value=generated.kind==='logo'?'logo':'cover';candidates=[];candidateIndex=null}say('Image already in library. The existing image is selected.');return}
+    }
     const input=uploading?{action:'upload',expectedRevision:expected,data,alt:imageAlt}:{action:'remove',expectedRevision:expected,id:image.id,approved:true};
     const next=checkMediaResponse(await app.media.mutate(id,input),id);
     if(next.revision!==expected+1||disposed||workspace.snapshot().id!==id)throw Error('Revision conflict');
