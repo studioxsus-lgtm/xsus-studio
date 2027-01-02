@@ -5,6 +5,11 @@ import {inferPresentationProfile} from './adaptive-design.mjs';
 import {isBoilerplate,pageRole} from './content-grounding.mjs';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/gu,' ');
 const profiles=[
+ {id:'bike-shop',pattern:/\b(?:bicycle (?:shop|store|sales|retail|dealer)|bike (?:shop|store|sales|retail|dealer)|cycling (?:shop|store)|dyqan\w* (?:per |i |me )?biciklet\w*|shitj\w* (?:e |te |me )?biciklet\w*|magasin (?:de |pour )?velos?|boutique (?:de |pour )?velos?|vente (?:de |des )?velos?)\b/u,
+ copy:{
+ en:['Find a bicycle for your next ride','From everyday city rides to longer journeys, explore bicycle information and compare the models and accessories confirmed in the catalogue.','Explore bicycles and accessories','Compare the intended use, fit, specifications, recorded availability and prices. Ask the shop to confirm current details before choosing.','Talk about your next ride','Share your riding needs and preferences; ask the shop about the appropriate bicycle and confirmed availability.'],
+ sq:['Gjej biçikletën për udhëtimin tënd','Nga lëvizjet në qytet te udhëtimet më të gjata, njihu me biçikletat dhe krahaso modelet e aksesorët e konfirmuar në katalog.','Zbulo biçikletat dhe aksesorët','Krahaso përdorimin, përmasat, specifikimet, disponueshmërinë dhe çmimet e regjistruara. Konfirmo detajet me dyqanin para se të zgjedhësh.','Diskuto udhëtimin e radhës','Trego nevojat dhe preferencat e tua; pyet dyqanin për biçikletën e përshtatshme dhe disponueshmërinë e konfirmuar.'],
+ fr:['Trouvez le vélo de votre prochaine sortie','Des trajets quotidiens aux plus longues sorties, découvrez les vélos et comparez les modèles et accessoires confirmés dans le catalogue.','Découvrez les vélos et accessoires','Comparez l’usage, la taille, les caractéristiques, les disponibilités et prix enregistrés. Confirmez les détails avec la boutique avant de choisir.','Parlons de votre prochaine sortie','Précisez vos besoins et préférences ; renseignez-vous auprès de la boutique sur le vélo adapté et les disponibilités confirmées.']}},
  {id:'bike',pattern:/\b(?:bicycle repair|bike repair|cycle repair|bicycle workshop|bike workshop|riparim\w* (?:te |i |e |per )?biciklet\w*|servis\w* (?:per )?biciklet\w*|atelier (?:de |pour la )?reparation (?:de |des )?velos?|reparation (?:de |des )?velos?)\b/u,
  copy:{
  en:['Ready for your next ride','A bicycle is more than a way to get around. Explore maintenance and repair information to prepare for your next ride.','Bicycle care and repairs','Describe the issue, the bicycle type and any unusual noise or change in handling when requesting repair information.','Discuss your bicycle','Tell the workshop what needs attention and ask for an assessment before agreeing to any work.'],
@@ -46,9 +51,11 @@ const profiles=[
  sq:['Kujtime që marrin formë','Njihu me qasjen e studios fotografike për të ruajtur njerëzit, çastet dhe historitë përmes imazheve.','Zbulo qasjen fotografike','Diskuto rastin, dritën, vendin dhe stilin vizual; fotografitë reale plotësohen nga fotografi.','Trego historinë tënde','Jep rastin, datën dhe preferencat para se të konfirmosh një seancë fotografike.'],
  fr:['Des souvenirs en images','Découvrez l’approche du studio pour saisir les personnes, les instants et les histoires en images.','Explorez l’approche photographique','Discutez de l’occasion, du lieu, de la lumière et du style ; les images du portfolio sont fournies par le photographe.','Racontez votre histoire','Précisez l’occasion, la date et vos préférences avant de confirmer une séance.']}}
 ];
-const compatible={florist:'retail',bakery:'retail',architecture:'portfolio',photography:'portfolio'};
+const compatible={'bike-shop':'retail',florist:'retail',bakery:'retail',architecture:'portfolio',photography:'portfolio'};
 const conflicting=/\b(?:restaurant\w*|restorant\w*|museum\w*|muze\w*|musee\w*|hotel\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|klinik\w*|clinique\w*|hair salon|parukeri\w*)\b/u;
 const secondary={
+ 'bike-shop':{en:['About the bicycle shop','Choosing a bicycle starts with understanding where and how you ride. Find confirmed product information in the catalogue.','Compare bicycle prices','Check the recorded price and availability for each model and accessory.'],sq:['Rreth dyqanit të biçikletave','Zgjedhja e biçikletës fillon duke kuptuar ku dhe si udhëton. Në katalog gjendet informacioni i konfirmuar për produktet.','Krahaso çmimet e biçikletave','Kontrollo çmimin dhe disponueshmërinë e regjistruar për çdo model dhe aksesor.'],fr:['À propos du magasin de vélos','Choisir un vélo commence par comprendre où et comment vous roulez. Retrouvez les informations confirmées dans le catalogue.','Comparez les prix des vélos','Vérifiez le prix et la disponibilité enregistrés pour chaque modèle et accessoire.']},
+
  bike:{en:['About the bicycle workshop','Every ride has different maintenance needs. The workshop’s confirmed approach and background belong here.','Understanding repair costs','The estimate depends on the bicycle, the required work and any parts; ask the workshop to confirm the cost.'],sq:['Rreth servisit të biçikletave','Çdo udhëtim ka nevoja të ndryshme mirëmbajtjeje. Këtu paraqitet qasja dhe historia e konfirmuar e servisit.','Kostoja e riparimit','Preventivi varet nga biçikleta, puna dhe pjesët e nevojshme; kërko konfirmimin e kostos nga servisi.'],fr:['À propos de l’atelier vélo','Chaque trajet implique des besoins d’entretien différents. Découvrez ici l’approche et le parcours confirmés de l’atelier.','Comprendre le coût de la réparation','Le devis dépend du vélo, des travaux et des pièces nécessaires ; demandez à l’atelier de confirmer le coût.']},
  auto:{en:['About the automotive workshop','A vehicle’s maintenance history helps put new symptoms in context. Explore the workshop’s confirmed approach.','Understanding the estimate','Labor and parts depend on the inspected vehicle and agreed work. Request a confirmed estimate before authorizing repairs.'],sq:['Rreth servisit të automjeteve','Historia e mirëmbajtjes ndihmon në kuptimin e simptomave të reja. Njihu me qasjen e konfirmuar të servisit.','Kupto preventivin','Puna dhe pjesët varen nga automjeti i kontrolluar dhe puna e miratuar. Kërko preventiv të konfirmuar.'],fr:['À propos du garage automobile','L’historique d’entretien aide à comprendre les nouveaux symptômes. Découvrez l’approche confirmée du garage.','Comprendre le devis','La main-d’œuvre et les pièces dépendent du véhicule inspecté et des travaux convenus. Demandez un devis confirmé.']},
  bakery:{en:['About the bakery','Bread brings people together around the table. The owner can share the bakery’s own story and baking approach here.','Bakery prices','Check the product size, ingredients and confirmed price with the bakery before ordering.'],sq:['Rreth furrës','Buka bashkon njerëzit rreth tryezës. Pronari mund të paraqesë këtu historinë dhe mënyrën e pjekjes së furrës.','Çmimet e furrës','Kontrollo madhësinë, përbërësit dhe çmimin e konfirmuar me furrën para porosisë.'],fr:['À propos de la boulangerie','Le pain rassemble autour de la table. Le propriétaire peut présenter ici son histoire et son approche de la boulangerie.','Tarifs de la boulangerie','Vérifiez le format, les ingrédients et le prix confirmé auprès de la boulangerie avant de commander.']},
@@ -56,15 +63,30 @@ const secondary={
  cleaning:{en:['About the cleaning business','Different spaces call for different cleaning arrangements. The provider can explain its confirmed approach and scope here.','Preparing a cleaning estimate','The estimate depends on the surface, condition and requested work; agree the cost and scope with the provider.'],sq:['Rreth kompanisë së pastrimit','Ambiente të ndryshme kërkojnë organizime të ndryshme pastrimi. Ofruesi mund të shpjegojë këtu qasjen dhe fushëveprimin e konfirmuar.','Përgatitja e preventivit','Preventivi varet nga sipërfaqja, gjendja dhe puna e kërkuar; konfirmo koston dhe fushëveprimin me ofruesin.'],fr:['À propos de l’entreprise de nettoyage','Les espaces différents nécessitent des modalités de nettoyage différentes. Le prestataire peut préciser ici son approche et son périmètre confirmés.','Préparer un devis de nettoyage','Le devis dépend de la surface, de son état et des travaux demandés ; convenez du coût et du périmètre avec le prestataire.']},
  architecture:{en:['About the architecture studio','Design starts with understanding a place and its people. Discover the studio’s confirmed background and design approach.','Discussing project fees','Fees depend on the agreed scope, deliverables and project constraints. Confirm a written proposal with the studio.'],sq:['Rreth studios së arkitekturës','Projektimi fillon me kuptimin e vendit dhe njerëzve. Njihu me historinë dhe qasjen e konfirmuar të studios.','Diskutimi i tarifave të projektit','Tarifat varen nga fushëveprimi, rezultatet e kërkuara dhe kufizimet e projektit. Konfirmo propozimin me shkrim me studion.'],fr:['À propos du studio d’architecture','La conception commence par la compréhension d’un lieu et de ses occupants. Découvrez le parcours et l’approche confirmés du studio.','Discuter des honoraires','Les honoraires dépendent du périmètre, des livrables et des contraintes convenus. Confirmez une proposition écrite avec le studio.']}
 };
-export function recognizeCreativeBusiness(prompt){
+function creativeOpeningScope(prompt){
  if(typeof prompt!=='string')return null;
  // Only the opening instruction may establish the business. Quoted marketing
  // copy, later page titles and examples cannot establish a second identity.
- const first=fold(prompt).replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/[.!?;\n]/u).find(s=>s.trim());
+ const preamble=fold(prompt).replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»/gu,' ').split(/^\s*(?:website (?:structure|pages|sections)|pages|sections|faqet(?: e website-it)?|struktura|seksionet|pages du site|structure du site|sections du site)\s*:/im)[0];
+ const clauses=preamble.split(/[.!?;\n]/u).filter(s=>s.trim()),first=clauses[0];
  if(!first||! /\b(?:create|build|design|make|website|site|krijo|bej|nderto|faqe|creez|creer|construisez|concevez)\b/u.test(first))return null;
- const scope=first.replace(/\b(?:no online payments|without online payments|pa pagesa online|sans paiements? en ligne)\b/gu,'');
+ // An explicit industry line may supplement an opening identity, never
+ // override a conflicting business. Only a named-project opening may
+ // accept an immediately following direct business noun phrase.
+ const industryLines=[...preamble.matchAll(/^\s*(?:industry|business type|sector|sektori|lloji i biznesit|aktiviteti|secteur|type d.activite)\s*:\s*([^\r\n]+)$/gim)].map(m=>m[1].trim());
+ if(new Set(industryLines).size>1)return null;
+ const second=clauses[1]?.trim()??'';
+ const nextBusiness=!industryLines.length&&/\b(?:named|called|with (?:the )?name|me emrin|nomme|appele)\b/u.test(first)&&!profiles.some(x=>x.pattern.test(first))&&profiles.some(x=>{const m=x.pattern.exec(second);return m&&/^(?:a |an |the |nje |un |une |le |la )?$/u.test(second.slice(0,m.index))})?second:'';
+ const scope=[first,industryLines[0]??nextBusiness].join(' ').replace(/\b(?:no online payments|without online payments|pa pagesa online|sans paiements? en ligne)\b/gu,'');
+ return scope;
+}
+export function creativeBusinessCandidates(prompt){const scope=creativeOpeningScope(prompt);return scope?profiles.filter(x=>x.pattern.test(scope)).map(x=>x.id):[]}
+export function recognizeCreativeBusiness(prompt){
+ const scope=creativeOpeningScope(prompt);if(!scope)return null;
  if(/\b(?:not|instead|without|no|maybe|optional|mos|jo|pa|ose|ndoshta|sans|pas|ou|peut etre)\b/u.test(scope))return null;
- const matched=profiles.filter(x=>x.pattern.test(scope));
+ let matched=profiles.filter(x=>x.pattern.test(scope));
+ // Bicycle sales and repair can be combined in one shop; do not merge unrelated sectors.
+ if(matched.length===2&&matched.some(x=>x.id==='bike-shop')&&matched.some(x=>x.id==='bike'))matched=matched.filter(x=>x.id==='bike-shop');
  if(matched.length!==1||conflicting.test(scope))return null;
  const old=inferPresentationProfile(scope);
  if(old&&old!==compatible[matched[0].id])return null;
@@ -74,6 +96,11 @@ export function recognizeCreativeBusiness(prompt){
 // Optional topical composition from instructions, not from guessed menu items or
 // quoted text. Labels describe information requested, not actual services offered.
 const topics={
+ 'bike-shop':[
+  [/\b(?:city bikes?|urban bikes?|city bicycles?|urban bicycles?|biciklet\w* urbane|velos? de ville)\b/u,['city bicycles','biçikletat urbane','vélos de ville']],
+  [/\b(?:mountain bikes?|biciklet\w* malore|vtt)\b/u,['mountain bicycles','biçikletat malore','VTT']],
+  [/\b(?:accessories|aksesor\w*|accessoires)\b/u,['accessories','aksesorët','accessoires']]],
+
  bike:[
   [/\b(?:brakes?|frena\w*|freins?)\b/u,['brakes','frenat','freins']],
   [/\b(?:chains?|zinxhir\w*|chaines?)\b/u,['the chain','zinxhiri','chaîne']],
@@ -162,21 +189,34 @@ export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=
  // Only when the customer explicitly asks for calls to action: link to
  // existing, uniquely identified pages, and never replace explicit actions.
  const ctaRequested=fold(prompt).split(/[.!?;\n]/u).some(clause=>/\b(?:clear calls? to action|calls? to action|butona? veprimi|thirrje per veprim|appels? a l action)\b/u.test(clause)&&!/\b(?:no|not|without|avoid|never|mos|pa|sans|pas de|eviter)\b/u.test(clause));
- const actionLabels={en:{booking:'Request a reservation',services:'Explore services',contact:'Contact us'},sq:{booking:'Kërko rezervim',services:'Zbulo shërbimet',contact:'Na kontakto'},fr:{booking:'Demander une réservation',services:'Découvrir les services',contact:'Nous contacter'}};
+ const actionLabels={en:{catalog:'Explore the catalogue',booking:'Request a reservation',services:'Explore services',contact:'Contact us'},sq:{catalog:'Shiko katalogun',booking:'Kërko rezervim',services:'Zbulo shërbimet',contact:'Na kontakto'},fr:{catalog:'Découvrir le catalogue',booking:'Demander une réservation',services:'Découvrir les services',contact:'Nous contacter'}};
  const homeActions=[];
- if(ctaRequested)for(const role of ['booking','services','contact']){
-  const targets=model.pages.filter(p=>p.path!=='index.html'&&p.sections.some(s=>s.role===role&&(role==='services'||s.feature===role)));
+ const noActions=/\b(?:no|without|avoid|never|mos|pa|sans|pas de)\s+(?:(?:decorative|action|veprimi|dekorativ\w*)\s+)?(?:buttons?|cta|calls? to action|butona?\w*|thirrje per veprim|boutons?|appels? a l action)\b/u.test(fold(prompt));
+ if(!noActions&&(ctaRequested||profile.id==='bike-shop'&&implicitHeadings))for(const role of (profile.id==='bike-shop'?['catalog','services','contact']:['booking','services','contact'])){
+  const targets=model.pages.filter(p=>p.path!=='index.html'&&p.sections.some(s=>s.role===role&&(role==='services'||role==='catalog'||s.feature===role)));
   if(targets.length===1&&homeActions.length<2)homeActions.push({label:actionLabels[language][role],target:targets[0].title});
  }
  const pages=model.pages.map(p=>{
-  const sections=p.sections.map((s,i)=>{
+  let sections=p.sections.map((s,i)=>{
    if(s.body.length||s.items.length||s.actions.length)return s;
    const role=aliases[s.role]??(i===0&&p.path==='index.html'?'home':null);
    const copy=roleCopy(profile,language,role,prompt);if(!copy)return s;
    changed=true;
    return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]],...(p.path==='index.html'&&s.role==='hero'&&homeActions.length?{actions:homeActions}:{})};
   });
-  return sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
+  // The new shop profile gets one practical, editorial decision guide
+  // on an otherwise empty implicit home page. No fake product record,
+  // review, client count or price; no change to explicit section layouts.
+  const onlyHero=/\b(?:only (?:a |the )?hero|hero only|vetem (?:seksioni i )?kreut|vetem hero|uniquement (?:le )?hero|une seule section|one section only|vetem nje seksion)\b/u.test(fold(prompt));
+  if(profile.id==='bike-shop'&&implicitHeadings&&model.mode==='pages'&&p.path==='index.html'&&sections.length===1&&sections[0].role==='hero'&&!onlyHero&&!p.sections[0].body.length&&!p.sections[0].items.length){
+   const guide={
+    en:['Choose with confidence',[['Where you ride','Think about your usual terrain, distance and how often you cycle.'],['Fit and comfort','Ask about the frame size and riding position that suit you.'],['Practical details','Check the recorded specifications, price and availability in the catalogue.']]],
+    sq:['Zgjidh me kujdes',[['Ku udhëton','Mendo për terrenin, distancën dhe sa shpesh përdor biçikletën.'],['Përmasa dhe rehatia','Pyet për përmasat e kornizës dhe pozicionin e përshtatshëm të udhëtimit.'],['Detajet praktike','Kontrollo specifikimet, çmimin dhe disponueshmërinë e regjistruar në katalog.']]],
+    fr:['Choisissez en connaissance de cause',[['Vos trajets','Pensez au terrain, à la distance et à la fréquence de vos déplacements.'],['Taille et confort','Renseignez-vous sur la taille du cadre et la position adaptées.'],['Les détails pratiques','Vérifiez les caractéristiques, le prix et la disponibilité enregistrés dans le catalogue.']]]
+   }[language];
+   if(guide){sections=[...sections,{title:guide[0],heading:guide[0],role:'custom',id:'xs-bike-selection-guide',body:[],items:guide[1].map(([title,body])=>({title,body})),layout:'grid',actions:[],goal:null,received:null,feature:null}];changed=true}
+  }
+  return sections.length!==p.sections.length||sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
  });
  return changed?{...model,pages}:model;
 }

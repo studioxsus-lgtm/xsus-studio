@@ -1,4 +1,4 @@
-import {recognizeCreativeBusiness} from './creative-content.mjs';
+import {recognizeCreativeBusiness,creativeBusinessCandidates} from './creative-content.mjs';
 import {explicitMediaSubject,mediaBusinessBrief,compatibleMediaSubject,premiumMediaPresentation,premiumMediaCss} from './premium-media.mjs';
 import {originalHeroes} from './original-visual-axes.mjs';
 // V7.6: bounded, local illustrative photography, never an actual business claim.
@@ -21,7 +21,10 @@ import bakeryBread from './stock-images/bakery-bread.mjs';
 import hotelRoom from './stock-images/hotel-room.mjs';
 import cultureWorkshop from './stock-images/culture-workshop.mjs';
 import floralArrangement from './stock-images/floral-arrangement.mjs';
-const catalog=new Map([floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+import bikeWorkshop from './stock-images/bicycle-workshop.mjs';
+import autoWorkshop from './stock-images/automotive-workshop.mjs';
+import cleaningService from './stock-images/cleaning-service.mjs';
+const catalog=new Map([bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 
 import compact0 from './stock-images/compact/bakery-bread.mjs';
 import compact1 from './stock-images/compact/bakery.mjs';
@@ -37,8 +40,15 @@ import compact10 from './stock-images/compact/quick-service.mjs';
 import compact11 from './stock-images/compact/shop-homegoods.mjs';
 import compact12 from './stock-images/compact/shop.mjs';
 import compactFloral from './stock-images/compact/floral-arrangement.mjs';
-const compactCatalog=new Map([compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
+import compactBike from './stock-images/compact/bicycle-workshop.mjs';
+import compactAuto from './stock-images/compact/automotive-workshop.mjs';
+import compactCleaning from './stock-images/compact/cleaning-service.mjs';
+const compactCatalog=new Map([compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
+ 'bicycle-workshop':{en:'A commuter bicycle beside a tidy bicycle workshop and display wheels',sq:'Biçikletë urbane pranë një servisi të rregullt dhe rrotave të ekspozuara',fr:'Vélo urbain près d’un atelier ordonné et de roues exposées'},
+ 'automotive-workshop':{en:'An unbranded car inside an illustrative automotive repair workshop',sq:'Automjet pa markë brenda një servisi ilustrues',fr:'Voiture sans marque dans un atelier automobile illustratif'},
+ 'cleaning-service':{en:'Cleaning cloths, spray bottles and a vacuum in a bright interior',sq:'Lecka pastrimi, shishe spërkatëse dhe fshesë me korrent në një ambient të ndriçuar',fr:'Chiffons, pulvérisateurs et aspirateur dans un intérieur lumineux'},
+
  'floral-arrangement':{en:'Ivory and champagne floral arrangement with green foliage in an illustrative studio',sq:'Kompozim me lule ngjyrë fildishi dhe shampanje me gjelbërim në një studio ilustruese',fr:'Composition florale ivoire et champagne avec feuillage vert dans un atelier illustratif'},
  'culture-workshop':{en:'A shared workshop table, books and woven textiles in an illustrative cultural space',sq:'Tavolinë e përbashkët pune, libra dhe tekstile të endura në një hapësirë kulturore ilustruese',fr:'Table d’atelier partagée, livres et textiles tissés dans un espace culturel illustratif'},
  'museum-gallery':{en:'Museum gallery with ceramics and framed artworks',sq:'Galeri muzeu me qeramikë dhe vepra arti të kornizuara',fr:'Galerie de musée avec céramiques et œuvres encadrées'},
@@ -54,6 +64,7 @@ const descriptions={
  bakery:{en:'Fresh bread and croissants on a wooden bakery table',sq:'Bukë të freskëta dhe kroasantë mbi tavolinë druri',fr:'Pains frais et croissants sur une table en bois'},
  shop:{en:'Neutral ceramics, linen and unbranded boxes on retail shelves',sq:'Qeramikë neutrale, pëlhura dhe kuti pa markë në rafte dyqani',fr:'Céramiques neutres, linge et boîtes sans marque sur des étagères'}
 };
+const nicheImages=Object.freeze({'bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
 const labels={en:'AI-generated illustration · not a photo of this business',sq:'Imazh ilustrues i gjeneruar me AI · jo fotografi e këtij biznesi',fr:'Illustration générée par IA · pas une photo de cet établissement'};
 const fold=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const boundary=/^\s*(?:website (?:pages|structure|sections)|pages|sections|faqet(?: e website-it)?|struktura|seksionet|pages du site|structure du site|sections du site|heading|title|text|titulli|teksti|titre|texte)\s*:/im;
@@ -62,7 +73,7 @@ const optOut=/\b(?:no|without|avoid|do not use|don.t use|mos perdor\w*|pa|sans|p
 const actualOnly=/\b(?:real|actual|authentic|original|my|our|own|te verteta|reale|origjinale|tona|mia|personale|reelles?|authentiques?|nos|mes|propres)\s+(?:business\s+|restaurant\s+|hotel\s+|museum\s+|store\s+|product\s+)?(?:photos?|photographs?|photography|images?|pictures?|fotografi\w*|foto\w*|imazh\w*)\b|\b(?:photos?|fotot?|fotografi\w*|images?|imazhet?)\s+(?:of (?:my|our|the actual)|of the real|e (?:biznesit|restorantit|hoteli\w*|muzeut|mia|tona|verteta)|te verteta|reale|personale|du vrai|de notre|de mon|reelles?|authentiques?)\b/u;
 const unsupportedFood=/\b(?:sushi|japanese|japonez\w*|japonais|chinese|kinez\w*|chinois|indian|indian\w*|indien|thai|tailandez\w*|mexican|meksikan\w*|mexicain|vegan\w*|halal|kosher|seafood|fruta deti|fruits de mer|steakhouse|gluten.free)\b/u;
 const unsupportedMuseum=/\b(?:science museum|science and technology|technology museum|natural history|military museum|muze\w* (?:shkenc\w*|teknologj\w*|ushtarak\w*)|musee (?:scientifique|des sciences|militaire|d.histoire naturelle))\b/u;
-const specificShop=/\b(?:electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|informatique|technologique|technologjike|vetements|chaussures|bijoux|pharmacie)\b/u;
+const specificShop=/\b(?:bicycle\w*|bike\w*|cycling|biciklet\w*|velo\w*|electronics|technology|fashion|clothing|shoes|jewelry|jewellery|pharmacy|automotive|elektronik\w*|veshje\w*|kepuc\w*|bizhuteri\w*|farmaci\w*|electronique|informatique|technologique|technologjike|vetements|chaussures|bijoux|pharmacie)\b/u;
 const genericShop=/\b(?:website for (?:a|an|the) (?:shop|store)|online shop|online store|dyqan online|boutique en ligne|magasin en ligne)\b/u;
 const culture=/\b(?:cultural cent(?:er|re)|community cent(?:er|re)|cultural association|centre culturel|centre communautaire|association culturelle|qend(?:er|r)\w* kulturor\w*|shoqat\w* kulturor\w*)\b/u;
 const bake=/\b(?:bakery|bakeries|boulangerie\w*|patisserie\w*|furre\w* buke|furra buke|furr\w* buke)\b/u;
@@ -84,7 +95,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  const originalScope=scopeOf(prompt);
  const media=explicitMediaSubject(prompt);
  if(media.status==='retain')return media;
- if(optOut.test(originalScope)||actualOnly.test(originalScope)||/https?:\/\/\S+\.(?:png|jpe?g|webp)(?:\?|\b)/i.test(originalScope))return {status:'retain',reason:'owner-photo-preference'};
+ if(optOut.test(originalScope)||/\b(?:text only|vetem tekst|texte uniquement|(?:no|without|avoid|mos|pa|sans|pas de)\s+(?:(?:decorative|ai|generated|dekorativ\w*)\s+)?(?:illustrations?|ilustrim\w*|illustration\w*))\b/u.test(originalScope)||actualOnly.test(originalScope)||/https?:\/\/\S+\.(?:png|jpe?g|webp)(?:\?|\b)/i.test(originalScope))return {status:'retain',reason:'owner-photo-preference'};
  const scope=media.status==='selected'?scopeOf(mediaBusinessBrief(prompt)):originalScope;
  const v=media.status==='selected'?analyzeVisualBusiness(mediaBusinessBrief(prompt)):(visualBusiness??analyzeVisualBusiness(prompt));
  let id=null;
@@ -104,6 +115,13 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // illustration as a particular historic artifact or cultural institution.
  if(!id&&!v.sector&&culture.test(scope)&&! /\b(?:no|not|without|avoid|mos|jo|pa|sans|pas de)\s+(?:\w+\s+){0,3}(?:cultural|community|centre culturel|qend\w* kulturor\w*)\b/u.test(scope))id='culture-workshop';
  if((!id||id==='shop')&&(!v.sector||v.sector==='retail')&&recognizeCreativeBusiness(prompt)?.id==='florist')id='floral-arrangement';
+ // A sector-specific shop or service must not inherit unrelated home-goods
+ // imagery. The vetted creative classifier abstains on mixed or negated briefs.
+ const businessPrompt=media.status==='selected'?mediaBusinessBrief(prompt):prompt;
+ const subject=recognizeCreativeBusiness(businessPrompt)?.id;
+ if(!subject&&creativeBusinessCandidates(businessPrompt).some(id=>Object.hasOwn(nicheImages,id)))return {status:'retain',reason:'ambiguous-sector'};
+ const niche=nicheImages[subject];
+ if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional')&&(!id||id==='shop'))id=niche;
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
  if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
@@ -118,7 +136,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  if(media.status!=='selected'&&originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
  if(media.status==='selected')id=media.id;
  const a=stockImageInfo(id);
- return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'||id==='floral-arrangement'?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'||id==='floral-arrangement'||Object.values(nicheImages).includes(id)?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
 }
 const css=String.raw`
 /* XSUS V7 image intelligence — local AI-generated stock */

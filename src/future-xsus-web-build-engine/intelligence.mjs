@@ -48,7 +48,7 @@ import {createBrandTokens} from './brand.mjs';
 import {resolveAdaptiveDesign} from './adaptive-design.mjs';
 import {resolveAdvancedDesign} from './advanced-composition.mjs';
 import {groundPageContent} from './content-grounding.mjs';
-import {composeCreativeContent,composeCreativeFlexible} from './creative-content.mjs';
+import {composeCreativeContent,composeCreativeFlexible,recognizeCreativeBusiness} from './creative-content.mjs';
 import {composePage,createDesignSystem,parseInlineTheme,validInlineTheme} from './design.mjs';
 import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
@@ -167,7 +167,8 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  let compiledFlex;try{compiledFlex=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null}catch(e){if(scoped)return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false};throw e}
  const dynamicFlex=useFlex?composeDynamicFlexible(compiledFlex,dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
- const flexible=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true}):null;
+ const nicheEditorial=['bike-shop','bike','auto','cleaning'].includes(recognizeCreativeBusiness(request.prompt)?.id);
+ const flexible=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true||nicheEditorial&&!flex.explicit&&!outline.active}):null;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
  if(creativeDirection?.diversityEligible){
@@ -225,7 +226,10 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const componentVisual=applyComponentIntelligence(result.project,componentPlan);result.project=componentVisual.project;
  const responsive=applyResponsiveIntelligence(result.project);result.project=responsive.project;
  const imageLed=!!imaged.placement&&image.presentation==='immersive'&&/\b(?:cinematic(?: [a-z-]+){0,3} (?:imagery|images?|photography|photos?)|imazhe? kinematografike|images? cinematographiques)\b/i.test(request.prompt);
- const depthPlan=(originalCompositionEnabled(creativeDirection)||rhythmPreference.mode==='adaptive'||imageLed)&&!depthPreference.explicit?{status:'retain',reason:'contextual-visual-composition'}:resolveDepthPlan(depthPreference,{seed:depthSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,confidence:visualBusiness.confidence});
+ // The new service imagery is already a strong focal point. Do not
+ // add an unrelated abstract scene unless the brief explicitly asks for 3D.
+ const nicheImageLed=!!imaged.placement&&['bicycle-workshop','automotive-workshop','cleaning-service'].includes(image.id);
+ const depthPlan=(originalCompositionEnabled(creativeDirection)||rhythmPreference.mode==='adaptive'||imageLed||nicheImageLed)&&!depthPreference.explicit?{status:'retain',reason:'contextual-visual-composition'}:resolveDepthPlan(depthPreference,{seed:depthSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector,confidence:visualBusiness.confidence});
  const depth=applyDepthIntelligence(result.project,depthPlan,language);result.project=depth.project;
  if(depthPreference.explicit&&depthPlan.status==='selected'&&!depth.applied)return {status:'clarification_required',questions:[{en:'The abstract 3D scene could not be safely added. Simplify the website or select 3D style: none.',sq:'Skena abstrakte 3D nuk mund të shtohej në mënyrë të sigurt. Thjeshto website-in ose zgjidh stilin 3D: asnjë.',fr:'La scène 3D abstraite ne peut pas être ajoutée en toute sécurité. Simplifiez le site ou choisissez style 3D : aucun.'}[language]],executable:false,publicationAuthorized:false};
  const brandPlan=resolveBrandIdentity(brandPreference,{name:grounded.name,seed:brandSeed,positioning:creativeDirection?.id??visualBusiness.positioning,sector:visualBusiness.sector});

@@ -77,7 +77,13 @@ export function parseFlexibleBrief(prompt,language='en'){
  if(header<0){const m=prompt.match(/\b(?:pages|faqe|faqet|pages du site)\s*:\s*([^\n]{3,320})/iu);if(!m||!m[1].includes(','))return null;mode='pages';inline=cleanPageInline(m[1]);header=lines.length-1;natural=true}
  const entries=[];let current=null,sub=null;const hasNumbered=lines.slice(header+1).some(l=>/^\s{0,2}\d{1,2}[.)]\s+/.test(l));
  function push(raw){const p=titleEntry(raw);if(!p||entries.length>=30)return false;current=section(p.title);if(p.body)current.body.push(p.body);current.sections=[];entries.push(current);sub=null;return true}
- if(inline){const names=inline.split(/\s*[,;]\s*/u).map(v=>unquote(v.replace(/[.!?]$/,''))).filter(Boolean);if(names.length<2||names.length>30||names.some(n=>!bounded(n,120)))return null;for(const n of names)push(n)}
+ if(inline){const names=inline.split(/\s*[,;]\s*/u).flatMap(v=>{
+  const raw=v.trim().replace(/[.!?]$/,'');if(mode!=='pages'||/^["“«]/u.test(raw))return [unquote(raw)];
+  // Only separate an unquoted conjunction when both labels are known page
+  // roles. A custom name or explicitly quoted title stays one page.
+  const pieces=raw.split(/\s+(?:and|dhe|et)\s+/iu);
+  return pieces.length===2&&pieces.every(x=>roleOf(x)!=='custom')?pieces.map(unquote):[unquote(raw)]
+ }).filter(Boolean);if(names.length<2||names.length>30||names.some(n=>!bounded(n,120)))return null;for(const n of names)push(n)}
  for(const raw of lines.slice(header+1)){const line=raw.trim();if(!line)continue;if(terminator.test(line))break;
   // A numbered heading declares a top-level entry; bullets following a heading
   // are instructions or explicit labelled content, not accidental new pages.

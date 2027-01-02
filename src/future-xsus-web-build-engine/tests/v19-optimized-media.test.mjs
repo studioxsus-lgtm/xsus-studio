@@ -12,7 +12,7 @@ import {fixtures} from './fixtures/v19-scoped-media-fixtures.mjs';
 import {optimizedCases} from './fixtures/v19-optimized-media-fixtures.mjs';
 const seeds={colorSeed:'fixed',typographySeed:'fixed',imageSeed:'fixed',componentSeed:'fixed',animationSeed:'fixed',depthSeed:'fixed',brandSeed:'fixed'};
 const gen=(c,prompt=c.prompt)=>generateFromPrompt({...c,...seeds,prompt},c.transport);
-test('all 14 derivatives are real bounded JPEGs, pinned and localized; originals unchanged',()=>{
+test('all 17 derivatives are real bounded JPEGs, pinned and localized; originals unchanged',()=>{
  for(const id of stockImageIds)for(const language of ['en','sq','fr']){
   const original=stockImagePlan(id,language),compact=stockImagePlan(id,language,'compact'),figure=stockImageFigure(compact,{scoped:true}),src=/src="([^"]+)"/.exec(figure)[1];
   assert.deepEqual(coverImageDimensions(src),{width:384,height:256});

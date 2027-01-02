@@ -3,7 +3,7 @@
 // scripts or feature changes. The class tokens are selected by the validated
 // creative-direction contract and remain editable through the same editor.
 export const newBusinessDirections=Object.freeze({
- bike:'cycle-workshop',auto:'automotive-workshop',bakery:'bakery-cafe',florist:'floral-studio',cleaning:'cleaning-service',architecture:'architecture-craft'
+ 'bike-shop':'cycle-workshop',bike:'cycle-workshop',auto:'automotive-workshop',bakery:'bakery-cafe',florist:'floral-studio',cleaning:'cleaning-service',architecture:'architecture-craft'
 });
 export const newHeroLayouts=Object.freeze(['panorama','gallery-wall','rail']);
 export const newMotifs=Object.freeze(['wheels','gauges','grain','petals','shine','blueprint','waves']);

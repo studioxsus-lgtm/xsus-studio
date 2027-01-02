@@ -5,6 +5,10 @@ const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLow
 const fields=/^\s*(?:images?|photos?|image subject|media subject|imazhet?|fotot?|subjekti i imazhit|sujet (?:de l.image|des images)|illustrations?)\s*:\s*([^\r\n]+)$/gim;
 const natural=/^\s*(?:use (?:an? )?(?:illustration|image) of|show (?:an? )?(?:illustration|image) of|perdor (?:nje )?(?:ilustrim|imazh) (?:te|me)|shfaq (?:nje )?(?:ilustrim|imazh) (?:te|me)|utilisez? (?:une )?(?:illustration|image) (?:de|d['’])|affichez? (?:une )?(?:illustration|image) (?:de|d['’]))\s*([^\r\n]+)$/gim;
 const entries=[
+ ['bicycle-workshop',/^(?:bicycle workshop|bike workshop|bicycle|bike|city bicycle|bicycle shop|servis bicikletash|biciklete|biciklete urbane|dyqan bicikletash|atelier velo|velo|velo urbain|magasin de velos)$/],
+ ['automotive-workshop',/^(?:automotive workshop|car repair workshop|car workshop|car repair|servis automjetesh|servis makinash|garage automobile|atelier automobile)$/],
+ ['cleaning-service',/^(?:cleaning kit|cleaning equipment|cleaning service|pajisje pastrimi|sherbime pastrimi|materiel de nettoyage|service de nettoyage)$/],
+
  ['floral-arrangement',/^(?:floral arrangement|flowers|bouquet|bouquet of flowers|kompozim me lule|lule|buqete|composition florale|fleurs|bouquet de fleurs)$/],
  ['culture-workshop',/^(?:cultural workshop|community workshop|cultural center workshop|atelier culturel|atelier communautaire|punetori kulturore|atelie kulturore|hapsire kulturore|hapesire kulturore)$/],
  ['family-dining',/^(?:pizza|pic[ae]|picat|pizzas)$/],
@@ -20,7 +24,7 @@ const entries=[
 const groups=Object.freeze({
  restaurant:['family-dining','fine-dining','quick-service','neighborhood-bistro'],
  museum:['museum','museum-gallery'],hotel:['hotel','hotel-room'],
- bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop'],floral:['floral-arrangement']
+ bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop'],floral:['floral-arrangement'],bicycle:['bicycle-workshop'],automotive:['automotive-workshop'],cleaning:['cleaning-service']
 });
 export function explicitMediaSubject(prompt){
  const value=String(prompt??'');
@@ -41,7 +45,7 @@ export function compatibleMediaSubject(base,requested){
 }
 // Detail subjects retain the entire composition; broad ambience permits a
 // cover crop. The source remains a single raster with its original dimensions.
-const detail=new Set(['museum','museum-gallery','shop','shop-homegoods','bakery','bakery-bread','fine-dining','family-dining','quick-service']);
+const detail=new Set(['bicycle-workshop','museum','museum-gallery','shop','shop-homegoods','bakery','bakery-bread','fine-dining','family-dining','quick-service']);
 export function premiumMediaPresentation(id){
  return detail.has(id)?'preserve-detail':'immersive';
 }
