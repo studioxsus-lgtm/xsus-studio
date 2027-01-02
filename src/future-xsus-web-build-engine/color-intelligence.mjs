@@ -104,7 +104,18 @@ function naturalDesignPalette(scope){
  return bg&&fg&&accent?{status:'exact',colors:{bg,fg,accent},natural:true}:null;
 }
 function analyze(prompt){
- const scope=scopeOf(prompt),role={};for(const [k,re] of Object.entries(roleFields)){const m=re.exec(scope);if(m)role[k]=m[1].toUpperCase()}
+ const scope=scopeOf(prompt),role={};
+ // Compact page lists may precede global design fields. Only standalone
+ // role declarations qualify; never search within detailed section copy.
+ const raw=fold(prompt),lines=raw.split(/\r?\n/),start=lines.findIndex(l=>boundary.test(l));
+ const simplePageList=start>=0&&/^\s*(?:website pages|pages|faqet(?: e website-it)?|pages du site)\s*:\s*[^:\n]+$/u.test(lines[start])&&/[,;]/u.test(lines[start]);
+ const trailing=simplePageList?lines.slice(start+1).join('\n'):'';
+ const detailed=trailing&&/^\s*(?:[-*]|\d+[.)]|(?:page|faqja|section|seksioni|rubrique|heading|title|text|titulli|teksti|description|titre|texte)\s*:)/imu.test(trailing);
+ for(const [k,re] of Object.entries(roleFields)){
+  const matches=[...scope.matchAll(new RegExp(re.source,'gimu')),...(trailing&&!detailed?[...trailing.matchAll(new RegExp(re.source,'gimu'))]:[])].map(m=>m[1].toUpperCase());
+  if(new Set(matches).size>1)return {status:'clarification_required',reason:'ambiguous'};
+  if(matches.length)role[k]=matches[0];
+ }
  const field=paletteField.exec(scope),hasRole=Object.keys(role).length>0;
  // An explicit color declaration may contain a multiline three-color list.
  // Bound to adjacent color-bearing lines; do not read supplied website copy.

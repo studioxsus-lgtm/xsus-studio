@@ -76,7 +76,7 @@ import {auditWebsiteSecurity,checkSecurityAuditRequest,pageSecurityChecks} from 
 import {createDomainBindings} from './domain-binding.mjs';
 import {createManagedSubdomains,managedHost} from './managed-subdomains.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief} from './flexible-brief.mjs';
-import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
+import {declaredProjectName} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
 import {productDetailEntry,publicProductDetailPage} from './product-detail.mjs';
@@ -312,7 +312,7 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
    const bound=bindScenarioArchitecture(scenarios.stories,model.pages,language);if(bound.questions)throw Error('Invalid destination');scopedStories=bound.stories;
   }catch{throw clarificationError((outcomes.flows.length?outcomeClarification(language):scenarioArchitectureQuestion(language)).questions)}
  }
- const projectName=(parseStructuredBrief(requirementPrompt,input.language??'en')||parseFlexibleBrief(requirementPrompt,input.language??'en'))&&declaredProjectName(requirementPrompt)||input.name;
+ const projectName=declaredProjectName(requirementPrompt)||input.name;
  const releaseGeneration=await scheduler.acquire(owner,{signal});active++;
  let job,artifact,underlying;
  try{

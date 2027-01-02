@@ -1,3 +1,5 @@
+import {normalizeHospitalityPhrase} from './adaptive-design.mjs';
+import {declaredProjectName} from './structured-brief.mjs';
 const fold=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const labels={
  museum:{sq:'Muzeu',en:'Museum',fr:'Musée'},
@@ -26,7 +28,8 @@ const extraSectors=[
  ['appointments',/\b(?:salon\w*|berber\w*|barber\w*|coiffeur\w*|parukeri\w*|spa|appointment booking|rezervim\w*\s+(?:te\s+)?takim\w*|prise de rendez-vous)\b/u]
 ];
 export function suggestProjectIdentity(prompt,language='en'){
- const raw=String(prompt).trim(),s=fold(raw);
+ const raw=String(prompt).trim(),s=normalizeHospitalityPhrase(fold(raw));
+ const declared=declaredProjectName(raw);if(declared)return declared;
  const explicit=raw.match(/(?:\bme\s+emrin|\bquajtur|\bnamed|\bcalled|\bnomm[ée]e?|\bappel[ée]e?)\s+["“«]([^"”»\n]{1,70})["”»]/iu);
  if(explicit&&/^[\p{L}\p{N}][\p{L}\p{N} .&’'\-]{0,69}$/u.test(explicit[1].trim()))return explicit[1].trim();
  const first=raw.split(/[\r\n]/u).find(line=>line.trim())??'';
@@ -40,6 +43,7 @@ export function suggestProjectIdentity(prompt,language='en'){
 }
 export function normalizeProjectIdentity(name,prompt,language){
  const value=String(name).trim(),raw=String(prompt).trim();
+ const declared=declaredProjectName(raw);if(declared)return declared;
  // Compatibility with old clients that sent the first 65 characters of the prompt.
  return value===raw||value===raw.slice(0,65).trim()?suggestProjectIdentity(raw,language):value;
 }

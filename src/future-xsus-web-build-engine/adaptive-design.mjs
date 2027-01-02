@@ -5,6 +5,8 @@ const defaults=Object.freeze({
 });
 export const visualProfiles=Object.freeze(Object.keys(defaults));
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+// A boutique hotel is lodging rather than a second retail business.
+export const normalizeHospitalityPhrase=s=>s.replace(/\b(?:boutique[ -]+hotel|hotel[ -]+(?:boutique|butik))\b/gu,'hotel');
 const sectors={
  museum:/\b(?:muze(?:u|un|ut|te)?|museum(?:s)?|musee(?:s)?)\b/u,
  restaurant:/\b(?:restorant\w*|restaurant\w*|ristorante|pizzeri\w*|piceri\w*|bistro\w*|brasserie\w*)\b/u,
@@ -39,7 +41,7 @@ function preferredPalette(prompt){
 }
 export function inferVisualProfile(prompt){
  if(typeof prompt!=='string')throw TypeError('Invalid design request');
- const normalized=fold(prompt);
+ const normalized=normalizeHospitalityPhrase(fold(prompt));
  // Abstain on negation and competing sectors rather than choosing an arbitrary profile.
  if(/\b(?:not|without|no|mos|jo|pa|sans|pas de|pas un|pas une)\s+(?:\w+\s+){0,2}(?:museum|muze\w*|musee|restaurant\w*|restorant\w*|shop|store|dyqan\w*|boutique\w*|portfolio\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|law firm|law office|legal advisory firm|legal practice|lawyer\w*|accounting firm|cabinet juridique|cabinet comptable|studio ligjor\w*|studio kontabiliteti)\b/u.test(normalized))return null;
  const matched=Object.entries(sectors).filter(([,rule])=>rule.test(normalized));
@@ -51,11 +53,11 @@ export function inferVisualProfile(prompt){
 // Identify genuinely competing business sectors; appointments can describe a
 // capability of a professional practice, not a second business.
 export function presentationSectorConflict(prompt){
- const normalized=fold(prompt),semantic=Object.entries(sectors).filter(([,rule])=>rule.test(normalized)),extra=Object.entries(visualOnly).filter(([,rule])=>rule.test(normalized));
+ const normalized=normalizeHospitalityPhrase(fold(prompt)),semantic=Object.entries(sectors).filter(([,rule])=>rule.test(normalized)),extra=Object.entries(visualOnly).filter(([,rule])=>rule.test(normalized));
  return semantic.length>1||semantic.length===1&&extra.some(([k])=>k==='hospitality')||semantic.length===0&&extra.length>1;
 }
 export function inferPresentationProfile(prompt){
- const normalized=fold(prompt);
+ const normalized=normalizeHospitalityPhrase(fold(prompt));
  const old=inferVisualProfile(prompt);
  const semanticMatches=Object.entries(sectors).filter(([,rule])=>rule.test(normalized));
  const newMatches=Object.entries(visualOnly).filter(([,rule])=>rule.test(normalized));
