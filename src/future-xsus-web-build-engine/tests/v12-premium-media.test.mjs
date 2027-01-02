@@ -32,10 +32,13 @@ test('unsupported, conflicting, opt-out and owner-only briefs never invent media
  'Create a restaurant website with our photos.\nImages: pizza',
  'Create a hotel website.\nImages: swimming pool',
  'Create a website for a museum.\nWEBSITE PAGES:\n1. Home\nImages: none',
- 'Créez un site pour une boutique informatique.',
  'Create a sushi restaurant website.\nImages: pizza',
  'Create a restaurant website.\nUse an illustration of a spaceship.'
  ])assert.equal(selected(p).status,'retain',p);
+ // Electronics is now a supported, pinned illustrative subject. Preserve the refusal boundaries.
+ assert.equal(selected('Créez un site pour une boutique informatique.','fr').id,'electronics-showroom');
+ assert.equal(selected('Créez un site pour une boutique informatique.\nImages : aucune','fr').status,'retain');
+ assert.equal(selected('Créez un site pour une boutique informatique.\nImages : sculpture','fr').status,'retain');
  assert.equal(selected('Create a website for a museum.\nWEBSITE PAGES:\n1. Home\nText: Images: none').status,'selected');
  assert.equal(selected('Un restaurant destiné aux parents avec enfants.\nImages : plat gastronomique','fr').id,'fine-dining');
  assert.equal(selected('Create a restaurant and museum website.\nImages: pizza').status,'retain');
