@@ -35,6 +35,7 @@ import {websiteFeatures,hasWebsiteFeature,pageWebsiteFeature} from './website-op
 import {structuredBriefScript} from './structured-brief.mjs';
 import {defaultBookingSchedule,scheduleLabel} from './business-time.mjs';
 import {catalogCss,catalogScript,readOnlyCatalog} from './catalog-presentation.mjs';
+import {productDetailEntries,productDetailLinks,publicProductDetailPage} from './product-detail.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -170,7 +171,7 @@ function form(release,kind,w,lang,snapshot=null){
  const fields=kind==='contact'?'<label>'+w[3]+'<textarea name="message" maxlength="2000" required></textarea></label>':'<p>'+w[9]+'</p><p>'+openWords[lang]+' ('+esc(zone)+'): '+esc(scheduleLabel(hours,lang))+'</p>'+renderBookingCalendar(snapshot,lang)+'<label>'+w[6].replace('UTC',esc(zone))+'<input name="slot" type="datetime-local" step="3600" required></label><label>'+w[7]+'<input name="quantity" type="number" min="1" max="100" required></label>';
  return '<section class="xsus-public-form"><h2>'+w[kind==='contact'?0:5]+'</h2><form data-xs-workflow-form="'+kind+'" method="post" action="/sites/'+release.id+'/'+kind+'">'+common+fields+'<p>'+w[15]+'</p><button type="submit"'+(kind==='booking'&&snapshot?.stale?' disabled':'')+'>'+w[kind==='contact'?4:8]+'</button></form></section>';
 }
-export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[],liveBooking=null,optimizeDelivery=true,onOptimization=null}={}){
+export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanLinks=false,canonicalClean=false,liveCatalog=[],liveBooking=null,optimizeDelivery=true,onOptimization=null,detailLinks=true}={}){
  const page=release.pages[path];if(!Object.hasOwn(release.pages,path)||!page)throw Error('Not found');
  const w=words[page.lang],role=pageRole({path,title:''});let extra='',html=renderCommunity(page.html,release,path,page.lang);
  const catalogPage=pageWebsiteFeature(path,html,'catalog'),bookingPage=pageWebsiteFeature(path,html,'booking'),contactPage=pageWebsiteFeature(path,html,'contact');
@@ -184,7 +185,7 @@ export function publicPage(release,path,publicOrigin=defaultPublicOrigin,{cleanL
  }
  if(release.features.contact)attach('contact',form(release,'contact',w,page.lang),contactPage);
  if(release.features.booking)attach('booking',form(release,'booking',w,page.lang,bookingPage?bookingAvailability(release,liveBooking):null),bookingPage);
- if(hasCatalog)attach('catalog',release.features.orders===true?orderForm(release,page.lang,liveCatalog):readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12]),catalogPage);
+ if(hasCatalog){const options=detailLinks?{detailHref:productDetailLinks(release)}:{};attach('catalog',release.features.orders===true?orderForm(release,page.lang,liveCatalog,options):readOnlyCatalog(release.catalog,page.lang,w[10],w[11],w[12],options),catalogPage);}
  for(const record of page.collections??[]){
   const anchor=new RegExp('(<section\\b[^>]*\\bid="xs-collection-'+record.id+'"[^>]*>[\\s\\S]*?)(<\\/section>)');
   html=html.replace(anchor,(_,start,end)=>start+collectionForm(record,release,page.lang,randomUUID())+end);
@@ -217,7 +218,7 @@ export function privatePublicationPage(release,path,publicOrigin,liveCatalog,beh
  const behaviorScript=behaviorPlan?privateInteractiveScript(behaviorPlan):null,transferQA=transferPlan?privateTransferScript(transferPlan,release.pages[path].typedPrograms===true):null;
  const prefix='/sites/'+release.id+'/';
  const csp=publicCsp.split(';').map(s=>s.trim()).filter(s=>!s.startsWith('frame-ancestors')&&!s.startsWith('sandbox')&&!s.startsWith('form-action')).map(s=>s.startsWith('script-src')?s+" 'sha256-"+createHash('sha256').update(privateNavigationScript).digest('base64')+"' 'sha256-"+createHash('sha256').update(privateLayoutScript).digest('base64')+"'"+(behaviorScript?" 'sha256-"+createHash('sha256').update(behaviorScript).digest('base64')+"'":'')+(transferQA?" 'sha256-"+createHash('sha256').update(transferQA).digest('base64')+"'":''):s).join('; ')+"; form-action 'none'";
- return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog,liveBooking})
+ return publicPage({...release,indexable:false},path,publicOrigin,{liveCatalog,liveBooking,detailLinks:false})
   .replace(/<head(?: [^>]*)?>/,m=>m+'<meta http-equiv="Content-Security-Policy" content="'+csp+'"><meta name="xsus-viewport-reachability" content="1">'+(transferPlan?'<meta name="xsus-transfer-qa" content="1">':'')+(behaviorPlan?.summary.businessCases?'<meta name="xsus-business-cases" content="'+behaviorPlan.summary.businessCases+'">':'')+(behaviorPlan?.summary.collectionForms?'<meta name="xsus-collection-cases" content="'+behaviorPlan.summary.collectionCases+'">':'')+(behaviorPlan?.summary.programs?'<meta name="xsus-program-cases" content="'+behaviorPlan.summary.programCases+'">':'')+'<script>'+privateLayoutScript+'</script>')
   .replace(/\b(href|action)="([^"]+)"/g,(m,key,value)=>value.startsWith(prefix)?key+'="#"':m)
   .replace(/<img\b[^>]*>/gi,tag=>tag.replace('loading="lazy"','loading="eager"'))
@@ -286,10 +287,19 @@ function preparePublication(owner,id,{files,sourceRevision,operations,expectedRe
   try{const rendered=publicPage(data,path,defaultPublicOrigin,{liveCatalog:operations.catalog,liveBooking:operations,onOptimization:row=>optimizationRows.push(row)});actualPages[path]=rendered;total+=Buffer.byteLength(rendered)}
   catch(e){if(!diagnostic)throw e;const row=report.pages.find(p=>p.path===path);row.ok=false;row.reason='public_render_failed'}
  }
+ const details=productDetailEntries(data),auditFiles={...actualPages,...Object.fromEntries([...details.keys()].map(path=>[path,'']))};
+ for(const [path,entry] of details){
+  const row=report.pages.find(p=>p.path===entry.catalogPath);
+  try{
+   const rendered=publicProductDetailPage(data,path,defaultPublicOrigin,{entry,liveCatalog:operations.catalog});
+   const audit=auditWebsitePage({...auditFiles,[path]:rendered},path,{rendered:true,sitePrefix:'/sites/'+id+'/'});
+   if(audit.issues.length)throw Error('Invalid product detail page');
+  }catch(e){if(!diagnostic)throw e;row.ok=false;row.reason='public_render_failed'}
+ }
  for(const path of Object.keys(actualPages)){
   const row=report.pages.find(p=>p.path===path);
   try{
-   const audit=auditWebsitePage(actualPages,path,{rendered:true,sitePrefix:'/sites/'+id+'/'});
+   const audit=auditWebsitePage(auditFiles,path,{rendered:true,sitePrefix:'/sites/'+id+'/'});
    row.technical=audit;
    if(audit.issues.length){row.ok=false;row.reason='technical_check_failed';if(!diagnostic)fail('technical_check_failed')}
   }catch(e){if(!diagnostic)throw e;row.ok=false;row.reason='public_render_failed'}

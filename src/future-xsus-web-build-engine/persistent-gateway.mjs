@@ -111,7 +111,7 @@ export function createPersistentGateway({runtime,maxBodyBytes,admission=createAd
  if(publicMatch){
   if(typeof runtime.publicPage!=='function'||typeof runtime.publicSubmit!=='function')return send(503,{error:'Publication unavailable'});
   const [,id,path]=publicMatch;
-  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);const doc=typeof runtime.publicDocument==='function'?await runtime.publicDocument(id,path,custom):{html:await runtime.publicPage(id,path,custom)};return await publicResponse(doc.html,'text/html; charset=utf-8',{servedRelease:doc.release,indexable:doc.indexable,onSuccess:typeof runtime.recordPageView==='function'?()=>runtime.recordPageView(id,path,custom?'connectedDomain':'platform'):undefined})}
+  if(['GET','HEAD'].includes(req.method)&&path.endsWith('.html')){release=admission.acquire('public-read:'+id);const doc=typeof runtime.publicDocument==='function'?await runtime.publicDocument(id,path,custom):{html:await runtime.publicPage(id,path,custom)};return await publicResponse(doc.html,'text/html; charset=utf-8',{servedRelease:doc.release,indexable:doc.indexable,onSuccess:typeof runtime.recordPageView==='function'?()=>runtime.recordPageView(id,doc.analyticsPath??path,custom?'connectedDomain':'platform'):undefined})}
   if(req.method!=='POST'||!['contact','booking','order'].includes(path))return send(405,{error:'Method not allowed'});
   if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Unsupported content type'});
   if(req.headers['sec-fetch-site']==='cross-site'&&req.headers.origin!=='null')return send(403,{error:'Origin forbidden'});

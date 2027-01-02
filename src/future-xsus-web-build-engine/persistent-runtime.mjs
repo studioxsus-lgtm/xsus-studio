@@ -79,6 +79,7 @@ import {parseFlexibleBrief,compileFlexibleBrief} from './flexible-brief.mjs';
 import {declaredProjectName,parseStructuredBrief} from './structured-brief.mjs';
 import {defaultBookingSchedule} from './business-time.mjs';
 import {proposalQualityPlan,proposalQualityPreview,createPublications,publicPage,receiptPage,orderFailurePage,bookingFailurePage,publicSitemap,checkedPublicOrigin,cleanPublicLinks} from './publication.mjs';
+import {productDetailEntry,publicProductDetailPage} from './product-detail.mjs';
 import {join} from 'node:path';
 import {statfs} from 'node:fs/promises';
 import {createGenerationScheduler} from './generation-scheduler.mjs';
@@ -689,7 +690,12 @@ export async function createPersistentRuntime({directory,verifyIdentity,generate
  },
  async publicDocument(id,path,cleanLinks=false){
   const owner=await publicActive(id),binding=await primaryWebsiteDomain(id,owner),release=await publications.get(id,owner);
-  if(!Object.hasOwn(release.pages,path))throw Error('Not found');
+  if(!Object.hasOwn(release.pages,path)){
+   const entry=productDetailEntry(release,path);if(!entry)throw Error('Not found');
+   const live=release.features.orders===true?await operations.deliverySnapshot(release.owner,id,{orders:true}):null;
+   const html=publicProductDetailPage(release,path,binding?'https://'+binding:publicationOrigin,{entry,canonicalClean:!!binding,liveCatalog:live?.catalog??[]});
+   return {release:release.release,indexable:release.indexable===true,analyticsPath:entry.catalogPath,html:cleanLinks?cleanPublicLinks(html,id):html}
+  }
   const source=release.pages[path].html,booking=release.features.booking===true&&pageWebsiteFeature(path,source,'booking'),orders=release.features.orders===true&&pageWebsiteFeature(path,source,'catalog');
   const live=booking||orders?await operations.deliverySnapshot(release.owner,id,{booking,orders}):null;
   return {release:release.release,indexable:release.indexable===true,html:publicPage(release,path,binding?'https://'+binding:publicationOrigin,{cleanLinks,canonicalClean:!!binding,liveCatalog:live?.catalog??[],liveBooking:live})}

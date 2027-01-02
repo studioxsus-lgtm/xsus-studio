@@ -9,6 +9,7 @@ import {createPersistentRuntime} from '../persistent-runtime.mjs';
 import {createPersistentGateway} from '../persistent-gateway.mjs';
 import {generateFromPrompt} from '../intelligence.mjs';
 import {importArchive} from '../archive-import.mjs';
+import {pageWebsiteFeature} from '../website-operations.mjs';
 const main='future-xsus-web-build-engine.onrender.com',custom='qa-race.example.com',managed='qa-race.sites.xsusstudio.com';
 const core={interpret:async()=>({contractVersion:'1.0.0',status:'ready'}),plan:async()=>({contractVersion:'1.0.0',reviewRequired:true,executable:false,specification:{pages:[{path:'index.html',title:'QA',sections:[{kind:'hero',title:'QA'}]}]}})};
 const prompt='Create a restaurant website. No online payments.\nBusiness goals: receive contact requests, accept reservation requests, accept order requests, manage stock\nData collection: Work requests\nFields: Customer = text; Email = email; Budget = decimal 0-1000\nAccess: public requests\nRules: unique Email; maximum 20';
@@ -106,4 +107,17 @@ test('V20.7 authenticated route matrix denies foreign or anonymous callers befor
   }
  }
  assert.deepEqual(await f.state(f.a),before);assert.equal((await f.call(main,'/projects/'+f.a.id,undefined,'owner')).status,200);assert.equal((await f.call(main,'/projects/'+f.b.id,undefined,'other')).status,200);
+});
+
+test('individual product routes on verified custom and managed domains remain clean and project scoped',async t=>{
+ const f=await fixture(t);for(const host of [custom,managed]){
+  await f.binding(f.a,host);
+  const files=(await f.runtime.getVersion(f.a.owner,f.a.id,1)).files,menuPath=Object.keys(files).find(path=>path.endsWith('.html')&&pageWebsiteFeature(path,files[path],'catalog'));assert(menuPath);
+  const catalog=await f.call(host,'/'+menuPath);assert.equal(catalog.status,200);
+  const path=/href="(\/__xsus-product\/[a-f0-9]{32}\.html)"/.exec(catalog.text)?.[1];assert(path);
+  const detail=await f.call(host,path);assert.equal(detail.status,200);assert.equal(detail.headers['x-xsus-release'],f.a.pub.release);
+  assert.match(detail.text,/data-xs-product-detail="1"/);assert.match(detail.text,/QA product/);assert.match(detail.text,/action="\/order"/);assert.doesNotMatch(detail.text,/href="\/sites\/|action="\/sites\//);assert.match(detail.text,new RegExp('href="/'+menuPath+'"'));
+  const other=await f.call(main,'/sites/'+f.b.id+path);assert.equal(other.status,404);
+  await f.disconnect(f.a,host);assert.equal((await f.call(host,path)).status,404);
+ }
 });

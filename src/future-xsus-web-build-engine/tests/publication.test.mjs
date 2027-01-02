@@ -211,3 +211,31 @@ test('visitor reservation form and private preview share approved local hours; s
  r=await f.submit('booking',{...data,release:next.release,requestId:randomUUID(),slot:date+'T19:00'});assert.equal(r.status,200);
  const saved=await f.runtime.getOperations('owner',f.id);assert.equal(saved.reservations.length,1);assert.match(saved.reservations[0].slot,/T(?:17|18):00$/);assert.equal(saved.reservations[0].status,'pending');
 });
+
+test('individual product routes are release-scoped, read-only by default and order requests reserve only the selected real product',async t=>{
+ const f=await fixture(t);const photo=(await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:0,data:first,alt:'Approved product photo'})).items[0];await f.runtime.mutateMedia('owner',f.id,{action:'upload',expectedRevision:1,data:second,alt:'Unlinked private photo'});
+ const a={name:'QA product <safe>',description:'Description & specs <script>bad</script>',priceMinor:2290,currency:'EUR',stock:6,category:'QA accessories',photoId:photo.id},b={name:'Other product',description:'Second product',priceMinor:1000,currency:'EUR',stock:10};
+ let state=await f.op('catalog.create',a,0),sku=state.catalog[0].id;state=await f.op('catalog.create',b,1);
+ const detailLinks=html=>[...html.matchAll(/href="\/sites\/[^/]+\/(__xsus-product\/[a-f0-9]{32}\.html)"/g)].map(m=>m[1]);
+ assert.equal((await fetch(f.site+'__xsus-product/'+'a'.repeat(32)+'.html')).status,404);
+ let pub=await(await f.publish({operationsRevision:2,includeCatalog:false})).json();assert.deepEqual(detailLinks(await(await fetch(f.site+'menu.html')).text()),[]);
+ pub=await(await f.publish({expectedRelease:pub.release,operationsRevision:2,includeCatalog:true})).json();assert.equal(pub.published,true);
+ const catalog=await(await fetch(f.site+'menu.html')).text(),links=detailLinks(catalog);assert.equal(new Set(links).size,2);assert.doesNotMatch(catalog,new RegExp(sku));
+ const response=await fetch(f.site+links[0]);assert.equal(response.status,200);assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow');assert.equal(response.headers.get('x-xsus-release'),pub.release);
+ const html=await response.text();assert.match(html,/data-xs-product-detail="1"/);assert.match(html,/QA product &lt;safe&gt;/);assert.match(html,/Description &amp; specs &lt;script&gt;bad&lt;\/script&gt;/);assert.match(html,/Approved product photo/);assert.match(html,/22.90/);assert.match(html,/Stoku i disponueshëm: 6/);assert.doesNotMatch(html,/Unlinked private photo|Other product|<script>bad<\/script>|data-order|name="qty-/);assert.doesNotMatch(html,new RegExp(sku+'|'+photo.id));assert.match(html,/Kthehu te katalogu/);
+ const clean=await f.runtime.publicDocument(f.id,links[0],true);assert.match(clean.html,/href="\/menu.html"/);assert.equal(clean.analyticsPath,'menu.html');
+ assert.equal((await fetch(f.site+links[0],{method:'HEAD'})).status,200);
+ const other=await f.runtime.generate('owner',{name:'Other project',prompt:'Create restaurant'});assert.equal((await fetch(f.site.replace(f.id,other.job.id)+links[0])).status,404);
+ assert.equal((await f.submit('order',{release:pub.release,requestId:randomUUID(),name:'QA',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'1'})).status,400);
+ pub=await(await f.publish({expectedRelease:pub.release,operationsRevision:2,includeOrders:true})).json();assert.equal(pub.features.orders,true);
+ const orderLinks=detailLinks(await(await fetch(f.site+'menu.html')).text());const orderRoute=orderLinks[0],order=await(await fetch(f.site+orderRoute)).text();
+ assert.match(order,/Kërko porosi/);assert.match(order,/Nuk ka pagesë online/);assert.match(order,new RegExp('name="qty-'+sku+'"'));assert.doesNotMatch(order,new RegExp('name="qty-'+state.catalog[1].id+'"'));assert.match(order,/max="6"/);assert.match(order,/data-basket-review/);
+ const requestId=/name="requestId" value="([^"]+)"/.exec(order)[1];
+ assert.equal((await f.submit('order',{release:pub.release,requestId,name:'QA',email:'qa@example.invalid',consent:'on',['qty-'+sku]:'2'})).status,200);
+ state=await f.runtime.getOperations('owner',f.id);assert.equal(state.catalog[0].stock,4);assert.equal(state.catalog[1].stock,10);assert.equal(state.orders[0].totalMinor,4580);assert.equal(state.payments.onlineEnabled,false);
+ const available=await(await fetch(f.site+orderRoute)).text();assert.match(available,/Stoku i disponueshëm: 4/);assert.match(available,/max="4"/);assert.doesNotMatch(available,/qa@example.invalid/);
+ state=await f.op('catalog.update',{...a,id:sku,stock:4,priceMinor:2500},state.revision);
+ const stale=await(await fetch(f.site+orderRoute)).text();assert.match(stale,/Aktualisht nuk mund të porositet/);assert.doesNotMatch(stale,/data-order|name="qty-/);
+ pub=await(await f.publish({expectedRelease:pub.release,operationsRevision:state.revision,includeOrders:true})).json();assert.equal(pub.published,true);assert.match(await(await fetch(f.site+orderRoute)).text(),/25.00/);
+ assert.equal((await f.publish({action:'unpublish',expectedRelease:pub.release})).status,200);assert.equal((await fetch(f.site+orderRoute)).status,404);
+});
