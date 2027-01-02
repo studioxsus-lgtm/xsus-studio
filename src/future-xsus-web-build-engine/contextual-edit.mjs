@@ -81,7 +81,7 @@ function textEdit(files,op){
   // Edit only the first simple text node in the first generated main section.
   const main=/<main>[\s\S]*?<\/main>/i.exec(html);if(!main)targetError();
   const pattern=op.kind==='headline'?/<h2\b[^>]*>[^<]*<\/h2>/i:/<p>[^<]*<\/p>/i;
-  if(op.pageFocus){const sections=[...main[0].matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];const first=sections[0]?.[0];if(!first)targetError();const safe=first.replace(/<(article|form|details|nav)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));const paragraphs=[...safe.matchAll(/<p>[^<>]*<\/p>/gi)];if(paragraphs.length!==1)targetError();const m=paragraphs[0],edited=first.slice(0,m.index)+'<p>'+v+'</p>'+first.slice(m.index+m[0].length);files[op.path]=html.replace(main[0],()=>main[0].replace(first,()=>edited));return;}
+  if(op.pageFocus){const sections=[...main[0].matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/gi)];const first=sections[0]?.[0];if(!first)targetError();const safe=first.replace(/<(article|form|details|nav|figure|script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,m=>' '.repeat(m.length));const paragraphs=[...safe.matchAll(/<p\b([^<>]*)>[^<>]*<\/p>/gi)];if(paragraphs.length!==1)targetError();const m=paragraphs[0],edited=first.slice(0,m.index)+'<p'+m[1]+'>'+v+'</p>'+first.slice(m.index+m[0].length);files[op.path]=html.replace(main[0],()=>main[0].replace(first,()=>edited));return;}
   if(!pattern.test(main[0]))targetError();
   const updated=main[0].replace(pattern,m=>m.replace(/>[^<]*<\/(h2|p)>$/i,(_,tag)=> '>'+v+'</'+tag+'>'));
   html=html.replace(main[0],()=>updated);

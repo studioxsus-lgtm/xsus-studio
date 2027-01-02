@@ -26,8 +26,11 @@ const marker=new RegExp('^(?:'+scope+'|'+all+'|'+pluralStyle+')(?=\\s|$)','iu');
 const re=s=>new RegExp('^'+s+'$','iu');
 const exact=re(scope+'\\s+('+names+')\\s*[:,]\\s*(.+)');
 const singleRef=String.raw`(?:`+q+String.raw`|[\p{L}\p{N}_./ -]{1,100}?)`;
-const actionStart=String.raw`(?:add|append|change|set|make|link|connect|shto|ndrysho|modifiko|b[eë]je|vendos|lidhe|ajoute(?:r|z)?|modifie(?:r|z)?|changez|rendez-la|mettez|reliez|liez|please|t[eë] lutem|s'il vous pla[iî]t)`;
+const actionStart=String.raw`(?:add|append|change|set|make|link|connect|shto|ndrysho|modifiko|b[eë]je|vendos|lidhe|ajoute(?:r|z)?|modifie(?:r|z)?|changez|rendez(?:-la)?|mettez|reliez|liez|write|shkruaj|[ée]crivez|replace|z[eë]vend[eë]so|remplace(?:r|z)?|please|t[eë] lutem|s'il vous pla[iî]t|could you|can you|would you|a mund t[eë]|pouvez-vous|pourriez-vous)`;
 const single=re(singular+'\\s+('+singleRef+')\\s*(?:[:,]\\s*|\\s+)(?='+actionStart+'\\b)(.+)');
+const singleEnglish=re(String.raw`(?:on|in)\s+(?:the\s+)?(`+singleRef+String.raw`)\s+page\s*(?:[:,]\s*|\s+)(?=`+actionStart+String.raw`\b)(.+)`);
+const singleBareSq=re(String.raw`(?:tek|te)\s+(`+singleRef+String.raw`)\s*(?:[:,]\s*|\s+)(?=`+actionStart+String.raw`\b)(.+)`);
+const singleScope=s=>single.exec(s)??singleEnglish.exec(s)??singleBareSq.exec(s);
 const every=re(all+'(?:\\s+'+except+'\\s+('+names+'))?\\s*[:,]\\s*(.+)');
 const styleLead=re(pluralStyle+'\\s+('+names+')\\s+(?:more|m[eë]|plus)\\s+(.+?)\\.?');
 const unquote=s=>s.slice(1,-1);
@@ -40,7 +43,7 @@ const langMessages={
 const fail=(l,i,reason=1)=>{throw clarificationError([langMessages[l][reason]+' ('+(i+1)+')'])};
 const normalized=s=>normalizeNaturalCommand(s.replace(/^(?:then|now|pastaj|tani|puis|maintenant)\s*[:,]?\s+/iu,''));
 function commandsOf(prompt,language){return splitEditInstructions(extractPreservationRequest(prompt).command,language).commands.map(normalized)}
-export function isCoordinatedEditRequest(prompt,language){if(isExplicitReplacement(prompt))return false;try{return commandsOf(prompt,language).some(s=>marker.test(s))}catch{return marker.test(normalized(prompt))}}
+export function isCoordinatedEditRequest(prompt,language){if(isExplicitReplacement(prompt))return false;try{return commandsOf(prompt,language).some(s=>marker.test(s)||!!singleScope(s))}catch{return marker.test(normalized(prompt))||!!singleScope(normalized(prompt))}}
 const pagePaths=files=>Object.keys(files).filter(p=>p.endsWith('.html')).sort();
 const resolveList=(files,raw)=>{const paths=extractNames(raw).map(s=>resolveAssistantPage(files,s));if(!paths.length||new Set(paths).size!==paths.length)throw Error('Ambiguous scope');return paths};
 function quote(v){return '"'+v+'"'}
@@ -53,6 +56,22 @@ const titleAction=re(String.raw`(?:change|set|ndrysho|modifiko|modifiez)\s+(?:(?
 const paragraphAction=re(String.raw`(?:add|append|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|un|une)\s+)?(?:paragraph|paragraf(?:in)?|paragraphe)\s+(?:to|in|n[eë]|dans)\s+(?:(?:the|la)\s+)?(?:section|seksion(?:in)?)\s+(`+q+String.raw`)\s*:\s*(`+q+String.raw`)[.!]?`);
 const plainSectionAction=re(String.raw`(?:add|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:section|seksion(?:in)?)\s+([\p{L}\p{N}_ -]{1,120})\s*:\s*(`+q+String.raw`)[.!]?`);
 const unquotedBodyAction=re(String.raw`(?:add|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:section|seksion(?:in)?)\s+(`+q+String.raw`|[\p{L}\p{N}_ -]{1,120})\s*:\s*([^"“”«»\r\n]{1,2000})`);
+// Scoped natural editing: the saved page has already been resolved. Accept
+// ordinary sentence forms for a finite set of editorial operations; never
+// infer an absent price, address, paragraph, button destination or section.
+const naturalLabel=String.raw`(?:`+q+String.raw`|[\p{L}\p{N}_ .’'-]{1,120}?)`;
+const naturalCopy=String.raw`(?:`+q+String.raw`|[^"“”«»\r\n]{1,2000})`;
+const changeVerb=String.raw`(?:change|set|modify|ndrysho|modifiko|vendos|modifie(?:r|z)?|changez|mettez|write|shkruaj|[ée]crivez|replace|z[eë]vend[eë]so|remplace(?:r|z)?)`;
+const to=String.raw`(?:\s+(?:to|with|n[eë]|me|en|par|[aà])\s+|\s*:\s*)`;
+const naturalTitle=re(changeVerb+String.raw`\s+(?:(?:the|le|la)\s+)?(heading|main heading|headline|title|titullin kryesor|titullin|titre principal|titre)`+to+String.raw`(`+naturalCopy+String.raw`)[.!?]?`);
+const naturalIntro=re(changeVerb+String.raw`\s+(?:(?:the|le|la)\s+)?(?:intro(?:duction)?|introductory paragraph|description|main description|p[eë]rshkrimin(?: kryesor)?|tekstin(?: hyr[eë]s)?|paragrafin hyr[eë]s|texte d['’]introduction|description principale)`+to+String.raw`(`+naturalCopy+String.raw`)[.!?]?`);
+const naturalSection=re(String.raw`(?:add|shto|ajoute(?:r|z)?)\s+(?:(?:a|an|nj[eë]|une|un)\s+)?(?:section|seksion(?:in)?)\s+(?:(?:called|named|me titull(?:in)?|intitul[eé]e?)\s+)?(`+naturalLabel+String.raw`)\s*(?::\s*|\s+(?:with (?:the )?text|me tekst(?:in)?|avec (?:le )?texte)\s+)(`+naturalCopy+String.raw`)[.!?]?`);
+const naturalSectionText=re(changeVerb+String.raw`\s+(?:the text of (?:the )?section|tekstin e seksionit|le texte de la section)\s+(`+naturalLabel+String.raw`)`+to+String.raw`(`+naturalCopy+String.raw`)[.!?]?`);
+const naturalButtonText=re(changeVerb+String.raw`\s+(?:the (?:text|label) of (?:the )?button|the button label|tekstin e butonit|etiket[eë]n e butonit|le texte du bouton|le libell[eé] du bouton)\s+(`+naturalLabel+String.raw`)`+to+String.raw`(`+naturalCopy+String.raw`)[.!?]?`);
+const naturalButtonLink=re(String.raw`(?:link|connect|lidhe|lidhi|reliez|liez)\s+(?:the\s+|le\s+)?(?:button|butonin|bouton)\s+(`+naturalLabel+String.raw`)\s+(?:to (?:the )?page|me faqen|vers la page|[aà] la page)\s+(`+naturalLabel+String.raw`)[.!?]?`);
+const naturalStyle=re(String.raw`(?:make\s+(?:it|the\s+(?:page|design))\s+(?:more\s+)?|b[eë]je\s+(?:(?:faqen|dizajnin|stilin)\s+)?m[eë]\s+|rendez\s+(?:la page|le design)\s+(?:plus\s+)?|rendez-la\s+plus\s+)(.+?)\.?`);
+const canonicalCopy=v=>/^["“«]/u.test(v)?v:quote(v.trim());
+const canonicalLabel=v=>/^["“«]/u.test(v)?v:quote(v.trim());
 const styleFor=s=>compositionForName(s)||compositionForName(s.replace(/s$/iu,''));
 const styleNames={balanced:'balanced',minimal:'minimalist',editorial:'editorial',showcase:'modern',elegant:'elegant'};
 function scopeCommand(action,path,forcedStyle){
@@ -61,9 +80,10 @@ function scopeCommand(action,path,forcedStyle){
  if(filter&&!filter.followup&&!filter.page&&filter.name)return action.replace(/[.!?]$/u,'')+' on page '+quote(path);
  const component=parseFunctionalComponentEdit(action);
  if(component&&!component.relative&&!component.page)return action.replace(/[.!?]$/u,'')+' on page '+quote(path);
- const name=quote(path),style=forcedStyle??styleFor(styleAction.exec(action)?.[1]?.trim()??'');
+ const name=quote(path),style=forcedStyle??styleFor((styleAction.exec(action)??naturalStyle.exec(action))?.[1]?.trim()??'');
  if(style)return 'Make the page '+name+' more '+styleNames[style];
  let m;if(m=titleAction.exec(action))return (/^(?:heading|titullin kryesor|titre principal)$/iu.test(m[1])?'Change the heading':'Change the title')+' on page '+name+' to '+m[2];
+ if(m=naturalSection.exec(action))return 'Add a section '+canonicalLabel(m[1])+' on page '+name+': '+canonicalCopy(m[2]);
  if(m=paragraphAction.exec(action))return 'Add paragraph to section '+m[1]+' on page '+name+': '+m[2];
  if(m=addSection.exec(action))return 'Add a section '+m[1]+' on page '+name+': '+m[2];
  if(m=plainSectionAction.exec(action))return 'Add a section '+quote(m[1].trim())+' on page '+name+': '+m[2];
@@ -71,6 +91,11 @@ function scopeCommand(action,path,forcedStyle){
  if(m=sectionText.exec(action))return 'Change the text of section '+(/^["“«]/u.test(m[1])?m[1]:quote(m[1].trim()))+' on page '+name+' to '+m[2];
  if(m=layout.exec(action)){const n=['one','një','nje','une','1'].includes(m[2].toLowerCase())?'one':['two','dy','deux','2'].includes(m[2].toLowerCase())?'two':'three';return 'Set section '+m[1]+' on page '+name+' to '+n+' columns'}
  if(m=buttonLink.exec(action))return 'Link button '+m[1]+' on page '+name+' to page '+m[2];
+ if(m=naturalTitle.exec(action))return (/^(?:heading|main heading|headline|titullin kryesor|titre principal)$/iu.test(m[1])?'Change the heading':'Change the title')+' on page '+name+' to '+canonicalCopy(m[2]);
+ if(m=naturalIntro.exec(action))return 'Change the introductory paragraph on page '+name+' to '+canonicalCopy(m[1]);
+ if(m=naturalSectionText.exec(action))return 'Change the text of section '+canonicalLabel(m[1])+' on page '+name+' to '+canonicalCopy(m[2]);
+ if(m=naturalButtonText.exec(action))return 'Change the text of the button '+canonicalLabel(m[1])+' on page '+name+' to '+canonicalCopy(m[2]);
+ if(m=naturalButtonLink.exec(action))return 'Link button '+canonicalLabel(m[1])+' on page '+name+' to page '+canonicalLabel(m[2]);
  return null;
 }
 const allowed=new Set([...functionalComponentKinds,'page-style','add-section','add-paragraph','section-text','section-layout','link-button','button-label','headline','text','title','legacy-title','card-text','card-style','section-style','card-title','calculation-formula','calculation-rule','calculation-input-label','calculation-add-input','calculation-remove-input','calculation-result-label','filter-add-entry','filter-remove-entry','filter-edit-title','filter-edit-category','filter-edit-description','filter-rename-category','filter-pagination','filter-reorder-entry','component-faq-mode','component-table-sort','component-table-add-row','component-table-remove-row','component-table-cell','component-faq-add','component-faq-answer','component-faq-remove','component-choice-add','component-choice-detail','component-choice-remove']);
@@ -121,7 +146,7 @@ export function prepareCoordinatedEdit(original,prompt,language){
   try{
    let paths,action,style,m;
    if(m=exact.exec(c)){paths=resolveList(original,m[1]);action=m[2]}
-   else if(m=single.exec(c)){paths=[resolveAssistantPage(original,m[1].trim())];action=m[2]}
+   else if(m=singleScope(c)){paths=[resolveAssistantPage(original,m[1].trim())];action=m[2]}
    else if(m=every.exec(c)){const excluded=m[1]?resolveList(original,m[1]):[];paths=pagePaths(original).filter(p=>!excluded.includes(p));action=m[2]}
    else if(m=styleLead.exec(c)){paths=resolveList(original,m[1]);style=styleFor(m[2]);if(!style)fail(language,i,0);action=''}
    else if(marker.test(c))fail(language,i,0);

@@ -36,6 +36,10 @@ export function parseAssistantEdit(command){
  if(m)return {kind:'add-section',target:page(m[2]),title:value(m[1],120),value:paragraph(m[3])};
  m=match(command,'^(?:riemerto|riemërto|rename|renomme(?:r|z)?)\\s+(?:(?:faqen|the page|page|la page)\\s+)?('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
  if(m)return {kind:'rename-page',target:page(m[1]),value:value(m[2],80)};
+ // Canonical scoped introduction: only the unique static paragraph in the
+ // first section, never the description of a product or a form field.
+ m=match(command,'^Change the introductory paragraph on page ('+ref+') to (.+)$');
+ if(m)return {kind:'text',target:page(m[1]),value:paragraph(m[2]),pageFocus:true};
  // Natural page names, not only file paths. Explicitly identify the field.
  m=match(command,'^(?:ndrysho|modifiko|change|set|modifie(?:r|z)?|changez)\\s+(?:(?:the|le|la)\\s+)?(titullin kryesor|titullin|tekstin|heading|title|text|titre principal|titre|texte)\\s+(?:e faqes|te faqes|të faqes|on (?:the )?page|of (?:the )?page|de la page|sur la page)\\s+('+ref+')\\s+(?:ne|në|to|en|à)\\s+(.+)$');
  if(m){const key=fold(m[1]);return {kind:/tekst|text/.test(key)?'text':/kryesor|heading|principal/.test(key)?'headline':'title',target:page(m[2]),value:value(m[3],/tekst|text/.test(key)?2000:200)}}
