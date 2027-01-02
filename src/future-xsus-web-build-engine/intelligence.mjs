@@ -49,6 +49,8 @@ import {resolveAdaptiveDesign} from './adaptive-design.mjs';
 import {resolveAdvancedDesign} from './advanced-composition.mjs';
 import {groundPageContent} from './content-grounding.mjs';
 import {composeCreativeContent,composeCreativeFlexible,recognizeCreativeBusiness,travelPageRole} from './creative-content.mjs';
+import {pageRole} from './content-grounding.mjs';
+import {completeFlexiblePages,completeReviewedPages,isCompletionBrief,completionSector} from './page-completion.mjs';
 import {composePage,createDesignSystem,parseInlineTheme,validInlineTheme} from './design.mjs';
 import {resolveFlexiblePresentation} from './flexible-presentation.mjs';
 import {parseFlexibleBrief,compileFlexibleBrief,flexiblePlanPages} from './flexible-brief.mjs';
@@ -162,13 +164,17 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  const groundedSpec=dynamicFallback.spec;
  const reviewedMatch=!outcomePlan&&!outline.active&&requirements.pageList&&!requirements.required.some(k=>['contact','booking','catalog','orders'].includes(k))?reconcileDeclaredPages(groundedSpec.pages,requirements.pageList):null;
  if(reviewedMatch){useFlex=false;brief=null}
- const spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
+ let spec=applyRequirementPolicy(reviewedMatch?{...groundedSpec,pages:reviewedMatch}:groundedSpec,requirements,language,{flexible:useFlex||!!reviewedMatch});
+ const implicitPageList=!!requirements.pageList||flex?.mode==='pages'&&flex.explicit===false;
+ const completePages=isCompletionBrief(request.prompt)&&!outline.active&&!scoped&&!brief&&!flex?.explicit&&!businessIntent.steps.length&&!architecture.routes.length&&!outcomes.flows.length&&!scenarios.stories.length&&!collections.plans.length&&!programs.plans.length&&!components.plans.length&&!filters.plans.length&&!synthesis.plans.length&&!scopedMedia.requests.length&&!scopedAnimation.requests.length&&dynamicContent.status!=='ready'&&(implicitPageList||completionSector(request.prompt)!=='generic');
+ if(completePages&&!useFlex)spec=completeReviewedPages(spec,{...request,name:grounded.name,allowExtra:implicitPageList});
  const {structuredBrief:ignored,flexibleBrief:ignoredFlex,flexPresentation:ignoredStyle,creativeDirection:ignoredCreative,requirementPolicy:ignoredPolicy,originalComposition:ignoredOriginal,siteArchitecture:ignoredArchitecture,inlineTheme:ignoredInlineTheme,colorTheme:ignoredColorTheme,...reviewedDesign}=spec.design??{};
  const design=resolveAdvancedDesign(request.prompt,resolveAdaptiveDesign(request.prompt,reviewedDesign,{sectorDefaults:true}));
  let compiledFlex;try{compiledFlex=useFlex?compileFlexibleBrief(flex,grounded.name,legacy):null}catch(e){if(scoped)return {status:'clarification_required',...scenarioArchitectureQuestion(language),executable:false,publicationAuthorized:false};throw e}
  const dynamicFlex=useFlex?composeDynamicFlexible(compiledFlex,dynamicContent,{...request,implicitHeadings:flex.strict===true}):null;
  const nicheEditorial=['bike-shop','bike','auto','cleaning','travel'].includes(recognizeCreativeBusiness(request.prompt)?.id);
- const flexible=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true||nicheEditorial&&!flex.explicit&&!outline.active}):null;
+ const creativeFlex=dynamicFlex?composeCreativeFlexible(dynamicFlex.model,{...request,implicitHeadings:flex.strict===true||nicheEditorial&&!flex.explicit&&!outline.active}):null;
+ const flexible=completePages&&creativeFlex?completeFlexiblePages(creativeFlex,{...request,name:grounded.name,allowExtra:implicitPageList,sourceModel:dynamicFlex.model}):creativeFlex;
  const flexPresentation=flexible?resolveFlexiblePresentation(request.prompt,design,flexible):null;
  const creativeDirection=brief?null:resolveCreativeDirection(request.prompt,{...design,motion:flexPresentation?.motion??design.motion},{flexible:!!flexible,theme:flexible?.theme??null,diversityEligibility:typeof selectVisualVariant==='function'});
  if(creativeDirection?.diversityEligible){
@@ -223,6 +229,14 @@ export async function generateFromPrompt({prompt,name,language='en',selectVisual
  if(imaged.placement&&image.id==='travel-coast'&&image.selection==='contextual'&&!outline.active){
   const paths=Object.keys(result.project.files).filter(p=>p.endsWith('.html')&&travelPageRole(p)==='destinations');
   if(paths.length===1){const extra=applyImageIntelligence(result.project,stockImagePlan('travel-mountains',language,'compact'),{path:paths[0],scoped:true,forceEditorial:true});result.project=extra.project}
+ }
+ // A gallery/room page may use one distinct vetted contextual illustration.
+ // Do not substitute a fictional photo for owner photos, explicit media choices,
+ // or a request that disables images. Keep the existing source-size gate.
+ if(completePages&&implicitPageList&&imaged.placement&&image.selection!=='explicit-subject'&&!image.id.startsWith('travel-')){
+  const alternates={museum:'museum-gallery','museum-gallery':'museum',hotel:'hotel-room','hotel-room':'hotel',bakery:'bakery-bread','bakery-bread':'bakery',shop:'shop-homegoods','shop-homegoods':'shop'};
+  const alt=alternates[image.id],matches=pages.filter(page=>page.path!=='index.html'&&['gallery','rooms'].includes(pageRole(page))&&Object.hasOwn(result.project.files,page.path));
+  if(alt&&matches.length){const gallery=matches.find(p=>pageRole(p)==='gallery')??matches[0];const extra=applyImageIntelligence(result.project,stockImagePlan(alt,language,'compact'),{path:gallery.path,scoped:true,forceEditorial:true});result.project=extra.project}
  }
  const candidates=scopedMediaCandidates(result.project,scopedMedia,pages,language,{visualBusiness,positioning:creativeDirection?.id,seed:imageSeed,originalComposition:originalCompositionEnabled(creativeDirection)});
  // Retry the real visual pipeline on a fresh draft only when a higher
