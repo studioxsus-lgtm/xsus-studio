@@ -16,13 +16,14 @@ import {join} from 'node:path';
 const selected=(prompt,language='en')=>resolveImageIntelligence(prompt,{seed:'test',language});
 const contract=f=>({routes:Object.keys(f).filter(p=>p.endsWith('.html')).sort(),features:websiteFeatures(f),collections:collectionSourceState(f).records.map(({index,...r})=>r)});
 test('pinned real raster images: 4 restaurant segments and 4 other sectors, 12 multilingual positioning briefs',()=>{
- assert.equal(stockImageIds.length,21);assert.equal(new Set(stockImageIds.map(id=>stockImageInfo(id).sha256)).size,21);
+ assert.equal(stockImageIds.length,25);assert.equal(new Set(stockImageIds.map(id=>stockImageInfo(id).sha256)).size,25);
  for(const id of stockImageIds){const a=stockImageInfo(id);assert(a.bytes<=42000);assert.equal(a.width,720);assert.equal(a.height,480)}
  for(const c of visualCases){const r=selected(c.prompt,c.language);assert.equal(r.id,c.positioning,c.name);assert(r.alt.length>12&&r.caption.includes(c.language==='fr'?'IA':'AI'))}
  for(const [prompt,id] of [['Create a website for a museum','museum'],['Create a website for a hotel','hotel'],['Create a website for a boutique hotel','hotel'],['Create a bakery website','bakery'],['Create a website for a shop','shop'],['Krijo një website për një furrë buke','bakery'],['Créez un site pour une boulangerie','bakery'],['Créez un site pour un hôtel','hotel']])assert.equal(selected(prompt).id,id,prompt);
 });
 test('honor owner controls, abstain on ambiguous and mismatched imagery',()=>{
- for(const p of ['Create a website for a restaurant without photos','Create a restaurant website. No AI images','Krijo website për restorant. Pa imazhe','Créez un site pour un restaurant sans photos','Create a website for a museum using real photos','Create a restaurant website with our photos','Create a hotel website. Photos of the actual hotel','Create an electronics shop website','Create a sushi restaurant website','Create a science museum website','Create a restaurant and museum website','Create a website for a dentist','Create a website for a photographer portfolio','Create an online shop; Images: none'])assert.equal(selected(p).status,'retain',p);
+ for(const p of ['Create a website for a restaurant without photos','Create a restaurant website. No AI images','Krijo website për restorant. Pa imazhe','Créez un site pour un restaurant sans photos','Create a website for a museum using real photos','Create a restaurant website with our photos','Create a hotel website. Photos of the actual hotel','Create a sushi restaurant website','Create a science museum website','Create a restaurant and museum website','Create a website for a dentist','Create a website for a photographer portfolio','Create an online shop; Images: none'])assert.equal(selected(p).status,'retain',p);
+ assert.equal(selected('Create an electronics shop website').id,'electronics-showroom');
  assert.equal(selected('Create a museum website.\nWEBSITE PAGES:\n1. Home\n- Text: A restaurant without photos').id,'museum');
 });
 test('compiled source embeds only relevant JPEG on home, localized disclosure and unchanged V6 contracts',async()=>{

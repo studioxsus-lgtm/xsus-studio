@@ -28,7 +28,11 @@ import travelCoast from './stock-images/travel-coast.mjs';
 import travelMountains from './stock-images/travel-mountains.mjs';
 import architectureExterior from './stock-images/architecture-exterior.mjs';
 import architectureInterior from './stock-images/architecture-interior.mjs';
-const catalog=new Map([architectureExterior,architectureInterior,travelCoast,travelMountains,bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+import fitnessStudio from './stock-images/fitness-studio.mjs';
+import photographyStudio from './stock-images/photography-studio.mjs';
+import fashionBoutique from './stock-images/fashion-boutique.mjs';
+import electronicsShowroom from './stock-images/electronics-showroom.mjs';
+const catalog=new Map([fitnessStudio,photographyStudio,fashionBoutique,electronicsShowroom,architectureExterior,architectureInterior,travelCoast,travelMountains,bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 
 import compact0 from './stock-images/compact/bakery-bread.mjs';
 import compact1 from './stock-images/compact/bakery.mjs';
@@ -51,8 +55,16 @@ import compactTravelCoast from './stock-images/compact/travel-coast.mjs';
 import compactTravelMountains from './stock-images/compact/travel-mountains.mjs';
 import compactArchitectureExterior from './stock-images/compact/architecture-exterior.mjs';
 import compactArchitectureInterior from './stock-images/compact/architecture-interior.mjs';
-const compactCatalog=new Map([compactArchitectureExterior,compactArchitectureInterior,compactTravelCoast,compactTravelMountains,compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
+import compactFitness from './stock-images/compact/fitness-studio.mjs';
+import compactPhotography from './stock-images/compact/photography-studio.mjs';
+import compactFashion from './stock-images/compact/fashion-boutique.mjs';
+import compactElectronics from './stock-images/compact/electronics-showroom.mjs';
+const compactCatalog=new Map([compactFitness,compactPhotography,compactFashion,compactElectronics,compactArchitectureExterior,compactArchitectureInterior,compactTravelCoast,compactTravelMountains,compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
+ 'fitness-studio':{en:'Illustrative gym with exercise racks and dumbbells',sq:'Palestër ilustruese me pajisje stërvitore dhe pesha',fr:'Salle de sport illustrative avec appareils et haltères'},
+ 'photography-studio':{en:'Illustrative photo studio with camera, softboxes and a neutral backdrop',sq:'Studio fotografike ilustruese me aparat, ndriçim dhe sfond neutral',fr:'Studio photo illustratif avec appareil, éclairages et fond neutre'},
+ 'fashion-boutique':{en:'Illustrative clothing boutique with a rack of unbranded garments',sq:'Butik ilustrues veshjesh me rroba pa marka',fr:'Boutique de vêtements illustrative avec une penderie sans marques'},
+ 'electronics-showroom':{en:'Illustrative electronics display with an unbranded laptop and headphones',sq:'Ekspozim ilustrues elektronikash me laptop dhe kufje pa markë',fr:'Présentation illustrative d’électronique avec ordinateur et casque sans marque'},
  'architecture-exterior':{en:'Concept illustration of a fictional contemporary limestone residence with glass and oak',sq:'Ilustrim konceptual i një banese imagjinare bashkëkohore me gur, xham dhe dru',fr:'Illustration conceptuelle d’une résidence contemporaine imaginaire en pierre, verre et bois'},
  'architecture-interior':{en:'Concept illustration of a fictional minimalist interior with a courtyard',sq:'Ilustrim konceptual i një ambienti të brendshëm imagjinar minimalist me oborr',fr:'Illustration conceptuelle d’un intérieur minimaliste imaginaire avec cour'},
  'travel-coast':{en:'Illustrative fictional Mediterranean bay with blue water and a coastal path',sq:'Gjiri imagjinar mesdhetar me ujë të kaltër dhe shteg bregdetar',fr:'Baie méditerranéenne imaginaire aux eaux bleues et sentier côtier'},
@@ -76,7 +88,7 @@ const descriptions={
  bakery:{en:'Fresh bread and croissants on a wooden bakery table',sq:'Bukë të freskëta dhe kroasantë mbi tavolinë druri',fr:'Pains frais et croissants sur une table en bois'},
  shop:{en:'Neutral ceramics, linen and unbranded boxes on retail shelves',sq:'Qeramikë neutrale, pëlhura dhe kuti pa markë në rafte dyqani',fr:'Céramiques neutres, linge et boîtes sans marque sur des étagères'}
 };
-const nicheImages=Object.freeze({architecture:'architecture-exterior',travel:'travel-coast','bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
+const nicheImages=Object.freeze({fitness:'fitness-studio',photography:'photography-studio',architecture:'architecture-exterior',travel:'travel-coast','bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
 const labels={en:'AI-generated illustration · not a photo of this business',sq:'Imazh ilustrues i gjeneruar me AI · jo fotografi e këtij biznesi',fr:'Illustration générée par IA · pas une photo de cet établissement'};
 const travelLabels={en:'AI-generated illustration · not a real destination or offer',sq:'Imazh ilustrues i gjeneruar me AI · jo destinacion ose ofertë reale',fr:'Illustration générée par IA · pas une destination ni une offre réelle'};
 const captionFor=(id,language)=>id.startsWith('travel-')?travelLabels[language]:labels[language];
@@ -133,10 +145,19 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // imagery. The vetted creative classifier abstains on mixed or negated briefs.
  const businessPrompt=media.status==='selected'?mediaBusinessBrief(prompt):prompt;
  const subject=recognizeCreativeBusiness(businessPrompt)?.id;
- if(['travel','architecture'].includes(subject)&&(optOut.test(fold(prompt))||actualOnly.test(fold(prompt))))return {status:'retain',reason:'owner-photo-preference'};
+ if(['travel','architecture','fitness','photography'].includes(subject)&&(optOut.test(fold(prompt))||actualOnly.test(fold(prompt))))return {status:'retain',reason:'owner-photo-preference'};
  if(!subject&&creativeBusinessCandidates(businessPrompt).some(id=>Object.hasOwn(nicheImages,id)))return {status:'retain',reason:'ambiguous-sector'};
  const niche=nicheImages[subject];
- if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional'||subject==='architecture'&&v.sector==='portfolio')&&(!id||id==='shop'))id=niche;
+ if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional'||['architecture','photography'].includes(subject)&&v.sector==='portfolio'||subject==='fitness'&&v.sector==='appointments')&&(!id||id==='shop'))id=niche;
+ // Distinct retail subjects may use a matching library asset, never a generic home-goods photo.
+ const retailFashion=/\b(?:fashion (?:boutique|shop|store)|clothing (?:boutique|shop|store)|apparel (?:shop|store)|dyqan\w* (?:per )?(?:veshje\w*|mode)|boutique (?:de |d )?(?:mode|vetements)|magasin de vetements)\b/u;
+ const retailElectronics=/\b(?:electronics (?:shop|store|boutique)|technology (?:shop|store)|computer (?:shop|store)|dyqan\w* (?:per )?(?:elektronik\w*|teknologj\w*)|(?:magasin|boutique) (?:d |de )?(?:electronique|informatique))\b/u;
+ const retailScope=scope.split(/[.!?;\n]/u).map(x=>x.trim()).find(Boolean)??'';
+ const retailMatches=[['fashion-boutique',retailFashion],['electronics-showroom',retailElectronics]].filter(([,re])=>re.test(retailScope));
+ if((!id||id==='shop')&&v.sector==='retail'&&retailMatches.length===1&&!/\b(?:not|no|without|or|mos|jo|pa|ose|sans|pas de|ou|and|dhe|et)\b/u.test(retailScope)){
+  if(optOut.test(fold(prompt))||actualOnly.test(fold(prompt)))return {status:'retain',reason:'owner-photo-preference'};
+  id=retailMatches[0][0];
+ }
  if(!id)return {status:'retain',reason:'no-relevant-local-image'};
  if(media.status==='selected'&&!compatibleMediaSubject(id,media.id))return {status:'retain',reason:'incompatible-media-subject'};
  // The generic family brief permits either a welcoming dining-room
@@ -151,7 +172,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  if(media.status!=='selected'&&originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
  if(media.status==='selected')id=media.id;
  const a=stockImageInfo(id);
- return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:captionFor(id,language),...(premiumComposition||media.status==='selected'||id==='floral-arrangement'||Object.values(nicheImages).includes(id)?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:captionFor(id,language),...(premiumComposition||media.status==='selected'||id==='floral-arrangement'||Object.values(nicheImages).includes(id)||['fashion-boutique','electronics-showroom'].includes(id)?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
 }
 const css=String.raw`
 /* XSUS V7 image intelligence — local AI-generated stock */

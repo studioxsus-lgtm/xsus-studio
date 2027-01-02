@@ -27,8 +27,8 @@ for(const c of cases)test('first generation uses grounded content and matching i
 });
 test('scope, explicit owner photo, prohibited illustrations and false sector matches are safe',()=>{
  const p='Create a website for a bicycle shop',opt={seed:'seed',language:'en'};
- for(const value of [p+' without photos',p+' with our real photos',p+'\nImages: none',p+' without illustrations',p+' text only','Create a website for a bicycle shop and restaurant','Create a website for an electronics shop','Create a website for a bicycle shop or cleaning company','Create a website with title "bike shop"','Create a website for research. Describe bike repair.'])assert.equal(resolveImageIntelligence(value,opt).status,'retain',value);
- assert.equal(remember(p+'\nImages: bicycle workshop').id,'bicycle-workshop');assert.equal(remember(p+'\nImages: automotive workshop').status,'retain');
+ for(const value of [p+' without photos',p+' with our real photos',p+'\nImages: none',p+' without illustrations',p+' text only','Create a website for a bicycle shop and restaurant','Create a website for a bicycle shop or cleaning company','Create a website with title "bike shop"','Create a website for research. Describe bike repair.'])assert.equal(resolveImageIntelligence(value,opt).status,'retain',value);
+ assert.equal(remember('Create a website for an electronics shop').id,'electronics-showroom');assert.equal(remember(p+'\nImages: bicycle workshop').id,'bicycle-workshop');assert.equal(remember(p+'\nImages: automotive workshop').status,'retain');
  function remember(s){return resolveImageIntelligence(s,opt)}
  assert.equal(recognizeCreativeBusiness('Create a website named VELOCRAFT.\nIndustry: bicycle shop')?.id,'bike-shop');
  assert.equal(recognizeCreativeBusiness('Create a website for a restaurant.\nIndustry: bicycle shop'),null);

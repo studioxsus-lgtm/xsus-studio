@@ -5,6 +5,10 @@ const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLow
 const fields=/^\s*(?:images?|photos?|image subject|media subject|imazhet?|fotot?|subjekti i imazhit|sujet (?:de l.image|des images)|illustrations?)\s*:\s*([^\r\n]+)$/gim;
 const natural=/^\s*(?:use (?:an? )?(?:illustration|image) of|show (?:an? )?(?:illustration|image) of|perdor (?:nje )?(?:ilustrim|imazh) (?:te|me)|shfaq (?:nje )?(?:ilustrim|imazh) (?:te|me)|utilisez? (?:une )?(?:illustration|image) (?:de|d['’])|affichez? (?:une )?(?:illustration|image) (?:de|d['’]))\s*([^\r\n]+)$/gim;
 const entries=[
+ ['fitness-studio',/^(?:gym|fitness studio|fitness equipment|palester|pajisje stervitore|salle de sport|materiel de fitness)$/],
+ ['photography-studio',/^(?:photography studio|photo studio|photo equipment|studio fotografike|studio fotografik|pajisje fotografike|studio photo|studio photographique)$/],
+ ['fashion-boutique',/^(?:clothing boutique|fashion boutique|clothing rack|dyqan veshjesh|butik veshjesh|veshje|boutique de vetements|boutique de mode)$/],
+ ['electronics-showroom',/^(?:electronics showroom|electronics display|electronics shop|dyqan elektronikash|pajisje elektronike|magasin electronique|boutique electronique)$/],
  ['architecture-exterior',/^(?:architecture exterior|architectural exterior|contemporary residence|modern house|modern architecture|arkitekture moderne|eksterier arkitekturor|banese moderne|maison moderne|architecture contemporaine|exterieur architectural)$/],
  ['architecture-interior',/^(?:architecture interior|interior architecture|interior design|modern interior|dizajn i brendshem|ambient i brendshem|interier modern|architecture interieure|interieur moderne|design interieur)$/],
  ['travel-coast',/^(?:travel coast|coastline|coastal scenery|mediterranean coast|bregdet|peizazh bregdetar|bregdet mesdhetar|cote mediterraneenne|littoral)$/],
@@ -26,6 +30,7 @@ const entries=[
  ['shop-homegoods',/^(?:home goods|ceramics|home accessories|qeramike|aksesore shtepie|ceramiques|accessoires de maison)$/]
 ];
 const groups=Object.freeze({
+ fitness:['fitness-studio'],photography:['photography-studio'],fashion:['fashion-boutique'],electronics:['electronics-showroom'],
  architecture:['architecture-exterior','architecture-interior'],
  travel:['travel-coast','travel-mountains'],
  restaurant:['family-dining','fine-dining','quick-service','neighborhood-bistro'],
@@ -51,7 +56,7 @@ export function compatibleMediaSubject(base,requested){
 }
 // Detail subjects retain the entire composition; broad ambience permits a
 // cover crop. The source remains a single raster with its original dimensions.
-const detail=new Set(['architecture-exterior','architecture-interior','bicycle-workshop','museum','museum-gallery','shop','shop-homegoods','bakery','bakery-bread','fine-dining','family-dining','quick-service']);
+const detail=new Set(['photography-studio','fashion-boutique','electronics-showroom','architecture-exterior','architecture-interior','bicycle-workshop','museum','museum-gallery','shop','shop-homegoods','bakery','bakery-bread','fine-dining','family-dining','quick-service']);
 export function premiumMediaPresentation(id){
  return detail.has(id)?'preserve-detail':'immersive';
 }
