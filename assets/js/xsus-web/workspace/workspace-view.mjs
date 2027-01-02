@@ -1,8 +1,8 @@
 import {studioText,localizeStudio} from './studio-language.mjs?v=184';
-import {mountFullPreview} from './full-preview-view.mjs?v=192';
-import {isCatalogPage,isBusinessPreviewPage,isSectorModelPage,readCatalogPreview} from './catalog-preview.mjs?v=192';
+import {mountFullPreview} from './full-preview-view.mjs?v=194';
+import {isCatalogPage,isBusinessPreviewPage,isSectorModelPage,readCatalogPreview} from './catalog-preview.mjs?v=194';
 import {catalogModels,modelCommands,modelCopy} from './catalog-models.mjs?v=192';
-import {createBrowserPreview} from './browser-preview.mjs?v=192';
+import {createBrowserPreview} from './browser-preview.mjs?v=194';
 export function mountWorkspaceView({document,container,workspace,app=null,onDraftChange=()=>{},onPreviewPageChange=()=>{},onCatalogModels=null}={}){
  if(!document||!container||!workspace)throw TypeError('Invalid workspace view');
  const t=key=>studioText(document,key);
@@ -88,7 +88,7 @@ export function mountWorkspaceView({document,container,workspace,app=null,onDraf
  save.addEventListener('click',persist);
  refresh.addEventListener('click',()=>action(()=>{void refreshCatalog(true);showPreview(workspace.snapshot())}));
  fullButton.addEventListener('click',()=>{const s=workspace.snapshot();if(disposed||fullButton.disabled||!s.source)return;
-  try{fullKey=fullSnapshotKey(s);full.open({files:s.source.files,catalogPreview:catalogState,initialPage:previewPage,initialDevice:devices.value})}
+  try{fullKey=fullSnapshotKey(s);full.open({files:s.source.files,catalogPreview:catalogState,initialPage:previewPage,initialProduct:view?.currentProductIndex(),initialDevice:devices.value})}
   catch{fullKey=null;status.textContent=t('Preview unavailable')}
  });
  devices.addEventListener('change',()=>action(()=>view?.resize(devices.value)));

@@ -38,7 +38,7 @@ import {isProductEditCommand} from './catalog-product-edit.mjs?v=193';
 import {createBrowserPreview} from './browser-preview.mjs?v=158';
 import {verifiedArchive} from './archive-export.mjs';
 import {modelCopy} from './catalog-models.mjs?v=192';
-import {mountWorkspaceView} from './workspace-view.mjs?v=192';
+import {mountWorkspaceView} from './workspace-view.mjs?v=194';
 import {websitePresets,presetCopy} from './prompt-presets.mjs?v=177';
 import {inferWebsiteLanguage,suggestWebsiteName} from './prompt-language.mjs?v=182';
 export function mountUnifiedView({document,container,app,preferences,promptDrafts,navigation}={}){

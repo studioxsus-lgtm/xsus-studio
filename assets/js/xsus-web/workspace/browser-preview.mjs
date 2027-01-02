@@ -1,4 +1,4 @@
-import {appendCatalogPreview,isBusinessPreviewPage} from './catalog-preview.mjs?v=192';
+import {appendCatalogPreview,isBusinessPreviewPage,isCatalogPage} from './catalog-preview.mjs?v=194';
 import {configuratorScript} from './configurator-preview-runtime.mjs?v=152';
 import {previewTypedTransferScript} from './typed-transfer-runtime.mjs?v=124';
 import {visualPreviewScript,visualPreviewCss} from './visual-preview-runtime.mjs?v=104';
@@ -39,7 +39,7 @@ function navigationRuntime(channel,fragment){
  document.addEventListener('keydown',activate);
  if(fragment)requestAnimationFrame(()=>document.getElementById(fragment)?.scrollIntoView());
 }
-export function createBrowserPreview({document,container,files,onSelect,onNavigate,linkNavigation=false,canNavigate=()=>true,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',catalogPreview=null,calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
+export function createBrowserPreview({document,container,files,onSelect,onNavigate,linkNavigation=false,canNavigate=()=>true,onVisualEdit,onVisualReorder,onVisualState,onVisualScroll,initialVisualScroll=0,visualLanguage='en',initialPage='index.html',initialDevice='desktop',catalogPreview=null,initialProduct=null,calculatorPreview=false,filterPreview=false,componentPreview=false}={}){
  if(!document||!container||!files||typeof files!=='object')throw TypeError('Invalid preview configuration');
  const pages=Object.keys(files).filter(p=>/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.html$/.test(p)).sort();
  if(!pages.includes('index.html')||pages.length>100)throw TypeError('Invalid preview pages');
@@ -48,7 +48,7 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  frame.setAttribute('sandbox',typeof onSelect==='function'?'allow-scripts':'');frame.setAttribute('referrerpolicy','no-referrer');frame.setAttribute('allow',"camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'; usb 'none'");frame.setAttribute('title','Website preview');
  frame.style.maxWidth='100%';frame.style.height='720px';frame.style.border='0';
  if(!pages.includes(initialPage)||!Object.hasOwn(widths,initialDevice))throw TypeError('Invalid initial preview');
- let page=initialPage,device=initialDevice,disposed=false,channel=null,transferHash='',trustedRoute=false,routes=[],anchor='';
+ let page=initialPage,device=initialDevice,disposed=false,channel=null,transferHash='',trustedRoute=false,routes=[],anchor='',productIndex=Number.isSafeInteger(initialProduct)&&initialProduct>=0?initialProduct:null;
  const win=document.defaultView;
  const receive=event=>{
   if(disposed||event.source!==frame.contentWindow||event.origin!=='null'||event.data?.channel!==channel)return;
@@ -63,12 +63,12 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
   if(event.data?.type==='xsus-preview-navigate-v1'){
    const id=event.data.id,target=Number.isSafeInteger(id)&&id>=0?routes[id]:null;
    if(!channel||!target||!linkNavigation||typeof onNavigate!=='function'||!canNavigate())return;
-   page=target.path;anchor=target.fragment;transferHash='';render();onNavigate(page);return;
+   page=target.path;anchor=target.fragment;productIndex=target.productIndex??null;transferHash='';render();onNavigate(page);return;
   }
   if(!trustedRoute||typeof onNavigate!=='function'||event.data?.type!=='xsus-program-transfer-v1')return;
   const target=previewTransferRoute(document,files,page,event.data.hash);
   if(!target||!pages.includes(target.path))return;
-  page=target.path;anchor='';transferHash=target.hash;render();onNavigate(page);
+  page=target.path;anchor='';productIndex=null;transferHash=target.hash;render();onNavigate(page);
  };
  win.addEventListener('message',receive);
  function render(){
@@ -81,7 +81,12 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
   routes.push(target);return routes.length-1;
  }:undefined;
  const parsed=isolatedPreviewDocument(document,html,{registerLink});
- if(typeof onSelect!=='function')appendCatalogPreview(parsed,page,html,catalogPreview,files);
+ const registerProduct=registerLink&&isCatalogPage(page,html)&&catalogPreview?.status==='ready'&&catalogPreview.catalogEnabled!==false?index=>{
+  if(index!==null&&(!Number.isSafeInteger(index)||index<0||index>=catalogPreview.items.length)||routes.length>=4000)return null;
+  routes.push({path:page,fragment:'',productIndex:index});return routes.length-1;
+ }:undefined;
+ if(!registerProduct||productIndex!==null&&productIndex>=catalogPreview.items.length)productIndex=null;
+ if(typeof onSelect!=='function')appendCatalogPreview(parsed,page,html,catalogPreview,files,{selectedProduct:productIndex,registerProduct});
  const trustedNavigation=routes.length>0||Boolean(anchor&&registerLink);
  const css=Object.entries(files).filter(([p,v])=>p.endsWith('.css')&&typeof v==='string').map(([,v])=>v).join('\n');
  if(css.length>1000000)throw TypeError('Preview CSS too large');
@@ -116,5 +121,5 @@ export function createBrowserPreview({document,container,files,onSelect,onNaviga
  }
  const initial=render();container.append(frame);
  const visualMessage=(type,id)=>{if(disposed||typeof onSelect!=='function'||!Number.isSafeInteger(id)||id<0||id>=4000)return false;frame.contentWindow?.postMessage({type,channel,id},'*');return true};
- return Object.freeze({initial,setCatalogPreview(value){catalogPreview=value;if(isBusinessPreviewPage(document,files,page))return render()},highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
+ return Object.freeze({initial,currentProductIndex(){return productIndex},setCatalogPreview(value){catalogPreview=value;productIndex=null;if(isBusinessPreviewPage(document,files,page))return render()},highlightVisual(id){return visualMessage('xsus-visual-highlight',id)},beginVisualEdit(id){return visualMessage('xsus-visual-begin-edit',id)},select(path){if(!pages.includes(path))throw TypeError('Unknown page');page=path;anchor='';productIndex=null;transferHash='';return render()},resize(value){if(!Object.hasOwn(widths,value))throw TypeError('Unknown device');device=value;return render()},dispose(){disposed=true;win.removeEventListener('message',receive);frame.remove()}});
 }
