@@ -1,3 +1,4 @@
+import {prepareBookingActivation} from './booking-activation.mjs';
 import {prepareApplicationEdit} from './application-edit.mjs';
 import {prepareProgramEdit} from './program-edits.mjs';
 import {prepareVisualRepair} from './visual-repair.mjs';
@@ -18,6 +19,8 @@ export function createCoreRegeneration({transport,name,language='en'}={}){
  return async function propose(input){
  if(!input||input.executionAllowed!==false||!Number.isSafeInteger(input.revision)||input.revision<0||typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>12000)throw TypeError('Invalid regeneration request');
  const original=createSourceEditor(input.files).snapshot().files;
+ const booking=prepareBookingActivation(original,input.prompt,language);
+ if(booking)return {...booking,baseRevision:input.revision,removedPaths:[],mode:'targeted-edit',contextualEditing:true,reviewRequired:true,executable:false,publicationAuthorized:false};
  // The explicit rich-data block is an addition; literal cell and FAQ copy
  // must not be interpreted by unrelated conversational edit/repair engines.
  if(isRichComponentBlockRequest(input.prompt)){
