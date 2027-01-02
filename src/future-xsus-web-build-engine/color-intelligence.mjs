@@ -26,6 +26,7 @@ const themes={
  'health-practice':{hues:[145,168,186,208],modes:['light'],sat:[31,58]},
  'coastal-stay':{hues:[156,176,190,211,37],modes:['light','dark'],sat:[32,59]},
  'business-stay':{hues:[31,178,204,223],modes:['light','dark'],sat:[25,57]},
+ 'travel-agency':{hues:[178,190,204,217],modes:['light'],sat:[38,67]},
  'cycle-workshop':{hues:[16,48,143,201],modes:['light','dark'],sat:[45,73]},
  'automotive-workshop':{hues:[9,36,187,218],modes:['dark','light'],sat:[45,75]},
  'floral-studio':{hues:[91,128,156,306,330],modes:['light','dark'],sat:[28,60]},

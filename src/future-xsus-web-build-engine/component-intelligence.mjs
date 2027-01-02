@@ -50,7 +50,7 @@ export function parseComponentDesignPreference(prompt,lang='en'){
 const profiles={
  'fine-dining':'editorial','family-dining':'soft','quick-service':'compact','neighborhood-bistro':'cards','restaurant-general':'cards',
  museum:'editorial',heritage:'editorial',education:'panel',retail:'cards',portfolio:'editorial',professional:'panel',hospitality:'soft',appointments:'soft',
- 'museum-editorial':'editorial','museum-cultural':'editorial','bakery-cafe':'soft','floral-studio':'soft','cycle-workshop':'panel','automotive-workshop':'panel','architecture-craft':'editorial','cleaning-service':'compact'
+ 'travel-agency':'editorial','museum-editorial':'editorial','museum-cultural':'editorial','bakery-cafe':'soft','floral-studio':'soft','cycle-workshop':'panel','automotive-workshop':'panel','architecture-craft':'editorial','cleaning-service':'compact'
 };
 export function resolveComponentVisualPlan(preference,{seed,positioning,sector,direction}={}){
  if(typeof seed!=='string'||!seed||preference?.global==='none')return {status:'retain',reason:preference?.global==='none'?'owner-disabled':'disabled'};

@@ -5,6 +5,8 @@ const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLow
 const fields=/^\s*(?:images?|photos?|image subject|media subject|imazhet?|fotot?|subjekti i imazhit|sujet (?:de l.image|des images)|illustrations?)\s*:\s*([^\r\n]+)$/gim;
 const natural=/^\s*(?:use (?:an? )?(?:illustration|image) of|show (?:an? )?(?:illustration|image) of|perdor (?:nje )?(?:ilustrim|imazh) (?:te|me)|shfaq (?:nje )?(?:ilustrim|imazh) (?:te|me)|utilisez? (?:une )?(?:illustration|image) (?:de|d['’])|affichez? (?:une )?(?:illustration|image) (?:de|d['’]))\s*([^\r\n]+)$/gim;
 const entries=[
+ ['travel-coast',/^(?:travel coast|coastline|coastal scenery|mediterranean coast|bregdet|peizazh bregdetar|bregdet mesdhetar|cote mediterraneenne|littoral)$/],
+ ['travel-mountains',/^(?:travel mountains|mountains|alpine valley|mountain scenery|malet|lugine malore|peizazh malor|montagnes|vallee alpine)$/],
  ['bicycle-workshop',/^(?:bicycle workshop|bike workshop|bicycle|bike|city bicycle|bicycle shop|servis bicikletash|biciklete|biciklete urbane|dyqan bicikletash|atelier velo|velo|velo urbain|magasin de velos)$/],
  ['automotive-workshop',/^(?:automotive workshop|car repair workshop|car workshop|car repair|servis automjetesh|servis makinash|garage automobile|atelier automobile)$/],
  ['cleaning-service',/^(?:cleaning kit|cleaning equipment|cleaning service|pajisje pastrimi|sherbime pastrimi|materiel de nettoyage|service de nettoyage)$/],
@@ -22,6 +24,7 @@ const entries=[
  ['shop-homegoods',/^(?:home goods|ceramics|home accessories|qeramike|aksesore shtepie|ceramiques|accessoires de maison)$/]
 ];
 const groups=Object.freeze({
+ travel:['travel-coast','travel-mountains'],
  restaurant:['family-dining','fine-dining','quick-service','neighborhood-bistro'],
  museum:['museum','museum-gallery'],hotel:['hotel','hotel-room'],
  bakery:['bakery','bakery-bread'],shop:['shop','shop-homegoods'],culture:['culture-workshop'],floral:['floral-arrangement'],bicycle:['bicycle-workshop'],automotive:['automotive-workshop'],cleaning:['cleaning-service']

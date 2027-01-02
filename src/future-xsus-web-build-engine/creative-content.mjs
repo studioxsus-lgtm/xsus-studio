@@ -5,6 +5,11 @@ import {inferPresentationProfile} from './adaptive-design.mjs';
 import {isBoilerplate,pageRole} from './content-grounding.mjs';
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/gu,' ');
 const profiles=[
+ {id:'travel',pattern:/\b(?:travel agenc(?:y|ies)|tour agenc(?:y|ies)|travel company|tour operators?|tourism agenc(?:y|ies)|agjenci\w* (?:per |e )?(?:udhetim\w*|turistik\w*|turizm\w*)|agence\w* (?:de |du )?(?:voyages?|tourisme)|tour operateur)\b/u,
+ copy:{
+ en:['Your next journey starts here','Explore ideas for a trip that suits your pace, interests and budget. Compare destination information and ask the agency to confirm the details before booking.','Explore travel possibilities','Consider the travel dates, destination, transport and accommodation. Ask for the confirmed inclusions and total price.','Let’s plan your journey','Tell the agency where you want to go, when and how many people are travelling. Confirm the itinerary and availability before committing.'],
+ sq:['Udhëtimi yt i radhës fillon këtu','Zbulo ide udhëtimi sipas ritmit, interesave dhe buxhetit tënd. Krahaso destinacionet dhe konfirmo detajet me agjencinë para rezervimit.','Zbulo mundësitë e udhëtimit','Mendo për datat, destinacionin, transportin dhe akomodimin. Kërko konfirmimin e shërbimeve të përfshira dhe çmimit total.','Planifiko udhëtimin tënd','Trego destinacionin, datat dhe numrin e udhëtarëve. Konfirmo itinerarin dhe disponueshmërinë me agjencinë përpara rezervimit.'],
+ fr:['Votre prochain voyage commence ici','Explorez des idées de voyage adaptées à votre rythme, vos envies et votre budget. Comparez les destinations et confirmez les détails avec l’agence avant de réserver.','Explorez les possibilités de voyage','Pensez aux dates, à la destination, au transport et à l’hébergement. Demandez les prestations incluses et le prix total confirmés.','Préparons votre voyage','Indiquez la destination, les dates et le nombre de voyageurs. Confirmez l’itinéraire et les disponibilités avec l’agence avant de vous engager.']}},
  {id:'bike-shop',pattern:/\b(?:bicycle (?:shop|store|sales|retail|dealer)|bike (?:shop|store|sales|retail|dealer)|cycling (?:shop|store)|dyqan\w* (?:per |i |me )?biciklet\w*|shitj\w* (?:e |te |me )?biciklet\w*|magasin (?:de |pour )?velos?|boutique (?:de |pour )?velos?|vente (?:de |des )?velos?)\b/u,
  copy:{
  en:['Find a bicycle for your next ride','From everyday city rides to longer journeys, explore bicycle information and compare the models and accessories confirmed in the catalogue.','Explore bicycles and accessories','Compare the intended use, fit, specifications, recorded availability and prices. Ask the shop to confirm current details before choosing.','Talk about your next ride','Share your riding needs and preferences; ask the shop about the appropriate bicycle and confirmed availability.'],
@@ -54,6 +59,7 @@ const profiles=[
 const compatible={'bike-shop':'retail',florist:'retail',bakery:'retail',architecture:'portfolio',photography:'portfolio'};
 const conflicting=/\b(?:restaurant\w*|restorant\w*|museum\w*|muze\w*|musee\w*|hotel\w*|school\w*|shkoll\w*|ecole\w*|clinic\w*|klinik\w*|clinique\w*|hair salon|parukeri\w*)\b/u;
 const secondary={
+ travel:{en:['About the travel agency','Planning a trip starts with understanding your preferences. Contact the agency to discuss a confirmed itinerary.','Understand travel costs','Compare the total cost, inclusions and conditions. Prices and availability must be confirmed by the agency.'],sq:['Rreth agjencisë së udhëtimeve','Planifikimi i udhëtimit fillon me preferencat e tua. Kontakto agjencinë për të diskutuar itinerarin e konfirmuar.','Kupto koston e udhëtimit','Krahaso koston totale, shërbimet dhe kushtet. Çmimet dhe disponueshmëria konfirmohen nga agjencia.'],fr:['À propos de l’agence de voyages','Un voyage se prépare en tenant compte de vos préférences. Contactez l’agence pour discuter d’un itinéraire confirmé.','Comprendre le coût du voyage','Comparez le coût total, les prestations et conditions. Les tarifs et disponibilités sont confirmés par l’agence.']},
  'bike-shop':{en:['About the bicycle shop','Choosing a bicycle starts with understanding where and how you ride. Find confirmed product information in the catalogue.','Compare bicycle prices','Check the recorded price and availability for each model and accessory.'],sq:['Rreth dyqanit të biçikletave','Zgjedhja e biçikletës fillon duke kuptuar ku dhe si udhëton. Në katalog gjendet informacioni i konfirmuar për produktet.','Krahaso çmimet e biçikletave','Kontrollo çmimin dhe disponueshmërinë e regjistruar për çdo model dhe aksesor.'],fr:['À propos du magasin de vélos','Choisir un vélo commence par comprendre où et comment vous roulez. Retrouvez les informations confirmées dans le catalogue.','Comparez les prix des vélos','Vérifiez le prix et la disponibilité enregistrés pour chaque modèle et accessoire.']},
 
  bike:{en:['About the bicycle workshop','Every ride has different maintenance needs. The workshop’s confirmed approach and background belong here.','Understanding repair costs','The estimate depends on the bicycle, the required work and any parts; ask the workshop to confirm the cost.'],sq:['Rreth servisit të biçikletave','Çdo udhëtim ka nevoja të ndryshme mirëmbajtjeje. Këtu paraqitet qasja dhe historia e konfirmuar e servisit.','Kostoja e riparimit','Preventivi varet nga biçikleta, puna dhe pjesët e nevojshme; kërko konfirmimin e kostos nga servisi.'],fr:['À propos de l’atelier vélo','Chaque trajet implique des besoins d’entretien différents. Découvrez ici l’approche et le parcours confirmés de l’atelier.','Comprendre le coût de la réparation','Le devis dépend du vélo, des travaux et des pièces nécessaires ; demandez à l’atelier de confirmer le coût.']},
@@ -146,7 +152,19 @@ function requestedTopics(profile,language,prompt){
  const list=labels.length<2?labels[0]:labels.slice(0,-1).join(', ')+conjunction+labels.at(-1);
  return {en:' Explore information about '+list+'.',sq:' Më shumë informacion: '+list+'.',fr:' Consultez les informations concernant : '+list+'.'}[language];
 }
+export function travelPageRole(path){
+ const base=fold(String(path).split('/').at(-1).replace(/\.html$/i,'')).replace(/[^a-z0-9]+/g,' ').trim();
+ if(/^(?:destinacionet?|destinations?|travel destinations|destinations de voyage|vende per tu vizituar)$/.test(base))return 'destinations';
+ if(/^(?:ofertat?|offers?|travel offers|packages?|travel packages|paketat?(?: turistike)?|offres?|forfaits?(?: touristiques)?)$/.test(base))return 'offers';
+ return null;
+}
+const travelCopy={
+ en:{destinations:['Where would you like to go?','Find inspiration for different kinds of travel. Ask the agency which destinations and dates are actually available.'],offers:['Compare travel packages','Review what is included, the itinerary, cancellation terms and total cost. No package or price is confirmed until the agency provides it.'],booking:['Request a travel consultation','Request a time to discuss your trip. The agency must confirm the appointment; this is not a confirmed flight or hotel booking.']},
+ sq:{destinations:['Ku dëshiron të udhëtosh?','Frymëzohu nga lloje të ndryshme udhëtimesh. Pyet agjencinë për destinacionet dhe datat realisht të disponueshme.'],offers:['Krahaso paketat turistike','Kontrollo çfarë përfshihet, itinerarin, kushtet e anulimit dhe çmimin total. Asnjë paketë ose çmim nuk konfirmohet pa informacion nga agjencia.'],booking:['Kërko një konsultë udhëtimi','Kërko një orar për të diskutuar udhëtimin. Agjencia konfirmon takimin; kjo nuk përbën rezervim të konfirmuar fluturimi ose hoteli.']},
+ fr:{destinations:['Où souhaitez-vous voyager ?','Inspirez-vous de différents types de voyages. Demandez à l’agence les destinations et dates réellement disponibles.'],offers:['Comparez les forfaits touristiques','Vérifiez les prestations, l’itinéraire, les conditions d’annulation et le prix total. Aucun forfait ni tarif n’est confirmé sans information de l’agence.'],booking:['Demandez un rendez-vous voyage','Demandez un créneau pour préparer votre voyage. L’agence confirme le rendez-vous ; il ne s’agit pas d’une réservation confirmée de vol ou d’hôtel.']}
+};
 function roleCopy(profile,language,role,prompt=''){
+ if(profile.id==='travel'&&travelCopy[language]?.[role])return travelCopy[language][role];
  const c=profile.copy[language];if(!c)return null;
  if(role==='home')return c.slice(0,2);
  if(role==='about')return secondary[profile.id]?.[language].slice(0,2)??c.slice(0,2);
@@ -161,7 +179,7 @@ export function composeCreativeContent(spec,{prompt,name,language}){
  const profile=recognizeCreativeBusiness(prompt);if(!profile)return spec;
  let changed=false;
  const pages=spec.pages.map(page=>{
-  const role=pageRole(page),copy=roleCopy(profile,language,role,prompt);
+  const role=(profile.id==='travel'?travelPageRole(page.path):null)??pageRole(page),copy=roleCopy(profile,language,role,prompt);
   if(!copy)return page;
   const sections=page.sections.map((s,i)=>{
    const value=s.body??s.text, fallbackHeading=isDefaultHeading(s.title,page,name);
@@ -191,18 +209,23 @@ export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=
  const ctaRequested=fold(prompt).split(/[.!?;\n]/u).some(clause=>/\b(?:clear calls? to action|calls? to action|butona? veprimi|thirrje per veprim|appels? a l action)\b/u.test(clause)&&!/\b(?:no|not|without|avoid|never|mos|pa|sans|pas de|eviter)\b/u.test(clause));
  const actionLabels={en:{catalog:'Explore the catalogue',booking:'Request a reservation',services:'Explore services',contact:'Contact us'},sq:{catalog:'Shiko katalogun',booking:'Kërko rezervim',services:'Zbulo shërbimet',contact:'Na kontakto'},fr:{catalog:'Découvrir le catalogue',booking:'Demander une réservation',services:'Découvrir les services',contact:'Nous contacter'}};
  const homeActions=[];
+ const travelTarget=role=>model.pages.filter(p=>p.path!=='index.html'&&(role==='destinations'||role==='offers'?travelPageRole(p.path)===role:p.sections.some(s=>s.role===role&&s.feature===role)));
+ const travelLabels={en:{destinations:'Explore destinations',offers:'Compare packages',booking:'Request a consultation',contact:'Contact the agency'},sq:{destinations:'Zbulo destinacionet',offers:'Shiko paketat',booking:'Kërko konsultë',contact:'Kontakto agjencinë'},fr:{destinations:'Découvrir les destinations',offers:'Comparer les forfaits',booking:'Demander un rendez-vous',contact:'Contacter l’agence'}};
+ const travelActions=roles=>roles.flatMap(role=>{const targets=travelTarget(role);return targets.length===1?[{label:travelLabels[language][role],target:targets[0].title}]:[]}).slice(0,2);
  const noActions=/\b(?:no|without|avoid|never|mos|pa|sans|pas de)\s+(?:(?:decorative|action|veprimi|dekorativ\w*)\s+)?(?:buttons?|cta|calls? to action|butona?\w*|thirrje per veprim|boutons?|appels? a l action)\b/u.test(fold(prompt));
  if(!noActions&&(ctaRequested||profile.id==='bike-shop'&&implicitHeadings))for(const role of (profile.id==='bike-shop'?['catalog','services','contact']:['booking','services','contact'])){
   const targets=model.pages.filter(p=>p.path!=='index.html'&&p.sections.some(s=>s.role===role&&(role==='services'||role==='catalog'||s.feature===role)));
   if(targets.length===1&&homeActions.length<2)homeActions.push({label:actionLabels[language][role],target:targets[0].title});
  }
+ if(profile.id==='travel'&&implicitHeadings&&!noActions)homeActions.push(...travelActions(['destinations','booking','offers','contact']));
  const pages=model.pages.map(p=>{
+  const travelRole=profile.id==='travel'?travelPageRole(p.path):null;
   let sections=p.sections.map((s,i)=>{
    if(s.body.length||s.items.length||s.actions.length)return s;
-   const role=aliases[s.role]??(i===0&&p.path==='index.html'?'home':null);
+   const role=(profile.id==='travel'&&i===0?(travelRole??(s.role==='booking'?'booking':null)):null)??aliases[s.role]??(i===0&&p.path==='index.html'?'home':null);
    const copy=roleCopy(profile,language,role,prompt);if(!copy)return s;
    changed=true;
-   return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]],...(p.path==='index.html'&&s.role==='hero'&&homeActions.length?{actions:homeActions}:{})};
+   return {...s,heading:implicitHeadings&&i===0?copy[0]:s.heading,body:[copy[1]],...(p.path==='index.html'&&s.role==='hero'&&homeActions.length?{actions:homeActions}:profile.id==='travel'&&implicitHeadings&&!noActions&&i===0&&travelRole?{actions:travelActions(travelRole==='destinations'?['offers','booking','contact']:['booking','contact'])}:{})};
   });
   // The new shop profile gets one practical, editorial decision guide
   // on an otherwise empty implicit home page. No fake product record,
@@ -215,6 +238,14 @@ export function composeCreativeFlexible(model,{prompt,language,implicitHeadings=
     fr:['Choisissez en connaissance de cause',[['Vos trajets','Pensez au terrain, à la distance et à la fréquence de vos déplacements.'],['Taille et confort','Renseignez-vous sur la taille du cadre et la position adaptées.'],['Les détails pratiques','Vérifiez les caractéristiques, le prix et la disponibilité enregistrés dans le catalogue.']]]
    }[language];
    if(guide){sections=[...sections,{title:guide[0],heading:guide[0],role:'custom',id:'xs-bike-selection-guide',body:[],items:guide[1].map(([title,body])=>({title,body})),layout:'grid',actions:[],goal:null,received:null,feature:null}];changed=true}
+  }
+  if(profile.id==='travel'&&implicitHeadings&&model.mode==='pages'&&sections.length===1&&!onlyHero&&!p.sections[0].body.length&&!p.sections[0].items.length&&!p.sections[0].actions.length&&(p.path==='index.html'||travelRole)){
+   const ideas={
+    en:{home:['Your travel inspiration',[['Seaside escapes','Imagine time by the water and a relaxed pace. Ask about available destinations.'],['City discoveries','Explore culture, neighbourhoods and local experiences. Confirm the itinerary.'],['Nature and mountains','Consider trails, season and travel logistics. Confirm the planned activities.']]],offers:['What to compare',[['Transport and accommodation','Check which journeys and stays are included.'],['Dates and conditions','Confirm the travel dates and change or cancellation rules.'],['Total budget','Ask the agency for a confirmed price including any fees.']]]},
+    sq:{home:['Frymëzim për udhëtimin',[['Pushime pranë detit','Mendo për çaste pranë ujit dhe ritëm të qetë. Pyet për destinacionet e disponueshme.'],['Zbulo qytetet','Eksploro kulturën, lagjet dhe përvojat lokale. Konfirmo itinerarin.'],['Natyra dhe malet','Mendo për shtigjet, sezonin dhe organizimin e udhëtimit. Konfirmo aktivitetet e planifikuara.']]],offers:['Çfarë të krahasosh',[['Transporti dhe akomodimi','Kontrollo cilat udhëtime dhe qëndrime përfshihen.'],['Datat dhe kushtet','Konfirmo datat dhe kushtet e ndryshimit ose anulimit.'],['Buxheti total','Kërko çmimin e konfirmuar me çdo tarifë të përfshirë.']]]},
+    fr:{home:['Inspiration pour vos voyages',[['Escapades au bord de mer','Imaginez un séjour au bord de l’eau. Renseignez-vous sur les destinations disponibles.'],['Découvertes urbaines','Explorez la culture et les expériences locales. Confirmez l’itinéraire.'],['Nature et montagnes','Pensez aux sentiers, à la saison et à la logistique. Confirmez les activités.']]],offers:['Points à comparer',[['Transport et hébergement','Vérifiez quels trajets et séjours sont inclus.'],['Dates et conditions','Confirmez les dates et les règles de modification ou d’annulation.'],['Budget total','Demandez un prix confirmé incluant les frais.']]]}
+   }[language]?.[travelRole==='offers'?'offers':'home'];
+   if(ideas){sections=[...sections,{title:ideas[0],heading:ideas[0],role:'custom',id:'xs-travel-guide',body:[],items:ideas[1].map(([title,body])=>({title,body})),layout:'grid',actions:[],goal:null,received:null,feature:null}];changed=true}
   }
   return sections.length!==p.sections.length||sections.some((s,i)=>s!==p.sections[i])?{...p,sections}:p;
  });

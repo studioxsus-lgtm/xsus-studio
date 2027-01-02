@@ -24,7 +24,9 @@ import floralArrangement from './stock-images/floral-arrangement.mjs';
 import bikeWorkshop from './stock-images/bicycle-workshop.mjs';
 import autoWorkshop from './stock-images/automotive-workshop.mjs';
 import cleaningService from './stock-images/cleaning-service.mjs';
-const catalog=new Map([bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
+import travelCoast from './stock-images/travel-coast.mjs';
+import travelMountains from './stock-images/travel-mountains.mjs';
+const catalog=new Map([travelCoast,travelMountains,bikeWorkshop,autoWorkshop,cleaningService,floralArrangement,fine,family,quick,bistro,museum,hotel,bakery,shop,museumGallery,shopHomegoods,bakeryBread,hotelRoom,cultureWorkshop].map(a=>[a.id,a]));
 
 import compact0 from './stock-images/compact/bakery-bread.mjs';
 import compact1 from './stock-images/compact/bakery.mjs';
@@ -43,8 +45,12 @@ import compactFloral from './stock-images/compact/floral-arrangement.mjs';
 import compactBike from './stock-images/compact/bicycle-workshop.mjs';
 import compactAuto from './stock-images/compact/automotive-workshop.mjs';
 import compactCleaning from './stock-images/compact/cleaning-service.mjs';
-const compactCatalog=new Map([compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
+import compactTravelCoast from './stock-images/compact/travel-coast.mjs';
+import compactTravelMountains from './stock-images/compact/travel-mountains.mjs';
+const compactCatalog=new Map([compactTravelCoast,compactTravelMountains,compactBike,compactAuto,compactCleaning,compactFloral,compact0,compact1,compact2,compact3,compact4,compact5,compact6,compact7,compact8,compact9,compact10,compact11,compact12].map(a=>[a.id,a]));
 const descriptions={
+ 'travel-coast':{en:'Illustrative fictional Mediterranean bay with blue water and a coastal path',sq:'Gjiri imagjinar mesdhetar me ujë të kaltër dhe shteg bregdetar',fr:'Baie méditerranéenne imaginaire aux eaux bleues et sentier côtier'},
+ 'travel-mountains':{en:'Illustrative fictional alpine valley with a lake and mountains',sq:'Luginë imagjinare malore me liqen dhe male',fr:'Vallée alpine imaginaire avec lac et montagnes'},
  'bicycle-workshop':{en:'A commuter bicycle beside a tidy bicycle workshop and display wheels',sq:'Biçikletë urbane pranë një servisi të rregullt dhe rrotave të ekspozuara',fr:'Vélo urbain près d’un atelier ordonné et de roues exposées'},
  'automotive-workshop':{en:'An unbranded car inside an illustrative automotive repair workshop',sq:'Automjet pa markë brenda një servisi ilustrues',fr:'Voiture sans marque dans un atelier automobile illustratif'},
  'cleaning-service':{en:'Cleaning cloths, spray bottles and a vacuum in a bright interior',sq:'Lecka pastrimi, shishe spërkatëse dhe fshesë me korrent në një ambient të ndriçuar',fr:'Chiffons, pulvérisateurs et aspirateur dans un intérieur lumineux'},
@@ -64,8 +70,10 @@ const descriptions={
  bakery:{en:'Fresh bread and croissants on a wooden bakery table',sq:'Bukë të freskëta dhe kroasantë mbi tavolinë druri',fr:'Pains frais et croissants sur une table en bois'},
  shop:{en:'Neutral ceramics, linen and unbranded boxes on retail shelves',sq:'Qeramikë neutrale, pëlhura dhe kuti pa markë në rafte dyqani',fr:'Céramiques neutres, linge et boîtes sans marque sur des étagères'}
 };
-const nicheImages=Object.freeze({'bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
+const nicheImages=Object.freeze({travel:'travel-coast','bike-shop':'bicycle-workshop',bike:'bicycle-workshop',auto:'automotive-workshop',cleaning:'cleaning-service'});
 const labels={en:'AI-generated illustration · not a photo of this business',sq:'Imazh ilustrues i gjeneruar me AI · jo fotografi e këtij biznesi',fr:'Illustration générée par IA · pas une photo de cet établissement'};
+const travelLabels={en:'AI-generated illustration · not a real destination or offer',sq:'Imazh ilustrues i gjeneruar me AI · jo destinacion ose ofertë reale',fr:'Illustration générée par IA · pas une destination ni une offre réelle'};
+const captionFor=(id,language)=>id.startsWith('travel-')?travelLabels[language]:labels[language];
 const fold=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const boundary=/^\s*(?:website (?:pages|structure|sections)|pages|sections|faqet(?: e website-it)?|struktura|seksionet|pages du site|structure du site|sections du site|heading|title|text|titulli|teksti|titre|texte)\s*:/im;
 const scopeOf=prompt=>fold(prompt).split(boundary)[0].slice(0,2000).replace(/^\s*(?:project name|emri i projektit|nom du projet)\s*:.*$/gmu,' ').replace(/"[^"]*"|“[^”]*”|«[^»]*»/gu,' ');
@@ -119,6 +127,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  // imagery. The vetted creative classifier abstains on mixed or negated briefs.
  const businessPrompt=media.status==='selected'?mediaBusinessBrief(prompt):prompt;
  const subject=recognizeCreativeBusiness(businessPrompt)?.id;
+ if(subject==='travel'&&(optOut.test(fold(prompt))||actualOnly.test(fold(prompt))))return {status:'retain',reason:'owner-photo-preference'};
  if(!subject&&creativeBusinessCandidates(businessPrompt).some(id=>Object.hasOwn(nicheImages,id)))return {status:'retain',reason:'ambiguous-sector'};
  const niche=nicheImages[subject];
  if(niche&&(!v.sector||v.sector==='retail'||v.sector==='professional')&&(!id||id==='shop'))id=niche;
@@ -136,7 +145,7 @@ export function resolveImageIntelligence(prompt,{visualBusiness,positioning,seed
  if(media.status!=='selected'&&originalComposition&&sectorVariants[id]&&createHash('sha256').update('xs-sector-stock:'+seed).digest()[0]%2)id=sectorVariants[id];
  if(media.status==='selected')id=media.id;
  const a=stockImageInfo(id);
- return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:labels[language],...(premiumComposition||media.status==='selected'||id==='floral-arrangement'||Object.values(nicheImages).includes(id)?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
+ return {status:'selected',mode:'local-illustration',...a,alt:descriptions[id][language],caption:captionFor(id,language),...(premiumComposition||media.status==='selected'||id==='floral-arrangement'||Object.values(nicheImages).includes(id)?{presentation:premiumMediaPresentation(id),selection:media.status==='selected'?'explicit-subject':'contextual'}:{})};
 }
 const css=String.raw`
 /* XSUS V7 image intelligence — local AI-generated stock */
@@ -152,10 +161,10 @@ const art=/<div class="(?:xs-hero-art(?: xs-art-[a-z]+)?|xs-brief-art)" aria-hid
 const hero=/<section\b[^>]*(?:data-section-kind="hero"|class="[^"]*\bxs-brief-hero\b[^"]*")[^>]*>[\s\S]*?<\/section>/i;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function stockImagePlan(id,language='en',variant='original'){
- const a=stockImageInfo(id,variant);return a&&descriptions[id]?.[language]&&labels[language]?{status:'selected',mode:'local-illustration',...a,...(variant==='compact'?{variant}:{}),alt:descriptions[id][language],caption:labels[language],presentation:premiumMediaPresentation(id),selection:'explicit-subject'}:null;
+ const a=stockImageInfo(id,variant);return a&&descriptions[id]?.[language]&&labels[language]?{status:'selected',mode:'local-illustration',...a,...(variant==='compact'?{variant}:{}),alt:descriptions[id][language],caption:captionFor(id,language),presentation:premiumMediaPresentation(id),selection:'explicit-subject'}:null;
 }
 export function stockImageFigure(plan,{scoped=false}={}){
- const a=stockAsset(plan?.id,plan?.variant);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(labels).includes(plan.caption))return null;
+ const a=stockAsset(plan?.id,plan?.variant);if(!a||plan.sha256!==a.sha256||!Object.values(descriptions[plan.id]).includes(plan.alt)||!Object.values(plan.id.startsWith('travel-')?travelLabels:labels).includes(plan.caption))return null;
  const mode=plan.presentation===premiumMediaPresentation(plan.id)?plan.presentation:null;
  const mediaClass=mode?(mode==='preserve-detail'?' xs-v193-detail':' xs-v193-ambient'):'';
  return '<figure class="xs-owner-cover xs-ai-stock'+mediaClass+(scoped?' xs-v193-scoped':'')+'"><img src="'+a.data+'" alt="'+esc(plan.alt)+'" width="'+a.width+'" height="'+a.height+'" loading="eager" decoding="async" fetchpriority="high"><figcaption>'+esc(plan.caption)+'</figcaption></figure>';
