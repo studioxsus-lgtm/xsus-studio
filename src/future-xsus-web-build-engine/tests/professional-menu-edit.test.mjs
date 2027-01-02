@@ -47,13 +47,35 @@ test('owner approval preserves private project, rejects forged edits, and render
  const {server}=createPersistentGateway({runtime});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections()});await runtime.flushTraffic();await rm(directory,{force:true,recursive:true})});
  const id=(await runtime.generate('owner',{name,language:'sq',prompt:'Generate private QA'})).job.id;
  const files=importArchive((await runtime.download('owner',id)).archive).files;await runtime.saveVersion('owner',id,files,0);
- const input={name,language:'sq',files,expectedRevision:1,prompt:group,executionAllowed:false};
+ const input={name,language:'sq',files,expectedRevision:1,prompt:'Organizo menunë automatikisht',executionAllowed:false};
  forged=true;await assert.rejects(runtime.proposeVersion('owner',id,input),/Invalid professional menu proposal/);forged=false;
  const proposal=await runtime.proposeVersion('owner',id,input);assert.equal(proposal.reviewRequired,true);assert.equal(proposal.publicationAuthorized,false);assert.deepEqual(proposal.operations,[{kind:'menu-group'}]);
  await runtime.saveVersion('owner',id,proposal.files,1,proposal.proposalId);
  const options={sourceRevision:2,operationsRevision:0,expectedRelease:null,includeCatalog:false,includeOrders:false,indexable:false};assert((await runtime.checkPublication('owner',id,options)).ready);
- const preview=await runtime.previewPublication('owner',id,{...options,path:'index.html'});assert.match(preview.html,/<summary>Studio<\/summary>/);
+ const preview=await runtime.previewPublication('owner',id,{...options,path:'index.html'});assert.match(preview.html,/<summary>Informacion<\/summary>/);
  const base='http://127.0.0.1:'+server.address().port+'/sites/'+id+'/';assert.equal((await fetch(base+'index.html')).status,404);
- const release=await runtime.mutatePublication('owner',id,{...options,action:'publish',approved:true});const page=await(await fetch(base+'index.html')).text();assert.match(page,/<summary>Studio<\/summary>/);assert.equal((await fetch(base+'sherbimet.html')).status,200);
+ const release=await runtime.mutatePublication('owner',id,{...options,action:'publish',approved:true});const page=await(await fetch(base+'index.html')).text();assert.match(page,/<summary>Informacion<\/summary>/);assert.equal((await fetch(base+'sherbimet.html')).status,200);
  await runtime.mutatePublication('owner',id,{...options,expectedRelease:release.release,action:'unpublish'});assert.equal((await fetch(base+'index.html')).status,404);
+});
+test('AI automatically groups actual shared information links, keeps conversion links direct and supports compact single-page navigation',()=>{
+ const o=fixture();
+ for(const [language,prompt,label] of [['sq','Organizo menunë automatikisht','Informacion'],['en','Organize the menu automatically','Informacion'],['fr','Organisez le menu automatiquement','Informacion']]){
+  const r=prepareProfessionalMenuEdit(o,prompt,language);assert.deepEqual(r.operations,[{kind:'menu-group'}]);assert.match(header(r.files['index.html']),new RegExp('<summary>'+label+'</summary>'));assert.match(header(r.files['index.html']),/<\/details><a href="kontakt.html">Kontakt<\/a>/);assert.match(header(r.files['index.html']),/<details class="xs-mobile-nav xs-professional-mobile">/);
+  for(const path of Object.keys(o).filter(x=>x.endsWith('.html'))){assert.equal(strip(r.files[path]),strip(o[path]));assert.deepEqual(anchors(r.files[path]),anchors(o[path]));}
+ }
+ assert.equal(parseProfessionalMenuEdit('text\nOrganizo menunë automatikisht').kind,'menu-auto');
+ const g=prepareProfessionalMenuEdit(o,'Organizo menunë automatikisht','sq').files;assert.throws(()=>prepareProfessionalMenuEdit(g,'Organizo menunë automatikisht','sq'),/No changes/);
+ const single=generateUnifiedProject({name,language:'sq',pages:[{path:'index.html',title:'Ballina',sections:[{kind:'hero',title:'Mirë se vini',body:'Prova'}]}]}).files;
+ assert.deepEqual(prepareProfessionalMenuEdit(single,'Bëje menunë më profesionale','sq').operations,[{kind:'menu-compact'}]);
+});
+test('legacy navigation may include hidden pages, reordered links and same-page anchors without losing or inventing links',()=>{
+ const o=fixture();const extra=o['kontakt.html'].replace('<title>Kontakt | AURA MENU QA</title>','<title>Private detail | AURA MENU QA</title>').replace(/<header\b[^>]*>[\s\S]*?<\/header>/,'');
+ const legacy={...o,'hidden.html':extra,'kontakt.html':o['kontakt.html'].replace('<a href="rreth-nesh.html">Rreth nesh</a><a href="sherbimet.html">Shërbimet</a>','<a href="sherbimet.html">Shërbimet</a><a href="rreth-nesh.html">Rreth nesh</a>'),'index.html':o['index.html'].replace('</nav>','<a href="#section-0">Hyrja</a></nav>')};
+ for(const p of [group,'Organizo menunë automatikisht']){
+  const r=prepareProfessionalMenuEdit(legacy,p,'sq');assert.deepEqual(r.operations,[{kind:'menu-group'}]);assert.equal(r.files['hidden.html'],legacy['hidden.html']);
+  for(const path of Object.keys(o).filter(x=>x.endsWith('.html'))){assert.deepEqual(anchors(r.files[path]),anchors(legacy[path]));assert.equal(strip(r.files[path]),strip(legacy[path]));assert(inspectPublicationSource(r.files,path).ok);}
+  assert.match(header(r.files['index.html']),/href="#section-0">Hyrja<\/a>/);
+ }
+ const noMatch={...o,'kontakt.html':o['kontakt.html'].replace('<a href="rreth-nesh.html">Rreth nesh</a>','')};assert.throws(()=>prepareProfessionalMenuEdit(noMatch,group,'sq'),e=>e.message==='Clarification required'&&e.questions[0].includes('kontakt.html'));
+ const automatic=prepareProfessionalMenuEdit(noMatch,'Organizo menunë automatikisht','sq');assert.deepEqual(automatic.operations,[{kind:'menu-compact'}]);assert.doesNotMatch(automatic.files['kontakt.html'],/xs-menu-group/);
 });
